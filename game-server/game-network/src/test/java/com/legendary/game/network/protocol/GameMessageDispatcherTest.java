@@ -3,8 +3,10 @@ package com.legendary.game.network.protocol;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.protocol.ErrorCode;
 import com.legendary.protocol.HeartbeatRequest;
@@ -13,6 +15,7 @@ import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.timeout.IdleStateEvent;
 import org.junit.jupiter.api.Test;
 
 class GameMessageDispatcherTest {
@@ -72,7 +75,82 @@ class GameMessageDispatcherTest {
 
         HeartbeatResponse response = assertInstanceOf(HeartbeatResponse.class, responseMessage.body());
         assertTrue(response.getServerTimeMillis() > 0);
+        ClientSession session = sessionRegistry.currentSession(channel).orElseThrow();
+        assertEquals(response.getServerTimeMillis(), session.lastHeartbeatMillis());
         channel.finishAndReleaseAll();
+    }
+
+    @Test
+    void heartbeatBeforeLoginClosesConnection() {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry));
+
+        HeartbeatRequest request = HeartbeatRequest.newBuilder()
+                .setClientTimeMillis(123456L)
+                .build();
+
+        channel.writeInbound(new GameMessage(MessageType.HEARTBEAT_REQUEST, 102, request));
+
+        assertFalse(channel.isOpen());
+        assertEquals(0, sessionRegistry.onlineCount());
+        channel.finishAndReleaseAll();
+    }
+
+    @Test
+    void duplicateAccountLoginReplacesOldSession() {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        EmbeddedChannel oldChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry));
+        EmbeddedChannel newChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry));
+
+        oldChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+        LoginResponse oldResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(oldChannel).body());
+
+        newChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 201, loginRequest(" player-001 ")));
+
+        LoginResponse newResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(newChannel).body());
+        assertEquals(ErrorCode.OK, newResponse.getErrorCode());
+        assertNotEquals(oldResponse.getSessionId(), newResponse.getSessionId());
+        assertFalse(oldChannel.isOpen());
+        assertTrue(newChannel.isOpen());
+        assertEquals(1, sessionRegistry.onlineCount());
+        assertTrue(sessionRegistry.findBySessionId(oldResponse.getSessionId()).isEmpty());
+        assertTrue(sessionRegistry.findBySessionId(newResponse.getSessionId()).isPresent());
+        assertEquals(newResponse.getSessionId(), sessionRegistry.findByAccountName("PLAYER-001").orElseThrow().sessionId());
+
+        oldChannel.finishAndReleaseAll();
+        newChannel.finishAndReleaseAll();
+    }
+
+    @Test
+    void idleEventClosesConnectionAndRemovesSession() {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry));
+
+        channel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+        LoginResponse loginResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(channel).body());
+        assertEquals(1, sessionRegistry.onlineCount());
+
+        channel.pipeline().fireUserEventTriggered(IdleStateEvent.FIRST_READER_IDLE_STATE_EVENT);
+
+        assertFalse(channel.isOpen());
+        assertEquals(0, sessionRegistry.onlineCount());
+        assertTrue(sessionRegistry.findBySessionId(loginResponse.getSessionId()).isEmpty());
+        channel.finishAndReleaseAll();
+    }
+
+    private LoginRequest loginRequest(String accountName) {
+        return LoginRequest.newBuilder()
+                .setAccountName(accountName)
+                .setClientVersion("0.1.0")
+                .build();
     }
 
     private GameMessage decodeOutbound(EmbeddedChannel sourceChannel) {

@@ -8,6 +8,8 @@ import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.timeout.IdleState;
+import io.netty.handler.timeout.IdleStateEvent;
 
 /**
  * 网络层第一版消息分发器。
@@ -56,15 +58,27 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
     }
 
     private void handleHeartbeat(ChannelHandlerContext context, GameMessage message) {
-        if (sessionRegistry.currentSession(context.channel()).isEmpty()) {
+        long serverTimeMillis = System.currentTimeMillis();
+        if (sessionRegistry.markHeartbeat(context.channel(), serverTimeMillis).isEmpty()) {
             context.close();
             return;
         }
 
         HeartbeatResponse response = HeartbeatResponse.newBuilder()
-                .setServerTimeMillis(System.currentTimeMillis())
+                .setServerTimeMillis(serverTimeMillis)
                 .build();
         context.writeAndFlush(new GameMessage(MessageType.HEARTBEAT_RESPONSE, message.requestId(), response));
+    }
+
+    @Override
+    public void userEventTriggered(ChannelHandlerContext context, Object event) throws Exception {
+        if (event instanceof IdleStateEvent idleEvent && idleEvent.state() == IdleState.READER_IDLE) {
+            // 长时间没有读到客户端消息时主动关闭连接，防止断网客户端一直占用在线 Session。
+            sessionRegistry.remove(context.channel());
+            context.close();
+            return;
+        }
+        super.userEventTriggered(context, event);
     }
 
     @Override

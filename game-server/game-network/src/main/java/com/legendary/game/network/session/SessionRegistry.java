@@ -3,6 +3,7 @@ package com.legendary.game.network.session;
 import com.legendary.protocol.LoginRequest;
 import io.netty.channel.Channel;
 import io.netty.util.AttributeKey;
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,6 +32,7 @@ public final class SessionRegistry {
 
     private final AtomicLong idSequence = new AtomicLong(1000);
     private final ConcurrentMap<String, ClientSession> sessionById = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, ClientSession> sessionByAccountName = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, ClientSession> playerById = new ConcurrentHashMap<>();
 
     /**
@@ -40,23 +42,30 @@ public final class SessionRegistry {
      * 封禁状态和版本兼容性。我们先保留最小规则，是为了把网络链路跑通，同时明确后续可以替换的入口。</p>
      */
     public Optional<ClientSession> login(Channel channel, LoginRequest request) {
-        String accountName = request.getAccountName().trim();
+        String accountName = normalizeAccountName(request.getAccountName());
         if (accountName.isEmpty()) {
             return Optional.empty();
         }
 
         ClientSession existing = channel.attr(SESSION_KEY).get();
         if (existing != null) {
-            return Optional.of(existing);
+            return existing.accountName().equals(accountName) ? Optional.of(existing) : Optional.empty();
         }
 
         long sequence = idSequence.incrementAndGet();
         ClientSession session = new ClientSession(
                 UUID.randomUUID().toString(),
+                accountName,
                 "account-" + sequence,
                 "player-" + sequence,
                 channel,
                 System.currentTimeMillis());
+
+        ClientSession replaced = sessionByAccountName.put(accountName, session);
+        if (replaced != null) {
+            remove(replaced.channel());
+            replaced.channel().close();
+        }
 
         channel.attr(SESSION_KEY).set(session);
         sessionById.put(session.sessionId(), session);
@@ -64,19 +73,41 @@ public final class SessionRegistry {
         return Optional.of(session);
     }
 
-    /** 返回当前 Channel 已绑定的登录 Session；未登录连接返回空。 */
+    /**
+     * 返回当前 Channel 已绑定的登录 Session；未登录连接返回空。
+     */
     public Optional<ClientSession> currentSession(Channel channel) {
         return Optional.ofNullable(channel.attr(SESSION_KEY).get());
     }
 
-    /** 根据玩家 ID 查询在线 Session；后续场景广播和单人推送会用到这个索引。 */
+    /**
+     * 根据玩家 ID 查询在线 Session；后续场景广播和单人推送会用到这个索引。
+     */
     public Optional<ClientSession> findByPlayerId(String playerId) {
         return Optional.ofNullable(playerById.get(playerId));
     }
 
-    /** 根据 Session ID 查询在线 Session；后续断线重连和调试接口会用到这个索引。 */
+    /**
+     * 根据 Session ID 查询在线 Session；后续断线重连和调试接口会用到这个索引。
+     */
     public Optional<ClientSession> findBySessionId(String sessionId) {
         return Optional.ofNullable(sessionById.get(sessionId));
+    }
+
+    /**
+     * 根据登录账号查询在线 Session，用于重复登录和调试验证。
+     */
+    public Optional<ClientSession> findByAccountName(String accountName) {
+        return Optional.ofNullable(sessionByAccountName.get(normalizeAccountName(accountName)));
+    }
+
+    /**
+     * 刷新当前连接最近一次心跳时间；未登录连接返回空，由调用方执行拦截策略。
+     */
+    public Optional<ClientSession> markHeartbeat(Channel channel, long serverTimeMillis) {
+        Optional<ClientSession> session = currentSession(channel);
+        session.ifPresent(value -> value.markHeartbeat(serverTimeMillis));
+        return session;
     }
 
     /**
@@ -91,11 +122,18 @@ public final class SessionRegistry {
             return;
         }
         sessionById.remove(session.sessionId(), session);
+        sessionByAccountName.remove(session.accountName(), session);
         playerById.remove(session.playerId(), session);
     }
 
-    /** 测试和监控可用的在线人数视图。 */
+    /**
+     * 测试和监控可用的在线人数视图。
+     */
     public int onlineCount() {
         return sessionById.size();
+    }
+
+    private String normalizeAccountName(String accountName) {
+        return accountName == null ? "" : accountName.trim().toLowerCase();
     }
 }

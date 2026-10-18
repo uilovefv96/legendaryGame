@@ -10,6 +10,9 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
+import io.netty.handler.timeout.IdleStateHandler;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * 为每条客户端 TCP 连接初始化 {@link ChannelPipeline}。
@@ -22,8 +25,14 @@ import io.netty.handler.logging.LoggingHandler;
  * 登录和心跳可以在网络线程快速完成，移动和战斗后续必须投递给 Scene 命令队列。</p>
  */
 final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
-    /** 单帧最大长度，防止客户端通过超大长度字段消耗服务端内存。 */
+    /**
+     * 单帧最大长度，防止客户端通过超大长度字段消耗服务端内存。
+     */
     private static final int MAX_FRAME_LENGTH = 1024 * 1024;
+    /**
+     * 第一版心跳读空闲阈值；客户端后续应以更短间隔发送 HeartbeatRequest。
+     */
+    private static final int READER_IDLE_SECONDS = 30;
 
     private final SessionRegistry sessionRegistry;
 
@@ -50,6 +59,8 @@ final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
     protected void initChannel(SocketChannel channel) {
         ChannelPipeline pipeline = channel.pipeline();
         pipeline.addLast(new LoggingHandler(LogLevel.DEBUG));
+        // 只要 30 秒没有读到任何客户端数据，就触发 READER_IDLE 事件，由分发器清理 Session 并关闭连接。
+        pipeline.addLast(new IdleStateHandler(READER_IDLE_SECONDS, 0, 0, TimeUnit.SECONDS));
         pipeline.addLast(new LengthFieldBasedFrameDecoder(MAX_FRAME_LENGTH, 10, 4, 0, 0));
         // 前一个处理器只负责恢复完整帧；这里负责读取消息头并解析 Protobuf body。
         pipeline.addLast(new GameMessageDecoder());
