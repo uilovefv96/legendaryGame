@@ -66,9 +66,9 @@ ChannelPipeline
     -> GameMessageDispatcher
 ```
 
-当前 `GameMessageDispatcher` 只处理轻量逻辑：登录注册和心跳响应。后续移动、攻击、进入场景等消息不会在 Netty Worker 线程里直接修改场景，而是投递到场景命令队列。
+当前 `GameMessageDispatcher` 处理登录注册和心跳响应；进入场景请求只在网络线程完成登录校验和命令投递，真正的玩家状态修改由 `Scene` 的 Tick 线程完成。移动、攻击等后续消息也必须遵循同一边界。
 
-后续还会接入：
+进入场景请求的实际处理路径：
 
 ```text
 ChannelPipeline
@@ -231,12 +231,14 @@ Netty Worker 线程
 - 心跳响应。
 - 重复登录顶号。
 - 心跳读空闲清理。
+- 进入默认场景。
+- 场景线程生成 `EnterSceneResponse` 和 `SceneSnapshot`。
 
 未实现：
 
 - 未登录请求的完整错误响应。
-- 进入场景、移动和攻击业务处理。
-- 网络层到场景命令队列的接入。
+- 移动和攻击业务处理。
+- 断线后的场景实体清理。
 
 ## 7. 实验验证
 

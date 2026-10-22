@@ -8,11 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.world.Scene;
 import com.legendary.protocol.ErrorCode;
+import com.legendary.protocol.EnterSceneRequest;
+import com.legendary.protocol.EnterSceneResponse;
 import com.legendary.protocol.HeartbeatRequest;
 import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
+import com.legendary.protocol.SceneSnapshot;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.timeout.IdleStateEvent;
@@ -146,6 +150,45 @@ class GameMessageDispatcherTest {
         channel.finishAndReleaseAll();
     }
 
+    @Test
+    void enterSceneIsProcessedBySceneTickAndWritesSnapshot() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(10, 10);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        try {
+            scene.start();
+            channel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            LoginResponse loginResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(channel).body());
+
+            EnterSceneRequest request = EnterSceneRequest.newBuilder()
+                    .setSceneId(Scene.DEFAULT_SCENE_ID)
+                    .build();
+            channel.writeInbound(new GameMessage(MessageType.ENTER_SCENE_REQUEST, 201, request));
+
+            // 网络线程只提交命令；这里等待真实的 scene-tick 线程生成两个出站消息。
+            GameMessage enterResponseMessage = decodeOutboundEventually(channel);
+            assertEquals(MessageType.ENTER_SCENE_RESPONSE, enterResponseMessage.type());
+            assertEquals(201, enterResponseMessage.requestId());
+            EnterSceneResponse enterResponse =
+                    assertInstanceOf(EnterSceneResponse.class, enterResponseMessage.body());
+            assertEquals(ErrorCode.OK, enterResponse.getErrorCode());
+            assertEquals(Scene.DEFAULT_SCENE_ID, enterResponse.getSceneId());
+
+            GameMessage snapshotMessage = decodeOutboundEventually(channel);
+            assertEquals(MessageType.SCENE_SNAPSHOT, snapshotMessage.type());
+            assertEquals(0, snapshotMessage.requestId());
+            SceneSnapshot snapshot = assertInstanceOf(SceneSnapshot.class, snapshotMessage.body());
+            assertEquals(Scene.DEFAULT_SCENE_ID, snapshot.getSceneId());
+            assertEquals(1, snapshot.getPlayersCount());
+            assertEquals(loginResponse.getPlayerId(), snapshot.getPlayers(0).getPlayerId());
+        } finally {
+            scene.close();
+            channel.finishAndReleaseAll();
+        }
+    }
+
     private LoginRequest loginRequest(String accountName) {
         return LoginRequest.newBuilder()
                 .setAccountName(accountName)
@@ -155,10 +198,21 @@ class GameMessageDispatcherTest {
 
     private GameMessage decodeOutbound(EmbeddedChannel sourceChannel) {
         ByteBuf encoded = sourceChannel.readOutbound();
+        assertTrue(encoded != null, "expected an outbound message");
         EmbeddedChannel decoderChannel = new EmbeddedChannel(new GameMessageDecoder());
         assertTrue(decoderChannel.writeInbound(encoded));
         GameMessage message = decoderChannel.readInbound();
         decoderChannel.finishAndReleaseAll();
         return message;
+    }
+
+    private GameMessage decodeOutboundEventually(EmbeddedChannel sourceChannel) throws InterruptedException {
+        for (int attempt = 0; attempt < 100; attempt++) {
+            if (sourceChannel.outboundMessages().size() > 0) {
+                return decodeOutbound(sourceChannel);
+            }
+            Thread.sleep(10);
+        }
+        return decodeOutbound(sourceChannel);
     }
 }

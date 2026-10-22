@@ -5,10 +5,13 @@ import com.legendary.game.network.protocol.GameMessageDecoder;
 import com.legendary.game.network.protocol.GameMessageEncoder;
 import com.legendary.game.network.protocol.MessageType;
 import com.legendary.protocol.ErrorCode;
+import com.legendary.protocol.EnterSceneRequest;
+import com.legendary.protocol.EnterSceneResponse;
 import com.legendary.protocol.HeartbeatRequest;
 import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
+import com.legendary.protocol.SceneSnapshot;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandlerContext;
@@ -39,7 +42,7 @@ public final class GameBotApplication {
     }
 
     /**
-     * 连接服务端并执行“登录 -> 心跳 -> 关闭”的最小联调流程。
+     * 连接服务端并执行“登录 -> 心跳 -> 进入场景 -> 接收快照 -> 关闭”的最小联调流程。
      *
      * <p>运行前需要先启动服务端。参数通过 JVM 系统属性控制，例如：
      * {@code -Dgame.bot.host=127.0.0.1 -Dgame.bot.port=9000 -Dgame.bot.account=bot-001}。</p>
@@ -61,7 +64,7 @@ public final class GameBotApplication {
             ChannelFuture connectFuture = bootstrap.connect(host, port).sync();
             finished.get(10, TimeUnit.SECONDS);
             connectFuture.channel().closeFuture().sync();
-            log.info("Bot finished login and heartbeat check");
+            log.info("Bot finished login, heartbeat, and scene check");
         } finally {
             workerGroup.shutdownGracefully().sync();
         }
@@ -100,6 +103,7 @@ public final class GameBotApplication {
         private final AtomicLong requestSequence = new AtomicLong(1);
         private final String accountName;
         private final CompletableFuture<Void> finished;
+        private String playerId;
 
         private BotClientHandler(String accountName, CompletableFuture<Void> finished) {
             this.accountName = accountName;
@@ -122,6 +126,8 @@ public final class GameBotApplication {
             switch (message.type()) {
                 case LOGIN_RESPONSE -> handleLoginResponse(context, message);
                 case HEARTBEAT_RESPONSE -> handleHeartbeatResponse(context, message);
+                case ENTER_SCENE_RESPONSE -> handleEnterSceneResponse(context, message);
+                case SCENE_SNAPSHOT -> handleSceneSnapshot(context, message);
                 default -> throw new IllegalStateException("unexpected bot response: " + message.type());
             }
         }
@@ -133,6 +139,7 @@ public final class GameBotApplication {
             }
 
             log.info("Bot login success sessionId={} playerId={}", response.getSessionId(), response.getPlayerId());
+            playerId = response.getPlayerId();
             HeartbeatRequest heartbeat = HeartbeatRequest.newBuilder()
                     .setClientTimeMillis(System.currentTimeMillis())
                     .build();
@@ -144,6 +151,30 @@ public final class GameBotApplication {
         private void handleHeartbeatResponse(ChannelHandlerContext context, GameMessage message) {
             HeartbeatResponse response = (HeartbeatResponse) message.body();
             log.info("Bot heartbeat response serverTimeMillis={}", response.getServerTimeMillis());
+            EnterSceneRequest request = EnterSceneRequest.newBuilder()
+                    .setSceneId("default-scene")
+                    .build();
+            long requestId = requestSequence.getAndIncrement();
+            log.info("Bot sending EnterSceneRequest requestId={}", requestId);
+            context.writeAndFlush(new GameMessage(MessageType.ENTER_SCENE_REQUEST, requestId, request));
+        }
+
+        private void handleEnterSceneResponse(ChannelHandlerContext context, GameMessage message) {
+            EnterSceneResponse response = (EnterSceneResponse) message.body();
+            if (response.getErrorCode() != ErrorCode.OK) {
+                throw new IllegalStateException("enter scene failed: " + response.getErrorCode());
+            }
+            log.info("Bot enter scene success sceneId={} playerId={}", response.getSceneId(), playerId);
+        }
+
+        private void handleSceneSnapshot(ChannelHandlerContext context, GameMessage message) {
+            SceneSnapshot snapshot = (SceneSnapshot) message.body();
+            if (snapshot.getPlayersList().stream().noneMatch(player -> player.getPlayerId().equals(playerId))) {
+                throw new IllegalStateException("scene snapshot does not contain bot player: " + playerId);
+            }
+            log.info("Bot received scene snapshot sceneId={} players={}",
+                    snapshot.getSceneId(),
+                    snapshot.getPlayersCount());
             finished.complete(null);
             context.close();
         }
