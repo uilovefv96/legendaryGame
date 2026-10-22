@@ -2,10 +2,18 @@ package com.legendary.game.network.protocol;
 
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.world.EnterSceneCommand;
+import com.legendary.game.world.Scene;
+import com.legendary.game.world.SceneEntryResult;
+import com.legendary.game.world.ScenePlayerSnapshot;
 import com.legendary.protocol.ErrorCode;
 import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
+import com.legendary.protocol.EnterSceneRequest;
+import com.legendary.protocol.EnterSceneResponse;
+import com.legendary.protocol.PlayerPositionSnapshot;
+import com.legendary.protocol.SceneSnapshot;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.timeout.IdleState;
@@ -23,9 +31,15 @@ import io.netty.handler.timeout.IdleStateEvent;
  */
 public final class GameMessageDispatcher extends SimpleChannelInboundHandler<GameMessage> {
     private final SessionRegistry sessionRegistry;
+    private final Scene scene;
 
     public GameMessageDispatcher(SessionRegistry sessionRegistry) {
+        this(sessionRegistry, null);
+    }
+
+    public GameMessageDispatcher(SessionRegistry sessionRegistry, Scene scene) {
         this.sessionRegistry = sessionRegistry;
+        this.scene = scene;
     }
 
     @Override
@@ -33,6 +47,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
         switch (message.type()) {
             case LOGIN_REQUEST -> handleLogin(context, message);
             case HEARTBEAT_REQUEST -> handleHeartbeat(context, message);
+            case ENTER_SCENE_REQUEST -> handleEnterScene(context, message);
             default -> context.close();
         }
     }
@@ -68,6 +83,82 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
                 .setServerTimeMillis(serverTimeMillis)
                 .build();
         context.writeAndFlush(new GameMessage(MessageType.HEARTBEAT_RESPONSE, message.requestId(), response));
+    }
+
+    private void handleEnterScene(ChannelHandlerContext context, GameMessage message) {
+        if (scene == null) {
+            // 只有未组装完整运行时的测试分发器才会进入这里；正式启动必须注入 Scene。
+            context.close();
+            return;
+        }
+
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
+        if (session == null) {
+            EnterSceneResponse response = EnterSceneResponse.newBuilder()
+                    .setErrorCode(ErrorCode.NOT_AUTHENTICATED)
+                    .build();
+            context.writeAndFlush(new GameMessage(
+                    MessageType.ENTER_SCENE_RESPONSE,
+                    message.requestId(),
+                    response));
+            return;
+        }
+
+        EnterSceneRequest request = (EnterSceneRequest) message.body();
+        EnterSceneCommand command = new EnterSceneCommand(
+                session.playerId(),
+                request.getSceneId(),
+                result -> writeEnterSceneResult(context, message.requestId(), result));
+        if (!scene.submit(command)) {
+            EnterSceneResponse response = EnterSceneResponse.newBuilder()
+                    .setErrorCode(ErrorCode.SERVER_BUSY)
+                    .build();
+            context.writeAndFlush(new GameMessage(
+                    MessageType.ENTER_SCENE_RESPONSE,
+                    message.requestId(),
+                    response));
+        }
+    }
+
+    /**
+     * 将场景线程生成的领域结果转换为协议消息。
+     *
+     * <p>Netty 的 Channel 写操作可以从场景线程发起，Netty 会把真正的出站任务切回
+     * 对应 EventLoop；场景模块本身不因此依赖 Channel 或 Protobuf。</p>
+     */
+    private void writeEnterSceneResult(
+            ChannelHandlerContext context,
+            long requestId,
+            SceneEntryResult result) {
+        if (!context.channel().isActive()) {
+            return;
+        }
+
+        EnterSceneResponse response = EnterSceneResponse.newBuilder()
+                .setErrorCode(result.accepted() ? ErrorCode.OK : ErrorCode.INVALID_REQUEST)
+                .setSceneId(result.sceneId())
+                .build();
+        context.writeAndFlush(new GameMessage(
+                MessageType.ENTER_SCENE_RESPONSE,
+                requestId,
+                response));
+
+        if (result.accepted()) {
+            SceneSnapshot.Builder snapshot = SceneSnapshot.newBuilder()
+                    .setSceneId(result.sceneId());
+            for (ScenePlayerSnapshot player : result.players()) {
+                snapshot.addPlayers(PlayerPositionSnapshot.newBuilder()
+                        .setPlayerId(player.playerId())
+                        .setX(player.x())
+                        .setY(player.y())
+                        .build());
+            }
+            // requestId=0 表示这是由场景状态变化触发的服务端主动快照。
+            context.writeAndFlush(new GameMessage(
+                    MessageType.SCENE_SNAPSHOT,
+                    0,
+                    snapshot.build()));
+        }
     }
 
     @Override

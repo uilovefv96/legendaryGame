@@ -1,6 +1,9 @@
 package com.legendary.game.world;
 
 import java.util.Objects;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executors;
@@ -24,6 +27,8 @@ import org.slf4j.LoggerFactory;
 public final class Scene implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(Scene.class);
 
+    /** 当前阶段只开放一个默认场景，避免在进入场景之前引入场景路由复杂度。 */
+    public static final String DEFAULT_SCENE_ID = "default-scene";
     /** 20 Tick/s 的调度周期；这是调度目标，不是性能承诺。 */
     public static final long TICK_PERIOD_MILLIS = 50;
     /** 当前阶段用于防止单次 Tick 无限消耗积压命令的默认上限。 */
@@ -41,6 +46,13 @@ public final class Scene implements AutoCloseable {
     private final BlockingQueue<SceneCommand> commandQueue;
     /** 单次 Tick 最多处理的命令数，避免积压时饿死实体更新和广播。 */
     private final int maxCommandsPerTick;
+    /**
+     * 当前场景中的玩家状态。
+     *
+     * <p>这个 Map 只允许在 {@code scene-tick} 线程读写。网络线程只能通过
+     * {@link SceneCommand} 间接改变它。</p>
+     */
+    private final Map<String, ScenePlayerSnapshot> playersById = new LinkedHashMap<>();
     /** 单线程调度器；它保证当前场景的 Tick 不会被多个线程同时执行。 */
     private final ScheduledExecutorService tickExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "scene-tick");
@@ -114,7 +126,7 @@ public final class Scene implements AutoCloseable {
         while (processed < maxCommandsPerTick && (command = commandQueue.poll()) != null) {
             processed++;
             try {
-                command.execute();
+                command.execute(this);
             } catch (RuntimeException exception) {
                 log.error("Scene command failed: {}", command.name(), exception);
             }
@@ -124,6 +136,24 @@ public final class Scene implements AutoCloseable {
 
     private void tick() {
         tickOnce();
+    }
+
+    /**
+     * 在场景线程中处理进入场景请求。
+     *
+     * <p>当前只接受默认场景；空场景编号也按默认场景处理。玩家重复进入不会重复
+     * 创建实体，而是返回当前场景快照。</p>
+     */
+    SceneEntryResult enter(String playerId, String requestedSceneId) {
+        String sceneId = requestedSceneId == null || requestedSceneId.isBlank()
+                ? DEFAULT_SCENE_ID
+                : requestedSceneId;
+        if (!DEFAULT_SCENE_ID.equals(sceneId)) {
+            return new SceneEntryResult(false, sceneId, List.of());
+        }
+
+        playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0));
+        return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()));
     }
 
     /** 停止 Tick 调度器；进程关闭时先停止场景，再关闭网络资源。 */

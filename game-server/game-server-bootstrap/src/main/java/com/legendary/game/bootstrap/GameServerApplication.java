@@ -30,8 +30,8 @@ public final class GameServerApplication {
         int port = Integer.getInteger("game.server.port", 9000);
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
-        GameServer server = new GameServer(port, sessionRegistry);
         Scene scene = new Scene();
+        GameServer server = new GameServer(port, sessionRegistry, scene);
         // 关闭顺序：先停止场景命令处理，再释放网络资源，避免新请求继续进入已关闭场景。
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             scene.close();

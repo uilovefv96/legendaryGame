@@ -18,7 +18,7 @@ public interface SceneCommand {
      * <p>该方法只能由场景 Tick 线程调用。命令本身不应该执行数据库、网络或磁盘等
      * 阻塞操作，否则会拖慢同一场景中的其他玩家。</p>
      */
-    void execute();
+    void execute(Scene scene);
 
     /**
      * 返回用于日志和排查的命令名称。
@@ -44,7 +44,7 @@ public interface SceneCommand {
         }
         return new SceneCommand() {
             @Override
-            public void execute() {
+            public void execute(Scene scene) {
                 action.run();
             }
 

@@ -58,4 +58,28 @@ class SceneTest {
             scene.close();
         }
     }
+
+    @Test
+    void enteringSamePlayerTwiceDoesNotCreateDuplicateSceneEntity() {
+        Scene scene = new Scene(10, 10);
+        SceneEntryResult[] results = new SceneEntryResult[2];
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand(
+                    "player-001",
+                    "",
+                    result -> results[0] = result)));
+            assertTrue(scene.submit(new EnterSceneCommand(
+                    "player-001",
+                    Scene.DEFAULT_SCENE_ID,
+                    result -> results[1] = result)));
+
+            assertEquals(2, scene.tickOnce());
+            assertTrue(results[0].accepted());
+            assertTrue(results[1].accepted());
+            assertEquals(1, results[1].players().size());
+            assertEquals("player-001", results[1].players().get(0).playerId());
+        } finally {
+            scene.close();
+        }
+    }
 }
