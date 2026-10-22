@@ -7,6 +7,7 @@ import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,12 +41,19 @@ public final class GameServer implements AutoCloseable {
     private EventLoopGroup workerGroup;
     /** 监听端口成功后得到的服务端 Channel，用于等待关闭和主动关闭。 */
     private Channel serverChannel;
-    /** 当前进程内的在线连接注册表；后续登录、断线和场景入口都会通过它识别客户端身份。 */
-    private final SessionRegistry sessionRegistry = new SessionRegistry();
+    /** 当前进程内的在线连接注册表，由启动层组装后注入，避免网络层隐藏运行时状态。 */
+    private final SessionRegistry sessionRegistry;
 
-    /** 创建服务端配置对象；真正创建线程组和绑定端口发生在 {@link #start()}。 */
-    public GameServer(int port) {
+    /**
+     * 创建服务端配置对象；真正创建线程组和绑定端口发生在 {@link #start()}。
+     *
+     * <p>SessionRegistry 由启动层注入，是为了让后续 Scene、玩家状态和网络层共享同一个
+     * 运行时实例。若由 GameServer 私自创建，启动类看到的 SessionRegistry 会与网络层使用的
+     * 实例不同，进入场景和断线清理就无法建立清晰的数据边界。</p>
+     */
+    public GameServer(int port, SessionRegistry sessionRegistry) {
         this.port = port;
+        this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
     }
 
     /**

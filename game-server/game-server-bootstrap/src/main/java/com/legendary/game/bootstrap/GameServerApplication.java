@@ -1,6 +1,7 @@
 package com.legendary.game.bootstrap;
 
 import com.legendary.game.network.GameServer;
+import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.world.Scene;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +28,9 @@ public final class GameServerApplication {
      */
     public static void main(String[] args) throws Exception {
         int port = Integer.getInteger("game.server.port", 9000);
-        GameServer server = new GameServer(port);
+        // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        GameServer server = new GameServer(port, sessionRegistry);
         Scene scene = new Scene();
         // 关闭顺序：先停止场景命令处理，再释放网络资源，避免新请求继续进入已关闭场景。
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

@@ -1,13 +1,17 @@
 package com.legendary.game.world;
 
+import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * 单场景 Tick 线程骨架。
+ * 单场景 Tick 线程。
  *
  * <p>场景是游戏服务端的核心串行化边界：玩家、怪物和战斗状态原则上只在场景线程
  * 中修改。网络线程收到移动或攻击请求后，不直接调用实体对象，而是把一个命令放入
@@ -18,19 +22,56 @@ import java.util.concurrent.TimeUnit;
  * Tick 耗时、队列长度和处理数量来观察系统是否积压。</p>
  */
 public final class Scene implements AutoCloseable {
+    private static final Logger log = LoggerFactory.getLogger(Scene.class);
+
+    /** 20 Tick/s 的调度周期；这是调度目标，不是性能承诺。 */
+    public static final long TICK_PERIOD_MILLIS = 50;
+    /** 当前阶段用于防止单次 Tick 无限消耗积压命令的默认上限。 */
+    private static final int DEFAULT_MAX_COMMANDS_PER_TICK = 1_000;
+    /** 当前阶段用于限制跨线程待处理命令数量的默认容量。 */
+    private static final int DEFAULT_QUEUE_CAPACITY = 10_000;
+
     /**
      * 网络线程向场景提交的命令队列。
      *
-     * <p>{@link LinkedBlockingQueue} 提供线程安全的入队和出队操作，但实体状态本身不
-     * 放在网络线程修改；队列只负责跨线程传递“要做什么”。</p>
+     * <p>使用有界队列是为了让积压成为可观察的失败状态，而不是让内存随着输入速率无限
+     * 增长。队列满时由提交方决定是否丢弃、限流或返回业务错误；当前阶段只返回
+     * {@code false}，暂不制定具体的移动丢弃策略。</p>
      */
-    private final BlockingQueue<Runnable> commandQueue = new LinkedBlockingQueue<>();
+    private final BlockingQueue<SceneCommand> commandQueue;
+    /** 单次 Tick 最多处理的命令数，避免积压时饿死实体更新和广播。 */
+    private final int maxCommandsPerTick;
     /** 单线程调度器；它保证当前场景的 Tick 不会被多个线程同时执行。 */
     private final ScheduledExecutorService tickExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "scene-tick");
         thread.setDaemon(true);
         return thread;
     });
+    /** 防止重复 start 导致同一个场景被多个定时任务同时驱动。 */
+    private final AtomicBoolean started = new AtomicBoolean();
+    /** 防止 close 后继续接受新命令。 */
+    private final AtomicBoolean closed = new AtomicBoolean();
+
+    public Scene() {
+        this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK);
+    }
+
+    /**
+     * 创建可配置的场景。
+     *
+     * @param queueCapacity 命令队列容量，必须大于 0
+     * @param maxCommandsPerTick 单次 Tick 最多处理的命令数，必须大于 0
+     */
+    public Scene(int queueCapacity, int maxCommandsPerTick) {
+        if (queueCapacity <= 0) {
+            throw new IllegalArgumentException("queueCapacity must be positive");
+        }
+        if (maxCommandsPerTick <= 0) {
+            throw new IllegalArgumentException("maxCommandsPerTick must be positive");
+        }
+        this.commandQueue = new ArrayBlockingQueue<>(queueCapacity);
+        this.maxCommandsPerTick = maxCommandsPerTick;
+    }
 
     /**
      * 启动场景循环。
@@ -39,36 +80,58 @@ public final class Scene implements AutoCloseable {
      * 某次 Tick 执行超过 50 毫秒，后续需要通过指标判断是否发生积压。</p>
      */
     public void start() {
-        tickExecutor.scheduleAtFixedRate(this::tick, 0, 50, TimeUnit.MILLISECONDS);
+        if (closed.get()) {
+            throw new IllegalStateException("scene is already closed");
+        }
+        if (started.compareAndSet(false, true)) {
+            tickExecutor.scheduleAtFixedRate(this::tick, 0, TICK_PERIOD_MILLIS, TimeUnit.MILLISECONDS);
+        }
     }
 
     /**
      * 投递场景命令。
      *
-     * <p>调用方可以来自 Netty EventLoop 或测试线程。命令的代码体必须遵守场景线程规则，
-     * 不应在提交线程提前修改玩家、怪物或战斗状态。</p>
+     * <p>调用方可以来自 Netty EventLoop 或测试线程。方法返回 {@code false} 时表示队列
+     * 已满或场景已关闭，调用方不能把“提交成功”当作“命令已经执行”。</p>
      */
-    public void submit(Runnable command) {
-        commandQueue.add(command);
+    public boolean submit(SceneCommand command) {
+        Objects.requireNonNull(command, "command");
+        return !closed.get() && commandQueue.offer(command);
     }
 
     /**
-     * 执行一次场景 Tick：按入队顺序处理当前队列中的命令。
+     * 执行一次场景 Tick：按入队顺序最多处理 {@code maxCommandsPerTick} 个命令。
      *
-     * <p>当前使用非阻塞 {@code poll()}，所以没有命令时会立即结束；后续可以在这里加入
-     * 实体更新、战斗结算、广播收集和 Tick 耗时统计。命令执行异常需要在后续版本中定义
-     * 隔离策略，不能让一个玩家的非法命令终止整个场景循环。</p>
+     * <p>该方法包可见，便于同包测试使用确定性的单 Tick 验证；正式运行由
+     * {@link #start()} 创建的 {@code scene-tick} 线程调用。命令异常会被隔离，不能让
+     * 一个玩家的非法命令终止整个场景循环。</p>
+     *
+     * @return 本次实际处理的命令数量
      */
-    private void tick() {
-        Runnable command;
-        while ((command = commandQueue.poll()) != null) {
-            command.run();
+    int tickOnce() {
+        int processed = 0;
+        SceneCommand command;
+        while (processed < maxCommandsPerTick && (command = commandQueue.poll()) != null) {
+            processed++;
+            try {
+                command.execute();
+            } catch (RuntimeException exception) {
+                log.error("Scene command failed: {}", command.name(), exception);
+            }
         }
+        return processed;
+    }
+
+    private void tick() {
+        tickOnce();
     }
 
     /** 停止 Tick 调度器；进程关闭时先停止场景，再关闭网络资源。 */
     @Override
     public void close() {
-        tickExecutor.shutdownNow();
+        if (closed.compareAndSet(false, true)) {
+            tickExecutor.shutdownNow();
+            commandQueue.clear();
+        }
     }
 }
