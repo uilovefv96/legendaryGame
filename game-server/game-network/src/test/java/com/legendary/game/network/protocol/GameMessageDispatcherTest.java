@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.network.SceneEventBroadcaster;
 import com.legendary.game.world.Scene;
 import com.legendary.protocol.ErrorCode;
 import com.legendary.protocol.EnterSceneRequest;
@@ -257,6 +258,64 @@ class GameMessageDispatcherTest {
             scene.close();
             channel.finishAndReleaseAll();
         }
+    }
+
+    @Test
+    void twoPlayersReceiveAuthoritativeMovementBroadcast() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(20, 10);
+        scene.setEventListener(new SceneEventBroadcaster(sessionRegistry)::onSceneEvent);
+        EmbeddedChannel firstChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        EmbeddedChannel secondChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        try {
+            scene.start();
+            firstChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            LoginResponse firstLogin = assertInstanceOf(LoginResponse.class, decodeOutbound(firstChannel).body());
+            secondChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 102, loginRequest("player-002")));
+            LoginResponse secondLogin = assertInstanceOf(LoginResponse.class, decodeOutbound(secondChannel).body());
+
+            enterScene(firstChannel, 201);
+            decodeOutboundEventually(firstChannel);
+            decodeOutboundEventually(firstChannel);
+            enterScene(secondChannel, 202);
+            decodeOutboundEventually(secondChannel);
+            decodeOutboundEventually(secondChannel);
+            GameMessage secondEntryBroadcast = decodeOutboundEventually(firstChannel);
+            assertEquals(MessageType.PLAYER_POSITION_SNAPSHOT, secondEntryBroadcast.type());
+
+            firstChannel.writeInbound(new GameMessage(
+                    MessageType.MOVE_REQUEST,
+                    301,
+                    MoveRequest.newBuilder()
+                            .setDirection(Direction.RIGHT)
+                            .setInputSequence(1)
+                            .build()));
+            GameMessage firstMoveResponse = decodeOutboundEventually(firstChannel);
+            assertEquals(MessageType.MOVE_RESPONSE, firstMoveResponse.type());
+            GameMessage firstMoveBroadcast = decodeOutboundEventually(firstChannel);
+            assertEquals(MessageType.PLAYER_POSITION_SNAPSHOT, firstMoveBroadcast.type());
+            GameMessage secondMoveBroadcast = decodeOutboundEventually(secondChannel);
+            assertEquals(MessageType.PLAYER_POSITION_SNAPSHOT, secondMoveBroadcast.type());
+            assertEquals(firstLogin.getPlayerId(),
+                    ((com.legendary.protocol.PlayerPositionSnapshot) secondMoveBroadcast.body()).getPlayerId());
+            assertEquals(1, ((com.legendary.protocol.PlayerPositionSnapshot) secondMoveBroadcast.body()).getX());
+            assertTrue(sessionRegistry.findByPlayerId(secondLogin.getPlayerId()).isPresent());
+        } finally {
+            scene.close();
+            firstChannel.finishAndReleaseAll();
+            secondChannel.finishAndReleaseAll();
+        }
+    }
+
+    private void enterScene(EmbeddedChannel channel, long requestId) {
+        channel.writeInbound(new GameMessage(
+                MessageType.ENTER_SCENE_REQUEST,
+                requestId,
+                EnterSceneRequest.newBuilder().setSceneId(Scene.DEFAULT_SCENE_ID).build()));
     }
 
     private LoginRequest loginRequest(String accountName) {
