@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SceneTest {
@@ -101,6 +103,25 @@ class SceneTest {
             assertTrue(firstResult.get().removed());
             assertFalse(secondResult.get().removed());
             assertEquals(0, scene.playerCount());
+        } finally {
+            scene.close();
+        }
+    }
+
+    @Test
+    void scenePublishesEnterAndLeaveEventsAfterStateChanges() {
+        List<SceneEvent> events = new ArrayList<>();
+        Scene scene = new Scene(10, 10, events::add);
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertTrue(scene.submit(new LeaveSceneCommand("player-001", ignored -> {
+            })));
+
+            assertEquals(2, scene.tickOnce());
+            assertEquals(2, events.size());
+            assertTrue(events.get(0) instanceof PlayerEnteredSceneEvent);
+            assertTrue(events.get(1) instanceof PlayerLeftSceneEvent);
         } finally {
             scene.close();
         }

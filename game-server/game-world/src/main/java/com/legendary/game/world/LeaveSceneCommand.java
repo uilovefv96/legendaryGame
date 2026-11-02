@@ -20,7 +20,11 @@ public final class LeaveSceneCommand implements SceneCommand {
 
     @Override
     public void execute(Scene scene) {
-        completion.accept(scene.leave(playerId));
+        SceneLeaveResult result = scene.leave(playerId);
+        completion.accept(result);
+        if (result.removed()) {
+            scene.publish(new PlayerLeftSceneEvent(result.sceneId(), result.playerId(), result.players()));
+        }
     }
 
     @Override

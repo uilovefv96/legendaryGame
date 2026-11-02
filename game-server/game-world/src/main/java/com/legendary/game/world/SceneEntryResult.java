@@ -11,7 +11,8 @@ import java.util.Objects;
 public record SceneEntryResult(
         boolean accepted,
         String sceneId,
-        List<ScenePlayerSnapshot> players) {
+        List<ScenePlayerSnapshot> players,
+        boolean added) {
 
     public SceneEntryResult {
         Objects.requireNonNull(sceneId, "sceneId");

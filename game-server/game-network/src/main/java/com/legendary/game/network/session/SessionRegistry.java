@@ -63,7 +63,9 @@ public final class SessionRegistry {
 
         ClientSession replaced = sessionByAccountName.put(accountName, session);
         if (replaced != null) {
-            remove(replaced.channel());
+            // 先移除旧索引，但保留旧 Channel 上的 Session 属性，等待 channelInactive 提交
+            // 离场命令；如果这里先清空属性，旧玩家实体会因失去 playerId 而残留在场景中。
+            removeIndexes(replaced);
             replaced.channel().close();
         }
 
@@ -121,9 +123,7 @@ public final class SessionRegistry {
         if (session == null) {
             return;
         }
-        sessionById.remove(session.sessionId(), session);
-        sessionByAccountName.remove(session.accountName(), session);
-        playerById.remove(session.playerId(), session);
+        removeIndexes(session);
     }
 
     /**
@@ -135,5 +135,11 @@ public final class SessionRegistry {
 
     private String normalizeAccountName(String accountName) {
         return accountName == null ? "" : accountName.trim().toLowerCase();
+    }
+
+    private void removeIndexes(ClientSession session) {
+        sessionById.remove(session.sessionId(), session);
+        sessionByAccountName.remove(session.accountName(), session);
+        playerById.remove(session.playerId(), session);
     }
 }

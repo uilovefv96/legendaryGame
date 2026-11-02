@@ -27,6 +27,13 @@ public final class EnterSceneCommand implements SceneCommand {
     public void execute(Scene scene) {
         SceneEntryResult result = scene.enter(playerId, requestedSceneId);
         completion.accept(result);
+        if (result.accepted() && result.added()) {
+            ScenePlayerSnapshot player = result.players().stream()
+                    .filter(value -> value.playerId().equals(playerId))
+                    .findFirst()
+                    .orElseThrow();
+            scene.publish(new PlayerEnteredSceneEvent(result.sceneId(), player, result.players()));
+        }
     }
 
     @Override

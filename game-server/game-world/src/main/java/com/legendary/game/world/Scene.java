@@ -46,6 +46,8 @@ public final class Scene implements AutoCloseable {
     private final BlockingQueue<SceneCommand> commandQueue;
     /** 单次 Tick 最多处理的命令数，避免积压时饿死实体更新和广播。 */
     private final int maxCommandsPerTick;
+    /** 场景状态变化的输出端口，由网络层或测试注入。 */
+    private volatile SceneEventListener eventListener;
     /**
      * 当前场景中的玩家状态。
      *
@@ -65,7 +67,8 @@ public final class Scene implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public Scene() {
-        this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK);
+        this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK, event -> {
+        });
     }
 
     /**
@@ -75,6 +78,16 @@ public final class Scene implements AutoCloseable {
      * @param maxCommandsPerTick 单次 Tick 最多处理的命令数，必须大于 0
      */
     public Scene(int queueCapacity, int maxCommandsPerTick) {
+        this(queueCapacity, maxCommandsPerTick, event -> {
+        });
+    }
+
+    /**
+     * 创建带事件监听器的场景。
+     *
+     * @param eventListener 状态变化监听器；不能为空
+     */
+    public Scene(int queueCapacity, int maxCommandsPerTick, SceneEventListener eventListener) {
         if (queueCapacity <= 0) {
             throw new IllegalArgumentException("queueCapacity must be positive");
         }
@@ -83,6 +96,7 @@ public final class Scene implements AutoCloseable {
         }
         this.commandQueue = new ArrayBlockingQueue<>(queueCapacity);
         this.maxCommandsPerTick = maxCommandsPerTick;
+        this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
     }
 
     /**
@@ -149,11 +163,12 @@ public final class Scene implements AutoCloseable {
                 ? DEFAULT_SCENE_ID
                 : requestedSceneId;
         if (!DEFAULT_SCENE_ID.equals(sceneId)) {
-            return new SceneEntryResult(false, sceneId, List.of());
+            return new SceneEntryResult(false, sceneId, List.of(), false);
         }
 
+        boolean added = !playersById.containsKey(playerId);
         playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0));
-        return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()));
+        return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()), added);
     }
 
     /**
@@ -164,7 +179,21 @@ public final class Scene implements AutoCloseable {
      */
     SceneLeaveResult leave(String playerId) {
         boolean removed = playersById.remove(playerId) != null;
-        return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId);
+        return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
+    }
+
+    /** 发布场景状态事件；监听器异常不能反向终止场景 Tick。 */
+    void publish(SceneEvent event) {
+        try {
+            eventListener.onSceneEvent(event);
+        } catch (RuntimeException exception) {
+            log.error("Scene event listener failed: {}", event.getClass().getSimpleName(), exception);
+        }
+    }
+
+    /** 测试或运行时组装需要替换事件适配器时使用；不改变场景状态线程边界。 */
+    public void setEventListener(SceneEventListener eventListener) {
+        this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
     }
 
     /** 仅供领域测试观察当前实体数量，网络模块不能绕过命令队列调用它。 */
