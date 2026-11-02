@@ -58,20 +58,20 @@ namespace Legendary.Protocol {
             "RXZlbnQSEAoIc2NlbmVfaWQYASABKAkSEwoLYXR0YWNrZXJfaWQYAiABKAkS",
             "EgoKbW9uc3Rlcl9pZBgDIAEoCRIOCgZkYW1hZ2UYBCABKAUSDgoGaGVhbHRo",
             "GAUgASgFIjsKE01vbnN0ZXJSZW1vdmVkRXZlbnQSEAoIc2NlbmVfaWQYASAB",
-            "KAkSEgoKbW9uc3Rlcl9pZBgCIAEoCSJUCgtSZXdhcmRFdmVudBIQCghzY2Vu",
+            "KAkSEgoKbW9uc3Rlcl9pZBgCIAEoCSJnCgtSZXdhcmRFdmVudBIQCghzY2Vu",
             "ZV9pZBgBIAEoCRIRCglwbGF5ZXJfaWQYAiABKAkSEgoKZXhwZXJpZW5jZRgD",
-            "IAEoBRIMCgRnb2xkGAQgASgFKk0KCURpcmVjdGlvbhIZChVESVJFQ1RJT05f",
-            "VU5TUEVDSUZJRUQQABIGCgJVUBABEggKBERPV04QAhIICgRMRUZUEAMSCQoF",
-            "UklHSFQQBCrIAgoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVfVU5TUEVDSUZJ",
-            "RUQQABIGCgJPSxABEhMKD0lOVkFMSURfUkVRVUVTVBACEhUKEU5PVF9BVVRI",
-            "RU5USUNBVEVEEAMSDwoLU0VSVkVSX0JVU1kQBBIQCgxOT1RfSU5fU0NFTkUQ",
-            "BRIaChZJTlZBTElEX0lOUFVUX1NFUVVFTkNFEAYSEQoNT1VUX09GX0JPVU5E",
-            "UxAHEhUKEUlOVkFMSURfRElSRUNUSU9OEAgSEQoNSU5WQUxJRF9TS0lMTBAJ",
-            "EhUKEVNLSUxMX09OX0NPT0xET1dOEAoSEAoMT1VUX09GX1JBTkdFEAsSDwoL",
-            "VEFSR0VUX0RFQUQQDBIeChpQTEFZRVJfUFJPRklMRV9VTkFWQUlMQUJMRRAN",
-            "EhUKEUxPR0lOX0lOX1BST0dSRVNTEA5CPQoWY29tLmxlZ2VuZGFyeS5wcm90",
-            "b2NvbEIMR2FtZVByb3RvY29sUAGqAhJMZWdlbmRhcnkuUHJvdG9jb2xiBnBy",
-            "b3RvMw=="));
+            "IAEoBRIMCgRnb2xkGAQgASgFEhEKCXJld2FyZF9pZBgFIAEoCSpNCglEaXJl",
+            "Y3Rpb24SGQoVRElSRUNUSU9OX1VOU1BFQ0lGSUVEEAASBgoCVVAQARIICgRE",
+            "T1dOEAISCAoETEVGVBADEgkKBVJJR0hUEAQqyAIKCUVycm9yQ29kZRIaChZF",
+            "UlJPUl9DT0RFX1VOU1BFQ0lGSUVEEAASBgoCT0sQARITCg9JTlZBTElEX1JF",
+            "UVVFU1QQAhIVChFOT1RfQVVUSEVOVElDQVRFRBADEg8KC1NFUlZFUl9CVVNZ",
+            "EAQSEAoMTk9UX0lOX1NDRU5FEAUSGgoWSU5WQUxJRF9JTlBVVF9TRVFVRU5D",
+            "RRAGEhEKDU9VVF9PRl9CT1VORFMQBxIVChFJTlZBTElEX0RJUkVDVElPThAI",
+            "EhEKDUlOVkFMSURfU0tJTEwQCRIVChFTS0lMTF9PTl9DT09MRE9XThAKEhAK",
+            "DE9VVF9PRl9SQU5HRRALEg8KC1RBUkdFVF9ERUFEEAwSHgoaUExBWUVSX1BS",
+            "T0ZJTEVfVU5BVkFJTEFCTEUQDRIVChFMT0dJTl9JTl9QUk9HUkVTUxAOQj0K",
+            "FmNvbS5sZWdlbmRhcnkucHJvdG9jb2xCDEdhbWVQcm90b2NvbFABqgISTGVn",
+            "ZW5kYXJ5LlByb3RvY29sYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Legendary.Protocol.Direction), typeof(global::Legendary.Protocol.ErrorCode), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -91,7 +91,7 @@ namespace Legendary.Protocol {
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterSnapshot), global::Legendary.Protocol.MonsterSnapshot.Parser, new[]{ "MonsterId", "X", "Y", "Health" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterDamagedEvent), global::Legendary.Protocol.MonsterDamagedEvent.Parser, new[]{ "SceneId", "AttackerId", "MonsterId", "Damage", "Health" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterRemovedEvent), global::Legendary.Protocol.MonsterRemovedEvent.Parser, new[]{ "SceneId", "MonsterId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.RewardEvent), global::Legendary.Protocol.RewardEvent.Parser, new[]{ "SceneId", "PlayerId", "Experience", "Gold" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.RewardEvent), global::Legendary.Protocol.RewardEvent.Parser, new[]{ "SceneId", "PlayerId", "Experience", "Gold", "RewardId" }, null, null, null, null)
           }));
     }
     #endregion
@@ -4533,6 +4533,7 @@ namespace Legendary.Protocol {
       playerId_ = other.playerId_;
       experience_ = other.experience_;
       gold_ = other.gold_;
+      rewardId_ = other.rewardId_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -4590,6 +4591,18 @@ namespace Legendary.Protocol {
       }
     }
 
+    /// <summary>Field number for the "reward_id" field.</summary>
+    public const int RewardIdFieldNumber = 5;
+    private string rewardId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RewardId {
+      get { return rewardId_; }
+      set {
+        rewardId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -4609,6 +4622,7 @@ namespace Legendary.Protocol {
       if (PlayerId != other.PlayerId) return false;
       if (Experience != other.Experience) return false;
       if (Gold != other.Gold) return false;
+      if (RewardId != other.RewardId) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -4620,6 +4634,7 @@ namespace Legendary.Protocol {
       if (PlayerId.Length != 0) hash ^= PlayerId.GetHashCode();
       if (Experience != 0) hash ^= Experience.GetHashCode();
       if (Gold != 0) hash ^= Gold.GetHashCode();
+      if (RewardId.Length != 0) hash ^= RewardId.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -4654,6 +4669,10 @@ namespace Legendary.Protocol {
         output.WriteRawTag(32);
         output.WriteInt32(Gold);
       }
+      if (RewardId.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(RewardId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -4680,6 +4699,10 @@ namespace Legendary.Protocol {
         output.WriteRawTag(32);
         output.WriteInt32(Gold);
       }
+      if (RewardId.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(RewardId);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -4701,6 +4724,9 @@ namespace Legendary.Protocol {
       }
       if (Gold != 0) {
         size += 1 + pb::CodedOutputStream.ComputeInt32Size(Gold);
+      }
+      if (RewardId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RewardId);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -4725,6 +4751,9 @@ namespace Legendary.Protocol {
       }
       if (other.Gold != 0) {
         Gold = other.Gold;
+      }
+      if (other.RewardId.Length != 0) {
+        RewardId = other.RewardId;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -4761,6 +4790,10 @@ namespace Legendary.Protocol {
             Gold = input.ReadInt32();
             break;
           }
+          case 42: {
+            RewardId = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -4794,6 +4827,10 @@ namespace Legendary.Protocol {
           }
           case 32: {
             Gold = input.ReadInt32();
+            break;
+          }
+          case 42: {
+            RewardId = input.ReadString();
             break;
           }
         }

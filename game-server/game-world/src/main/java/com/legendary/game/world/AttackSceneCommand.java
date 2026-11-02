@@ -1,6 +1,7 @@
 package com.legendary.game.world;
 
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -40,7 +41,11 @@ public final class AttackSceneCommand implements SceneCommand {
                 scene.publish(new MonsterRemovedSceneEvent(
                         result.sceneId(), result.targetId(), result.players()));
                 scene.publish(new RewardGrantedSceneEvent(
-                        result.sceneId(), result.attackerId(), result.experience(), result.gold()));
+                        UUID.randomUUID().toString(),
+                        result.sceneId(),
+                        result.attackerId(),
+                        result.experience(),
+                        result.gold()));
             }
         }
     }

@@ -189,6 +189,40 @@ class SceneTest {
     }
 
     @Test
+    void attackDeathPublishesRewardWithStableFactId() {
+        List<SceneEvent> events = new ArrayList<>();
+        Scene scene = new Scene(20, 10, 3, 3, events::add);
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 1, ignored -> {
+                    })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(SceneCommand.named("cooldown-tick", () -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 2, ignored -> {
+                    })));
+            assertEquals(1, scene.tickOnce());
+
+            RewardGrantedSceneEvent reward = events.stream()
+                    .filter(RewardGrantedSceneEvent.class::isInstance)
+                    .map(RewardGrantedSceneEvent.class::cast)
+                    .findFirst()
+                    .orElseThrow();
+            assertFalse(reward.rewardId().isBlank());
+            assertEquals("player-001", reward.playerId());
+            assertEquals(100, reward.experience());
+            assertEquals(10, reward.gold());
+        } finally {
+            scene.close();
+        }
+    }
+
+    @Test
     void attackCooldownAndRangeAreEnforcedBySceneThread() {
         Scene scene = new Scene(20, 10, 3, 3, event -> {
         });

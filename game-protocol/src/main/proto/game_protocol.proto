@@ -135,4 +135,5 @@ message RewardEvent {
   string player_id = 2;
   int32 experience = 3;
   int32 gold = 4;
+  string reward_id = 5;
 }

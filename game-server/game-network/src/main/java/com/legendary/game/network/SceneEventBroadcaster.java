@@ -98,6 +98,7 @@ public final class SceneEventBroadcaster {
                 .setPlayerId(event.playerId())
                 .setExperience(event.experience())
                 .setGold(event.gold())
+                .setRewardId(event.rewardId())
                 .build();
         sendToPlayer(event.playerId(), new GameMessage(MessageType.REWARD_EVENT, 0, reward));
     }
