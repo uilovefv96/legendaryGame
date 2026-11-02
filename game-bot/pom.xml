@@ -9,6 +9,14 @@
         <dependency><groupId>com.legendary.game</groupId><artifactId>game-protocol</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.legendary.game</groupId><artifactId>game-network</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><version>${slf4j.version}</version></dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
-    <build><plugins><plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version><configuration><mainClass>com.legendary.game.bot.GameBotApplication</mainClass></configuration></plugin></plugins></build>
+    <properties>
+        <game.bot.mainClass>com.legendary.game.bot.GameBotApplication</game.bot.mainClass>
+    </properties>
+    <build><plugins><plugin><groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version><configuration><mainClass>${game.bot.mainClass}</mainClass></configuration></plugin></plugins></build>
 </project>
