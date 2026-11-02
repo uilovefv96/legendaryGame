@@ -20,19 +20,34 @@ namespace Legendary.Client.App
         [SerializeField] private string host = "127.0.0.1";
         [SerializeField] private int port = 9000;
         [SerializeField] private string accountName = "unity-001";
+        [SerializeField] private float heartbeatIntervalSeconds = 10f;
+        [SerializeField] private bool enableKeyboardInput = true;
 
         private readonly SceneStateStore sceneState = new SceneStateStore();
         private TcpGameClient client;
         private CancellationTokenSource cancellation;
         private uint requestSequence;
-        private string playerId;
+        private uint moveInputSequence;
+        private uint attackInputSequence;
+        private float nextHeartbeatAt;
+        private bool loginSucceeded;
+        private bool sceneEnterRequested;
+        private bool sceneReady;
+
+        public SceneStateStore SceneState { get { return sceneState; } }
 
         private async void Start()
         {
+            if (heartbeatIntervalSeconds <= 0f)
+            {
+                Debug.LogError("Heartbeat interval must be positive");
+                return;
+            }
+
             client = new TcpGameClient();
             client.MessageReceived += OnNetworkMessage;
-            client.ConnectionFailed += exception => Debug.LogException(exception);
-            client.Disconnected += () => Debug.Log("Game server disconnected");
+            client.ConnectionFailed += exception => MainThreadDispatcher.Post(() => OnConnectionFailed(exception));
+            client.Disconnected += () => MainThreadDispatcher.Post(OnDisconnected);
             cancellation = new CancellationTokenSource();
             try
             {
@@ -46,6 +61,22 @@ namespace Legendary.Client.App
             catch (Exception exception)
             {
                 Debug.LogException(exception);
+            }
+        }
+
+        private void Update()
+        {
+            // 即使场景中没有额外放置 MainThreadDispatcher，也由启动器消费网络回调。
+            MainThreadDispatcher.ProcessPending();
+
+            if (loginSucceeded && client != null && client.IsConnected)
+            {
+                SendHeartbeatWhenDue();
+            }
+
+            if (sceneReady && enableKeyboardInput)
+            {
+                ReadKeyboardInput();
             }
         }
 
@@ -71,24 +102,38 @@ namespace Legendary.Client.App
                         Debug.LogError("Login failed: " + login.ErrorCode);
                         return;
                     }
-                    playerId = login.PlayerId;
-                    await SendAsync(GameMessageType.HeartbeatRequest, new HeartbeatRequest
-                    {
-                        ClientTimeMillis = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                    });
+                    loginSucceeded = true;
+                    sceneState.SetLocalPlayerId(login.PlayerId);
+                    nextHeartbeatAt = Time.unscaledTime;
                     break;
                 case GameMessageType.HeartbeatResponse:
-                    await SendAsync(GameMessageType.EnterSceneRequest, new EnterSceneRequest
+                    if (!sceneEnterRequested)
                     {
-                        SceneId = "default-scene"
-                    });
+                        sceneEnterRequested = true;
+                        await SendControlMessageAsync(GameMessageType.EnterSceneRequest, new EnterSceneRequest
+                        {
+                            SceneId = "default-scene"
+                        });
+                    }
+                    break;
+                case GameMessageType.EnterSceneResponse:
+                    EnterSceneResponse enter = (EnterSceneResponse)message.Body;
+                    if (enter.ErrorCode != ErrorCode.Ok)
+                    {
+                        sceneEnterRequested = false;
+                        Debug.LogError("Enter scene failed: " + enter.ErrorCode);
+                    }
                     break;
                 case GameMessageType.SceneSnapshot:
                     sceneState.ApplySnapshot((SceneSnapshot)message.Body);
+                    sceneReady = loginSucceeded && sceneState.LocalPlayerId != null;
                     Debug.Log("Scene snapshot received: " + sceneState.SceneId);
                     break;
                 case GameMessageType.PlayerPositionSnapshot:
                     sceneState.ApplyPlayerPosition((PlayerPositionSnapshot)message.Body);
+                    break;
+                case GameMessageType.MoveResponse:
+                    ApplyMoveResponse((MoveResponse)message.Body);
                     break;
                 case GameMessageType.EntityRemovedEvent:
                     sceneState.RemovePlayer(((EntityRemovedEvent)message.Body).PlayerId);
@@ -99,6 +144,187 @@ namespace Legendary.Client.App
                 case GameMessageType.MonsterRemovedEvent:
                     sceneState.RemoveMonster(((MonsterRemovedEvent)message.Body).MonsterId);
                     break;
+                case GameMessageType.AttackResponse:
+                    LogAttackResponse((AttackResponse)message.Body);
+                    break;
+                case GameMessageType.RewardEvent:
+                    RewardEvent reward = (RewardEvent)message.Body;
+                    Debug.Log("Reward received: experience=" + reward.Experience + ", gold=" + reward.Gold);
+                    break;
+            }
+        }
+
+        private void SendHeartbeatWhenDue()
+        {
+            if (Time.unscaledTime < nextHeartbeatAt)
+            {
+                return;
+            }
+
+            nextHeartbeatAt = Time.unscaledTime + heartbeatIntervalSeconds;
+            _ = SendHeartbeatAsync();
+        }
+
+        private async Task SendHeartbeatAsync()
+        {
+            try
+            {
+                await SendAsync(GameMessageType.HeartbeatRequest, new HeartbeatRequest
+                {
+                    ClientTimeMillis = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                });
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
+
+        private void ReadKeyboardInput()
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+            {
+                SendMove(Direction.Up);
+            }
+            else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+            {
+                SendMove(Direction.Down);
+            }
+            else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
+            {
+                SendMove(Direction.Left);
+            }
+            else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D))
+            {
+                SendMove(Direction.Right);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                SendAttack(Direction.Right);
+            }
+        }
+
+        /// <summary>
+        /// 只发送移动方向和递增序号，不发送本地坐标。最终坐标由服务端返回并写入 Store。
+        /// </summary>
+        public void SendMove(Direction direction)
+        {
+            if (!CanSendSceneInput())
+            {
+                return;
+            }
+
+            moveInputSequence++;
+            _ = SendSceneInputAsync(GameMessageType.MoveRequest, new MoveRequest
+            {
+                Direction = direction,
+                InputSequence = moveInputSequence
+            });
+        }
+
+        /// <summary>
+        /// 只发送技能、方向和递增序号，不发送目标、伤害或奖励。
+        /// </summary>
+        public void SendAttack(Direction direction)
+        {
+            if (!CanSendSceneInput())
+            {
+                return;
+            }
+
+            attackInputSequence++;
+            _ = SendSceneInputAsync(GameMessageType.AttackRequest, new AttackRequest
+            {
+                SkillId = 1,
+                Direction = direction,
+                InputSequence = attackInputSequence
+            });
+        }
+
+        private bool CanSendSceneInput()
+        {
+            if (sceneReady && client != null && client.IsConnected)
+            {
+                return true;
+            }
+
+            Debug.LogWarning("Scene input ignored because the client is not ready");
+            return false;
+        }
+
+        private async Task SendSceneInputAsync(GameMessageType type, IMessage body)
+        {
+            try
+            {
+                await SendAsync(type, body);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
+
+        private void ApplyMoveResponse(MoveResponse response)
+        {
+            if (response.ErrorCode != ErrorCode.Ok)
+            {
+                Debug.LogWarning("Move rejected: " + response.ErrorCode);
+                return;
+            }
+            if (string.IsNullOrEmpty(sceneState.LocalPlayerId))
+            {
+                Debug.LogWarning("Move response ignored because local player identity is missing");
+                return;
+            }
+
+            sceneState.ApplyPlayerPosition(new PlayerPositionSnapshot
+            {
+                PlayerId = sceneState.LocalPlayerId,
+                X = response.X,
+                Y = response.Y,
+                LastInputSequence = response.InputSequence
+            });
+        }
+
+        private void LogAttackResponse(AttackResponse response)
+        {
+            if (response.ErrorCode != ErrorCode.Ok)
+            {
+                Debug.LogWarning("Attack rejected: " + response.ErrorCode);
+                return;
+            }
+
+            Debug.Log("Attack accepted: target=" + response.TargetId
+                + ", damage=" + response.Damage
+                + ", targetHealth=" + response.TargetHealth);
+        }
+
+        private void OnConnectionFailed(Exception exception)
+        {
+            loginSucceeded = false;
+            sceneEnterRequested = false;
+            sceneReady = false;
+            Debug.LogException(exception);
+        }
+
+        private void OnDisconnected()
+        {
+            loginSucceeded = false;
+            sceneEnterRequested = false;
+            sceneReady = false;
+            Debug.Log("Game server disconnected");
+        }
+
+        private async Task SendControlMessageAsync(GameMessageType type, IMessage body)
+        {
+            try
+            {
+                await SendAsync(type, body);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
             }
         }
 

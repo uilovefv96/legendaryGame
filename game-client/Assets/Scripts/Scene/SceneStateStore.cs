@@ -17,8 +17,18 @@ namespace Legendary.Client.Scene
             new Dictionary<string, MonsterSnapshot>();
 
         public string SceneId { get; private set; }
+        public string LocalPlayerId { get; private set; }
         public IReadOnlyDictionary<string, PlayerPositionSnapshot> Players { get { return players; } }
         public IReadOnlyDictionary<string, MonsterSnapshot> Monsters { get { return monsters; } }
+
+        public void SetLocalPlayerId(string playerId)
+        {
+            if (string.IsNullOrEmpty(playerId))
+            {
+                throw new System.ArgumentException("playerId must not be empty", nameof(playerId));
+            }
+            LocalPlayerId = playerId;
+        }
 
         public void ApplySnapshot(SceneSnapshot snapshot)
         {
@@ -37,6 +47,13 @@ namespace Legendary.Client.Scene
 
         public void ApplyPlayerPosition(PlayerPositionSnapshot snapshot)
         {
+            if (players.TryGetValue(snapshot.PlayerId, out PlayerPositionSnapshot current)
+                && current.LastInputSequence >= snapshot.LastInputSequence)
+            {
+                // TCP 通常保证同一连接内有序，但响应和主动广播都可能更新同一个玩家；
+                // 序号保护可以避免旧状态覆盖新状态，也方便以后接入重连或多路消息来源。
+                return;
+            }
             players[snapshot.PlayerId] = snapshot;
         }
 

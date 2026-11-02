@@ -20,9 +20,25 @@ namespace Legendary.Client.Network
 
         private void Update()
         {
+            ProcessPending();
+        }
+
+        /// <summary>
+        /// 在 Unity 主线程消费网络线程投递的回调。
+        /// </summary>
+        public static void ProcessPending()
+        {
             while (PendingActions.TryDequeue(out Action action))
             {
-                action();
+                try
+                {
+                    action();
+                }
+                catch (Exception exception)
+                {
+                    // 一条消息处理失败不能阻断同一帧后续消息；日志保留异常，便于定位协议或表现层错误。
+                    Debug.LogException(exception);
+                }
             }
         }
     }

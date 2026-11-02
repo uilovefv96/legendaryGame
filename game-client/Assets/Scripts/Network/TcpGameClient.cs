@@ -18,6 +18,7 @@ namespace Legendary.Client.Network
         private CancellationTokenSource cancellation;
         private TcpClient tcpClient;
         private NetworkStream stream;
+        private volatile bool connected;
 
         public event Action<GameClientMessage> MessageReceived;
         public event Action<Exception> ConnectionFailed;
@@ -25,7 +26,7 @@ namespace Legendary.Client.Network
 
         public bool IsConnected
         {
-            get { return tcpClient != null && tcpClient.Connected; }
+            get { return connected; }
         }
 
         public async Task ConnectAsync(string host, int port, CancellationToken cancellationToken)
@@ -38,13 +39,14 @@ namespace Legendary.Client.Network
             tcpClient = new TcpClient();
             await tcpClient.ConnectAsync(host, port).ConfigureAwait(false);
             stream = tcpClient.GetStream();
+            connected = true;
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _ = ReceiveLoopAsync(cancellation.Token);
         }
 
         public async Task SendAsync(GameMessageType type, uint requestId, IMessage body)
         {
-            if (stream == null)
+            if (!IsConnected || stream == null)
             {
                 throw new InvalidOperationException("client is not connected");
             }
@@ -63,6 +65,7 @@ namespace Legendary.Client.Network
 
         public void Dispose()
         {
+            connected = false;
             cancellation?.Cancel();
             stream?.Dispose();
             tcpClient?.Close();
@@ -90,6 +93,7 @@ namespace Legendary.Client.Network
             }
             finally
             {
+                connected = false;
                 Disconnected?.Invoke();
             }
         }
