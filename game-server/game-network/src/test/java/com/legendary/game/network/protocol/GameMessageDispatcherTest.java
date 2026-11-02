@@ -16,6 +16,9 @@ import com.legendary.protocol.HeartbeatRequest;
 import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
+import com.legendary.protocol.Direction;
+import com.legendary.protocol.MoveRequest;
+import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.SceneSnapshot;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -211,6 +214,45 @@ class GameMessageDispatcherTest {
 
             channel.close();
             assertTrue(sessionRegistry.findByPlayerId(loginResponse.getPlayerId()).isEmpty());
+        } finally {
+            scene.close();
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void moveRequestReturnsAuthoritativePositionAfterSceneTick() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(10, 10);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        try {
+            scene.start();
+            channel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            LoginResponse loginResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(channel).body());
+            channel.writeInbound(new GameMessage(
+                    MessageType.ENTER_SCENE_REQUEST,
+                    201,
+                    EnterSceneRequest.newBuilder().setSceneId(Scene.DEFAULT_SCENE_ID).build()));
+            decodeOutboundEventually(channel);
+            decodeOutboundEventually(channel);
+
+            channel.writeInbound(new GameMessage(
+                    MessageType.MOVE_REQUEST,
+                    301,
+                    MoveRequest.newBuilder()
+                            .setDirection(Direction.RIGHT)
+                            .setInputSequence(1)
+                            .build()));
+            GameMessage moveMessage = decodeOutboundEventually(channel);
+            assertEquals(MessageType.MOVE_RESPONSE, moveMessage.type());
+            MoveResponse response = assertInstanceOf(MoveResponse.class, moveMessage.body());
+            assertEquals(ErrorCode.OK, response.getErrorCode());
+            assertEquals(1, response.getInputSequence());
+            assertEquals(1, response.getX());
+            assertEquals(0, response.getY());
+            assertTrue(sessionRegistry.findByPlayerId(loginResponse.getPlayerId()).isPresent());
         } finally {
             scene.close();
             channel.finishAndReleaseAll();

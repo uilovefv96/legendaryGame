@@ -7,5 +7,10 @@ package com.legendary.game.world;
  * 这个领域对象转换为 Protocol Buffers 消息，避免 {@code game-world} 依赖 Netty 或
  * Protobuf 的传输细节。</p>
  */
-public record ScenePlayerSnapshot(String playerId, int x, int y) {
+public record ScenePlayerSnapshot(String playerId, int x, int y, int lastInputSequence) {
+
+    /** 兼容进入场景时创建初始位置的简写构造器。 */
+    public ScenePlayerSnapshot(String playerId, int x, int y) {
+        this(playerId, x, y, 0);
+    }
 }

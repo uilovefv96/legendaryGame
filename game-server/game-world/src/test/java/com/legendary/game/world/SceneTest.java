@@ -126,4 +126,33 @@ class SceneTest {
             scene.close();
         }
     }
+
+    @Test
+    void moveAcceptsIncreasingInputAndRejectsReplayAndOutOfBounds() {
+        Scene scene = new Scene(10, 10, 2, 2, event -> {
+        });
+        SceneMoveResult[] results = new SceneMoveResult[3];
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+
+            assertTrue(scene.submit(new MoveSceneCommand("player-001", MoveDirection.RIGHT, 1,
+                    result -> results[0] = result)));
+            assertTrue(scene.submit(new MoveSceneCommand("player-001", MoveDirection.RIGHT, 1,
+                    result -> results[1] = result)));
+            assertTrue(scene.submit(new MoveSceneCommand("player-001", MoveDirection.DOWN, 2,
+                    result -> results[2] = result)));
+
+            assertEquals(3, scene.tickOnce());
+            assertTrue(results[0].accepted());
+            assertEquals(1, results[0].player().orElseThrow().x());
+            assertFalse(results[1].accepted());
+            assertEquals(MoveRejectionReason.INVALID_INPUT_SEQUENCE, results[1].rejectionReason());
+            assertFalse(results[2].accepted());
+            assertEquals(MoveRejectionReason.OUT_OF_BOUNDS, results[2].rejectionReason());
+        } finally {
+            scene.close();
+        }
+    }
 }

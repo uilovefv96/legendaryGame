@@ -29,6 +29,9 @@ public final class Scene implements AutoCloseable {
 
     /** 当前阶段只开放一个默认场景，避免在进入场景之前引入场景路由复杂度。 */
     public static final String DEFAULT_SCENE_ID = "default-scene";
+    /** 第一版地图使用固定整数坐标，合法坐标范围为 0（含）到宽高（不含）。 */
+    private static final int DEFAULT_MAP_WIDTH = 100;
+    private static final int DEFAULT_MAP_HEIGHT = 100;
     /** 20 Tick/s 的调度周期；这是调度目标，不是性能承诺。 */
     public static final long TICK_PERIOD_MILLIS = 50;
     /** 当前阶段用于防止单次 Tick 无限消耗积压命令的默认上限。 */
@@ -46,6 +49,8 @@ public final class Scene implements AutoCloseable {
     private final BlockingQueue<SceneCommand> commandQueue;
     /** 单次 Tick 最多处理的命令数，避免积压时饿死实体更新和广播。 */
     private final int maxCommandsPerTick;
+    private final int mapWidth;
+    private final int mapHeight;
     /** 场景状态变化的输出端口，由网络层或测试注入。 */
     private volatile SceneEventListener eventListener;
     /**
@@ -67,7 +72,8 @@ public final class Scene implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public Scene() {
-        this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK, event -> {
+        this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK,
+                DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, event -> {
         });
     }
 
@@ -78,7 +84,7 @@ public final class Scene implements AutoCloseable {
      * @param maxCommandsPerTick 单次 Tick 最多处理的命令数，必须大于 0
      */
     public Scene(int queueCapacity, int maxCommandsPerTick) {
-        this(queueCapacity, maxCommandsPerTick, event -> {
+        this(queueCapacity, maxCommandsPerTick, DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, event -> {
         });
     }
 
@@ -88,14 +94,34 @@ public final class Scene implements AutoCloseable {
      * @param eventListener 状态变化监听器；不能为空
      */
     public Scene(int queueCapacity, int maxCommandsPerTick, SceneEventListener eventListener) {
+        this(queueCapacity, maxCommandsPerTick, DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, eventListener);
+    }
+
+    /**
+     * 创建可配置地图边界的场景。
+     *
+     * @param mapWidth 地图横向大小，合法 x 为 {@code [0, mapWidth)
+     * @param mapHeight 地图纵向大小，合法 y 为 {@code [0, mapHeight)
+     */
+    public Scene(
+            int queueCapacity,
+            int maxCommandsPerTick,
+            int mapWidth,
+            int mapHeight,
+            SceneEventListener eventListener) {
         if (queueCapacity <= 0) {
             throw new IllegalArgumentException("queueCapacity must be positive");
         }
         if (maxCommandsPerTick <= 0) {
             throw new IllegalArgumentException("maxCommandsPerTick must be positive");
         }
+        if (mapWidth <= 0 || mapHeight <= 0) {
+            throw new IllegalArgumentException("map dimensions must be positive");
+        }
         this.commandQueue = new ArrayBlockingQueue<>(queueCapacity);
         this.maxCommandsPerTick = maxCommandsPerTick;
+        this.mapWidth = mapWidth;
+        this.mapHeight = mapHeight;
         this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
     }
 
@@ -167,8 +193,59 @@ public final class Scene implements AutoCloseable {
         }
 
         boolean added = !playersById.containsKey(playerId);
-        playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0));
+        playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0, 0));
         return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()), added);
+    }
+
+    /**
+     * 在场景线程中校验并执行一次移动。
+     *
+     * <p>输入序号必须严格递增，避免旧包或重复包回退玩家状态；一次命令只移动一个整数
+     * 单位，保证当前垂直切片易于测试。越界时不修改玩家位置。</p>
+     */
+    SceneMoveResult move(String playerId, MoveDirection direction, int inputSequence) {
+        ScenePlayerSnapshot current = playersById.get(playerId);
+        if (current == null) {
+            return moveRejected(playerId, inputSequence, MoveRejectionReason.NOT_IN_SCENE, null);
+        }
+        if (direction == null) {
+            return moveRejected(playerId, inputSequence, MoveRejectionReason.INVALID_DIRECTION, current);
+        }
+        if (inputSequence <= current.lastInputSequence()) {
+            return moveRejected(playerId, inputSequence, MoveRejectionReason.INVALID_INPUT_SEQUENCE, current);
+        }
+
+        int nextX = current.x() + direction.deltaX();
+        int nextY = current.y() + direction.deltaY();
+        if (nextX < 0 || nextX >= mapWidth || nextY < 0 || nextY >= mapHeight) {
+            return moveRejected(playerId, inputSequence, MoveRejectionReason.OUT_OF_BOUNDS, current);
+        }
+
+        ScenePlayerSnapshot updated = new ScenePlayerSnapshot(playerId, nextX, nextY, inputSequence);
+        playersById.put(playerId, updated);
+        return new SceneMoveResult(
+                true,
+                MoveRejectionReason.NONE,
+                DEFAULT_SCENE_ID,
+                playerId,
+                inputSequence,
+                java.util.Optional.of(updated),
+                List.copyOf(playersById.values()));
+    }
+
+    private SceneMoveResult moveRejected(
+            String playerId,
+            int inputSequence,
+            MoveRejectionReason reason,
+            ScenePlayerSnapshot current) {
+        return new SceneMoveResult(
+                false,
+                reason,
+                DEFAULT_SCENE_ID,
+                playerId,
+                inputSequence,
+                java.util.Optional.ofNullable(current),
+                List.copyOf(playersById.values()));
     }
 
     /**

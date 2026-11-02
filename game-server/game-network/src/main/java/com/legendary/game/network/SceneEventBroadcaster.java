@@ -72,6 +72,7 @@ public final class SceneEventBroadcaster {
                 .setPlayerId(player.playerId())
                 .setX(player.x())
                 .setY(player.y())
+                .setLastInputSequence(player.lastInputSequence())
                 .build();
     }
 }

@@ -4,6 +4,10 @@ import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.world.EnterSceneCommand;
 import com.legendary.game.world.LeaveSceneCommand;
+import com.legendary.game.world.MoveDirection;
+import com.legendary.game.world.MoveSceneCommand;
+import com.legendary.game.world.MoveRejectionReason;
+import com.legendary.game.world.SceneMoveResult;
 import com.legendary.game.world.Scene;
 import com.legendary.game.world.SceneEntryResult;
 import com.legendary.game.world.ScenePlayerSnapshot;
@@ -13,6 +17,9 @@ import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
 import com.legendary.protocol.EnterSceneRequest;
 import com.legendary.protocol.EnterSceneResponse;
+import com.legendary.protocol.Direction;
+import com.legendary.protocol.MoveRequest;
+import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.SceneSnapshot;
 import io.netty.channel.ChannelHandlerContext;
@@ -49,6 +56,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             case LOGIN_REQUEST -> handleLogin(context, message);
             case HEARTBEAT_REQUEST -> handleHeartbeat(context, message);
             case ENTER_SCENE_REQUEST -> handleEnterScene(context, message);
+            case MOVE_REQUEST -> handleMove(context, message);
             default -> context.close();
         }
     }
@@ -122,6 +130,87 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
     }
 
     /**
+     * 把客户端移动意图转换为领域命令。
+     *
+     * <p>网络线程只做身份校验、枚举映射和队列提交；坐标、输入序号和地图边界由场景
+     * Tick 线程判定。这样客户端无法通过伪造最终坐标绕过服务端权威规则。</p>
+     */
+    private void handleMove(ChannelHandlerContext context, GameMessage message) {
+        if (scene == null) {
+            context.close();
+            return;
+        }
+
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
+        if (session == null) {
+            writeMoveResponse(context, message.requestId(), new SceneMoveResult(
+                    false,
+                    MoveRejectionReason.NOT_IN_SCENE,
+                    Scene.DEFAULT_SCENE_ID,
+                    "",
+                    0,
+                    java.util.Optional.empty(),
+                    java.util.List.of()));
+            return;
+        }
+
+        MoveRequest request = (MoveRequest) message.body();
+        MoveDirection direction = toMoveDirection(request.getDirection());
+        MoveSceneCommand command = new MoveSceneCommand(
+                session.playerId(),
+                direction,
+                request.getInputSequence(),
+                result -> writeMoveResponse(context, message.requestId(), result));
+        if (!scene.submit(command)) {
+            writeMoveResponse(context, message.requestId(), new SceneMoveResult(
+                    false,
+                    MoveRejectionReason.INVALID_INPUT_SEQUENCE,
+                    Scene.DEFAULT_SCENE_ID,
+                    session.playerId(),
+                    request.getInputSequence(),
+                    java.util.Optional.empty(),
+                    java.util.List.of()));
+        }
+    }
+
+    private MoveDirection toMoveDirection(Direction direction) {
+        return switch (direction) {
+            case UP -> MoveDirection.UP;
+            case DOWN -> MoveDirection.DOWN;
+            case LEFT -> MoveDirection.LEFT;
+            case RIGHT -> MoveDirection.RIGHT;
+            case DIRECTION_UNSPECIFIED -> null;
+            case UNRECOGNIZED -> null;
+        };
+    }
+
+    private void writeMoveResponse(ChannelHandlerContext context, long requestId, SceneMoveResult result) {
+        if (!context.channel().isActive()) {
+            return;
+        }
+        MoveResponse.Builder response = MoveResponse.newBuilder()
+                .setErrorCode(toErrorCode(result))
+                .setInputSequence(result.inputSequence());
+        result.player().ifPresent(player -> response
+                .setX(player.x())
+                .setY(player.y()));
+        context.writeAndFlush(new GameMessage(MessageType.MOVE_RESPONSE, requestId, response.build()));
+    }
+
+    private ErrorCode toErrorCode(SceneMoveResult result) {
+        if (result.accepted()) {
+            return ErrorCode.OK;
+        }
+        return switch (result.rejectionReason()) {
+            case NOT_IN_SCENE -> ErrorCode.NOT_IN_SCENE;
+            case INVALID_INPUT_SEQUENCE -> ErrorCode.INVALID_INPUT_SEQUENCE;
+            case OUT_OF_BOUNDS -> ErrorCode.OUT_OF_BOUNDS;
+            case INVALID_DIRECTION -> ErrorCode.INVALID_DIRECTION;
+            case NONE -> ErrorCode.INVALID_REQUEST;
+        };
+    }
+
+    /**
      * 将场景线程生成的领域结果转换为协议消息。
      *
      * <p>Netty 的 Channel 写操作可以从场景线程发起，Netty 会把真正的出站任务切回
@@ -152,6 +241,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
                         .setPlayerId(player.playerId())
                         .setX(player.x())
                         .setY(player.y())
+                        .setLastInputSequence(player.lastInputSequence())
                         .build());
             }
             // requestId=0 表示这是由场景状态变化触发的服务端主动快照。
