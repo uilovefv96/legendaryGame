@@ -62,14 +62,16 @@ namespace Legendary.Protocol {
             "ZV9pZBgBIAEoCRIRCglwbGF5ZXJfaWQYAiABKAkSEgoKZXhwZXJpZW5jZRgD",
             "IAEoBRIMCgRnb2xkGAQgASgFKk0KCURpcmVjdGlvbhIZChVESVJFQ1RJT05f",
             "VU5TUEVDSUZJRUQQABIGCgJVUBABEggKBERPV04QAhIICgRMRUZUEAMSCQoF",
-            "UklHSFQQBCqRAgoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVfVU5TUEVDSUZJ",
+            "UklHSFQQBCrIAgoJRXJyb3JDb2RlEhoKFkVSUk9SX0NPREVfVU5TUEVDSUZJ",
             "RUQQABIGCgJPSxABEhMKD0lOVkFMSURfUkVRVUVTVBACEhUKEU5PVF9BVVRI",
             "RU5USUNBVEVEEAMSDwoLU0VSVkVSX0JVU1kQBBIQCgxOT1RfSU5fU0NFTkUQ",
             "BRIaChZJTlZBTElEX0lOUFVUX1NFUVVFTkNFEAYSEQoNT1VUX09GX0JPVU5E",
             "UxAHEhUKEUlOVkFMSURfRElSRUNUSU9OEAgSEQoNSU5WQUxJRF9TS0lMTBAJ",
             "EhUKEVNLSUxMX09OX0NPT0xET1dOEAoSEAoMT1VUX09GX1JBTkdFEAsSDwoL",
-            "VEFSR0VUX0RFQUQQDEI9ChZjb20ubGVnZW5kYXJ5LnByb3RvY29sQgxHYW1l",
-            "UHJvdG9jb2xQAaoCEkxlZ2VuZGFyeS5Qcm90b2NvbGIGcHJvdG8z"));
+            "VEFSR0VUX0RFQUQQDBIeChpQTEFZRVJfUFJPRklMRV9VTkFWQUlMQUJMRRAN",
+            "EhUKEUxPR0lOX0lOX1BST0dSRVNTEA5CPQoWY29tLmxlZ2VuZGFyeS5wcm90",
+            "b2NvbEIMR2FtZVByb3RvY29sUAGqAhJMZWdlbmRhcnkuUHJvdG9jb2xiBnBy",
+            "b3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Legendary.Protocol.Direction), typeof(global::Legendary.Protocol.ErrorCode), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -118,6 +120,8 @@ namespace Legendary.Protocol {
     [pbr::OriginalName("SKILL_ON_COOLDOWN")] SkillOnCooldown = 10,
     [pbr::OriginalName("OUT_OF_RANGE")] OutOfRange = 11,
     [pbr::OriginalName("TARGET_DEAD")] TargetDead = 12,
+    [pbr::OriginalName("PLAYER_PROFILE_UNAVAILABLE")] PlayerProfileUnavailable = 13,
+    [pbr::OriginalName("LOGIN_IN_PROGRESS")] LoginInProgress = 14,
   }
 
   #endregion

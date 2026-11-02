@@ -2,6 +2,7 @@ package com.legendary.game.network;
 
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.network.session.SessionPresenceRecorder;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.world.Scene;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
@@ -48,6 +49,7 @@ public final class GameServer implements AutoCloseable {
     /** 场景入口，由启动层注入；网络层只负责把消息转换为场景命令。 */
     private final Scene scene;
     private final SessionPresenceRecorder presenceRecorder;
+    private final PlayerProfileStore profileStore;
 
     /**
      * 创建服务端配置对象；真正创建线程组和绑定端口发生在 {@link #start()}。
@@ -66,10 +68,21 @@ public final class GameServer implements AutoCloseable {
             SessionRegistry sessionRegistry,
             Scene scene,
             SessionPresenceRecorder presenceRecorder) {
+        this(port, sessionRegistry, scene, presenceRecorder, null);
+    }
+
+    /** 创建可选角色档案存储的服务端；数据库只影响登录加载，不进入 Scene Tick。 */
+    public GameServer(
+            int port,
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            SessionPresenceRecorder presenceRecorder,
+            PlayerProfileStore profileStore) {
         this.port = port;
         this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
         this.scene = Objects.requireNonNull(scene, "scene");
         this.presenceRecorder = Objects.requireNonNull(presenceRecorder, "presenceRecorder");
+        this.profileStore = profileStore;
     }
 
     /**
@@ -91,7 +104,8 @@ public final class GameServer implements AutoCloseable {
                 .group(bossGroup, workerGroup)
                 .channel(NioServerSocketChannel.class)
                 // 为每条客户端连接创建独立的 ChannelPipeline。
-                .childHandler(new GameChannelInitializer(sessionRegistry, scene, presenceRecorder))
+                .childHandler(new GameChannelInitializer(
+                        sessionRegistry, scene, presenceRecorder, profileStore))
                 // TCP_NODELAY 禁用 Nagle 算法，减少小消息等待合并的延迟。
                 .childOption(ChannelOption.TCP_NODELAY, true)
                 // 保持 TCP 层的连接存活探测；应用层心跳仍然需要后续单独实现。

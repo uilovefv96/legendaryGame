@@ -1,5 +1,7 @@
 package com.legendary.game.network.session;
 
+import com.legendary.game.player.PlayerProfile;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.protocol.LoginRequest;
 import io.netty.channel.Channel;
 import io.netty.util.AttributeKey;
@@ -8,6 +10,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -37,6 +42,8 @@ public final class SessionRegistry {
     private final ConcurrentMap<String, ClientSession> playerById = new ConcurrentHashMap<>();
     /** 进程内稳定身份表；断线重连不能因为换了 TCP Channel 就创建新玩家。 */
     private final ConcurrentMap<String, PlayerIdentity> identityByAccountName = new ConcurrentHashMap<>();
+    /** 防止同一条连接在角色档案还未加载完成时重复提交登录请求。 */
+    private final ConcurrentMap<Channel, String> pendingLoginByChannel = new ConcurrentHashMap<>();
 
     /**
      * 为当前 Channel 创建并绑定登录 Session。
@@ -61,11 +68,127 @@ public final class SessionRegistry {
                     long sequence = idSequence.incrementAndGet();
                     return new PlayerIdentity("account-" + sequence, "player-" + sequence);
                 });
+        return Optional.of(registerSession(channel, accountName, identity.accountId(), identity.playerId()));
+    }
+
+    /**
+     * 异步加载角色档案后再注册 Session。
+     *
+     * <p>数据库查询由 {@link PlayerProfileStore} 自己的持久化线程执行；查询完成后，
+     * 通过 Channel 的 EventLoop 回到网络线程完成 Session、顶号和 Channel 属性修改。
+     * 这样数据库慢时不会阻塞 Netty EventLoop，也不会让持久化线程直接修改网络连接状态。</p>
+     */
+    public CompletionStage<LoginResult> loginAsync(
+            Channel channel,
+            LoginRequest request,
+            PlayerProfileStore profileStore) {
+        if (profileStore == null) {
+            throw new IllegalArgumentException("profileStore must not be null");
+        }
+        String accountName = normalizeAccountName(request.getAccountName());
+        if (accountName.isEmpty()) {
+            return CompletableFuture.completedFuture(LoginResult.invalidRequest());
+        }
+
+        ClientSession existing = channel.attr(SESSION_KEY).get();
+        if (existing != null) {
+            return CompletableFuture.completedFuture(existing.accountName().equals(accountName)
+                    ? LoginResult.success(existing)
+                    : LoginResult.invalidRequest());
+        }
+        String pendingAccount = pendingLoginByChannel.putIfAbsent(channel, accountName);
+        if (pendingAccount != null) {
+            return CompletableFuture.completedFuture(
+                    pendingAccount.equals(accountName)
+                            ? LoginResult.inProgress()
+                            : LoginResult.invalidRequest());
+        }
+
+        PlayerIdentity candidate = identityByAccountName.computeIfAbsent(
+                accountName,
+                ignored -> {
+                    long sequence = idSequence.incrementAndGet();
+                    return new PlayerIdentity("account-" + sequence, "player-" + sequence);
+                });
+
+        CompletionStage<PlayerProfileStore.LoadResult> loadStage;
+        try {
+            loadStage = profileStore.loadOrCreate(
+                    accountName, candidate.accountId(), candidate.playerId());
+        } catch (RuntimeException exception) {
+            pendingLoginByChannel.remove(channel, accountName);
+            return CompletableFuture.completedFuture(LoginResult.failed(exception));
+        }
+        if (loadStage == null) {
+            pendingLoginByChannel.remove(channel, accountName);
+            return CompletableFuture.completedFuture(LoginResult.failed(
+                    new IllegalStateException("player profile store returned null stage")));
+        }
+
+        CompletableFuture<LoginResult> result = new CompletableFuture<>();
+        loadStage.whenComplete((loadResult, failure) -> {
+            try {
+                channel.eventLoop().execute(() -> finishAsyncLogin(
+                        channel, accountName, loadResult, failure, result));
+            } catch (RejectedExecutionException rejectedExecution) {
+                // Channel 已经关闭且 EventLoop 拒绝新任务时，仍然要释放 pending 标记，
+                // 否则同一个 Channel 对象在测试或资源回收期间会永久处于“登录中”。
+                pendingLoginByChannel.remove(channel, accountName);
+                result.complete(LoginResult.channelClosed());
+            }
+        });
+        return result;
+    }
+
+    private void finishAsyncLogin(
+            Channel channel,
+            String accountName,
+            PlayerProfileStore.LoadResult loadResult,
+            Throwable failure,
+            CompletableFuture<LoginResult> result) {
+        pendingLoginByChannel.remove(channel, accountName);
+        if (!channel.isActive()) {
+            result.complete(LoginResult.channelClosed());
+            return;
+        }
+        if (failure != null) {
+            result.complete(LoginResult.failed(failure));
+            return;
+        }
+        if (loadResult == null
+                || loadResult.status() == null
+                || loadResult.status() == PlayerProfileStore.Status.FAILED
+                || loadResult.profile() == null) {
+            Throwable loadFailure = loadResult == null
+                    ? new IllegalStateException("player profile load returned null")
+                    : loadResult.failure() != null
+                            ? loadResult.failure()
+                            : new IllegalStateException("player profile load result is incomplete");
+            result.complete(LoginResult.failed(loadFailure));
+            return;
+        }
+
+        try {
+            PlayerProfile profile = loadResult.profile();
+            identityByAccountName.put(
+                    accountName, new PlayerIdentity(profile.accountId(), profile.playerId()));
+            result.complete(LoginResult.success(registerSession(
+                    channel, accountName, profile.accountId(), profile.playerId())));
+        } catch (RuntimeException exception) {
+            result.complete(LoginResult.failed(exception));
+        }
+    }
+
+    private ClientSession registerSession(
+            Channel channel,
+            String accountName,
+            String accountId,
+            String playerId) {
         ClientSession session = new ClientSession(
                 UUID.randomUUID().toString(),
                 accountName,
-                identity.accountId(),
-                identity.playerId(),
+                accountId,
+                playerId,
                 channel,
                 System.currentTimeMillis(),
                 connectionGenerationSequence.incrementAndGet());
@@ -81,7 +204,7 @@ public final class SessionRegistry {
         channel.attr(SESSION_KEY).set(session);
         sessionById.put(session.sessionId(), session);
         playerById.put(session.playerId(), session);
-        return Optional.of(session);
+        return session;
     }
 
     /**
@@ -128,6 +251,7 @@ public final class SessionRegistry {
      * 内存持续增长等问题。</p>
      */
     public void remove(Channel channel) {
+        pendingLoginByChannel.remove(channel);
         ClientSession session = channel.attr(SESSION_KEY).getAndSet(null);
         if (session == null) {
             return;
@@ -153,5 +277,36 @@ public final class SessionRegistry {
     }
 
     private record PlayerIdentity(String accountId, String playerId) {
+    }
+
+    /** 异步登录的结果，网络层据此决定返回错误、注册 Session 或静默结束。 */
+    public record LoginResult(Status status, ClientSession session, Throwable failure) {
+        public static LoginResult success(ClientSession session) {
+            return new LoginResult(Status.SUCCESS, session, null);
+        }
+
+        public static LoginResult invalidRequest() {
+            return new LoginResult(Status.INVALID_REQUEST, null, null);
+        }
+
+        public static LoginResult inProgress() {
+            return new LoginResult(Status.IN_PROGRESS, null, null);
+        }
+
+        public static LoginResult failed(Throwable failure) {
+            return new LoginResult(Status.LOAD_FAILED, null, failure);
+        }
+
+        public static LoginResult channelClosed() {
+            return new LoginResult(Status.CHANNEL_CLOSED, null, null);
+        }
+
+        public enum Status {
+            SUCCESS,
+            INVALID_REQUEST,
+            IN_PROGRESS,
+            LOAD_FAILED,
+            CHANNEL_CLOSED
+        }
     }
 }

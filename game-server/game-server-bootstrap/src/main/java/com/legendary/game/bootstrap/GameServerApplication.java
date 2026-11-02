@@ -5,6 +5,8 @@ import com.legendary.game.network.SceneEventBroadcaster;
 import com.legendary.game.network.session.SessionPresenceRecorder;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.persistence.RedisPresenceStore;
+import com.legendary.game.persistence.MySqlPlayerProfileStore;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.observability.GameMetrics;
 import com.legendary.game.observability.PrometheusMetricsServer;
 import com.legendary.game.world.Scene;
@@ -40,6 +42,7 @@ public final class GameServerApplication {
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
         SessionPresenceRecorder presenceRecorder = createPresenceRecorder();
+        PlayerProfileStore profileStore = createProfileStore();
         PrometheusMeterRegistry metricsRegistry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         GameMetrics gameMetrics = new GameMetrics(metricsRegistry, sessionRegistry);
         Scene scene = new Scene(
@@ -51,7 +54,7 @@ public final class GameServerApplication {
                 },
                 gameMetrics);
         scene.setEventListener(new SceneEventBroadcaster(sessionRegistry)::onSceneEvent);
-        GameServer server = new GameServer(port, sessionRegistry, scene, presenceRecorder);
+        GameServer server = new GameServer(port, sessionRegistry, scene, presenceRecorder, profileStore);
         PrometheusMetricsServer metricsServer = null;
         try {
             metricsServer = new PrometheusMetricsServer(metricsPort, metricsRegistry);
@@ -68,6 +71,9 @@ public final class GameServerApplication {
                 finalMetricsServer.close();
             }
             presenceRecorder.close();
+            if (profileStore != null) {
+                profileStore.close();
+            }
         }, "game-server-shutdown"));
 
         scene.start();
@@ -98,5 +104,23 @@ public final class GameServerApplication {
         String keyPrefix = System.getProperty("game.redis.key-prefix", "legendary:presence");
         long ttlSeconds = Long.getLong("game.redis.ttl.seconds", 45L);
         return RedisPresenceStore.connect(host, port, password, keyPrefix, Duration.ofSeconds(ttlSeconds));
+    }
+
+    /**
+     * MySQL 角色档案默认关闭，避免只想运行实时内存切片时被外部数据库绑住。
+     * 显式开启后，连接失败会阻止启动，避免服务在“看似登录成功但没有长期数据”的状态下运行。
+     */
+    private static PlayerProfileStore createProfileStore() {
+        if (!Boolean.getBoolean("game.mysql.enabled")) {
+            log.info("MySQL player profile is disabled; using in-process identity state only");
+            return null;
+        }
+
+        String url = System.getProperty(
+                "game.mysql.url", "jdbc:mysql://127.0.0.1:3306/legendary_game");
+        String username = System.getProperty("game.mysql.username", "legendary");
+        String password = System.getProperty("game.mysql.password", "legendary");
+        int poolSize = Integer.getInteger("game.mysql.pool-size", 4);
+        return MySqlPlayerProfileStore.connect(url, username, password, poolSize);
     }
 }

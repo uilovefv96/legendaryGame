@@ -12,9 +12,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * 攻击等请求都应该先从 Channel 上取到当前 Session，确认“这个连接是谁”，再把操作意图
  * 投递给场景线程。</p>
  *
- * <p>当前阶段还没有数据库，所以账号和玩家 ID 由服务端临时生成。这样做的目的不是模拟真实
- * 账号系统，而是先把 Netty 长连接中的身份边界建立起来：未登录连接不能直接操作场景，断线时
- * 能根据 Session 清理在线状态。</p>
+ * <p>未启用 MySQL 时，账号和玩家 ID 由进程内注册表临时生成；启用 MySQL 后，稳定身份来自
+ * 已加载的 {@code PlayerProfile}。无论身份来源是什么，未登录连接都不能直接操作场景，断线时
+ * 都必须根据 Session 清理在线状态。</p>
  */
 public final class ClientSession {
     private final String sessionId;

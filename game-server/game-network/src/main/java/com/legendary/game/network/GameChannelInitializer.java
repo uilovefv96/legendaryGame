@@ -5,6 +5,7 @@ import com.legendary.game.network.protocol.GameMessageDecoder;
 import com.legendary.game.network.protocol.GameMessageEncoder;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.network.session.SessionPresenceRecorder;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.world.Scene;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelPipeline;
@@ -39,18 +40,28 @@ final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
     private final SessionRegistry sessionRegistry;
     private final Scene scene;
     private final SessionPresenceRecorder presenceRecorder;
+    private final PlayerProfileStore profileStore;
 
     GameChannelInitializer(SessionRegistry sessionRegistry, Scene scene) {
-        this(sessionRegistry, scene, SessionPresenceRecorder.noop());
+        this(sessionRegistry, scene, SessionPresenceRecorder.noop(), null);
     }
 
     GameChannelInitializer(
             SessionRegistry sessionRegistry,
             Scene scene,
             SessionPresenceRecorder presenceRecorder) {
+        this(sessionRegistry, scene, presenceRecorder, null);
+    }
+
+    GameChannelInitializer(
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            SessionPresenceRecorder presenceRecorder,
+            PlayerProfileStore profileStore) {
         this.sessionRegistry = sessionRegistry;
         this.scene = scene;
         this.presenceRecorder = presenceRecorder;
+        this.profileStore = profileStore;
     }
 
     /**
@@ -80,6 +91,7 @@ final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
         // 出站时将 GameMessage 编码为“14 字节 header + Protobuf body”。
         pipeline.addLast(new GameMessageEncoder());
         // 入站 GameMessage 的轻量业务分发入口；复杂场景逻辑后续会投递到 Scene 命令队列。
-        pipeline.addLast(new GameMessageDispatcher(sessionRegistry, scene, 10_000, presenceRecorder));
+        pipeline.addLast(new GameMessageDispatcher(
+                sessionRegistry, scene, 10_000, presenceRecorder, profileStore));
     }
 }

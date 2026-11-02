@@ -29,6 +29,8 @@ enum ErrorCode {
   SKILL_ON_COOLDOWN = 10;
   OUT_OF_RANGE = 11;
   TARGET_DEAD = 12;
+  PLAYER_PROFILE_UNAVAILABLE = 13;
+  LOGIN_IN_PROGRESS = 14;
 }
 
 message LoginRequest {

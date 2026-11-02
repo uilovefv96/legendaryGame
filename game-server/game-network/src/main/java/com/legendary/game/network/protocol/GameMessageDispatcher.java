@@ -3,6 +3,7 @@ package com.legendary.game.network.protocol;
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.network.session.SessionPresenceRecorder;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.world.EnterSceneCommand;
 import com.legendary.game.world.LeaveSceneCommand;
 import com.legendary.game.world.MoveDirection;
@@ -54,6 +55,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
     private final Scene scene;
     private final long reconnectGraceMillis;
     private final SessionPresenceRecorder presenceRecorder;
+    private final PlayerProfileStore profileStore;
 
     public GameMessageDispatcher(SessionRegistry sessionRegistry) {
         this(sessionRegistry, null);
@@ -79,6 +81,22 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             Scene scene,
             long reconnectGraceMillis,
             SessionPresenceRecorder presenceRecorder) {
+        this(sessionRegistry, scene, reconnectGraceMillis, presenceRecorder, null);
+    }
+
+    /**
+     * 创建带角色档案存储的分发器。
+     *
+     * <p>传入 {@code profileStore} 后，登录不再同步创建临时身份，而是先异步加载或创建
+     * MySQL 角色档案。保留无存储构造方法，是为了让网络模块的纯协议测试仍然可以使用内存
+     * Session；正式启动由 bootstrap 显式注入数据库适配器。</p>
+     */
+    public GameMessageDispatcher(
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            long reconnectGraceMillis,
+            SessionPresenceRecorder presenceRecorder,
+            PlayerProfileStore profileStore) {
         this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
         this.scene = scene;
         if (reconnectGraceMillis < 0) {
@@ -86,6 +104,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
         }
         this.reconnectGraceMillis = reconnectGraceMillis;
         this.presenceRecorder = Objects.requireNonNull(presenceRecorder, "presenceRecorder");
+        this.profileStore = profileStore;
     }
 
     @Override
@@ -102,6 +121,10 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
 
     private void handleLogin(ChannelHandlerContext context, GameMessage message) {
         LoginRequest request = (LoginRequest) message.body();
+        if (profileStore != null) {
+            handleAsyncLogin(context, message, request);
+            return;
+        }
         LoginResponse response = sessionRegistry.login(context.channel(), request)
                 .map(session -> {
                     if (scene != null) {
@@ -115,6 +138,70 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
                         .build());
 
         context.writeAndFlush(new GameMessage(MessageType.LOGIN_RESPONSE, message.requestId(), response));
+    }
+
+    private void handleAsyncLogin(
+            ChannelHandlerContext context,
+            GameMessage message,
+            LoginRequest request) {
+        sessionRegistry.loginAsync(context.channel(), request, profileStore)
+                .whenComplete((loginResult, failure) -> {
+                    if (failure != null) {
+                        log.warn("Async login failed: {}", failure.toString());
+                        writeLoginResponse(context, message.requestId(), ErrorCode.PLAYER_PROFILE_UNAVAILABLE, null);
+                        return;
+                    }
+                    if (loginResult == null) {
+                        writeLoginResponse(context, message.requestId(), ErrorCode.PLAYER_PROFILE_UNAVAILABLE, null);
+                        return;
+                    }
+                    switch (loginResult.status()) {
+                        case SUCCESS -> {
+                            ClientSession session = loginResult.session();
+                            if (scene != null) {
+                                scene.cancelScheduledLeave(session.playerId(), session.connectionGeneration());
+                            }
+                            observePresence("online", presenceRecorder.recordOnline(session));
+                            writeLoginResponse(context, message.requestId(), ErrorCode.OK, session);
+                        }
+                        case INVALID_REQUEST -> writeLoginResponse(
+                                context, message.requestId(), ErrorCode.INVALID_REQUEST, null);
+                        case IN_PROGRESS -> writeLoginResponse(
+                                context, message.requestId(), ErrorCode.LOGIN_IN_PROGRESS, null);
+                        case LOAD_FAILED -> {
+                            log.warn("Player profile load failed: {}", failureText(loginResult.failure()));
+                            writeLoginResponse(
+                                    context,
+                                    message.requestId(),
+                                    ErrorCode.PLAYER_PROFILE_UNAVAILABLE,
+                                    null);
+                        }
+                        case CHANNEL_CLOSED -> {
+                            // 连接已经关闭，不能再向 Channel 写入登录响应。
+                        }
+                    }
+                });
+    }
+
+    private void writeLoginResponse(
+            ChannelHandlerContext context,
+            long requestId,
+            ErrorCode errorCode,
+            ClientSession session) {
+        if (!context.channel().isActive()) {
+            return;
+        }
+        LoginResponse.Builder response = LoginResponse.newBuilder().setErrorCode(errorCode);
+        if (session != null) {
+            response.setAccountId(session.accountId())
+                    .setPlayerId(session.playerId())
+                    .setSessionId(session.sessionId());
+        }
+        context.writeAndFlush(new GameMessage(MessageType.LOGIN_RESPONSE, requestId, response.build()));
+    }
+
+    private String failureText(Throwable failure) {
+        return failure == null ? "unknown" : failure.toString();
     }
 
     private LoginResponse successLoginResponse(ClientSession session) {

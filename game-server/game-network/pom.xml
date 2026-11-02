@@ -17,6 +17,11 @@
         </dependency>
         <dependency>
             <groupId>com.legendary.game</groupId>
+            <artifactId>game-player</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.legendary.game</groupId>
             <artifactId>game-world</artifactId>
             <version>${project.version}</version>
         </dependency>

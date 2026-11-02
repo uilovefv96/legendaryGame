@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.network.SceneEventBroadcaster;
+import com.legendary.game.player.PlayerProfile;
+import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.world.Scene;
 import com.legendary.protocol.ErrorCode;
 import com.legendary.protocol.EnterSceneRequest;
@@ -27,9 +30,109 @@ import com.legendary.protocol.SceneSnapshot;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.timeout.IdleStateEvent;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 
 class GameMessageDispatcherTest {
+    @Test
+    void asyncLoginWaitsForProfileBeforeRegisteringSession() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();
+        PlayerProfileStore profileStore = pendingProfileStore(profileFuture);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, null, 10_000,
+                        com.legendary.game.network.session.SessionPresenceRecorder.noop(), profileStore));
+        try {
+            channel.writeInbound(new GameMessage(
+                    MessageType.LOGIN_REQUEST, 501, loginRequest("async-player")));
+
+            assertEquals(0, sessionRegistry.onlineCount());
+            assertNull(channel.readOutbound());
+
+            profileFuture.complete(PlayerProfileStore.LoadResult.loaded(
+                    new PlayerProfile("async-player", "account-db-1", "player-db-1", 120, 9)));
+            GameMessage responseMessage = decodeOutboundEventually(channel);
+            LoginResponse response = assertInstanceOf(LoginResponse.class, responseMessage.body());
+            assertEquals(ErrorCode.OK, response.getErrorCode());
+            assertEquals("account-db-1", response.getAccountId());
+            assertEquals("player-db-1", response.getPlayerId());
+            assertEquals(1, sessionRegistry.onlineCount());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void asyncLoginFailureDoesNotRegisterSession() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();
+        PlayerProfileStore profileStore = pendingProfileStore(profileFuture);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, null, 10_000,
+                        com.legendary.game.network.session.SessionPresenceRecorder.noop(), profileStore));
+        try {
+            channel.writeInbound(new GameMessage(
+                    MessageType.LOGIN_REQUEST, 502, loginRequest("failed-player")));
+            profileFuture.complete(PlayerProfileStore.LoadResult.failed(
+                    new IllegalStateException("database unavailable")));
+
+            LoginResponse response = assertInstanceOf(
+                    LoginResponse.class, decodeOutboundEventually(channel).body());
+            assertEquals(ErrorCode.PLAYER_PROFILE_UNAVAILABLE, response.getErrorCode());
+            assertEquals(0, sessionRegistry.onlineCount());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void duplicateLoginWhileProfileIsLoadingReturnsInProgress() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();
+        PlayerProfileStore profileStore = pendingProfileStore(profileFuture);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, null, 10_000,
+                        com.legendary.game.network.session.SessionPresenceRecorder.noop(), profileStore));
+        try {
+            channel.writeInbound(new GameMessage(
+                    MessageType.LOGIN_REQUEST, 503, loginRequest("pending-player")));
+            channel.writeInbound(new GameMessage(
+                    MessageType.LOGIN_REQUEST, 504, loginRequest("pending-player")));
+
+            LoginResponse inProgress = assertInstanceOf(LoginResponse.class, decodeOutbound(channel).body());
+            assertEquals(ErrorCode.LOGIN_IN_PROGRESS, inProgress.getErrorCode());
+
+            profileFuture.complete(PlayerProfileStore.LoadResult.created(
+                    new PlayerProfile("pending-player", "account-db-2", "player-db-2", 0, 0)));
+            LoginResponse success = assertInstanceOf(LoginResponse.class, decodeOutboundEventually(channel).body());
+            assertEquals(ErrorCode.OK, success.getErrorCode());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void closingChannelWhileProfileIsLoadingDoesNotRegisterSession() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();
+        PlayerProfileStore profileStore = pendingProfileStore(profileFuture);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, null, 10_000,
+                        com.legendary.game.network.session.SessionPresenceRecorder.noop(), profileStore));
+        channel.writeInbound(new GameMessage(
+                MessageType.LOGIN_REQUEST, 505, loginRequest("closed-player")));
+        channel.close();
+        profileFuture.complete(PlayerProfileStore.LoadResult.created(
+                new PlayerProfile("closed-player", "account-db-3", "player-db-3", 0, 0)));
+        channel.runPendingTasks();
+        assertEquals(0, sessionRegistry.onlineCount());
+        channel.finishAndReleaseAll();
+    }
+
     @Test
     void loginRegistersSessionAndWritesLoginResponse() {
         SessionRegistry sessionRegistry = new SessionRegistry();
@@ -405,6 +508,22 @@ class GameMessageDispatcherTest {
                 .build();
     }
 
+    private PlayerProfileStore pendingProfileStore(
+            CompletableFuture<PlayerProfileStore.LoadResult> profileFuture) {
+        return new PlayerProfileStore() {
+            @Override
+            public java.util.concurrent.CompletionStage<LoadResult> loadOrCreate(
+                    String accountName, String accountId, String playerId) {
+                return profileFuture;
+            }
+
+            @Override
+            public java.util.concurrent.CompletionStage<Void> save(PlayerProfile profile) {
+                return CompletableFuture.completedFuture(null);
+            }
+        };
+    }
+
     private GameMessage decodeOutbound(EmbeddedChannel sourceChannel) {
         ByteBuf encoded = sourceChannel.readOutbound();
         assertTrue(encoded != null, "expected an outbound message");
@@ -417,6 +536,9 @@ class GameMessageDispatcherTest {
 
     private GameMessage decodeOutboundEventually(EmbeddedChannel sourceChannel) throws InterruptedException {
         for (int attempt = 0; attempt < 100; attempt++) {
+            // EmbeddedChannel 不会像真实 Netty EventLoop 一样自动执行排队任务；
+            // 异步登录回调明确切回 EventLoop，因此测试需要主动推进 pending tasks。
+            sourceChannel.runPendingTasks();
             if (sourceChannel.outboundMessages().size() > 0) {
                 return decodeOutbound(sourceChannel);
             }

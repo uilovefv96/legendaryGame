@@ -36,7 +36,7 @@ gold          UNSIGNED INT
 
 `account_name` 是当前最小登录入口；`account_id` 和 `player_id` 具有唯一约束，避免两个账号共享同一角色身份。`loadOrCreate` 使用数据库唯一键保证并发首次登录不会创建两行档案。
 
-当前适配器发现已有账号时返回数据库中的稳定身份和数值，不使用调用方传入的临时身份覆盖已有记录。真正把这个结果接入 `SessionRegistry` 之前，还需要单独设计“异步登录完成前是否允许创建 Session”的状态机。
+当前适配器发现已有账号时返回数据库中的稳定身份和数值，不使用调用方传入的临时身份覆盖已有记录。登录开启 MySQL 后，`SessionRegistry.loginAsync` 会先等待这个结果，再在 Channel 的 EventLoop 注册 Session；数据库失败不会降级成一个全新角色。
 
 ## 4. 运行本地 MySQL
 
@@ -75,11 +75,35 @@ mvn -pl game-server/game-persistence -am test `
   "-Dgame.mysql.password=legendary"
 ```
 
-测试验证：首次账号创建、经验金币保存、再次加载返回同一稳定身份和数值。未设置 `game.mysql.integration=true` 时，普通构建会跳过外部 MySQL 测试。
+测试验证：首次账号创建、经验金币保存、再次加载返回同一稳定身份和数值；另有一次启用 MySQL 的真实服务端 + Bot 联调，确认登录返回数据库生成的稳定 `accountId/playerId`。未设置 `game.mysql.integration=true` 时，普通构建会跳过外部 MySQL 测试。
 
-## 6. 当前边界和复盘问题
+## 6. 登录接入和配置
 
-- 当前没有把 MySQL 加入服务端启动必需项；数据库适配器完成后，登录接入仍是下一小节。
+服务端默认保持原来的进程内登录，只有显式设置 `-Dgame.mysql.enabled=true` 才启用 MySQL 角色加载：
+
+```powershell
+mvn -f game-server/game-server-bootstrap/pom.xml exec:java `
+  "-Dgame.mysql.enabled=true" `
+  "-Dgame.mysql.url=jdbc:mysql://127.0.0.1:3306/legendary_game" `
+  "-Dgame.mysql.username=legendary" `
+  "-Dgame.mysql.password=legendary"
+```
+
+登录状态按以下顺序变化：
+
+```text
+收到 LoginRequest
+    -> 异步 loadOrCreate
+    -> 成功：切回 Channel EventLoop，注册 Session，返回 OK
+    -> 失败：不注册 Session，返回 PLAYER_PROFILE_UNAVAILABLE
+    -> 同一连接重复登录：返回 LOGIN_IN_PROGRESS
+```
+
+MySQL 的 JDBC 线程池不执行 Session 或 Scene 修改；持久化线程只产生 `LoadResult`，网络 EventLoop 才完成连接绑定。这样可以明确回答“数据库慢时会不会卡住网络线程”：不会，但登录会等待或失败，不能提前进入场景。
+
+## 7. 当前边界和复盘问题
+
+- MySQL 仍不是默认启动必需项；显式开启后连接失败会阻止服务启动，避免出现无长期数据的假登录。
 - 当前没有把坐标、攻击冷却、怪物血量写入 MySQL；这些属于实时场景状态。
 - 当前没有实现事务化奖励流水、幂等事件和服务重启后的场景恢复。
 
@@ -89,3 +113,5 @@ mvn -pl game-server/game-persistence -am test `
 - `account_name`、`account_id` 和 `player_id` 分别解决什么身份问题？
 - 为什么首次创建使用数据库唯一键，而不是先 `SELECT` 再 `INSERT`？
 - 加载角色失败时，为什么不能把它当成一个全新角色继续登录？
+- 为什么数据库回调完成后还要切回 Channel 的 EventLoop 才能注册 Session？
+- 同一连接重复发送两个登录请求时，为什么返回 `LOGIN_IN_PROGRESS` 比覆盖前一个请求更容易保证状态一致？
