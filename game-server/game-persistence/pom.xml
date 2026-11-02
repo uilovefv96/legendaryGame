@@ -12,6 +12,11 @@
     <dependencies>
         <dependency>
             <groupId>com.legendary.game</groupId>
+            <artifactId>game-player</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.legendary.game</groupId>
             <artifactId>game-network</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -19,6 +24,16 @@
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>
             <version>${lettuce.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>${hikari.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.connector.version}</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
