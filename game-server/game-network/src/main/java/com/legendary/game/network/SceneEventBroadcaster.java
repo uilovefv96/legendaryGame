@@ -9,8 +9,14 @@ import com.legendary.game.world.PlayerLeftSceneEvent;
 import com.legendary.game.world.PlayerMovedSceneEvent;
 import com.legendary.game.world.SceneEvent;
 import com.legendary.game.world.ScenePlayerSnapshot;
+import com.legendary.game.world.MonsterDamagedSceneEvent;
+import com.legendary.game.world.MonsterRemovedSceneEvent;
+import com.legendary.game.world.RewardGrantedSceneEvent;
 import com.legendary.protocol.EntityRemovedEvent;
+import com.legendary.protocol.MonsterDamagedEvent;
+import com.legendary.protocol.MonsterRemovedEvent;
 import com.legendary.protocol.PlayerPositionSnapshot;
+import com.legendary.protocol.RewardEvent;
 import java.util.Objects;
 
 /**
@@ -31,6 +37,9 @@ public final class SceneEventBroadcaster {
             case PlayerEnteredSceneEvent entered -> broadcastEntered(entered);
             case PlayerMovedSceneEvent moved -> broadcastMoved(moved);
             case PlayerLeftSceneEvent left -> broadcastLeft(left);
+            case MonsterDamagedSceneEvent damaged -> broadcastMonsterDamaged(damaged);
+            case MonsterRemovedSceneEvent removed -> broadcastMonsterRemoved(removed);
+            case RewardGrantedSceneEvent reward -> broadcastReward(reward);
         }
     }
 
@@ -58,6 +67,39 @@ public final class SceneEventBroadcaster {
         for (ScenePlayerSnapshot recipient : event.players()) {
             sendToPlayer(recipient.playerId(), new GameMessage(MessageType.ENTITY_REMOVED_EVENT, 0, removed));
         }
+    }
+
+    private void broadcastMonsterDamaged(MonsterDamagedSceneEvent event) {
+        MonsterDamagedEvent damaged = MonsterDamagedEvent.newBuilder()
+                .setSceneId(event.sceneId())
+                .setAttackerId(event.attackerId())
+                .setMonsterId(event.monster().monsterId())
+                .setDamage(event.damage())
+                .setHealth(event.monster().health())
+                .build();
+        for (ScenePlayerSnapshot recipient : event.players()) {
+            sendToPlayer(recipient.playerId(), new GameMessage(MessageType.MONSTER_DAMAGED_EVENT, 0, damaged));
+        }
+    }
+
+    private void broadcastMonsterRemoved(MonsterRemovedSceneEvent event) {
+        MonsterRemovedEvent removed = MonsterRemovedEvent.newBuilder()
+                .setSceneId(event.sceneId())
+                .setMonsterId(event.monsterId())
+                .build();
+        for (ScenePlayerSnapshot recipient : event.players()) {
+            sendToPlayer(recipient.playerId(), new GameMessage(MessageType.MONSTER_REMOVED_EVENT, 0, removed));
+        }
+    }
+
+    private void broadcastReward(RewardGrantedSceneEvent event) {
+        RewardEvent reward = RewardEvent.newBuilder()
+                .setSceneId(event.sceneId())
+                .setPlayerId(event.playerId())
+                .setExperience(event.experience())
+                .setGold(event.gold())
+                .build();
+        sendToPlayer(event.playerId(), new GameMessage(MessageType.REWARD_EVENT, 0, reward));
     }
 
     private void sendToPlayer(String playerId, GameMessage message) {

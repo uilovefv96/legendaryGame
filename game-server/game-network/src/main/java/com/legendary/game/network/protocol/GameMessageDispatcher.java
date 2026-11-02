@@ -8,6 +8,9 @@ import com.legendary.game.world.MoveDirection;
 import com.legendary.game.world.MoveSceneCommand;
 import com.legendary.game.world.MoveRejectionReason;
 import com.legendary.game.world.SceneMoveResult;
+import com.legendary.game.world.AttackSceneCommand;
+import com.legendary.game.world.SceneAttackResult;
+import com.legendary.game.world.MonsterSnapshot;
 import com.legendary.game.world.Scene;
 import com.legendary.game.world.SceneEntryResult;
 import com.legendary.game.world.ScenePlayerSnapshot;
@@ -22,6 +25,8 @@ import com.legendary.protocol.MoveRequest;
 import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.SceneSnapshot;
+import com.legendary.protocol.AttackRequest;
+import com.legendary.protocol.AttackResponse;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.timeout.IdleState;
@@ -57,6 +62,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             case HEARTBEAT_REQUEST -> handleHeartbeat(context, message);
             case ENTER_SCENE_REQUEST -> handleEnterScene(context, message);
             case MOVE_REQUEST -> handleMove(context, message);
+            case ATTACK_REQUEST -> handleAttack(context, message);
             default -> context.close();
         }
     }
@@ -184,6 +190,52 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
         };
     }
 
+    private void handleAttack(ChannelHandlerContext context, GameMessage message) {
+        if (scene == null) {
+            context.close();
+            return;
+        }
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
+        if (session == null) {
+            writeAttackResponse(context, message.requestId(), null, ErrorCode.NOT_AUTHENTICATED);
+            return;
+        }
+        AttackRequest request = (AttackRequest) message.body();
+        MoveDirection direction = toMoveDirection(request.getDirection());
+        AttackSceneCommand command = new AttackSceneCommand(
+                session.playerId(),
+                request.getSkillId(),
+                direction,
+                request.getInputSequence(),
+                result -> writeAttackResponse(context, message.requestId(), result, toErrorCode(result)));
+        if (!scene.submit(command)) {
+            writeAttackResponse(context, message.requestId(), null, ErrorCode.SERVER_BUSY);
+        }
+    }
+
+    private void writeAttackResponse(
+            ChannelHandlerContext context,
+            long requestId,
+            SceneAttackResult result,
+            ErrorCode errorCode) {
+        if (!context.channel().isActive()) {
+            return;
+        }
+        AttackResponse.Builder response = AttackResponse.newBuilder()
+                .setErrorCode(errorCode);
+        if (result != null) {
+            response.setSkillId(result.skillId())
+                    .setInputSequence(result.inputSequence())
+                    .setTargetId(result.targetId())
+                    .setDamage(result.damage())
+                    .setTargetHealth(result.targetHealth())
+                    .setTargetDead(result.targetDead())
+                    .setExperience(result.experience())
+                    .setGold(result.gold());
+        }
+        context.writeAndFlush(new GameMessage(MessageType.ATTACK_RESPONSE, requestId, response.build()));
+    }
+
     private void writeMoveResponse(ChannelHandlerContext context, long requestId, SceneMoveResult result) {
         if (!context.channel().isActive()) {
             return;
@@ -206,6 +258,22 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             case INVALID_INPUT_SEQUENCE -> ErrorCode.INVALID_INPUT_SEQUENCE;
             case OUT_OF_BOUNDS -> ErrorCode.OUT_OF_BOUNDS;
             case INVALID_DIRECTION -> ErrorCode.INVALID_DIRECTION;
+            case NONE -> ErrorCode.INVALID_REQUEST;
+        };
+    }
+
+    private ErrorCode toErrorCode(SceneAttackResult result) {
+        if (result.accepted()) {
+            return ErrorCode.OK;
+        }
+        return switch (result.rejectionReason()) {
+            case NOT_IN_SCENE -> ErrorCode.NOT_IN_SCENE;
+            case INVALID_INPUT_SEQUENCE -> ErrorCode.INVALID_INPUT_SEQUENCE;
+            case INVALID_SKILL -> ErrorCode.INVALID_SKILL;
+            case INVALID_DIRECTION -> ErrorCode.INVALID_DIRECTION;
+            case SKILL_ON_COOLDOWN -> ErrorCode.SKILL_ON_COOLDOWN;
+            case OUT_OF_RANGE -> ErrorCode.OUT_OF_RANGE;
+            case TARGET_DEAD -> ErrorCode.TARGET_DEAD;
             case NONE -> ErrorCode.INVALID_REQUEST;
         };
     }
@@ -242,6 +310,14 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
                         .setX(player.x())
                         .setY(player.y())
                         .setLastInputSequence(player.lastInputSequence())
+                        .build());
+            }
+            for (MonsterSnapshot monster : result.monsters()) {
+                snapshot.addMonsters(com.legendary.protocol.MonsterSnapshot.newBuilder()
+                        .setMonsterId(monster.monsterId())
+                        .setX(monster.x())
+                        .setY(monster.y())
+                        .setHealth(monster.health())
                         .build());
             }
             // requestId=0 表示这是由场景状态变化触发的服务端主动快照。

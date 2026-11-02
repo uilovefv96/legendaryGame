@@ -12,10 +12,12 @@ public record SceneEntryResult(
         boolean accepted,
         String sceneId,
         List<ScenePlayerSnapshot> players,
-        boolean added) {
+        boolean added,
+        List<MonsterSnapshot> monsters) {
 
     public SceneEntryResult {
         Objects.requireNonNull(sceneId, "sceneId");
         players = List.copyOf(players);
+        monsters = List.copyOf(monsters);
     }
 }

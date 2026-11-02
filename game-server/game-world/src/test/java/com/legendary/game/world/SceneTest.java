@@ -155,4 +155,57 @@ class SceneTest {
             scene.close();
         }
     }
+
+    @Test
+    void attackDamagesAdjacentMonsterAndGrantsRewardOnDeath() {
+        Scene scene = new Scene(20, 10, 3, 3, event -> {
+        });
+        SceneAttackResult[] result = new SceneAttackResult[1];
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 1, value -> result[0] = value)));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(result[0].accepted());
+            assertEquals(10, result[0].damage());
+            assertEquals(10, result[0].targetHealth());
+
+            // 普通攻击冷却为两个 Tick；先推进一个空 Tick，再发送第二次攻击。
+            assertTrue(scene.submit(SceneCommand.named("cooldown-tick", () -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 2, value -> result[0] = value)));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(result[0].targetDead());
+            assertEquals(100, result[0].experience());
+            assertEquals(10, result[0].gold());
+            assertEquals(0, scene.monsterCount());
+        } finally {
+            scene.close();
+        }
+    }
+
+    @Test
+    void attackCooldownAndRangeAreEnforcedBySceneThread() {
+        Scene scene = new Scene(20, 10, 3, 3, event -> {
+        });
+        SceneAttackResult[] results = new SceneAttackResult[2];
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 1, value -> results[0] = value)));
+            assertTrue(scene.submit(new AttackSceneCommand(
+                    "player-001", 1, MoveDirection.RIGHT, 2, value -> results[1] = value)));
+            assertEquals(2, scene.tickOnce());
+            assertTrue(results[0].accepted());
+            assertEquals(AttackRejectionReason.SKILL_ON_COOLDOWN, results[1].rejectionReason());
+        } finally {
+            scene.close();
+        }
+    }
 }

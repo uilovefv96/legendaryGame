@@ -12,10 +12,10 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>game-battle</module>
         <module>game-network</module>
         <module>game-player</module>
         <module>game-world</module>
-        <module>game-battle</module>
         <module>game-server-bootstrap</module>
     </modules>
 </project>

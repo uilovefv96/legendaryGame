@@ -7,7 +7,8 @@ package com.legendary.game.world;
  * 在单元测试中独立验证，网络层也可以把同一个事件转换成不同客户端协议。</p>
  */
 public sealed interface SceneEvent
-        permits PlayerEnteredSceneEvent, PlayerMovedSceneEvent, PlayerLeftSceneEvent {
+        permits PlayerEnteredSceneEvent, PlayerMovedSceneEvent, PlayerLeftSceneEvent,
+        MonsterDamagedSceneEvent, MonsterRemovedSceneEvent, RewardGrantedSceneEvent {
 
     String sceneId();
 }

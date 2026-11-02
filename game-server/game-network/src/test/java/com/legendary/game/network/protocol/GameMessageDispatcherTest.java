@@ -18,6 +18,9 @@ import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
 import com.legendary.protocol.Direction;
+import com.legendary.protocol.AttackRequest;
+import com.legendary.protocol.AttackResponse;
+import com.legendary.protocol.MonsterDamagedEvent;
 import com.legendary.protocol.MoveRequest;
 import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.SceneSnapshot;
@@ -308,6 +311,47 @@ class GameMessageDispatcherTest {
             scene.close();
             firstChannel.finishAndReleaseAll();
             secondChannel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
+    void attackRequestReturnsDamageAndPublishesMonsterEvent() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(20, 10);
+        scene.setEventListener(new SceneEventBroadcaster(sessionRegistry)::onSceneEvent);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        try {
+            scene.start();
+            channel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            decodeOutbound(channel);
+            enterScene(channel, 201);
+            decodeOutboundEventually(channel);
+            decodeOutboundEventually(channel);
+
+            channel.writeInbound(new GameMessage(
+                    MessageType.ATTACK_REQUEST,
+                    301,
+                    AttackRequest.newBuilder()
+                            .setSkillId(1)
+                            .setDirection(Direction.RIGHT)
+                            .setInputSequence(1)
+                            .build()));
+            GameMessage responseMessage = decodeOutboundEventually(channel);
+            AttackResponse response = assertInstanceOf(AttackResponse.class, responseMessage.body());
+            assertEquals(ErrorCode.OK, response.getErrorCode());
+            assertEquals(10, response.getDamage());
+            assertEquals(10, response.getTargetHealth());
+
+            GameMessage eventMessage = decodeOutboundEventually(channel);
+            assertEquals(MessageType.MONSTER_DAMAGED_EVENT, eventMessage.type());
+            MonsterDamagedEvent event = assertInstanceOf(MonsterDamagedEvent.class, eventMessage.body());
+            assertEquals("monster-001", event.getMonsterId());
+            assertEquals(10, event.getHealth());
+        } finally {
+            scene.close();
+            channel.finishAndReleaseAll();
         }
     }
 

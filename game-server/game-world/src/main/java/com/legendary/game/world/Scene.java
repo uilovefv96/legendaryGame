@@ -1,9 +1,11 @@
 package com.legendary.game.world;
 
+import com.legendary.game.battle.AttackRules;
 import java.util.Objects;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executors;
@@ -60,6 +62,13 @@ public final class Scene implements AutoCloseable {
      * {@link SceneCommand} 间接改变它。</p>
      */
     private final Map<String, ScenePlayerSnapshot> playersById = new LinkedHashMap<>();
+    /** 当前场景的怪物状态，只允许 scene-tick 线程修改。 */
+    private final Map<String, MonsterState> monstersById = new LinkedHashMap<>();
+    /** 攻击输入序号和冷却都属于场景状态，不能由网络线程直接更新。 */
+    private final Map<String, Integer> lastAttackInputByPlayer = new LinkedHashMap<>();
+    private final Map<String, Long> lastAttackTickByPlayer = new LinkedHashMap<>();
+    /** 场景 Tick 序号用于实现确定性的技能冷却。 */
+    private long tickSequence;
     /** 单线程调度器；它保证当前场景的 Tick 不会被多个线程同时执行。 */
     private final ScheduledExecutorService tickExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "scene-tick");
@@ -123,6 +132,7 @@ public final class Scene implements AutoCloseable {
         this.mapWidth = mapWidth;
         this.mapHeight = mapHeight;
         this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
+        monstersById.put("monster-001", new MonsterState("monster-001", 1, 0, 20));
     }
 
     /**
@@ -161,6 +171,7 @@ public final class Scene implements AutoCloseable {
      * @return 本次实际处理的命令数量
      */
     int tickOnce() {
+        tickSequence++;
         int processed = 0;
         SceneCommand command;
         while (processed < maxCommandsPerTick && (command = commandQueue.poll()) != null) {
@@ -189,12 +200,17 @@ public final class Scene implements AutoCloseable {
                 ? DEFAULT_SCENE_ID
                 : requestedSceneId;
         if (!DEFAULT_SCENE_ID.equals(sceneId)) {
-            return new SceneEntryResult(false, sceneId, List.of(), false);
+            return new SceneEntryResult(false, sceneId, List.of(), false, monsterSnapshots());
         }
 
         boolean added = !playersById.containsKey(playerId);
         playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0, 0));
-        return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()), added);
+        return new SceneEntryResult(
+                true,
+                DEFAULT_SCENE_ID,
+                List.copyOf(playersById.values()),
+                added,
+                monsterSnapshots());
     }
 
     /**
@@ -249,6 +265,106 @@ public final class Scene implements AutoCloseable {
     }
 
     /**
+     * 在场景线程中执行第一版普通攻击。
+     *
+     * <p>攻击目标由“玩家当前坐标 + 方向”确定，避免客户端提交任意目标坐标。当前地图
+     * 只放置一个相邻怪物，攻击成功后立即结算伤害；怪物死亡后从场景实体表移除。</p>
+     */
+    SceneAttackResult attack(String playerId, int skillId, MoveDirection direction, int inputSequence) {
+        ScenePlayerSnapshot attacker = playersById.get(playerId);
+        if (attacker == null) {
+            return attackRejected(playerId, skillId, inputSequence, AttackRejectionReason.NOT_IN_SCENE, null, "");
+        }
+        if (direction == null) {
+            return attackRejected(playerId, skillId, inputSequence, AttackRejectionReason.INVALID_DIRECTION, attacker, "");
+        }
+        int previousInput = lastAttackInputByPlayer.getOrDefault(playerId, 0);
+        if (inputSequence <= previousInput) {
+            return attackRejected(playerId, skillId, inputSequence,
+                    AttackRejectionReason.INVALID_INPUT_SEQUENCE, attacker, "");
+        }
+        AttackRules.SkillRule skill = AttackRules.find(skillId);
+        if (skill == null) {
+            return attackRejected(playerId, skillId, inputSequence, AttackRejectionReason.INVALID_SKILL, attacker, "");
+        }
+        long previousAttackTick = lastAttackTickByPlayer.getOrDefault(playerId, Long.MIN_VALUE);
+        if (previousAttackTick != Long.MIN_VALUE
+                && tickSequence - previousAttackTick < skill.cooldownTicks()) {
+            return attackRejected(playerId, skillId, inputSequence,
+                    AttackRejectionReason.SKILL_ON_COOLDOWN, attacker, "");
+        }
+
+        int targetX = attacker.x() + direction.deltaX();
+        int targetY = attacker.y() + direction.deltaY();
+        MonsterState target = monstersById.values().stream()
+                .filter(monster -> monster.x() == targetX && monster.y() == targetY)
+                .findFirst()
+                .orElse(null);
+        if (target == null) {
+            return attackRejected(playerId, skillId, inputSequence,
+                    AttackRejectionReason.OUT_OF_RANGE, attacker, "monster-001");
+        }
+        if (target.health() <= 0) {
+            return attackRejected(playerId, skillId, inputSequence,
+                    AttackRejectionReason.TARGET_DEAD, attacker, target.monsterId());
+        }
+
+        lastAttackInputByPlayer.put(playerId, inputSequence);
+        lastAttackTickByPlayer.put(playerId, tickSequence);
+        target.applyDamage(skill.damage());
+        boolean targetDead = target.health() == 0;
+        MonsterSnapshot targetSnapshot = target.snapshot();
+        if (targetDead) {
+            monstersById.remove(target.monsterId());
+        }
+        return new SceneAttackResult(
+                true,
+                AttackRejectionReason.NONE,
+                DEFAULT_SCENE_ID,
+                playerId,
+                skillId,
+                inputSequence,
+                target.monsterId(),
+                skill.damage(),
+                target.health(),
+                targetDead,
+                targetDead ? 100 : 0,
+                targetDead ? 10 : 0,
+                Optional.of(attacker),
+                Optional.of(targetSnapshot),
+                List.copyOf(playersById.values()));
+    }
+
+    private SceneAttackResult attackRejected(
+            String playerId,
+            int skillId,
+            int inputSequence,
+            AttackRejectionReason reason,
+            ScenePlayerSnapshot attacker,
+            String targetId) {
+        return new SceneAttackResult(
+                false,
+                reason,
+                DEFAULT_SCENE_ID,
+                playerId,
+                skillId,
+                inputSequence,
+                targetId,
+                0,
+                0,
+                false,
+                0,
+                0,
+                Optional.ofNullable(attacker),
+                Optional.empty(),
+                List.copyOf(playersById.values()));
+    }
+
+    private List<MonsterSnapshot> monsterSnapshots() {
+        return monstersById.values().stream().map(MonsterState::snapshot).toList();
+    }
+
+    /**
      * 在场景线程中移除玩家实体。
      *
      * <p>重复离场是幂等的：顶号、读空闲关闭和 TCP 断开可能让多个清理路径同时到达，
@@ -276,6 +392,11 @@ public final class Scene implements AutoCloseable {
     /** 仅供领域测试观察当前实体数量，网络模块不能绕过命令队列调用它。 */
     int playerCount() {
         return playersById.size();
+    }
+
+    /** 仅供领域测试观察怪物实体是否已经被移除。 */
+    int monsterCount() {
+        return monstersById.size();
     }
 
     /** 停止 Tick 调度器；进程关闭时先停止场景，再关闭网络资源。 */
