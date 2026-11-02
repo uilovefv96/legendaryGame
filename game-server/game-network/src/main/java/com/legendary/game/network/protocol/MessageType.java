@@ -11,6 +11,11 @@ import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.SceneSnapshot;
 import com.legendary.protocol.EntityRemovedEvent;
+import com.legendary.protocol.AttackRequest;
+import com.legendary.protocol.AttackResponse;
+import com.legendary.protocol.MonsterDamagedEvent;
+import com.legendary.protocol.MonsterRemovedEvent;
+import com.legendary.protocol.RewardEvent;
 import com.google.protobuf.MessageLite;
 import com.google.protobuf.Parser;
 import java.util.Arrays;
@@ -36,7 +41,12 @@ public enum MessageType {
     PLAYER_POSITION_SNAPSHOT(8, PlayerPositionSnapshot.parser()),
     SCENE_SNAPSHOT(9, SceneSnapshot.parser()),
     MOVE_RESPONSE(10, MoveResponse.parser()),
-    ENTITY_REMOVED_EVENT(11, EntityRemovedEvent.parser());
+    ENTITY_REMOVED_EVENT(11, EntityRemovedEvent.parser()),
+    ATTACK_REQUEST(12, AttackRequest.parser()),
+    ATTACK_RESPONSE(13, AttackResponse.parser()),
+    MONSTER_DAMAGED_EVENT(14, MonsterDamagedEvent.parser()),
+    MONSTER_REMOVED_EVENT(15, MonsterRemovedEvent.parser()),
+    REWARD_EVENT(16, RewardEvent.parser());
 
     private static final Map<Integer, MessageType> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(MessageType::code, value -> value));
