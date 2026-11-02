@@ -70,12 +70,22 @@ game-protocol/target/generated-sources/protobuf/java/
 - `MoveRequest`
 - `PlayerPositionSnapshot`
 - `SceneSnapshot`
+- `MoveResponse`
+- `AttackRequest` / `AttackResponse`
+- `MonsterDamagedEvent` / `MonsterRemovedEvent`
+- `RewardEvent`
+- `EntityRemovedEvent`
 
-当前还未实现：
+当前协议层已经完成：
 
-- C# 代码生成。
-- Bot 真实收发 Protobuf 消息。
-- 登录、移动和攻击的业务分发。
+- C# 代码生成脚本和 Unity `GameProtocol.cs` 生成结果；Unity Editor 导入仍待验证。
+- Bot 真实收发登录、心跳、进入场景、移动和攻击消息。
+- 登录、移动、攻击、怪物伤害、怪物移除和奖励的 Java 网络分发。
+
+当前仍未完成的验证：
+
+- 未登录请求和非法字段的完整协议回归。
+- Unity Editor 内的 C# 编解码、场景运行和真实 TCP 联调。
 
 当前 Java 网络层已经实现：
 
