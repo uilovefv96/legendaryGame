@@ -90,7 +90,7 @@ game-client/
 game-protocol/src/main/proto/game_protocol.proto
 ```
 
-后续需要补充 C# 生成流程，把同一份协议生成到 Unity 可引用的 C# 代码中。生成代码只表示消息体，仍然需要 Unity 侧实现 14 字节消息头和 TCP 分帧。
+仓库已增加 `tools/generate-unity-protocol.ps1`，从同一份 `.proto` 生成 `game-client/Assets/Scripts/Protocol/Generated/GameProtocol.cs`。生成代码只表示消息体，仍然需要 Unity 侧实现 14 字节消息头和 TCP 分帧。当前本机没有 Unity Editor，生成代码已完成但 Unity 导入和场景运行尚未验证。
 
 ### 5.2 Unity 侧消息帧
 

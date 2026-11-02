@@ -5,6 +5,7 @@ package legendary.protocol;
 option java_package = "com.legendary.protocol";
 option java_multiple_files = true;
 option java_outer_classname = "GameProtocol";
+option csharp_namespace = "Legendary.Protocol";
 
 enum Direction {
   DIRECTION_UNSPECIFIED = 0;
