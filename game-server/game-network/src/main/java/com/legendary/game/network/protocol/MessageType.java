@@ -7,8 +7,10 @@ import com.legendary.protocol.EnterSceneResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
 import com.legendary.protocol.MoveRequest;
+import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.SceneSnapshot;
+import com.legendary.protocol.EntityRemovedEvent;
 import com.google.protobuf.MessageLite;
 import com.google.protobuf.Parser;
 import java.util.Arrays;
@@ -32,7 +34,9 @@ public enum MessageType {
     ENTER_SCENE_REQUEST(6, EnterSceneRequest.parser()),
     ENTER_SCENE_RESPONSE(7, EnterSceneResponse.parser()),
     PLAYER_POSITION_SNAPSHOT(8, PlayerPositionSnapshot.parser()),
-    SCENE_SNAPSHOT(9, SceneSnapshot.parser());
+    SCENE_SNAPSHOT(9, SceneSnapshot.parser()),
+    MOVE_RESPONSE(10, MoveResponse.parser()),
+    ENTITY_REMOVED_EVENT(11, EntityRemovedEvent.parser());
 
     private static final Map<Integer, MessageType> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(MessageType::code, value -> value));

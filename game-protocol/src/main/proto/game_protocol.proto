@@ -20,6 +20,10 @@ enum ErrorCode {
   INVALID_REQUEST = 2;
   NOT_AUTHENTICATED = 3;
   SERVER_BUSY = 4;
+  NOT_IN_SCENE = 5;
+  INVALID_INPUT_SEQUENCE = 6;
+  OUT_OF_BOUNDS = 7;
+  INVALID_DIRECTION = 8;
 }
 
 message LoginRequest {
@@ -66,4 +70,16 @@ message PlayerPositionSnapshot {
 message SceneSnapshot {
   string scene_id = 1;
   repeated PlayerPositionSnapshot players = 2;
+}
+
+message MoveResponse {
+  ErrorCode error_code = 1;
+  uint32 input_sequence = 2;
+  int32 x = 3;
+  int32 y = 4;
+}
+
+message EntityRemovedEvent {
+  string scene_id = 1;
+  string player_id = 2;
 }
