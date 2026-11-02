@@ -88,6 +88,31 @@ class GameMessageDispatcherTest {
     }
 
     @Test
+    void asyncLoginAcceptsStoreIdentityAfterProcessRestartCandidateChanges() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();
+        PlayerProfileStore profileStore = pendingProfileStore(profileFuture);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, null, 10_000,
+                        com.legendary.game.network.session.SessionPresenceRecorder.noop(), profileStore));
+        try {
+            channel.writeInbound(new GameMessage(
+                    MessageType.LOGIN_REQUEST, 506, loginRequest("restart-safe-player")));
+            profileFuture.complete(PlayerProfileStore.LoadResult.created(
+                    new PlayerProfile("restart-safe-player", "account-from-store", "player-from-store", 0, 0)));
+
+            LoginResponse response = assertInstanceOf(
+                    LoginResponse.class, decodeOutboundEventually(channel).body());
+            assertEquals(ErrorCode.OK, response.getErrorCode());
+            assertEquals("account-from-store", response.getAccountId());
+            assertEquals("player-from-store", response.getPlayerId());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
     void duplicateLoginWhileProfileIsLoadingReturnsInProgress() throws InterruptedException {
         SessionRegistry sessionRegistry = new SessionRegistry();
         CompletableFuture<PlayerProfileStore.LoadResult> profileFuture = new CompletableFuture<>();

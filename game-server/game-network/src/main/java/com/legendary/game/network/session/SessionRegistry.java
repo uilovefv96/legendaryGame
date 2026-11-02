@@ -107,8 +107,11 @@ public final class SessionRegistry {
         PlayerIdentity candidate = identityByAccountName.computeIfAbsent(
                 accountName,
                 ignored -> {
-                    long sequence = idSequence.incrementAndGet();
-                    return new PlayerIdentity("account-" + sequence, "player-" + sequence);
+                    // MySQL 开启后，服务重启会重新创建 SessionRegistry；如果继续使用从 1001
+                    // 开始的进程内序号，新进程可能把一个新账号误撞到旧账号的唯一 account_id。
+                    // UUID 只负责生成“首次创建候选身份”，已有账号仍以数据库返回的稳定身份为准。
+                    String identity = UUID.randomUUID().toString();
+                    return new PlayerIdentity("account-" + identity, "player-" + identity);
                 });
 
         CompletionStage<PlayerProfileStore.LoadResult> loadStage;
@@ -129,7 +132,7 @@ public final class SessionRegistry {
         loadStage.whenComplete((loadResult, failure) -> {
             try {
                 channel.eventLoop().execute(() -> finishAsyncLogin(
-                        channel, accountName, loadResult, failure, result));
+                        channel, accountName, candidate, loadResult, failure, result));
             } catch (RejectedExecutionException rejectedExecution) {
                 // Channel 已经关闭且 EventLoop 拒绝新任务时，仍然要释放 pending 标记，
                 // 否则同一个 Channel 对象在测试或资源回收期间会永久处于“登录中”。
@@ -143,15 +146,18 @@ public final class SessionRegistry {
     private void finishAsyncLogin(
             Channel channel,
             String accountName,
+            PlayerIdentity candidate,
             PlayerProfileStore.LoadResult loadResult,
             Throwable failure,
             CompletableFuture<LoginResult> result) {
         pendingLoginByChannel.remove(channel, accountName);
         if (!channel.isActive()) {
+            removeCandidateIdentity(accountName, candidate);
             result.complete(LoginResult.channelClosed());
             return;
         }
         if (failure != null) {
+            removeCandidateIdentity(accountName, candidate);
             result.complete(LoginResult.failed(failure));
             return;
         }
@@ -164,6 +170,7 @@ public final class SessionRegistry {
                     : loadResult.failure() != null
                             ? loadResult.failure()
                             : new IllegalStateException("player profile load result is incomplete");
+            removeCandidateIdentity(accountName, candidate);
             result.complete(LoginResult.failed(loadFailure));
             return;
         }
@@ -175,8 +182,19 @@ public final class SessionRegistry {
             result.complete(LoginResult.success(registerSession(
                     channel, accountName, profile.accountId(), profile.playerId())));
         } catch (RuntimeException exception) {
+            removeCandidateIdentity(accountName, candidate);
             result.complete(LoginResult.failed(exception));
         }
+    }
+
+    /**
+     * 删除失败的首次创建候选，允许下一次登录重新生成身份。
+     *
+     * <p>必须带上本次候选值做条件删除，不能无条件按账号名删除；否则并发登录已经加载出
+     * 数据库稳定身份后，较晚到达的失败回调可能把正确身份删掉。</p>
+     */
+    private void removeCandidateIdentity(String accountName, PlayerIdentity candidate) {
+        identityByAccountName.remove(accountName, candidate);
     }
 
     private ClientSession registerSession(
