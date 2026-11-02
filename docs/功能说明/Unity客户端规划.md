@@ -158,6 +158,8 @@ Unity 主线程
 
 验收：Unity 能打开项目并运行空场景。
 
+当前仓库状态：已建立 `game-client/` 目录、`TcpGameClient`、`ProtocolCodec`、`MainThreadDispatcher`、`SceneStateStore` 和 `GameClientBootstrap` 骨架；本机没有 Unity Editor，尚未执行 Unity 场景打开和运行验收。
+
 ### 阶段二：C# 协议生成和本地编解码
 
 目标：Unity 能使用与 Java 服务端一致的 Protobuf 消息类。
@@ -187,6 +189,8 @@ Unity 主线程
 7. 收到断线或异常时更新 UI 状态。
 
 验收：启动 Java 服务端后，Unity 客户端登录成功并显示连接状态。
+
+当前仓库状态：C# 网络核心已实现登录、心跳响应后的进入场景请求和接收循环；定时心跳、登录 UI 和真实 Unity 运行验证仍待补齐。
 
 ### 阶段四：进入场景和快照展示
 
