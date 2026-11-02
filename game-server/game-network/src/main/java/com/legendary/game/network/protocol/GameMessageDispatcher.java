@@ -43,16 +43,27 @@ import io.netty.handler.timeout.IdleStateEvent;
  * 顺序处理。这样可以避免多个 Netty 线程同时修改同一个地图里的玩家和怪物状态。</p>
  */
 public final class GameMessageDispatcher extends SimpleChannelInboundHandler<GameMessage> {
+    private static final long DEFAULT_RECONNECT_GRACE_MILLIS = 10_000;
     private final SessionRegistry sessionRegistry;
     private final Scene scene;
+    private final long reconnectGraceMillis;
 
     public GameMessageDispatcher(SessionRegistry sessionRegistry) {
         this(sessionRegistry, null);
     }
 
     public GameMessageDispatcher(SessionRegistry sessionRegistry, Scene scene) {
+        this(sessionRegistry, scene, DEFAULT_RECONNECT_GRACE_MILLIS);
+    }
+
+    /** 测试可以缩短宽限期；生产默认保留 10 秒，给客户端重连和重新发送快照留出时间。 */
+    public GameMessageDispatcher(SessionRegistry sessionRegistry, Scene scene, long reconnectGraceMillis) {
         this.sessionRegistry = sessionRegistry;
         this.scene = scene;
+        if (reconnectGraceMillis < 0) {
+            throw new IllegalArgumentException("reconnectGraceMillis must not be negative");
+        }
+        this.reconnectGraceMillis = reconnectGraceMillis;
     }
 
     @Override
@@ -70,7 +81,12 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
     private void handleLogin(ChannelHandlerContext context, GameMessage message) {
         LoginRequest request = (LoginRequest) message.body();
         LoginResponse response = sessionRegistry.login(context.channel(), request)
-                .map(this::successLoginResponse)
+                .map(session -> {
+                    if (scene != null) {
+                        scene.cancelScheduledLeave(session.playerId(), session.connectionGeneration());
+                    }
+                    return successLoginResponse(session);
+                })
                 .orElseGet(() -> LoginResponse.newBuilder()
                         .setErrorCode(ErrorCode.INVALID_REQUEST)
                         .build());
@@ -357,10 +373,6 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
         if (session == null || scene == null) {
             return;
         }
-        scene.submit(new LeaveSceneCommand(session.playerId(), result -> {
-            if (!result.removed()) {
-                return;
-            }
-        }));
+        scene.scheduleLeave(session.playerId(), session.connectionGeneration(), reconnectGraceMillis);
     }
 }

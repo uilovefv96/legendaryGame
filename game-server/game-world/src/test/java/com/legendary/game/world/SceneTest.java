@@ -208,4 +208,40 @@ class SceneTest {
             scene.close();
         }
     }
+
+    @Test
+    void reconnectCancelsDelayedLeaveBeforeItRemovesPlayer() throws Exception {
+        Scene scene = new Scene(20, 10);
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+
+            scene.scheduleLeave("player-001", 1, 80);
+            scene.cancelScheduledLeave("player-001", 2);
+            Thread.sleep(140);
+
+            assertEquals(0, scene.tickOnce());
+            assertEquals(1, scene.playerCount());
+        } finally {
+            scene.close();
+        }
+    }
+
+    @Test
+    void delayedLeaveRemovesPlayerAfterGracePeriod() throws Exception {
+        Scene scene = new Scene(20, 10);
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+
+            scene.scheduleLeave("player-001", 1, 20);
+            Thread.sleep(80);
+            assertEquals(1, scene.tickOnce());
+            assertEquals(0, scene.playerCount());
+        } finally {
+            scene.close();
+        }
+    }
 }

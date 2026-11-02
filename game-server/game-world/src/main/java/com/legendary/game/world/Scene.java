@@ -10,8 +10,12 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -79,6 +83,11 @@ public final class Scene implements AutoCloseable {
     private final AtomicBoolean started = new AtomicBoolean();
     /** 防止 close 后继续接受新命令。 */
     private final AtomicBoolean closed = new AtomicBoolean();
+    /**
+     * 断线宽限期的代次记录。它允许旧连接的延迟任务在新连接建立后失效，避免误删恢复中的玩家。
+     */
+    private final ConcurrentMap<String, Long> latestConnectionGeneration = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, PendingLeave> pendingLeaves = new ConcurrentHashMap<>();
 
     public Scene() {
         this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK,
@@ -159,6 +168,63 @@ public final class Scene implements AutoCloseable {
     public boolean submit(SceneCommand command) {
         Objects.requireNonNull(command, "command");
         return !closed.get() && commandQueue.offer(command);
+    }
+
+    /**
+     * 为断线玩家安排延迟离场。
+     *
+     * <p>调度器线程只负责到期后投递命令，玩家 Map 仍然只由 scene-tick 线程修改。连接代次
+     * 是关键：旧连接的任务即使晚于新连接回调，也不能覆盖新连接的取消操作。</p>
+     */
+    public void scheduleLeave(String playerId, long connectionGeneration, long gracePeriodMillis) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (gracePeriodMillis < 0) {
+            throw new IllegalArgumentException("gracePeriodMillis must not be negative");
+        }
+        // EmbeddedChannel 在测试结束时可能先触发 channelInactive、再关闭 Scene；此时不再接受
+        // 延迟任务，避免把正常资源释放误判成场景调度错误。
+        if (closed.get()) {
+            return;
+        }
+        latestConnectionGeneration.compute(playerId, (ignored, latest) -> {
+            if (latest != null && latest > connectionGeneration) {
+                return latest;
+            }
+            return connectionGeneration;
+        });
+        Long latest = latestConnectionGeneration.get(playerId);
+        if (latest == null || latest != connectionGeneration) {
+            return;
+        }
+        pendingLeaves.compute(playerId, (ignored, current) -> {
+            if (current != null && current.connectionGeneration() >= connectionGeneration) {
+                return current;
+            }
+            try {
+                ScheduledFuture<?> future = tickExecutor.schedule(
+                        () -> submit(new LeaveSceneCommand(playerId, connectionGeneration, ignoredResult -> {
+                        })),
+                        gracePeriodMillis,
+                        TimeUnit.MILLISECONDS);
+                return new PendingLeave(connectionGeneration, future);
+            } catch (RejectedExecutionException rejected) {
+                // close 与断线回调并发时，场景已经不再接受新调度；这条连接不会再恢复到该场景。
+                return current;
+            }
+        });
+    }
+
+    /** 新连接建立后取消旧连接留下的延迟离场任务。 */
+    public void cancelScheduledLeave(String playerId, long connectionGeneration) {
+        Objects.requireNonNull(playerId, "playerId");
+        latestConnectionGeneration.merge(playerId, connectionGeneration, Math::max);
+        pendingLeaves.computeIfPresent(playerId, (ignored, pending) -> {
+            if (pending.connectionGeneration() <= connectionGeneration) {
+                pending.future().cancel(false);
+                return null;
+            }
+            return pending;
+        });
     }
 
     /**
@@ -375,6 +441,17 @@ public final class Scene implements AutoCloseable {
         return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
     }
 
+    /** 只允许仍处于当前连接代次的延迟离场命令删除实体。 */
+    SceneLeaveResult leaveAfterGrace(String playerId, long connectionGeneration) {
+        Long latest = latestConnectionGeneration.get(playerId);
+        if (latest == null || latest != connectionGeneration) {
+            return new SceneLeaveResult(false, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
+        }
+        pendingLeaves.remove(playerId);
+        boolean removed = playersById.remove(playerId) != null;
+        return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
+    }
+
     /** 发布场景状态事件；监听器异常不能反向终止场景 Tick。 */
     void publish(SceneEvent event) {
         try {
@@ -403,8 +480,13 @@ public final class Scene implements AutoCloseable {
     @Override
     public void close() {
         if (closed.compareAndSet(false, true)) {
+            pendingLeaves.values().forEach(pending -> pending.future().cancel(false));
+            pendingLeaves.clear();
             tickExecutor.shutdownNow();
             commandQueue.clear();
         }
+    }
+
+    private record PendingLeave(long connectionGeneration, ScheduledFuture<?> future) {
     }
 }

@@ -11,16 +11,40 @@ import java.util.function.Consumer;
  */
 public final class LeaveSceneCommand implements SceneCommand {
     private final String playerId;
+    private final Long expectedGeneration;
     private final Consumer<SceneLeaveResult> completion;
 
     public LeaveSceneCommand(String playerId, Consumer<SceneLeaveResult> completion) {
+        this(playerId, null, completion);
+    }
+
+    /**
+     * 创建带断线代次校验的延迟离场命令。
+     *
+     * <p>如果旧连接断开后玩家已经用新连接登录，场景线程必须忽略旧连接留下的离场任务，
+     * 否则会把刚恢复的玩家实体误删。</p>
+     */
+    public LeaveSceneCommand(
+            String playerId,
+            long expectedGeneration,
+            Consumer<SceneLeaveResult> completion) {
+        this(playerId, Long.valueOf(expectedGeneration), completion);
+    }
+
+    private LeaveSceneCommand(
+            String playerId,
+            Long expectedGeneration,
+            Consumer<SceneLeaveResult> completion) {
         this.playerId = requireText(playerId, "playerId");
+        this.expectedGeneration = expectedGeneration;
         this.completion = Objects.requireNonNull(completion, "completion");
     }
 
     @Override
     public void execute(Scene scene) {
-        SceneLeaveResult result = scene.leave(playerId);
+        SceneLeaveResult result = expectedGeneration == null
+                ? scene.leave(playerId)
+                : scene.leaveAfterGrace(playerId, expectedGeneration);
         completion.accept(result);
         if (result.removed()) {
             scene.publish(new PlayerLeftSceneEvent(result.sceneId(), result.playerId(), result.players()));

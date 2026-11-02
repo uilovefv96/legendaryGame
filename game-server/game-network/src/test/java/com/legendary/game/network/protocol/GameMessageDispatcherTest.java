@@ -139,6 +139,42 @@ class GameMessageDispatcherTest {
     }
 
     @Test
+    void reconnectKeepsStablePlayerIdAndRestoresExistingSceneSnapshot() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(20, 10);
+        EmbeddedChannel oldChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene, 200));
+        EmbeddedChannel newChannel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene, 200));
+        try {
+            scene.start();
+            oldChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            LoginResponse oldLogin = assertInstanceOf(LoginResponse.class, decodeOutbound(oldChannel).body());
+            enterScene(oldChannel, 201);
+            decodeOutboundEventually(oldChannel);
+            decodeOutboundEventually(oldChannel);
+
+            oldChannel.close();
+            newChannel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 301, loginRequest(" player-001 ")));
+            LoginResponse newLogin = assertInstanceOf(LoginResponse.class, decodeOutbound(newChannel).body());
+            assertEquals(oldLogin.getPlayerId(), newLogin.getPlayerId());
+            assertEquals(oldLogin.getAccountId(), newLogin.getAccountId());
+
+            enterScene(newChannel, 302);
+            decodeOutboundEventually(newChannel);
+            GameMessage snapshotMessage = decodeOutboundEventually(newChannel);
+            SceneSnapshot snapshot = assertInstanceOf(SceneSnapshot.class, snapshotMessage.body());
+            assertEquals(oldLogin.getPlayerId(), snapshot.getPlayers(0).getPlayerId());
+        } finally {
+            scene.close();
+            oldChannel.finishAndReleaseAll();
+            newChannel.finishAndReleaseAll();
+        }
+    }
+
+    @Test
     void idleEventClosesConnectionAndRemovesSession() {
         SessionRegistry sessionRegistry = new SessionRegistry();
         EmbeddedChannel channel = new EmbeddedChannel(

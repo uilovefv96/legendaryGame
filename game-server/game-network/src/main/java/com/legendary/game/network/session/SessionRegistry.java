@@ -31,9 +31,12 @@ public final class SessionRegistry {
     private static final AttributeKey<ClientSession> SESSION_KEY = AttributeKey.valueOf("legendary.session");
 
     private final AtomicLong idSequence = new AtomicLong(1000);
+    private final AtomicLong connectionGenerationSequence = new AtomicLong();
     private final ConcurrentMap<String, ClientSession> sessionById = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, ClientSession> sessionByAccountName = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, ClientSession> playerById = new ConcurrentHashMap<>();
+    /** 进程内稳定身份表；断线重连不能因为换了 TCP Channel 就创建新玩家。 */
+    private final ConcurrentMap<String, PlayerIdentity> identityByAccountName = new ConcurrentHashMap<>();
 
     /**
      * 为当前 Channel 创建并绑定登录 Session。
@@ -52,14 +55,20 @@ public final class SessionRegistry {
             return existing.accountName().equals(accountName) ? Optional.of(existing) : Optional.empty();
         }
 
-        long sequence = idSequence.incrementAndGet();
+        PlayerIdentity identity = identityByAccountName.computeIfAbsent(
+                accountName,
+                ignored -> {
+                    long sequence = idSequence.incrementAndGet();
+                    return new PlayerIdentity("account-" + sequence, "player-" + sequence);
+                });
         ClientSession session = new ClientSession(
                 UUID.randomUUID().toString(),
                 accountName,
-                "account-" + sequence,
-                "player-" + sequence,
+                identity.accountId(),
+                identity.playerId(),
                 channel,
-                System.currentTimeMillis());
+                System.currentTimeMillis(),
+                connectionGenerationSequence.incrementAndGet());
 
         ClientSession replaced = sessionByAccountName.put(accountName, session);
         if (replaced != null) {
@@ -141,5 +150,8 @@ public final class SessionRegistry {
         sessionById.remove(session.sessionId(), session);
         sessionByAccountName.remove(session.accountName(), session);
         playerById.remove(session.playerId(), session);
+    }
+
+    private record PlayerIdentity(String accountId, String playerId) {
     }
 }

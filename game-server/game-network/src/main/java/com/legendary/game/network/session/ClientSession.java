@@ -21,6 +21,8 @@ public final class ClientSession {
     private final String accountName;
     private final String accountId;
     private final String playerId;
+    /** 同一玩家的连接代次，用于区分旧连接断开和新连接建立的先后关系。 */
+    private final long connectionGeneration;
     private final Channel channel;
     private final AtomicLong lastHeartbeatMillis;
 
@@ -30,12 +32,14 @@ public final class ClientSession {
             String accountId,
             String playerId,
             Channel channel,
-            long loginTimeMillis) {
+            long loginTimeMillis,
+            long connectionGeneration) {
         this.sessionId = sessionId;
         this.accountName = accountName;
         this.accountId = accountId;
         this.playerId = playerId;
         this.channel = channel;
+        this.connectionGeneration = connectionGeneration;
         this.lastHeartbeatMillis = new AtomicLong(loginTimeMillis);
     }
 
@@ -57,6 +61,10 @@ public final class ClientSession {
 
     public Channel channel() {
         return channel;
+    }
+
+    public long connectionGeneration() {
+        return connectionGeneration;
     }
 
     public long lastHeartbeatMillis() {
