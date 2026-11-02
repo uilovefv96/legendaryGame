@@ -2,6 +2,8 @@ package com.legendary.game.persistence;
 
 import com.legendary.game.player.PlayerProfile;
 import com.legendary.game.player.PlayerProfileStore;
+import com.legendary.game.player.PlayerReward;
+import com.legendary.game.player.PlayerRewardStore;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
@@ -27,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * <p>当前只维护账号、角色身份、经验和金币。坐标、攻击冷却和怪物状态仍属于 Scene 的运行时
  * 状态，避免把数据库读写误放进每个 Tick。</p>
  */
-public final class MySqlPlayerProfileStore implements PlayerProfileStore {
+public final class MySqlPlayerProfileStore implements PlayerProfileStore, PlayerRewardStore {
     private static final Logger log = LoggerFactory.getLogger(MySqlPlayerProfileStore.class);
     private static final String INSERT_SQL = """
             INSERT INTO player_profile (account_name, account_id, player_id, experience, gold)
@@ -42,6 +44,20 @@ public final class MySqlPlayerProfileStore implements PlayerProfileStore {
             UPDATE player_profile
             SET experience = ?, gold = ?, updated_at = CURRENT_TIMESTAMP
             WHERE account_name = ? AND account_id = ? AND player_id = ?
+            """;
+    private static final String INSERT_REWARD_SQL = """
+            INSERT INTO reward_ledger (reward_id, scene_id, player_id, experience, gold)
+            VALUES (?, ?, ?, ?, ?)
+            """;
+    private static final String SELECT_REWARD_SQL = """
+            SELECT reward_id, scene_id, player_id, experience, gold
+            FROM reward_ledger
+            WHERE reward_id = ?
+            """;
+    private static final String APPLY_REWARD_SQL = """
+            UPDATE player_profile
+            SET experience = experience + ?, gold = gold + ?, updated_at = CURRENT_TIMESTAMP
+            WHERE player_id = ?
             """;
 
     private final HikariDataSource dataSource;
@@ -92,6 +108,12 @@ public final class MySqlPlayerProfileStore implements PlayerProfileStore {
     public CompletionStage<Void> save(PlayerProfile profile) {
         Objects.requireNonNull(profile, "profile");
         return CompletableFuture.runAsync(() -> saveBlocking(profile), executor);
+    }
+
+    @Override
+    public CompletionStage<PlayerRewardStore.ApplyResult> apply(PlayerReward reward) {
+        Objects.requireNonNull(reward, "reward");
+        return CompletableFuture.supplyAsync(() -> applyRewardBlocking(reward), executor);
     }
 
     @Override
@@ -148,6 +170,98 @@ public final class MySqlPlayerProfileStore implements PlayerProfileStore {
         }
     }
 
+    /**
+     * 在一个事务中写入奖励流水并累加角色属性。
+     *
+     * <p>先写流水、后更新档案，且两步必须一起提交。若只更新档案不写流水，重试任务无法
+     * 判断奖励是否已经发过；若只写流水不更新档案，玩家会看到奖励事实存在但经验金币没有
+     * 增加。数据库的行锁会让同一角色的并发奖励在 UPDATE 时串行，但不会阻塞 Scene Tick。</p>
+     */
+    private PlayerRewardStore.ApplyResult applyRewardBlocking(PlayerReward reward) {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                insertReward(connection, reward);
+                updateProfileReward(connection, reward);
+                connection.commit();
+                return PlayerRewardStore.ApplyResult.applied();
+            } catch (SQLIntegrityConstraintViolationException duplicateCandidate) {
+                rollbackQuietly(connection);
+                return resolveDuplicateReward(connection, reward, duplicateCandidate);
+            } catch (SQLException | RuntimeException exception) {
+                rollbackQuietly(connection);
+                return PlayerRewardStore.ApplyResult.failed(exception);
+            }
+        } catch (SQLException | RuntimeException exception) {
+            return PlayerRewardStore.ApplyResult.failed(exception);
+        }
+    }
+
+    private void insertReward(Connection connection, PlayerReward reward) throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement(INSERT_REWARD_SQL)) {
+            insert.setString(1, reward.rewardId());
+            insert.setString(2, reward.sceneId());
+            insert.setString(3, reward.playerId());
+            insert.setInt(4, reward.experience());
+            insert.setInt(5, reward.gold());
+            if (insert.executeUpdate() != 1) {
+                throw new SQLException("reward ledger insert did not create a row: " + reward.rewardId());
+            }
+        }
+    }
+
+    private void updateProfileReward(Connection connection, PlayerReward reward) throws SQLException {
+        try (PreparedStatement update = connection.prepareStatement(APPLY_REWARD_SQL)) {
+            update.setInt(1, reward.experience());
+            update.setInt(2, reward.gold());
+            update.setString(3, reward.playerId());
+            if (update.executeUpdate() != 1) {
+                throw new SQLException("player profile not found for reward: " + reward.playerId());
+            }
+        }
+    }
+
+    private PlayerRewardStore.ApplyResult resolveDuplicateReward(
+            Connection connection,
+            PlayerReward reward,
+            SQLIntegrityConstraintViolationException originalFailure) {
+        try (PreparedStatement select = connection.prepareStatement(SELECT_REWARD_SQL)) {
+            select.setString(1, reward.rewardId());
+            try (ResultSet resultSet = select.executeQuery()) {
+                if (!resultSet.next()) {
+                    // 不是 reward_id 冲突，例如玩家不存在触发了外键约束；不能误报为重复。
+                    return PlayerRewardStore.ApplyResult.failed(originalFailure);
+                }
+                RewardLedgerEntry existing = readRewardLedger(resultSet);
+                if (existing.matches(reward)) {
+                    return PlayerRewardStore.ApplyResult.duplicate();
+                }
+                return PlayerRewardStore.ApplyResult.failed(new IllegalStateException(
+                        "reward id already exists with different payload: " + reward.rewardId()));
+            }
+        } catch (SQLException lookupFailure) {
+            lookupFailure.addSuppressed(originalFailure);
+            return PlayerRewardStore.ApplyResult.failed(lookupFailure);
+        }
+    }
+
+    private RewardLedgerEntry readRewardLedger(ResultSet resultSet) throws SQLException {
+        return new RewardLedgerEntry(
+                resultSet.getString("reward_id"),
+                resultSet.getString("scene_id"),
+                resultSet.getString("player_id"),
+                resultSet.getInt("experience"),
+                resultSet.getInt("gold"));
+    }
+
+    private void rollbackQuietly(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            log.warn("MySQL reward transaction rollback failed", rollbackFailure);
+        }
+    }
+
     private PlayerProfile readProfile(ResultSet resultSet) throws SQLException {
         return new PlayerProfile(
                 resultSet.getString("account_name"),
@@ -162,5 +276,20 @@ public final class MySqlPlayerProfileStore implements PlayerProfileStore {
             throw new IllegalArgumentException(fieldName + " must not be blank");
         }
         return value;
+    }
+
+    private record RewardLedgerEntry(
+            String rewardId,
+            String sceneId,
+            String playerId,
+            int experience,
+            int gold) {
+        private boolean matches(PlayerReward reward) {
+            return rewardId.equals(reward.rewardId())
+                    && sceneId.equals(reward.sceneId())
+                    && playerId.equals(reward.playerId())
+                    && experience == reward.experience()
+                    && gold == reward.gold();
+        }
     }
 }

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.legendary.game.player.PlayerProfile;
 import com.legendary.game.player.PlayerProfileStore;
+import com.legendary.game.player.PlayerReward;
+import com.legendary.game.player.PlayerRewardStore;
 import java.util.concurrent.CompletableFuture;
 import java.util.UUID;
 import org.junit.jupiter.api.Assumptions;
@@ -39,6 +41,30 @@ class MySqlPlayerProfileStoreTest {
             assertEquals(PlayerProfileStore.Status.LOADED, loaded.status());
             assertEquals(updated, loaded.profile());
             assertTrue(loaded.profileOptional().isPresent());
+
+            PlayerReward reward = new PlayerReward(
+                    "reward-" + accountName,
+                    "scene-1",
+                    updated.playerId(),
+                    100,
+                    10);
+            CompletableFuture<PlayerRewardStore.ApplyResult> firstReward = store.apply(reward)
+                    .toCompletableFuture();
+            CompletableFuture<PlayerRewardStore.ApplyResult> duplicateReward = store.apply(reward)
+                    .toCompletableFuture();
+            CompletableFuture.allOf(firstReward, duplicateReward).join();
+            assertTrue(
+                    firstReward.join().status() == PlayerRewardStore.Status.APPLIED
+                            ^ duplicateReward.join().status() == PlayerRewardStore.Status.APPLIED);
+            assertTrue(
+                    firstReward.join().status() == PlayerRewardStore.Status.DUPLICATE
+                            || duplicateReward.join().status() == PlayerRewardStore.Status.DUPLICATE);
+
+            PlayerProfileStore.LoadResult rewarded = store.loadOrCreate(
+                    accountName, "different-account", "different-player")
+                    .toCompletableFuture().join();
+            assertEquals(200, rewarded.profile().experience());
+            assertEquals(20, rewarded.profile().gold());
 
             PlayerProfileStore.LoadResult identityConflict = store.loadOrCreate(
                     "mysql-conflict-" + UUID.randomUUID(),

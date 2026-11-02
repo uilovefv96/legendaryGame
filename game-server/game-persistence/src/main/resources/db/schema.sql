@@ -7,3 +7,14 @@ CREATE TABLE IF NOT EXISTS player_profile (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS reward_ledger (
+    reward_id VARCHAR(64) NOT NULL PRIMARY KEY,
+    scene_id VARCHAR(64) NOT NULL,
+    player_id VARCHAR(64) NOT NULL,
+    experience INT UNSIGNED NOT NULL,
+    gold INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reward_ledger_player
+        FOREIGN KEY (player_id) REFERENCES player_profile (player_id)
+);
