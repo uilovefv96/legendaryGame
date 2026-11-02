@@ -4,6 +4,8 @@ import com.legendary.game.network.protocol.GameMessage;
 import com.legendary.game.network.protocol.MessageType;
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.player.PlayerReward;
+import com.legendary.game.player.PlayerRewardStore;
 import com.legendary.game.world.PlayerEnteredSceneEvent;
 import com.legendary.game.world.PlayerLeftSceneEvent;
 import com.legendary.game.world.PlayerMovedSceneEvent;
@@ -18,6 +20,9 @@ import com.legendary.protocol.MonsterRemovedEvent;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.RewardEvent;
 import java.util.Objects;
+import java.util.concurrent.CompletionStage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 将场景领域事件转换成网络广播。
@@ -26,10 +31,26 @@ import java.util.Objects;
  * 状态，也不执行阻塞 IO；真正的字节编码会回到每个 Channel 所属的 Netty EventLoop。</p>
  */
 public final class SceneEventBroadcaster {
+    private static final Logger log = LoggerFactory.getLogger(SceneEventBroadcaster.class);
     private final SessionRegistry sessionRegistry;
+    private final PlayerRewardStore rewardStore;
 
     public SceneEventBroadcaster(SessionRegistry sessionRegistry) {
+        this(sessionRegistry, null);
+    }
+
+    /**
+     * 创建带奖励持久化端口的事件广播器。
+     *
+     * <p>奖励事件仍然由 Scene Tick 线程发布，但数据库提交通过 {@link PlayerRewardStore}
+     * 自己的异步线程执行。只有数据库事务成功或确认是同一 rewardId 的重复提交后，才向客户端
+     * 发送奖励消息；这样客户端收到的奖励就有长期数据作为依据。</p>
+     */
+    public SceneEventBroadcaster(
+            SessionRegistry sessionRegistry,
+            PlayerRewardStore rewardStore) {
         this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
+        this.rewardStore = rewardStore;
     }
 
     public void onSceneEvent(SceneEvent event) {
@@ -93,6 +114,49 @@ public final class SceneEventBroadcaster {
     }
 
     private void broadcastReward(RewardGrantedSceneEvent event) {
+        if (rewardStore == null) {
+            // 未启用 MySQL 时仍保留内存垂直切片的可运行性，但此时奖励不会跨进程重启恢复。
+            sendReward(event);
+            return;
+        }
+
+        PlayerReward reward = new PlayerReward(
+                event.rewardId(),
+                event.sceneId(),
+                event.playerId(),
+                event.experience(),
+                event.gold());
+        CompletionStage<PlayerRewardStore.ApplyResult> applyStage;
+        try {
+            applyStage = rewardStore.apply(reward);
+        } catch (RuntimeException exception) {
+            log.error("Reward persistence submission failed: {}", event.rewardId(), exception);
+            return;
+        }
+        if (applyStage == null) {
+            log.error("Reward persistence returned null stage: {}", event.rewardId());
+            return;
+        }
+        applyStage.whenComplete((result, failure) -> {
+            if (failure != null) {
+                log.error("Reward persistence failed: {}", event.rewardId(), failure);
+                return;
+            }
+            if (result == null) {
+                log.error("Reward persistence returned null result: {}", event.rewardId());
+                return;
+            }
+            if (result.status() == PlayerRewardStore.Status.APPLIED
+                    || result.status() == PlayerRewardStore.Status.DUPLICATE) {
+                // DUPLICATE 也要广播：可能是上一次数据库提交成功、但客户端还没收到消息。
+                sendReward(event);
+                return;
+            }
+            log.error("Reward persistence rejected reward: {}", event.rewardId(), result.failure());
+        });
+    }
+
+    private void sendReward(RewardGrantedSceneEvent event) {
         RewardEvent reward = RewardEvent.newBuilder()
                 .setSceneId(event.sceneId())
                 .setPlayerId(event.playerId())

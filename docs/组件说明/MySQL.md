@@ -18,11 +18,16 @@ Scene      -> 当前地图内的实时状态，由 scene-tick 串行修改
 
 - `game-player/PlayerProfile`：角色长期数据模型，只包含稳定身份、经验和金币。
 - `game-player/PlayerProfileStore`：异步存储端口，明确区分加载成功、首次创建和失败。
+- `game-player/PlayerRewardStore`：奖励事实持久化端口，明确区分首次应用、重复应用和失败。
 - `game-persistence/MySqlPlayerProfileStore`：HikariCP 连接池 + MySQL Connector/J 适配器。
-- `game-persistence/src/main/resources/db/schema.sql`：`player_profile` 表结构。
+- `game-persistence/src/main/resources/db/schema.sql`：`player_profile` 和 `reward_ledger` 表结构。
 - `deploy/mysql/docker-compose.yml`：项目独立的 MySQL 8.4 LTS 本地环境。
 
-`MySqlPlayerProfileStore` 使用独立的 `player-persistence` 有界线程池执行 JDBC。调用方得到 `CompletionStage` 后不能在 Netty EventLoop 或 Scene Tick 线程调用 `join()`；登录加载和奖励保存的业务时机将在后续小节接入。
+`MySqlPlayerProfileStore` 使用独立的 `player-persistence` 有界线程池执行 JDBC。调用方得到 `CompletionStage` 后不能在 Netty EventLoop 或 Scene Tick 线程调用 `join()`。
+
+当前奖励持久化使用 `reward_ledger`：`reward_id` 是唯一主键，角色档案更新和流水插入在同一个事务中完成。数据库返回重复键时，适配器会核对已有流水的场景、玩家、经验和金币，只有完全相同才返回 `DUPLICATE`；相同编号但内容不同视为失败，避免把两个不同奖励错误合并。
+
+现有 Docker 数据卷已经初始化过 `player_profile` 时，新增表需要执行一次可重复的 `schema.sql`，或后续改造成正式版本化迁移。当前项目还没有引入 Flyway/Liquibase，因此不把 `schema.sql` 当作生产迁移工具。
 
 ## 3. 表结构和身份约束
 
@@ -105,7 +110,7 @@ MySQL 的 JDBC 线程池不执行 Session 或 Scene 修改；持久化线程只�
 
 - MySQL 仍不是默认启动必需项；显式开启后连接失败会阻止服务启动，避免出现无长期数据的假登录。
 - 当前没有把坐标、攻击冷却、怪物血量写入 MySQL；这些属于实时场景状态。
-- 当前没有实现事务化奖励流水、幂等事件和服务重启后的场景恢复。
+- 奖励流水、事务化角色累加和 `rewardId` 幂等已经实现；数据库失败后的补偿队列、人工重试接口和完整服务重启端到端验收仍未实现。
 
 复盘问题：
 
@@ -115,3 +120,5 @@ MySQL 的 JDBC 线程池不执行 Session 或 Scene 修改；持久化线程只�
 - 加载角色失败时，为什么不能把它当成一个全新角色继续登录？
 - 为什么数据库回调完成后还要切回 Channel 的 EventLoop 才能注册 Session？
 - 同一连接重复发送两个登录请求时，为什么返回 `LOGIN_IN_PROGRESS` 比覆盖前一个请求更容易保证状态一致？
+- 为什么奖励流水和角色档案更新必须在同一个 MySQL 事务中？
+- 为什么同一 `rewardId` 的重复提交不能再次累加经验和金币？

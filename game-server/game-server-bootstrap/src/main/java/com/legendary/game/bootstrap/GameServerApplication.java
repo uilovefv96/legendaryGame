@@ -7,6 +7,7 @@ import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.persistence.RedisPresenceStore;
 import com.legendary.game.persistence.MySqlPlayerProfileStore;
 import com.legendary.game.player.PlayerProfileStore;
+import com.legendary.game.player.PlayerRewardStore;
 import com.legendary.game.observability.GameMetrics;
 import com.legendary.game.observability.PrometheusMetricsServer;
 import com.legendary.game.world.Scene;
@@ -53,7 +54,8 @@ public final class GameServerApplication {
                 event -> {
                 },
                 gameMetrics);
-        scene.setEventListener(new SceneEventBroadcaster(sessionRegistry)::onSceneEvent);
+        PlayerRewardStore rewardStore = profileStore instanceof PlayerRewardStore value ? value : null;
+        scene.setEventListener(new SceneEventBroadcaster(sessionRegistry, rewardStore)::onSceneEvent);
         GameServer server = new GameServer(port, sessionRegistry, scene, presenceRecorder, profileStore);
         PrometheusMetricsServer metricsServer = null;
         try {
