@@ -18,6 +18,7 @@
 
 - [Netty](Netty.md)：TCP 长连接、EventLoop、Channel、Pipeline 和分帧。
 - [Protocol Buffers](Protocol%20Buffers.md)：`.proto` Schema、代码生成、二进制消息体和协议兼容。
+- [Redis](Redis.md)：在线状态旁路、TTL、异步写入和连接代次保护。
 
 ## 3. 新组件文档模板
 

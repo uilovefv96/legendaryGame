@@ -2,7 +2,9 @@ package com.legendary.game.bootstrap;
 
 import com.legendary.game.network.GameServer;
 import com.legendary.game.network.SceneEventBroadcaster;
+import com.legendary.game.network.session.SessionPresenceRecorder;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.persistence.RedisPresenceStore;
 import com.legendary.game.observability.GameMetrics;
 import com.legendary.game.observability.PrometheusMetricsServer;
 import com.legendary.game.world.Scene;
@@ -10,6 +12,7 @@ import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.time.Duration;
 
 /**
  * 服务端进程入口，负责组装模块和优雅停机。
@@ -36,6 +39,7 @@ public final class GameServerApplication {
         int metricsPort = Integer.getInteger("game.metrics.port", 9091);
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
+        SessionPresenceRecorder presenceRecorder = createPresenceRecorder();
         PrometheusMeterRegistry metricsRegistry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         GameMetrics gameMetrics = new GameMetrics(metricsRegistry, sessionRegistry);
         Scene scene = new Scene(
@@ -47,7 +51,7 @@ public final class GameServerApplication {
                 },
                 gameMetrics);
         scene.setEventListener(new SceneEventBroadcaster(sessionRegistry)::onSceneEvent);
-        GameServer server = new GameServer(port, sessionRegistry, scene);
+        GameServer server = new GameServer(port, sessionRegistry, scene, presenceRecorder);
         PrometheusMetricsServer metricsServer = null;
         try {
             metricsServer = new PrometheusMetricsServer(metricsPort, metricsRegistry);
@@ -63,6 +67,7 @@ public final class GameServerApplication {
             if (finalMetricsServer != null) {
                 finalMetricsServer.close();
             }
+            presenceRecorder.close();
         }, "game-server-shutdown"));
 
         scene.start();
@@ -75,5 +80,23 @@ public final class GameServerApplication {
             log.info("Prometheus metrics listening on port {}", metricsPort);
         }
         server.awaitClose();
+    }
+
+    /**
+     * Redis 是在线状态旁路，默认关闭以保证没有 Redis 时仍能启动实时服务。
+     * 开启后连接失败会直接阻止启动，避免用户误以为 Redis 在线状态已经生效。
+     */
+    private static SessionPresenceRecorder createPresenceRecorder() {
+        if (!Boolean.getBoolean("game.redis.enabled")) {
+            log.info("Redis presence is disabled; using in-process session state only");
+            return SessionPresenceRecorder.noop();
+        }
+
+        String host = System.getProperty("game.redis.host", "127.0.0.1");
+        int port = Integer.getInteger("game.redis.port", 6379);
+        String password = System.getProperty("game.redis.password", "");
+        String keyPrefix = System.getProperty("game.redis.key-prefix", "legendary:presence");
+        long ttlSeconds = Long.getLong("game.redis.ttl.seconds", 45L);
+        return RedisPresenceStore.connect(host, port, password, keyPrefix, Duration.ofSeconds(ttlSeconds));
     }
 }

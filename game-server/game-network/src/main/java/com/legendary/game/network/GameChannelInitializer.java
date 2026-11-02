@@ -4,6 +4,7 @@ import com.legendary.game.network.protocol.GameMessageDispatcher;
 import com.legendary.game.network.protocol.GameMessageDecoder;
 import com.legendary.game.network.protocol.GameMessageEncoder;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.network.session.SessionPresenceRecorder;
 import com.legendary.game.world.Scene;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelPipeline;
@@ -37,10 +38,19 @@ final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
 
     private final SessionRegistry sessionRegistry;
     private final Scene scene;
+    private final SessionPresenceRecorder presenceRecorder;
 
     GameChannelInitializer(SessionRegistry sessionRegistry, Scene scene) {
+        this(sessionRegistry, scene, SessionPresenceRecorder.noop());
+    }
+
+    GameChannelInitializer(
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            SessionPresenceRecorder presenceRecorder) {
         this.sessionRegistry = sessionRegistry;
         this.scene = scene;
+        this.presenceRecorder = presenceRecorder;
     }
 
     /**
@@ -70,6 +80,6 @@ final class GameChannelInitializer extends ChannelInitializer<SocketChannel> {
         // 出站时将 GameMessage 编码为“14 字节 header + Protobuf body”。
         pipeline.addLast(new GameMessageEncoder());
         // 入站 GameMessage 的轻量业务分发入口；复杂场景逻辑后续会投递到 Scene 命令队列。
-        pipeline.addLast(new GameMessageDispatcher(sessionRegistry, scene));
+        pipeline.addLast(new GameMessageDispatcher(sessionRegistry, scene, 10_000, presenceRecorder));
     }
 }

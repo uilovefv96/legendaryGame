@@ -15,6 +15,7 @@
         <module>game-battle</module>
         <module>game-network</module>
         <module>game-player</module>
+        <module>game-persistence</module>
         <module>game-world</module>
         <module>game-observability</module>
         <module>game-server-bootstrap</module>

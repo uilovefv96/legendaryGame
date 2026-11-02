@@ -2,6 +2,7 @@ package com.legendary.game.network.protocol;
 
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
+import com.legendary.game.network.session.SessionPresenceRecorder;
 import com.legendary.game.world.EnterSceneCommand;
 import com.legendary.game.world.LeaveSceneCommand;
 import com.legendary.game.world.MoveDirection;
@@ -31,6 +32,10 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.timeout.IdleState;
 import io.netty.handler.timeout.IdleStateEvent;
+import java.util.Objects;
+import java.util.concurrent.CompletionStage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 网络层第一版消息分发器。
@@ -43,10 +48,12 @@ import io.netty.handler.timeout.IdleStateEvent;
  * 顺序处理。这样可以避免多个 Netty 线程同时修改同一个地图里的玩家和怪物状态。</p>
  */
 public final class GameMessageDispatcher extends SimpleChannelInboundHandler<GameMessage> {
+    private static final Logger log = LoggerFactory.getLogger(GameMessageDispatcher.class);
     private static final long DEFAULT_RECONNECT_GRACE_MILLIS = 10_000;
     private final SessionRegistry sessionRegistry;
     private final Scene scene;
     private final long reconnectGraceMillis;
+    private final SessionPresenceRecorder presenceRecorder;
 
     public GameMessageDispatcher(SessionRegistry sessionRegistry) {
         this(sessionRegistry, null);
@@ -58,12 +65,27 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
 
     /** 测试可以缩短宽限期；生产默认保留 10 秒，给客户端重连和重新发送快照留出时间。 */
     public GameMessageDispatcher(SessionRegistry sessionRegistry, Scene scene, long reconnectGraceMillis) {
-        this.sessionRegistry = sessionRegistry;
+        this(sessionRegistry, scene, reconnectGraceMillis, SessionPresenceRecorder.noop());
+    }
+
+    /**
+     * 创建带在线状态旁路记录器的分发器。
+     *
+     * <p>记录器只能观察登录、心跳和断线，不得改变实时请求的返回结果。这样 Redis 暂时
+     * 不可用时，玩家仍然可以继续由进程内 Session 和 Scene 完成实时游戏。</p>
+     */
+    public GameMessageDispatcher(
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            long reconnectGraceMillis,
+            SessionPresenceRecorder presenceRecorder) {
+        this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
         this.scene = scene;
         if (reconnectGraceMillis < 0) {
             throw new IllegalArgumentException("reconnectGraceMillis must not be negative");
         }
         this.reconnectGraceMillis = reconnectGraceMillis;
+        this.presenceRecorder = Objects.requireNonNull(presenceRecorder, "presenceRecorder");
     }
 
     @Override
@@ -85,6 +107,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
                     if (scene != null) {
                         scene.cancelScheduledLeave(session.playerId(), session.connectionGeneration());
                     }
+                    observePresence("online", presenceRecorder.recordOnline(session));
                     return successLoginResponse(session);
                 })
                 .orElseGet(() -> LoginResponse.newBuilder()
@@ -105,10 +128,12 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
 
     private void handleHeartbeat(ChannelHandlerContext context, GameMessage message) {
         long serverTimeMillis = System.currentTimeMillis();
-        if (sessionRegistry.markHeartbeat(context.channel(), serverTimeMillis).isEmpty()) {
+        var session = sessionRegistry.markHeartbeat(context.channel(), serverTimeMillis);
+        if (session.isEmpty()) {
             context.close();
             return;
         }
+        observePresence("heartbeat", presenceRecorder.recordHeartbeat(session.orElseThrow(), serverTimeMillis));
 
         HeartbeatResponse response = HeartbeatResponse.newBuilder()
                 .setServerTimeMillis(serverTimeMillis)
@@ -356,9 +381,22 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
 
     @Override
     public void channelInactive(ChannelHandlerContext context) throws Exception {
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
         leaveScene(context);
         sessionRegistry.remove(context.channel());
+        if (session != null) {
+            observePresence("offline", presenceRecorder.recordOffline(session));
+        }
         super.channelInactive(context);
+    }
+
+    /** 外部状态记录失败不应反向终止 Netty EventLoop 或实时游戏链路。 */
+    private void observePresence(String operation, CompletionStage<Void> stage) {
+        stage.whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                log.warn("Session presence {} failed: {}", operation, failure.toString());
+            }
+        });
     }
 
     /**
