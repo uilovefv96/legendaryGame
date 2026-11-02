@@ -189,6 +189,34 @@ class GameMessageDispatcherTest {
         }
     }
 
+    @Test
+    void closingLoggedInChannelSubmitsSceneLeaveCommand() throws InterruptedException {
+        SessionRegistry sessionRegistry = new SessionRegistry();
+        Scene scene = new Scene(10, 10);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new GameMessageEncoder(),
+                new GameMessageDispatcher(sessionRegistry, scene));
+        try {
+            scene.start();
+            channel.writeInbound(new GameMessage(MessageType.LOGIN_REQUEST, 101, loginRequest("player-001")));
+            LoginResponse loginResponse = assertInstanceOf(LoginResponse.class, decodeOutbound(channel).body());
+            channel.writeInbound(new GameMessage(
+                    MessageType.ENTER_SCENE_REQUEST,
+                    201,
+                    com.legendary.protocol.EnterSceneRequest.newBuilder()
+                            .setSceneId(Scene.DEFAULT_SCENE_ID)
+                            .build()));
+            decodeOutboundEventually(channel);
+            decodeOutboundEventually(channel);
+
+            channel.close();
+            assertTrue(sessionRegistry.findByPlayerId(loginResponse.getPlayerId()).isEmpty());
+        } finally {
+            scene.close();
+            channel.finishAndReleaseAll();
+        }
+    }
+
     private LoginRequest loginRequest(String accountName) {
         return LoginRequest.newBuilder()
                 .setAccountName(accountName)
@@ -215,4 +243,5 @@ class GameMessageDispatcherTest {
         }
         return decodeOutbound(sourceChannel);
     }
+
 }

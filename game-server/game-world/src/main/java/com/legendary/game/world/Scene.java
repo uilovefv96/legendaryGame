@@ -156,6 +156,22 @@ public final class Scene implements AutoCloseable {
         return new SceneEntryResult(true, DEFAULT_SCENE_ID, List.copyOf(playersById.values()));
     }
 
+    /**
+     * 在场景线程中移除玩家实体。
+     *
+     * <p>重复离场是幂等的：顶号、读空闲关闭和 TCP 断开可能让多个清理路径同时到达，
+     * 不能因为第二次清理找不到实体就破坏 Tick 线程。</p>
+     */
+    SceneLeaveResult leave(String playerId) {
+        boolean removed = playersById.remove(playerId) != null;
+        return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId);
+    }
+
+    /** 仅供领域测试观察当前实体数量，网络模块不能绕过命令队列调用它。 */
+    int playerCount() {
+        return playersById.size();
+    }
+
     /** 停止 Tick 调度器；进程关闭时先停止场景，再关闭网络资源。 */
     @Override
     public void close() {

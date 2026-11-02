@@ -1,10 +1,12 @@
 package com.legendary.game.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class SceneTest {
@@ -78,6 +80,27 @@ class SceneTest {
             assertTrue(results[1].accepted());
             assertEquals(1, results[1].players().size());
             assertEquals("player-001", results[1].players().get(0).playerId());
+        } finally {
+            scene.close();
+        }
+    }
+
+    @Test
+    void leavingPlayerRemovesSceneEntityAndIsIdempotent() {
+        Scene scene = new Scene(10, 10);
+        AtomicReference<SceneLeaveResult> firstResult = new AtomicReference<>();
+        AtomicReference<SceneLeaveResult> secondResult = new AtomicReference<>();
+        try {
+            assertTrue(scene.submit(new EnterSceneCommand("player-001", "", ignored -> {
+            })));
+            assertEquals(1, scene.tickOnce());
+            assertTrue(scene.submit(new LeaveSceneCommand("player-001", firstResult::set)));
+            assertTrue(scene.submit(new LeaveSceneCommand("player-001", secondResult::set)));
+
+            assertEquals(2, scene.tickOnce());
+            assertTrue(firstResult.get().removed());
+            assertFalse(secondResult.get().removed());
+            assertEquals(0, scene.playerCount());
         } finally {
             scene.close();
         }

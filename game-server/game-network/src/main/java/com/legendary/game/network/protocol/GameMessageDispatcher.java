@@ -3,6 +3,7 @@ package com.legendary.game.network.protocol;
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.world.EnterSceneCommand;
+import com.legendary.game.world.LeaveSceneCommand;
 import com.legendary.game.world.Scene;
 import com.legendary.game.world.SceneEntryResult;
 import com.legendary.game.world.ScenePlayerSnapshot;
@@ -165,7 +166,6 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
     public void userEventTriggered(ChannelHandlerContext context, Object event) throws Exception {
         if (event instanceof IdleStateEvent idleEvent && idleEvent.state() == IdleState.READER_IDLE) {
             // 长时间没有读到客户端消息时主动关闭连接，防止断网客户端一直占用在线 Session。
-            sessionRegistry.remove(context.channel());
             context.close();
             return;
         }
@@ -174,7 +174,27 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
 
     @Override
     public void channelInactive(ChannelHandlerContext context) throws Exception {
+        leaveScene(context);
         sessionRegistry.remove(context.channel());
         super.channelInactive(context);
+    }
+
+    /**
+     * 连接清理的第一步只提交离场命令，第二步才删除 Session 索引。
+     *
+     * <p>先读取 playerId 是因为 SessionRegistry.remove 会清空 Channel 属性；如果顺序反过来，
+     * 场景线程将失去要清理的身份。命令提交失败时不会重新创建实体，日志和后续补偿机制负责
+     * 处理关闭期间的队列压力。</p>
+     */
+    private void leaveScene(ChannelHandlerContext context) {
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
+        if (session == null || scene == null) {
+            return;
+        }
+        scene.submit(new LeaveSceneCommand(session.playerId(), result -> {
+            if (!result.removed()) {
+                return;
+            }
+        }));
     }
 }
