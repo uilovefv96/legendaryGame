@@ -1,0 +1,10 @@
+apiVersion: 1
+
+datasources:
+  - name: Legendary Prometheus
+    uid: legendary-prometheus
+    type: prometheus
+    access: proxy
+    url: http://legendary-prometheus:9090
+    isDefault: true
+    editable: false

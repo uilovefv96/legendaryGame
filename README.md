@@ -57,6 +57,7 @@ Java 21 + Netty 游戏服务端
 - [Unity 客户端规划](docs/功能说明/Unity客户端规划.md)：Unity/C# 客户端职责、线程模型和联调步骤。
 - [个人学习画像](docs/个人学习画像.md)：已有能力、待补齐短板和阶段目标。
 - [就业证据矩阵](docs/就业证据矩阵.md)：招聘要求与代码、测试和运行证据的映射。
+- [Prometheus 与 Grafana 组件说明](docs/组件说明/Prometheus与Grafana.md)：指标模型、旁路采集和本地监控启动方式。
 - [功能说明](docs/功能说明/README.md)：核心业务功能的学习卡和设计文档规范。
 - [架构决策](docs/架构决策/README.md)：记录架构选择、替代方案和验证结果。
 

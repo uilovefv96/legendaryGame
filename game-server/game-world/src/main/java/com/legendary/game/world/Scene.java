@@ -57,6 +57,7 @@ public final class Scene implements AutoCloseable {
     private final int maxCommandsPerTick;
     private final int mapWidth;
     private final int mapHeight;
+    private final SceneMetrics metrics;
     /** 场景状态变化的输出端口，由网络层或测试注入。 */
     private volatile SceneEventListener eventListener;
     /**
@@ -92,7 +93,7 @@ public final class Scene implements AutoCloseable {
     public Scene() {
         this(DEFAULT_QUEUE_CAPACITY, DEFAULT_MAX_COMMANDS_PER_TICK,
                 DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, event -> {
-        });
+                }, SceneMetrics.NOOP);
     }
 
     /**
@@ -103,7 +104,7 @@ public final class Scene implements AutoCloseable {
      */
     public Scene(int queueCapacity, int maxCommandsPerTick) {
         this(queueCapacity, maxCommandsPerTick, DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, event -> {
-        });
+        }, SceneMetrics.NOOP);
     }
 
     /**
@@ -112,7 +113,8 @@ public final class Scene implements AutoCloseable {
      * @param eventListener 状态变化监听器；不能为空
      */
     public Scene(int queueCapacity, int maxCommandsPerTick, SceneEventListener eventListener) {
-        this(queueCapacity, maxCommandsPerTick, DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, eventListener);
+        this(queueCapacity, maxCommandsPerTick, DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT, eventListener,
+                SceneMetrics.NOOP);
     }
 
     /**
@@ -127,6 +129,17 @@ public final class Scene implements AutoCloseable {
             int mapWidth,
             int mapHeight,
             SceneEventListener eventListener) {
+        this(queueCapacity, maxCommandsPerTick, mapWidth, mapHeight, eventListener, SceneMetrics.NOOP);
+    }
+
+    /** 创建带监控指标适配器的场景；指标适配器不能改变场景状态。 */
+    public Scene(
+            int queueCapacity,
+            int maxCommandsPerTick,
+            int mapWidth,
+            int mapHeight,
+            SceneEventListener eventListener,
+            SceneMetrics metrics) {
         if (queueCapacity <= 0) {
             throw new IllegalArgumentException("queueCapacity must be positive");
         }
@@ -141,6 +154,7 @@ public final class Scene implements AutoCloseable {
         this.mapWidth = mapWidth;
         this.mapHeight = mapHeight;
         this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
+        this.metrics = Objects.requireNonNull(metrics, "metrics");
         monstersById.put("monster-001", new MonsterState("monster-001", 1, 0, 20));
     }
 
@@ -167,7 +181,12 @@ public final class Scene implements AutoCloseable {
      */
     public boolean submit(SceneCommand command) {
         Objects.requireNonNull(command, "command");
-        return !closed.get() && commandQueue.offer(command);
+        if (closed.get() || !commandQueue.offer(command)) {
+            metrics.commandRejected();
+            return false;
+        }
+        metrics.commandSubmitted(commandQueue.size());
+        return true;
     }
 
     /**
@@ -237,18 +256,24 @@ public final class Scene implements AutoCloseable {
      * @return 本次实际处理的命令数量
      */
     int tickOnce() {
+        long startNanos = System.nanoTime();
         tickSequence++;
         int processed = 0;
-        SceneCommand command;
-        while (processed < maxCommandsPerTick && (command = commandQueue.poll()) != null) {
-            processed++;
-            try {
-                command.execute(this);
-            } catch (RuntimeException exception) {
-                log.error("Scene command failed: {}", command.name(), exception);
+        try {
+            SceneCommand command;
+            while (processed < maxCommandsPerTick && (command = commandQueue.poll()) != null) {
+                processed++;
+                try {
+                    command.execute(this);
+                } catch (RuntimeException exception) {
+                    log.error("Scene command failed: {}", command.name(), exception);
+                }
             }
+            return processed;
+        } finally {
+            metrics.tickCompleted(System.nanoTime() - startNanos, processed, commandQueue.size(),
+                    playersById.size(), monstersById.size());
         }
-        return processed;
     }
 
     private void tick() {

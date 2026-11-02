@@ -1,0 +1,48 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "legendary-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "title": "在线 Session",
+      "type": "timeseries",
+      "targets": [{"expr": "legendary_online_sessions", "refId": "A"}]
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "legendary-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "title": "最近 Tick 耗时",
+      "type": "timeseries",
+      "targets": [{"expr": "legendary_scene_last_tick_duration_nanos / 1000000", "refId": "A"}]
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "legendary-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "title": "场景队列长度",
+      "type": "timeseries",
+      "targets": [{"expr": "legendary_scene_queue_size", "refId": "A"}]
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "legendary-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "title": "Tick P95",
+      "type": "timeseries",
+      "targets": [{"expr": "legendary_scene_tick_duration_seconds{quantile=\"0.95\"} * 1000", "refId": "A"}]
+    }
+  ],
+  "schemaVersion": 39,
+  "title": "Legendary Game Runtime",
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "browser",
+  "version": 1
+}

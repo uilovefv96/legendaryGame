@@ -1,0 +1,36 @@
+services:
+  legendary-prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: legendary-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:29091:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - legendary-prometheus-data:/prometheus
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  legendary-grafana:
+    image: grafana/grafana:13.3.0
+    container_name: legendary-grafana
+    restart: unless-stopped
+    depends_on:
+      - legendary-prometheus
+    ports:
+      - "127.0.0.1:3300:3000"
+    environment:
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+    volumes:
+      - legendary-grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  legendary-prometheus-data:
+  legendary-grafana-data:
