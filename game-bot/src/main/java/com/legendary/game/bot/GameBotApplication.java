@@ -11,6 +11,15 @@ import com.legendary.protocol.HeartbeatRequest;
 import com.legendary.protocol.HeartbeatResponse;
 import com.legendary.protocol.LoginRequest;
 import com.legendary.protocol.LoginResponse;
+import com.legendary.protocol.AttackRequest;
+import com.legendary.protocol.AttackResponse;
+import com.legendary.protocol.Direction;
+import com.legendary.protocol.MonsterDamagedEvent;
+import com.legendary.protocol.MonsterRemovedEvent;
+import com.legendary.protocol.RewardEvent;
+import com.legendary.protocol.MoveRequest;
+import com.legendary.protocol.MoveResponse;
+import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.SceneSnapshot;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.ChannelFuture;
@@ -42,7 +51,7 @@ public final class GameBotApplication {
     }
 
     /**
-     * 连接服务端并执行“登录 -> 心跳 -> 进入场景 -> 接收快照 -> 关闭”的最小联调流程。
+     * 连接服务端并执行“登录 -> 心跳 -> 进入场景 -> 移动 -> 攻击 -> 击杀怪物 -> 关闭”的联调流程。
      *
      * <p>运行前需要先启动服务端。参数通过 JVM 系统属性控制，例如：
      * {@code -Dgame.bot.host=127.0.0.1 -Dgame.bot.port=9000 -Dgame.bot.account=bot-001}。</p>
@@ -104,6 +113,7 @@ public final class GameBotApplication {
         private final String accountName;
         private final CompletableFuture<Void> finished;
         private String playerId;
+        private boolean returnedToStart;
 
         private BotClientHandler(String accountName, CompletableFuture<Void> finished) {
             this.accountName = accountName;
@@ -128,6 +138,12 @@ public final class GameBotApplication {
                 case HEARTBEAT_RESPONSE -> handleHeartbeatResponse(context, message);
                 case ENTER_SCENE_RESPONSE -> handleEnterSceneResponse(context, message);
                 case SCENE_SNAPSHOT -> handleSceneSnapshot(context, message);
+                case MOVE_RESPONSE -> handleMoveResponse(context, message);
+                case PLAYER_POSITION_SNAPSHOT -> handlePlayerPositionSnapshot(message);
+                case ATTACK_RESPONSE -> handleAttackResponse(context, message);
+                case MONSTER_DAMAGED_EVENT -> handleMonsterDamaged(message);
+                case MONSTER_REMOVED_EVENT -> handleMonsterRemoved(message);
+                case REWARD_EVENT -> handleReward(context, message);
                 default -> throw new IllegalStateException("unexpected bot response: " + message.type());
             }
         }
@@ -175,6 +191,96 @@ public final class GameBotApplication {
             log.info("Bot received scene snapshot sceneId={} players={}",
                     snapshot.getSceneId(),
                     snapshot.getPlayersCount());
+            MoveRequest request = MoveRequest.newBuilder()
+                    .setDirection(Direction.RIGHT)
+                    .setInputSequence(1)
+                    .build();
+            long requestId = requestSequence.getAndIncrement();
+            log.info("Bot sending MoveRequest requestId={} direction=RIGHT", requestId);
+            context.writeAndFlush(new GameMessage(MessageType.MOVE_REQUEST, requestId, request));
+        }
+
+        private void handleMoveResponse(ChannelHandlerContext context, GameMessage message) {
+            MoveResponse response = (MoveResponse) message.body();
+            if (response.getErrorCode() != ErrorCode.OK) {
+                throw new IllegalStateException("move failed: " + response.getErrorCode());
+            }
+            log.info("Bot move success inputSequence={} position=({}, {})",
+                    response.getInputSequence(), response.getX(), response.getY());
+            if (!returnedToStart) {
+                MoveRequest request = MoveRequest.newBuilder()
+                        .setDirection(Direction.LEFT)
+                        .setInputSequence(2)
+                        .build();
+                long requestId = requestSequence.getAndIncrement();
+                log.info("Bot sending MoveRequest requestId={} direction=LEFT", requestId);
+                returnedToStart = true;
+                context.writeAndFlush(new GameMessage(MessageType.MOVE_REQUEST, requestId, request));
+                return;
+            }
+            AttackRequest request = AttackRequest.newBuilder()
+                    .setSkillId(1)
+                    .setDirection(Direction.RIGHT)
+                    .setInputSequence(1)
+                    .build();
+            long requestId = requestSequence.getAndIncrement();
+            log.info("Bot sending AttackRequest requestId={} inputSequence=1", requestId);
+            context.writeAndFlush(new GameMessage(MessageType.ATTACK_REQUEST, requestId, request));
+        }
+
+        /**
+         * 处理场景广播的玩家位置快照。
+         *
+         * <p>移动响应回答“我这次输入是否成功”，位置快照回答“场景中的某个玩家现在在哪里”。
+         * 两者可能先后到达，客户端不能把广播当成异常响应，也不能只依赖自己的响应维护其他
+         * 玩家状态。当前 Bot 只记录广播；Unity 客户端后续会在这里更新实体表现。</p>
+         */
+        private void handlePlayerPositionSnapshot(GameMessage message) {
+            PlayerPositionSnapshot snapshot = (PlayerPositionSnapshot) message.body();
+            log.info("Bot received player position snapshot playerId={} position=({}, {})",
+                    snapshot.getPlayerId(), snapshot.getX(), snapshot.getY());
+        }
+
+        private void handleAttackResponse(ChannelHandlerContext context, GameMessage message) {
+            AttackResponse response = (AttackResponse) message.body();
+            if (response.getErrorCode() != ErrorCode.OK) {
+                throw new IllegalStateException("attack failed: " + response.getErrorCode());
+            }
+            log.info("Bot attack success targetId={} damage={} targetHealth={} targetDead={}",
+                    response.getTargetId(), response.getDamage(), response.getTargetHealth(), response.getTargetDead());
+            if (!response.getTargetDead()) {
+                // 攻击冷却按 Scene Tick 计算，不能在当前 EventLoop 里忙等；使用定时任务模拟
+                // 一个真实客户端稍后再次发送输入，同时保持网络线程不被阻塞。
+                context.executor().schedule(() -> {
+                    AttackRequest request = AttackRequest.newBuilder()
+                            .setSkillId(1)
+                            .setDirection(Direction.RIGHT)
+                            .setInputSequence(2)
+                            .build();
+                    long requestId = requestSequence.getAndIncrement();
+                    log.info("Bot sending AttackRequest requestId={} inputSequence=2", requestId);
+                    context.writeAndFlush(new GameMessage(MessageType.ATTACK_REQUEST, requestId, request));
+                }, 120, TimeUnit.MILLISECONDS);
+            }
+        }
+
+        private void handleMonsterDamaged(GameMessage message) {
+            MonsterDamagedEvent event = (MonsterDamagedEvent) message.body();
+            log.info("Bot received monster damaged event monsterId={} damage={} health={}",
+                    event.getMonsterId(), event.getDamage(), event.getHealth());
+        }
+
+        private void handleMonsterRemoved(GameMessage message) {
+            MonsterRemovedEvent event = (MonsterRemovedEvent) message.body();
+            log.info("Bot received monster removed event monsterId={}", event.getMonsterId());
+        }
+
+        private void handleReward(ChannelHandlerContext context, GameMessage message) {
+            RewardEvent reward = (RewardEvent) message.body();
+            if (!reward.getPlayerId().equals(playerId)) {
+                throw new IllegalStateException("reward belongs to another player: " + reward.getPlayerId());
+            }
+            log.info("Bot received reward experience={} gold={}", reward.getExperience(), reward.getGold());
             finished.complete(null);
             context.close();
         }
