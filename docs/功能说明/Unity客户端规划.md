@@ -172,7 +172,7 @@ Unity 主线程
 4. 编写 `ProtocolCodec`。
 5. 用登录消息做本地编码和解码验证。
 
-当前仓库状态：已增加 C# 生成脚本并生成 `GameProtocol.cs`，`ProtocolCodec` 已实现 14 字节消息头、长度校验和半包读取；待接入 `Google.Protobuf` C# 运行时后验证编译和本地编解码。
+当前仓库状态：已增加 C# 生成脚本并生成 `GameProtocol.cs`，`ProtocolCodec` 已实现 14 字节消息头、长度校验和半包读取；Unity 已接入 `Google.Protobuf 3.31.1` 及其 `System.Memory`、`System.Runtime.CompilerServices.Unsafe` 依赖，登录帧合同测试已通过。
 
 验收：Unity 侧能构造 `LoginRequest`，编码为服务端兼容的帧，并在 Unity Editor 中完成本地回环测试。
 
@@ -192,7 +192,7 @@ Unity 主线程
 
 验收：启动 Java 服务端后，Unity 客户端登录成功并显示连接状态。
 
-当前仓库状态：C# 网络核心已实现登录、定时心跳、进入场景请求、键盘移动和普通攻击输入，以及接收循环；登录 UI、实体表现和真实 Unity 运行验证仍待补齐。Java Bot 已先完成同一协议的真实 TCP 联调。
+当前仓库状态：C# 网络核心已实现登录、定时心跳、进入场景请求、键盘移动和普通攻击输入，以及接收循环；Unity 已验证程序集编译、场景启动和登录帧合同，登录 UI、实体表现和真实 TCP 联调仍待补齐。Java Bot 已先完成同一协议的真实 TCP 联调。
 
 ### 阶段四：进入场景和快照展示
 

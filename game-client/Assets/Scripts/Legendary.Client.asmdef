@@ -1,6 +1,7 @@
 {
     "name": "Legendary.Client",
-    "defineConstraints": [
-        "LEGENDARY_CLIENT_PROTOBUF_READY"
+    "references": [],
+    "precompiledReferences": [
+        "Google.Protobuf.dll"
     ]
 }

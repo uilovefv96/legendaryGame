@@ -8,7 +8,7 @@
 
 1. `ProjectSettings/ProjectVersion.txt` 记录编辑器版本；`Packages/manifest.json` 声明包依赖，`packages-lock.json` 锁定解析结果。
 2. `Main.unity` 保存 `ClientRoot` 和它挂载的 `ClientStartupProbe`；场景用脚本 `.meta` 中的 GUID 引用脚本资源。迁移资源时要保留对应的 `.meta`。
-3. 启动探针只输出日志。临时的 `Legendary.Client.asmdef` 要求定义 `LEGENDARY_CLIENT_PROTOBUF_READY`；当前未定义，因此网络相关源码没有参与编译。接入 C# Protobuf 运行时后再移除这项临时限制。
+3. 启动探针只输出日志。网络程序集通过 `Legendary.Client.asmdef` 引用 `Assets/Plugins/Google.Protobuf/` 下的 C# runtime；`System.Memory.dll` 和 `System.Runtime.CompilerServices.Unsafe.dll` 是该 runtime 在 Unity 中的必要依赖。
 
 在仓库根目录可用 PowerShell 复测，无需逐项点击菜单：
 
@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File tools/generate-unity-protocol.ps1
 
 生成结果位于 `Assets/Scripts/Protocol/Generated/`。生成文件来自 `protoc`，不手工修改；客户端业务代码通过 `Legendary.Protocol` 类型使用它们。
 
-Unity 还需要安装与项目协议版本匹配的 `Google.Protobuf` C# runtime。建议通过 NuGetForUnity 或经过审核的 DLL 导入方式安装，不要把服务端 Java 运行时依赖复制到客户端。
+客户端使用与生成代码兼容的 `Google.Protobuf 3.31.1` C# runtime。DLL 来自 NuGet 包的 `netstandard2.0` 目录；只保留运行时程序集，不复制服务端 Java 依赖。
 
 ## 客户端线程边界
 
@@ -62,4 +62,4 @@ TcpGameClient 后台接收线程
 - 移动和攻击只发送方向、技能编号和输入序号；坐标、伤害、死亡和奖励仍由服务端返回。
 - `SceneStateStore` 会按服务端输入序号拒绝旧的位置快照，避免响应和主动广播乱序时回退状态。
 - 实体表现、动画、UI、断线重连按钮和插值仍需在 Unity 场景中逐步接入。
-- 仓库内的 `Main` 基础场景已通过 Unity 批处理验证；网络程序集编译和真实 C# TCP 联调尚未验证。Java Bot 的同协议真实 TCP 联调已经通过。
+- 仓库内的 `Main` 基础场景和登录帧编解码测试已通过 Unity 批处理验证（2 项通过）；真实 C# TCP 联调尚未验证。Java Bot 的同协议真实 TCP 联调已经通过。

@@ -1,5 +1,11 @@
 {
     "name": "Legendary.Client.PlayModeTests",
+    "references": [
+        "GUID:8e34abe038b5b5442be8eeb605a7d43c"
+    ],
+    "precompiledReferences": [
+        "Google.Protobuf.dll"
+    ],
     "optionalUnityReferences": [
         "TestAssemblies"
     ]
