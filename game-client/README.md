@@ -1,6 +1,30 @@
 # Legendary Online Unity 客户端
 
-这个目录是最终表现层的 Unity 2D 工程入口。当前仓库没有安装 Unity Editor，因此本阶段提交的是可阅读的工程结构、共享协议生成结果和网络核心代码；Unity 场景的编辑器验收需要在安装 Unity 2022 LTS 或更新稳定版的环境中执行。
+这个目录是 Unity 2D 客户端工程，使用 Unity 6.3 LTS（`6000.3.27f2`）。可以在 Unity Hub 中添加此目录并打开 `Assets/Scenes/Main.unity`。
+
+## 工程基线
+
+本节学习目标：理解 Unity 如何用场景资源创建组件实例，再调用组件的 `Start()`。
+
+1. `ProjectSettings/ProjectVersion.txt` 记录编辑器版本；`Packages/manifest.json` 声明包依赖，`packages-lock.json` 锁定解析结果。
+2. `Main.unity` 保存 `ClientRoot` 和它挂载的 `ClientStartupProbe`；场景用脚本 `.meta` 中的 GUID 引用脚本资源。迁移资源时要保留对应的 `.meta`。
+3. 启动探针只输出日志。临时的 `Legendary.Client.asmdef` 要求定义 `LEGENDARY_CLIENT_PROTOBUF_READY`；当前未定义，因此网络相关源码没有参与编译。接入 C# Protobuf 运行时后再移除这项临时限制。
+
+在仓库根目录可用 PowerShell 复测，无需逐项点击菜单：
+
+~~~powershell
+$editor = 'C:/Program Files/Unity/Hub/Editor/6000.3.27f2/Editor/Unity.exe'
+$project = (Resolve-Path game-client).Path
+$result = Join-Path $env:TEMP ('legendary-unity-' + [guid]::NewGuid() + '.xml')
+$log = [IO.Path]::ChangeExtension($result, '.log')
+$run = Start-Process -FilePath $editor -ArgumentList "-batchmode -nographics -projectPath `"$project`" -runTests -testPlatform PlayMode -testFilter MainSceneSmokeTest -testResults `"$result`" -logFile `"$log`"" -Wait -PassThru
+if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $result)) { throw "Unity 测试失败，请查看 $log" }
+([xml](Get-Content -LiteralPath $result -Raw)).'test-run' | Select-Object result, total, passed, failed
+~~~
+
+本机 Play Mode 验证：1 个测试通过。测试加载仓库内的 `Main` 场景，并要求收到 `ClientStartupProbe.Start()` 输出的预期日志。
+
+复习问题：为什么复制脚本时可以改目录，但不应丢掉原来的 `.meta`？单独保存一个 C# 文件为什么不会触发 `Start()`？
 
 ## 协议代码生成
 
@@ -38,4 +62,4 @@ TcpGameClient 后台接收线程
 - 移动和攻击只发送方向、技能编号和输入序号；坐标、伤害、死亡和奖励仍由服务端返回。
 - `SceneStateStore` 会按服务端输入序号拒绝旧的位置快照，避免响应和主动广播乱序时回退状态。
 - 实体表现、动画、UI、断线重连按钮和插值仍需在 Unity 场景中逐步接入。
-- 本机未执行 Unity Editor 打开、场景运行和真实 C# TCP 联调；Java Bot 的同协议真实 TCP 联调已经通过。
+- 仓库内的 `Main` 基础场景已通过 Unity 批处理验证；网络程序集编译和真实 C# TCP 联调尚未验证。Java Bot 的同协议真实 TCP 联调已经通过。

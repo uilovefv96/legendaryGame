@@ -1,0 +1,6 @@
+{
+    "name": "Legendary.Client",
+    "defineConstraints": [
+        "LEGENDARY_CLIENT_PROTOBUF_READY"
+    ]
+}

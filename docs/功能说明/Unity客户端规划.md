@@ -40,7 +40,7 @@ Unity 客户端是 Legendary Online 的真实表现层，用于完成 2D ARPG �
 
 ## 4. 推荐目录结构
 
-Unity 项目后续放在 `game-client/` 下，建议结构如下：
+Unity 项目位于 `game-client/` 下，以下目录包含当前工程结构和后续计划：
 
 ```text
 game-client/
@@ -90,7 +90,7 @@ game-client/
 game-protocol/src/main/proto/game_protocol.proto
 ```
 
-仓库已增加 `tools/generate-unity-protocol.ps1`，从同一份 `.proto` 生成 `game-client/Assets/Scripts/Protocol/Generated/GameProtocol.cs`。生成代码只表示消息体，仍然需要 Unity 侧实现 14 字节消息头和 TCP 分帧。当前本机没有 Unity Editor，生成代码已完成但 Unity 导入和场景运行尚未验证。
+仓库已增加 `tools/generate-unity-protocol.ps1`，从同一份 `.proto` 生成 `game-client/Assets/Scripts/Protocol/Generated/GameProtocol.cs`。生成代码只表示消息体，14 字节消息头和 TCP 分帧由 `ProtocolCodec` 负责。生成代码尚未在 Unity 中参与编译。
 
 ### 5.2 Unity 侧消息帧
 
@@ -153,12 +153,12 @@ Unity 主线程
 1. 创建 `game-client` Unity 2D 项目。
 2. 建立 `Assets/Scripts`、`Assets/Prefabs`、`Assets/Scenes` 等目录。
 3. 创建 `Main.unity` 场景。
-4. 放置临时地图和本地玩家占位对象。
-5. 提交 Unity 必要工程文件，忽略 Library、Temp、Logs 等本地缓存。
+4. 放置摄像机和启动探针，验证组件的生命周期；地图和玩家留到场景表现阶段接入。
+5. 保留 Unity 必要工程文件，忽略 Library、Temp、Logs 等本地缓存。
 
 验收：Unity 能打开项目并运行空场景。
 
-当前仓库状态：已建立 `game-client/` 目录、`TcpGameClient`、`ProtocolCodec`、`MainThreadDispatcher`、`SceneStateStore` 和 `GameClientBootstrap` 骨架；本机没有 Unity Editor，尚未执行 Unity 场景打开和运行验收。
+当前仓库状态：Unity 6.3 LTS（`6000.3.27f2`）批处理已加载仓库里的 `Main` 场景并验证启动探针输出，Play Mode 测试 1 项通过。复测命令见客户端 README。
 
 ### 阶段二：C# 协议生成和本地编解码
 
@@ -172,7 +172,7 @@ Unity 主线程
 4. 编写 `ProtocolCodec`。
 5. 用登录消息做本地编码和解码验证。
 
-当前仓库状态：已增加 C# 生成脚本并生成 `GameProtocol.cs`，`ProtocolCodec` 已实现 14 字节消息头、长度校验和半包读取；本机没有 Unity Editor，尚未完成 Unity 导入和运行验收。
+当前仓库状态：已增加 C# 生成脚本并生成 `GameProtocol.cs`，`ProtocolCodec` 已实现 14 字节消息头、长度校验和半包读取；待接入 `Google.Protobuf` C# 运行时后验证编译和本地编解码。
 
 验收：Unity 侧能构造 `LoginRequest`，编码为服务端兼容的帧，并在 Unity Editor 中完成本地回环测试。
 
@@ -281,8 +281,8 @@ Java Bot 通过
 
 ## 10. 当前边界
 
-- 当前仓库是 Unity 脚本接入骨架和生成代码目录，不等同于已经创建并运行过完整 Unity 工程。
-- C# Protobuf 代码和协议编解码脚本已经生成，客户端已经具备登录、定时心跳、进入场景、键盘移动和攻击输入代码；Unity Editor 导入、编译、场景运行和真实 TCP 联调尚未验证。
+- 仓库内的 Unity 基础工程已通过场景启动测试。
+- 已有登录、定时心跳、进入场景、键盘移动和攻击输入源码；这些脚本暂不参与 Unity 编译，真实 TCP 联调也尚未验证。
 - 当前真实 TCP 联调证据由 Java Bot 承担；它验证服务端和协议，不替代 Unity 主线程、UI 和渲染验收。
 - Unity 阶段应继续沿用服务端权威边界：客户端只发送输入意图，不提交最终坐标、伤害、奖励或死亡状态。
 

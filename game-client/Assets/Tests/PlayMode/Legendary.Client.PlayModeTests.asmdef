@@ -1,0 +1,6 @@
+{
+    "name": "Legendary.Client.PlayModeTests",
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
