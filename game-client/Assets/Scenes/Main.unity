@@ -350,6 +350,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1404659493}
   - component: {fileID: 1404659494}
+  - component: {fileID: 1404659495}
   m_Layer: 0
   m_Name: ClientRoot
   m_TagString: Untagged
@@ -384,6 +385,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab12b1861fe157c4394855e0479b5f68, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ClientStartupProbe
+--- !u!114 &1404659495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404659489}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f4e703ee67d29f42999765463bf7ba1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Legendary.Client.App::GameClientBootstrap
+  host: 127.0.0.1
+  port: 9000
+  accountName: unity-001
+  heartbeatIntervalSeconds: 10
+  enableKeyboardInput: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
