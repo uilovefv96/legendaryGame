@@ -24,5 +24,8 @@ public sealed class UnityTcpLoginSmokeTest
         Assert.That(bootstrap.LoginSucceeded, Is.True);
         Assert.That(bootstrap.SceneReady, Is.True);
         Assert.That(bootstrap.SceneState.SceneId, Is.EqualTo("default-scene"));
+        GameObject localPlayer = GameObject.Find("LocalPlayer");
+        Assert.That(localPlayer, Is.Not.Null);
+        Assert.That(localPlayer.transform.position, Is.EqualTo(new Vector3(0f, 0f, 0f)));
     }
 }

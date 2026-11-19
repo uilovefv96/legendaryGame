@@ -33,6 +33,7 @@ namespace Legendary.Client.App
         private bool loginSucceeded;
         private bool sceneEnterRequested;
         private bool sceneReady;
+        private LocalPlayerView localPlayerView;
 
         public SceneStateStore SceneState { get { return sceneState; } }
 
@@ -84,12 +85,30 @@ namespace Legendary.Client.App
             {
                 ReadKeyboardInput();
             }
+
+            RenderLocalPlayer();
         }
 
         private void OnDestroy()
         {
             cancellation?.Cancel();
             client?.Dispose();
+        }
+
+        private void RenderLocalPlayer()
+        {
+            if (!sceneReady || string.IsNullOrEmpty(sceneState.LocalPlayerId)
+                || !sceneState.Players.TryGetValue(sceneState.LocalPlayerId, out PlayerPositionSnapshot snapshot))
+            {
+                return;
+            }
+
+            if (localPlayerView == null)
+            {
+                GameObject playerObject = new GameObject("LocalPlayer");
+                localPlayerView = playerObject.AddComponent<LocalPlayerView>();
+            }
+            localPlayerView.Apply(snapshot);
         }
 
         private void OnNetworkMessage(GameClientMessage message)
