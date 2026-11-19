@@ -1,0 +1,28 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using NUnit.Framework;
+using Legendary.Client.App;
+
+public sealed class UnityTcpLoginSmokeTest
+{
+    [UnityTest]
+    public IEnumerator MainSceneLogsInAndEntersScene()
+    {
+        yield return SceneManager.LoadSceneAsync("Assets/Scenes/Main.unity");
+        GameClientBootstrap bootstrap = Object.FindFirstObjectByType<GameClientBootstrap>();
+        Assert.That(bootstrap, Is.Not.Null);
+
+        float deadline = Time.realtimeSinceStartup + 8f;
+        while (!bootstrap.SceneReady && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(bootstrap.IsConnected, Is.True);
+        Assert.That(bootstrap.LoginSucceeded, Is.True);
+        Assert.That(bootstrap.SceneReady, Is.True);
+        Assert.That(bootstrap.SceneState.SceneId, Is.EqualTo("default-scene"));
+    }
+}

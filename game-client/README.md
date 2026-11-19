@@ -22,7 +22,7 @@ if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $result)) { throw "Unity �
 ([xml](Get-Content -LiteralPath $result -Raw)).'test-run' | Select-Object result, total, passed, failed
 ~~~
 
-本机 Play Mode 验证：1 个测试通过。测试加载仓库内的 `Main` 场景，并要求收到 `ClientStartupProbe.Start()` 输出的预期日志。
+本机 Play Mode 验证：基础场景、登录帧和真实 TCP 登录/进场测试均已通过。真实联调测试启动 `Main` 场景，连接本地 Java Netty 服务端，等待登录成功和 `default-scene` 快照。
 
 复习问题：为什么复制脚本时可以改目录，但不应丢掉原来的 `.meta`？单独保存一个 C# 文件为什么不会触发 `Start()`？
 
@@ -62,4 +62,4 @@ TcpGameClient 后台接收线程
 - 移动和攻击只发送方向、技能编号和输入序号；坐标、伤害、死亡和奖励仍由服务端返回。
 - `SceneStateStore` 会按服务端输入序号拒绝旧的位置快照，避免响应和主动广播乱序时回退状态。
 - 实体表现、动画、UI、断线重连按钮和插值仍需在 Unity 场景中逐步接入。
-- 仓库内的 `Main` 基础场景和登录帧编解码测试已通过 Unity 批处理验证（2 项通过）；真实 C# TCP 联调尚未验证。Java Bot 的同协议真实 TCP 联调已经通过。
+- 仓库内的 `Main` 基础场景、登录帧编解码和真实 C# TCP 登录/进场测试已通过 Unity 批处理验证；移动、攻击、实体表现和断线重连仍待补齐。Java Bot 的同协议真实 TCP 联调已经通过。

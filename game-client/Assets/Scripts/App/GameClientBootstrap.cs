@@ -36,6 +36,12 @@ namespace Legendary.Client.App
 
         public SceneStateStore SceneState { get { return sceneState; } }
 
+        public bool LoginSucceeded { get { return loginSucceeded; } }
+
+        public bool SceneReady { get { return sceneReady; } }
+
+        public bool IsConnected { get { return client != null && client.IsConnected; } }
+
         private async void Start()
         {
             if (heartbeatIntervalSeconds <= 0f)
