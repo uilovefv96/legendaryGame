@@ -34,6 +34,9 @@ namespace Legendary.Client.App
         private bool loginSucceeded;
         private bool sceneEnterRequested;
         private bool sceneReady;
+        private string connectionStatus = "连接中";
+        private string lastRewardText = "";
+        private string lastErrorText = "";
         private LocalPlayerView localPlayerView;
         private readonly Dictionary<string, RemotePlayerView> remotePlayerViews =
             new Dictionary<string, RemotePlayerView>();
@@ -47,6 +50,10 @@ namespace Legendary.Client.App
         public bool SceneReady { get { return sceneReady; } }
 
         public bool IsConnected { get { return client != null && client.IsConnected; } }
+
+        public string ConnectionStatus { get { return connectionStatus; } }
+
+        public string LastRewardText { get { return lastRewardText; } }
 
         private async void Start()
         {
@@ -63,7 +70,9 @@ namespace Legendary.Client.App
             cancellation = new CancellationTokenSource();
             try
             {
+                connectionStatus = "连接中";
                 await client.ConnectAsync(host, port, cancellation.Token);
+                connectionStatus = "已连接，登录中";
                 await SendAsync(GameMessageType.LoginRequest, new LoginRequest
                 {
                     AccountName = accountName,
@@ -72,6 +81,8 @@ namespace Legendary.Client.App
             }
             catch (Exception exception)
             {
+                connectionStatus = "连接失败";
+                lastErrorText = exception.Message;
                 Debug.LogException(exception);
             }
         }
@@ -94,6 +105,13 @@ namespace Legendary.Client.App
             RenderLocalPlayer();
             RenderRemotePlayers();
             RenderMonsters();
+        }
+
+        private void OnGUI()
+        {
+            GUI.Label(new Rect(16, 16, 420, 24), "连接状态：" + connectionStatus);
+            if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(16, 42, 760, 24), "错误：" + lastErrorText);
+            if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(16, 68, 520, 24), lastRewardText);
         }
 
         private void OnDestroy()
@@ -200,9 +218,11 @@ namespace Legendary.Client.App
                     if (login.ErrorCode != ErrorCode.Ok)
                     {
                         Debug.LogError("Login failed: " + login.ErrorCode);
+                        connectionStatus = "登录失败：" + login.ErrorCode;
                         return;
                     }
                     loginSucceeded = true;
+                    connectionStatus = "登录成功";
                     sceneState.SetLocalPlayerId(login.PlayerId);
                     nextHeartbeatAt = Time.unscaledTime;
                     break;
@@ -249,6 +269,7 @@ namespace Legendary.Client.App
                     break;
                 case GameMessageType.RewardEvent:
                     RewardEvent reward = (RewardEvent)message.Body;
+                    lastRewardText = "奖励：经验 +" + reward.Experience + "，金币 +" + reward.Gold;
                     Debug.Log("Reward received: experience=" + reward.Experience + ", gold=" + reward.Gold);
                     break;
             }
@@ -405,6 +426,8 @@ namespace Legendary.Client.App
             loginSucceeded = false;
             sceneEnterRequested = false;
             sceneReady = false;
+            connectionStatus = "连接失败";
+            lastErrorText = exception.Message;
             Debug.LogException(exception);
         }
 
@@ -413,6 +436,7 @@ namespace Legendary.Client.App
             loginSucceeded = false;
             sceneEnterRequested = false;
             sceneReady = false;
+            connectionStatus = "已断开";
             Debug.Log("Game server disconnected");
         }
 
