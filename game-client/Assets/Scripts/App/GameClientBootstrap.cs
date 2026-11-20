@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Google.Protobuf;
@@ -34,6 +35,8 @@ namespace Legendary.Client.App
         private bool sceneEnterRequested;
         private bool sceneReady;
         private LocalPlayerView localPlayerView;
+        private readonly Dictionary<string, RemotePlayerView> remotePlayerViews =
+            new Dictionary<string, RemotePlayerView>();
 
         public SceneStateStore SceneState { get { return sceneState; } }
 
@@ -87,12 +90,18 @@ namespace Legendary.Client.App
             }
 
             RenderLocalPlayer();
+            RenderRemotePlayers();
         }
 
         private void OnDestroy()
         {
             cancellation?.Cancel();
             client?.Dispose();
+            foreach (RemotePlayerView view in remotePlayerViews.Values)
+            {
+                if (view != null) Destroy(view.gameObject);
+            }
+            remotePlayerViews.Clear();
         }
 
         private void RenderLocalPlayer()
@@ -109,6 +118,36 @@ namespace Legendary.Client.App
                 localPlayerView = playerObject.AddComponent<LocalPlayerView>();
             }
             localPlayerView.Apply(snapshot);
+        }
+
+        private void RenderRemotePlayers()
+        {
+            if (!sceneReady) return;
+
+            HashSet<string> activeIds = new HashSet<string>();
+            foreach (KeyValuePair<string, PlayerPositionSnapshot> entry in sceneState.Players)
+            {
+                if (entry.Key == sceneState.LocalPlayerId) continue;
+                activeIds.Add(entry.Key);
+                if (!remotePlayerViews.TryGetValue(entry.Key, out RemotePlayerView view) || view == null)
+                {
+                    GameObject playerObject = new GameObject("RemotePlayer-" + entry.Key);
+                    view = playerObject.AddComponent<RemotePlayerView>();
+                    remotePlayerViews[entry.Key] = view;
+                }
+                view.Apply(entry.Value);
+            }
+
+            List<string> removedIds = new List<string>();
+            foreach (KeyValuePair<string, RemotePlayerView> entry in remotePlayerViews)
+            {
+                if (!activeIds.Contains(entry.Key))
+                {
+                    if (entry.Value != null) Destroy(entry.Value.gameObject);
+                    removedIds.Add(entry.Key);
+                }
+            }
+            foreach (string removedId in removedIds) remotePlayerViews.Remove(removedId);
         }
 
         private void OnNetworkMessage(GameClientMessage message)
