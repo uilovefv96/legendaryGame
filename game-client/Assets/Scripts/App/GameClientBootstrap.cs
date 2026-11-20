@@ -37,6 +37,8 @@ namespace Legendary.Client.App
         private LocalPlayerView localPlayerView;
         private readonly Dictionary<string, RemotePlayerView> remotePlayerViews =
             new Dictionary<string, RemotePlayerView>();
+        private readonly Dictionary<string, MonsterView> monsterViews =
+            new Dictionary<string, MonsterView>();
 
         public SceneStateStore SceneState { get { return sceneState; } }
 
@@ -91,6 +93,7 @@ namespace Legendary.Client.App
 
             RenderLocalPlayer();
             RenderRemotePlayers();
+            RenderMonsters();
         }
 
         private void OnDestroy()
@@ -102,6 +105,11 @@ namespace Legendary.Client.App
                 if (view != null) Destroy(view.gameObject);
             }
             remotePlayerViews.Clear();
+            foreach (MonsterView view in monsterViews.Values)
+            {
+                if (view != null) Destroy(view.gameObject);
+            }
+            monsterViews.Clear();
         }
 
         private void RenderLocalPlayer()
@@ -148,6 +156,34 @@ namespace Legendary.Client.App
                 }
             }
             foreach (string removedId in removedIds) remotePlayerViews.Remove(removedId);
+        }
+
+        private void RenderMonsters()
+        {
+            if (!sceneReady) return;
+            HashSet<string> activeIds = new HashSet<string>();
+            foreach (KeyValuePair<string, MonsterSnapshot> entry in sceneState.Monsters)
+            {
+                activeIds.Add(entry.Key);
+                if (!monsterViews.TryGetValue(entry.Key, out MonsterView view) || view == null)
+                {
+                    GameObject monsterObject = new GameObject("Monster-" + entry.Key);
+                    view = monsterObject.AddComponent<MonsterView>();
+                    monsterViews[entry.Key] = view;
+                }
+                view.Apply(entry.Value);
+            }
+
+            List<string> removedIds = new List<string>();
+            foreach (KeyValuePair<string, MonsterView> entry in monsterViews)
+            {
+                if (!activeIds.Contains(entry.Key))
+                {
+                    if (entry.Value != null) Destroy(entry.Value.gameObject);
+                    removedIds.Add(entry.Key);
+                }
+            }
+            foreach (string removedId in removedIds) monsterViews.Remove(removedId);
         }
 
         private void OnNetworkMessage(GameClientMessage message)
