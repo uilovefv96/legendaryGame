@@ -11,11 +11,17 @@ public sealed class UnityTcpLoginSmokeTest
     public IEnumerator MainSceneLogsInAndEntersScene()
     {
         int port = UnityTcpTestSettings.RequirePort();
-        yield return UnityTcpTestSettings.LoadMain(port);
+        yield return UnityTcpTestSettings.LoadMain(9000, autoConnect: false);
         GameClientBootstrap bootstrap = Object.FindFirstObjectByType<GameClientBootstrap>();
         Assert.That(bootstrap, Is.Not.Null);
         try
         {
+            Assert.That(bootstrap.IsConnected, Is.False, "试玩场景应等待主动登录");
+            Assert.That(bootstrap.TryLogin("   ", port.ToString()), Is.False, "空白账号不能连接");
+            string account = "demo-" + System.Guid.NewGuid().ToString("N").Substring(0, 12);
+            Assert.That(bootstrap.TryLogin(account, "65536"), Is.False, "非法端口不能连接");
+            Assert.That(bootstrap.TryLogin(account, port.ToString()), Is.True);
+            Assert.That(bootstrap.TryLogin("another-account", port.ToString()), Is.False, "连接中不能重复提交");
             yield return VerifyBattle(bootstrap);
         }
         finally
@@ -98,11 +104,12 @@ internal static class UnityTcpTestSettings
         client.ConfigureForTest("127.0.0.1", port, "unity-" + System.Guid.NewGuid().ToString("N").Substring(0, 12));
     }
 
-    internal static IEnumerator LoadMain(int port)
+    internal static IEnumerator LoadMain(int port, bool autoConnect = true)
     {
         // sceneLoaded 在 Start 之前触发，可以覆盖测试端口而不修改日常试玩配置。
         void ConfigureBeforeStart(Scene scene, LoadSceneMode mode) =>
-            Configure(Object.FindFirstObjectByType<GameClientBootstrap>(), port);
+            Object.FindFirstObjectByType<GameClientBootstrap>().ConfigureForTest("127.0.0.1", port,
+                "unity-" + System.Guid.NewGuid().ToString("N").Substring(0, 12), autoConnect);
 
         SceneManager.sceneLoaded += ConfigureBeforeStart;
         try

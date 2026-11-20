@@ -34,7 +34,10 @@ namespace Legendary.Client.App
         private bool loginSucceeded;
         private bool sceneEnterRequested;
         private bool sceneReady;
-        private string connectionStatus = "连接中";
+        private bool autoConnect;
+        private string accountInput;
+        private string portInput;
+        private string connectionStatus = "等待登录";
         private string lastRewardText = "";
         private string lastErrorText = "";
         private LocalPlayerView localPlayerView;
@@ -55,11 +58,12 @@ namespace Legendary.Client.App
 
         public string LastRewardText { get { return lastRewardText; } }
 
-        public void ConfigureForTest(string testHost, int testPort, string testAccount)
+        public void ConfigureForTest(string testHost, int testPort, string testAccount, bool connectOnStart = true)
         {
             host = testHost;
             port = testPort;
             accountName = testAccount;
+            autoConnect = connectOnStart;
         }
 
         private void Start()
@@ -70,7 +74,32 @@ namespace Legendary.Client.App
                 return;
             }
 
+            accountInput = accountName;
+            portInput = port.ToString();
+            if (autoConnect) Reconnect();
+        }
+
+        public bool TryLogin(string requestedAccount, string requestedPort)
+        {
+            if (client != null) return false;
+            if (string.IsNullOrWhiteSpace(requestedAccount))
+            {
+                lastErrorText = "请输入试玩账号";
+                return false;
+            }
+            if (!int.TryParse(requestedPort, out int selectedPort) || selectedPort < 1 || selectedPort > 65535)
+            {
+                lastErrorText = "端口必须是 1 到 65535 的整数";
+                return false;
+            }
+
+            // 重连使用上一次实际提交的账号，不使用尚未提交的输入框内容。
+            accountName = requestedAccount.Trim();
+            accountInput = accountName;
+            port = selectedPort;
+            portInput = port.ToString();
             Reconnect();
+            return true;
         }
 
         public void Reconnect()
@@ -132,7 +161,21 @@ namespace Legendary.Client.App
             GUI.Label(new Rect(16, 16, 420, 24), "连接状态：" + connectionStatus);
             if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(16, 42, 760, 24), "错误：" + lastErrorText);
             if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(16, 68, 520, 24), lastRewardText);
-            if (client == null && GUI.Button(new Rect(16, 98, 120, 28), "重新连接")) Reconnect();
+            if (client == null)
+            {
+                GUI.Label(new Rect(16, 98, 54, 28), "账号");
+                accountInput = GUI.TextField(new Rect(72, 98, 154, 28), accountInput ?? "");
+                GUI.Label(new Rect(234, 98, 50, 28), "端口");
+                portInput = GUI.TextField(new Rect(286, 98, 66, 28), portInput ?? "", 5);
+                string action = connectionStatus == "等待登录" || accountInput.Trim() != accountName
+                    || portInput != port.ToString()
+                    ? "登录" : "重新连接";
+                if (GUI.Button(new Rect(360, 98, 100, 28), action)) TryLogin(accountInput, portInput);
+            }
+            else if (GUI.Button(new Rect(16, 98, 100, 28), "断开连接"))
+            {
+                Disconnect();
+            }
         }
 
         private void OnDestroy()

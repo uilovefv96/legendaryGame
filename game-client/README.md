@@ -41,6 +41,25 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java '-Dgame.server.port=1
 
 复习问题：为什么要保存断开方的原始玩家 ID？为什么怪物旧名字消失不能证明视图已销毁？
 
+## Windows 双窗口试玩
+
+先按上节启动一个新服务端，只启动服务，不跑会消耗怪物的战斗回归。在仓库根目录沿用前面的 `$editor` 和 `$project`，生成 Windows x64 客户端：
+
+~~~powershell
+$build = Join-Path $env:TEMP ('legendary-win-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+New-Item -ItemType Directory -Path $build | Out-Null
+$argsBuild = '-batchmode -projectPath "{0}" -buildWindows64Player "{1}/LegendaryClient.exe" -logFile "{1}/build.log" -quit' -f $project, $build
+$run = Start-Process -FilePath $editor -WindowStyle Hidden -ArgumentList $argsBuild -Wait -PassThru
+if ($run.ExitCode -ne 0 -or !(Test-Path "$build/LegendaryClient.exe")) { throw "构建失败，请查看 $build/build.log" }
+1..2 | ForEach-Object { Start-Process -FilePath "$build/LegendaryClient.exe" -ArgumentList '-screen-fullscreen 0 -screen-width 800 -screen-height 600' }
+~~~
+
+1. 两个窗口填不同试玩账号，以及实际服务端端口（上节示例是 `19102`）。此处连接地址固定为 `127.0.0.1`；试玩账号不是生产认证。
+2. 分别登录，用方向键或 WASD 错开站位，观察另一窗口是否同步移动。切走焦点后客户端仍继续处理网络消息。
+3. 在新服务端的出生点 `(0,0)` 对右侧怪物按两次空格，两次至少间隔 0.2 秒。再用原账号测试重连，或在另一窗口观察宽限期结束后角色离场。
+
+本机已完成 Windows x64 构建及两个独立窗口登录、双向键盘移动同步。击杀、奖励通知和原账号恢复已通过 Play Mode 回归，尚未完成独立窗口的对应验收。复习入口：`GameClientBootstrap.TryLogin` 负责接收表单，`Reconnect` 使用最后一次提交的设置创建连接，`Update` 消费网络回调。
+
 ## 协议代码生成
 
 服务端和客户端共用：
