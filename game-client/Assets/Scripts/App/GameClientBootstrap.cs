@@ -63,13 +63,31 @@ namespace Legendary.Client.App
                 return;
             }
 
-            client = new TcpGameClient();
-            client.MessageReceived += OnNetworkMessage;
-            client.ConnectionFailed += exception => MainThreadDispatcher.Post(() => OnConnectionFailed(exception));
-            client.Disconnected += () => MainThreadDispatcher.Post(OnDisconnected);
             cancellation = new CancellationTokenSource();
+            _ = ConnectAndLoginAsync();
+        }
+
+        public void Reconnect()
+        {
+            if (client != null && client.IsConnected) return;
+            cancellation?.Cancel();
+            cancellation = new CancellationTokenSource();
+            loginSucceeded = false;
+            sceneEnterRequested = false;
+            sceneReady = false;
+            lastErrorText = "";
+            _ = ConnectAndLoginAsync();
+        }
+
+        private async Task ConnectAndLoginAsync()
+        {
             try
             {
+                client?.Dispose();
+                client = new TcpGameClient();
+                client.MessageReceived += OnNetworkMessage;
+                client.ConnectionFailed += exception => MainThreadDispatcher.Post(() => OnConnectionFailed(exception));
+                client.Disconnected += () => MainThreadDispatcher.Post(OnDisconnected);
                 connectionStatus = "连接中";
                 await client.ConnectAsync(host, port, cancellation.Token);
                 connectionStatus = "已连接，登录中";
@@ -112,6 +130,7 @@ namespace Legendary.Client.App
             GUI.Label(new Rect(16, 16, 420, 24), "连接状态：" + connectionStatus);
             if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(16, 42, 760, 24), "错误：" + lastErrorText);
             if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(16, 68, 520, 24), lastRewardText);
+            if (!IsConnected && GUI.Button(new Rect(16, 98, 120, 28), "重新连接")) Reconnect();
         }
 
         private void OnDestroy()
