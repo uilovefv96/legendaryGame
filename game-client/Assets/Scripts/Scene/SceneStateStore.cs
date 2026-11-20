@@ -45,6 +45,14 @@ namespace Legendary.Client.Scene
             }
         }
 
+        public void Clear()
+        {
+            SceneId = null;
+            LocalPlayerId = null;
+            players.Clear();
+            monsters.Clear();
+        }
+
         public void ApplyPlayerPosition(PlayerPositionSnapshot snapshot)
         {
             if (players.TryGetValue(snapshot.PlayerId, out PlayerPositionSnapshot current)

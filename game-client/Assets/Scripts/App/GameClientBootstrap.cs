@@ -62,13 +62,7 @@ namespace Legendary.Client.App
             accountName = testAccount;
         }
 
-        public void ConnectForTest()
-        {
-            cancellation = new CancellationTokenSource();
-            _ = ConnectAndLoginAsync();
-        }
-
-        private async void Start()
+        private void Start()
         {
             if (heartbeatIntervalSeconds <= 0f)
             {
@@ -76,33 +70,30 @@ namespace Legendary.Client.App
                 return;
             }
 
-            cancellation = new CancellationTokenSource();
-            _ = ConnectAndLoginAsync();
+            Reconnect();
         }
 
         public void Reconnect()
         {
-            if (client != null && client.IsConnected) return;
-            cancellation?.Cancel();
+            if (client != null) return;
             cancellation = new CancellationTokenSource();
-            loginSucceeded = false;
-            sceneEnterRequested = false;
-            sceneReady = false;
             lastErrorText = "";
-            _ = ConnectAndLoginAsync();
+            var connection = new TcpGameClient();
+            client = connection;
+            // 排队后才检查归属：旧连接的回调可能在新连接创建后才被主线程消费。
+            connection.MessageReceived += message => PostFor(connection, () => HandleMessageOnMainThread(message));
+            connection.ConnectionFailed += exception => PostFor(connection, () => OnConnectionFailed(exception));
+            connection.Disconnected += () => PostFor(connection, Disconnect);
+            _ = ConnectAndLoginAsync(connection, cancellation.Token);
         }
 
-        private async Task ConnectAndLoginAsync()
+        private async Task ConnectAndLoginAsync(TcpGameClient connection, CancellationToken token)
         {
             try
             {
-                client?.Dispose();
-                client = new TcpGameClient();
-                client.MessageReceived += OnNetworkMessage;
-                client.ConnectionFailed += exception => MainThreadDispatcher.Post(() => OnConnectionFailed(exception));
-                client.Disconnected += () => MainThreadDispatcher.Post(OnDisconnected);
                 connectionStatus = "连接中";
-                await client.ConnectAsync(host, port, cancellation.Token);
+                await connection.ConnectAsync(host, port, token);
+                if (client != connection) return;
                 connectionStatus = "已连接，登录中";
                 await SendAsync(GameMessageType.LoginRequest, new LoginRequest
                 {
@@ -112,9 +103,7 @@ namespace Legendary.Client.App
             }
             catch (Exception exception)
             {
-                connectionStatus = "连接失败";
-                lastErrorText = exception.Message;
-                Debug.LogException(exception);
+                if (client == connection) OnConnectionFailed(exception);
             }
         }
 
@@ -143,13 +132,30 @@ namespace Legendary.Client.App
             GUI.Label(new Rect(16, 16, 420, 24), "连接状态：" + connectionStatus);
             if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(16, 42, 760, 24), "错误：" + lastErrorText);
             if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(16, 68, 520, 24), lastRewardText);
-            if (!IsConnected && GUI.Button(new Rect(16, 98, 120, 28), "重新连接")) Reconnect();
+            if (client == null && GUI.Button(new Rect(16, 98, 120, 28), "重新连接")) Reconnect();
         }
 
         private void OnDestroy()
         {
+            Disconnect();
+        }
+
+        public void Disconnect()
+        {
+            TcpGameClient previous = client;
+            client = null;
+            previous?.Dispose();
             cancellation?.Cancel();
-            client?.Dispose();
+            cancellation?.Dispose();
+            cancellation = null;
+            loginSucceeded = false;
+            sceneEnterRequested = false;
+            sceneReady = false;
+            connectionStatus = "已断开";
+            lastRewardText = "";
+            sceneState.Clear();
+            if (localPlayerView != null) Destroy(localPlayerView.gameObject);
+            localPlayerView = null;
             foreach (RemotePlayerView view in remotePlayerViews.Values)
             {
                 if (view != null) Destroy(view.gameObject);
@@ -236,9 +242,12 @@ namespace Legendary.Client.App
             foreach (string removedId in removedIds) monsterViews.Remove(removedId);
         }
 
-        private void OnNetworkMessage(GameClientMessage message)
+        private void PostFor(TcpGameClient connection, Action action)
         {
-            MainThreadDispatcher.Post(() => HandleMessageOnMainThread(message));
+            MainThreadDispatcher.Post(() =>
+            {
+                if (client == connection) action();
+            });
         }
 
         private async void HandleMessageOnMainThread(GameClientMessage message)
@@ -250,6 +259,7 @@ namespace Legendary.Client.App
                     if (login.ErrorCode != ErrorCode.Ok)
                     {
                         Debug.LogError("Login failed: " + login.ErrorCode);
+                        Disconnect();
                         connectionStatus = "登录失败：" + login.ErrorCode;
                         return;
                     }
@@ -278,7 +288,14 @@ namespace Legendary.Client.App
                     break;
                 case GameMessageType.SceneSnapshot:
                     sceneState.ApplySnapshot((SceneSnapshot)message.Body);
-                    sceneReady = loginSucceeded && sceneState.LocalPlayerId != null;
+                    sceneReady = false;
+                    if (loginSucceeded && sceneState.LocalPlayerId != null
+                        && sceneState.Players.TryGetValue(sceneState.LocalPlayerId, out PlayerPositionSnapshot self))
+                    {
+                        // 宽限期内场景保留上次接受的移动序号，重连后要从它之后继续发。
+                        moveInputSequence = Math.Max(moveInputSequence, self.LastInputSequence);
+                        sceneReady = true;
+                    }
                     Debug.Log("Scene snapshot received: " + sceneState.SceneId);
                     break;
                 case GameMessageType.PlayerPositionSnapshot:
@@ -455,21 +472,10 @@ namespace Legendary.Client.App
 
         private void OnConnectionFailed(Exception exception)
         {
-            loginSucceeded = false;
-            sceneEnterRequested = false;
-            sceneReady = false;
+            Disconnect();
             connectionStatus = "连接失败";
             lastErrorText = exception.Message;
-            Debug.LogException(exception);
-        }
-
-        private void OnDisconnected()
-        {
-            loginSucceeded = false;
-            sceneEnterRequested = false;
-            sceneReady = false;
-            connectionStatus = "已断开";
-            Debug.Log("Game server disconnected");
+            Debug.LogWarning("Game connection closed: " + exception);
         }
 
         private async Task SendControlMessageAsync(GameMessageType type, IMessage body)
