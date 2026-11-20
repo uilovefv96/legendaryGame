@@ -45,5 +45,13 @@ public sealed class UnityTwoClientSmokeTest
         Assert.That(remoteFirstOnSecond.transform.position.x, Is.EqualTo(1f));
 
         Object.Destroy(secondObject);
+
+        deadline = Time.realtimeSinceStartup + 12f;
+        while (GameObject.Find("RemotePlayer-" + second.SceneState.LocalPlayerId) != null
+            && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+        Assert.That(GameObject.Find("RemotePlayer-" + second.SceneState.LocalPlayerId), Is.Null);
     }
 }

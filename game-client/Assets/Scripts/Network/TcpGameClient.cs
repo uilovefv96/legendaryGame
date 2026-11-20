@@ -19,6 +19,7 @@ namespace Legendary.Client.Network
         private TcpClient tcpClient;
         private NetworkStream stream;
         private volatile bool connected;
+        private volatile bool expectedClose;
 
         public event Action<GameClientMessage> MessageReceived;
         public event Action<Exception> ConnectionFailed;
@@ -37,6 +38,7 @@ namespace Legendary.Client.Network
             }
 
             tcpClient = new TcpClient();
+            expectedClose = false;
             await tcpClient.ConnectAsync(host, port).ConfigureAwait(false);
             stream = tcpClient.GetStream();
             connected = true;
@@ -65,6 +67,7 @@ namespace Legendary.Client.Network
 
         public void Dispose()
         {
+            expectedClose = true;
             connected = false;
             cancellation?.Cancel();
             stream?.Dispose();
@@ -89,7 +92,10 @@ namespace Legendary.Client.Network
             }
             catch (Exception exception)
             {
-                ConnectionFailed?.Invoke(exception);
+                if (!expectedClose)
+                {
+                    ConnectionFailed?.Invoke(exception);
+                }
             }
             finally
             {
