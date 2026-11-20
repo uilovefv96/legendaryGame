@@ -27,5 +27,14 @@ public sealed class UnityTcpLoginSmokeTest
         GameObject localPlayer = GameObject.Find("LocalPlayer");
         Assert.That(localPlayer, Is.Not.Null);
         Assert.That(localPlayer.transform.position, Is.EqualTo(new Vector3(0f, 0f, 0f)));
+
+        bootstrap.SendMove(Legendary.Protocol.Direction.Right);
+        deadline = Time.realtimeSinceStartup + 8f;
+        while (localPlayer.transform.position.x < 1f && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(localPlayer.transform.position, Is.EqualTo(new Vector3(1f, 0f, 0f)));
     }
 }
