@@ -12,14 +12,13 @@ public sealed class UnityReconnectTest
     [UnityTest]
     public IEnumerator SameAccountRecoversPositionAndCanMoveAgain()
     {
-        if (!int.TryParse(Environment.GetEnvironmentVariable("LEGENDARY_TEST_PORT"), out int port))
-            Assert.Ignore("启动独立 Java 测试服务端后设置 LEGENDARY_TEST_PORT。");
+        int port = UnityTcpTestSettings.RequirePort();
 
         var root = new GameObject("ReconnectClient");
         try
         {
             var client = root.AddComponent<GameClientBootstrap>();
-            client.ConfigureForTest("127.0.0.1", port, "reconnect-" + Guid.NewGuid().ToString("N").Substring(0, 12));
+            UnityTcpTestSettings.Configure(client, port);
             yield return Until(() => client.SceneReady, "首次进场");
             string playerId = client.SceneState.LocalPlayerId;
             Assert.That(playerId, Is.Not.Empty);

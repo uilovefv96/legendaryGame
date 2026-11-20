@@ -10,10 +10,22 @@ public sealed class UnityTcpLoginSmokeTest
     [UnityTest]
     public IEnumerator MainSceneLogsInAndEntersScene()
     {
-        yield return SceneManager.LoadSceneAsync("Assets/Scenes/Main.unity");
+        int port = UnityTcpTestSettings.RequirePort();
+        yield return UnityTcpTestSettings.LoadMain(port);
         GameClientBootstrap bootstrap = Object.FindFirstObjectByType<GameClientBootstrap>();
         Assert.That(bootstrap, Is.Not.Null);
+        try
+        {
+            yield return VerifyBattle(bootstrap);
+        }
+        finally
+        {
+            bootstrap.Disconnect();
+        }
+    }
 
+    private static IEnumerator VerifyBattle(GameClientBootstrap bootstrap)
+    {
         float deadline = Time.realtimeSinceStartup + 8f;
         while (!bootstrap.SceneReady && Time.realtimeSinceStartup < deadline)
         {
@@ -27,6 +39,9 @@ public sealed class UnityTcpLoginSmokeTest
         GameObject localPlayer = GameObject.Find("LocalPlayer");
         Assert.That(localPlayer, Is.Not.Null);
         Assert.That(localPlayer.transform.position, Is.EqualTo(new Vector3(0f, 0f, 0f)));
+        GameObject monster = GameObject.Find("Monster-monster-001-HP-20");
+        Assert.That(monster, Is.Not.Null, "战斗测试需要全新服务端的满血怪物");
+        Assert.That(bootstrap.LastRewardText, Is.Empty);
 
         bootstrap.SendMove(Legendary.Protocol.Direction.Right);
         deadline = Time.realtimeSinceStartup + 8f;
@@ -43,16 +58,60 @@ public sealed class UnityTcpLoginSmokeTest
         {
             yield return null;
         }
-        bootstrap.SendAttack(Legendary.Protocol.Direction.Right);
-        yield return new WaitForSeconds(0.2f);
+        Assert.That(localPlayer.transform.position, Is.EqualTo(Vector3.zero));
         bootstrap.SendAttack(Legendary.Protocol.Direction.Right);
         deadline = Time.realtimeSinceStartup + 8f;
-        while (bootstrap.SceneState.Monsters.ContainsKey("monster-001") && Time.realtimeSinceStartup < deadline)
+        while (monster.name != "Monster-monster-001-HP-10" && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.That(monster.name, Is.EqualTo("Monster-monster-001-HP-10"));
+        Assert.That(bootstrap.LastRewardText, Is.Empty, "未击杀不发奖励");
+        // 普攻冷却为两个服务端 Tick；等待真实时间，不依赖 Unity 的 timeScale。
+        yield return new WaitForSecondsRealtime(0.2f);
+        bootstrap.SendAttack(Legendary.Protocol.Direction.Right);
+        deadline = Time.realtimeSinceStartup + 8f;
+        while ((monster != null || string.IsNullOrEmpty(bootstrap.LastRewardText))
+            && Time.realtimeSinceStartup < deadline)
         {
             yield return null;
         }
 
         Assert.That(bootstrap.SceneState.Monsters.ContainsKey("monster-001"), Is.False);
-        Assert.That(GameObject.Find("Monster-monster-001-HP-20"), Is.Null);
+        Assert.That(monster == null, Is.True, "原怪物视图应销毁，而不只是改名");
+        Assert.That(bootstrap.LastRewardText, Is.EqualTo("奖励：经验 +100，金币 +10"));
+    }
+}
+
+internal static class UnityTcpTestSettings
+{
+    internal static int RequirePort()
+    {
+        string value = System.Environment.GetEnvironmentVariable("LEGENDARY_TEST_PORT");
+        if (string.IsNullOrEmpty(value))
+            Assert.Ignore("启动独立 Java 测试服务端后设置 LEGENDARY_TEST_PORT。");
+        bool valid = int.TryParse(value, out int port) && port >= 1 && port <= 65535;
+        Assert.That(valid, Is.True, "LEGENDARY_TEST_PORT 必须是 1 到 65535 的整数");
+        return port;
+    }
+
+    internal static void Configure(GameClientBootstrap client, int port)
+    {
+        client.ConfigureForTest("127.0.0.1", port, "unity-" + System.Guid.NewGuid().ToString("N").Substring(0, 12));
+    }
+
+    internal static IEnumerator LoadMain(int port)
+    {
+        // sceneLoaded 在 Start 之前触发，可以覆盖测试端口而不修改日常试玩配置。
+        void ConfigureBeforeStart(Scene scene, LoadSceneMode mode) =>
+            Configure(Object.FindFirstObjectByType<GameClientBootstrap>(), port);
+
+        SceneManager.sceneLoaded += ConfigureBeforeStart;
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("Assets/Scenes/Main.unity");
+        }
+        finally
+        {
+            SceneManager.sceneLoaded -= ConfigureBeforeStart;
+        }
     }
 }
