@@ -36,5 +36,23 @@ public sealed class UnityTcpLoginSmokeTest
         }
 
         Assert.That(localPlayer.transform.position, Is.EqualTo(new Vector3(1f, 0f, 0f)));
+
+        bootstrap.SendMove(Legendary.Protocol.Direction.Left);
+        deadline = Time.realtimeSinceStartup + 8f;
+        while (localPlayer.transform.position.x > 0f && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+        bootstrap.SendAttack(Legendary.Protocol.Direction.Right);
+        yield return new WaitForSeconds(0.2f);
+        bootstrap.SendAttack(Legendary.Protocol.Direction.Right);
+        deadline = Time.realtimeSinceStartup + 8f;
+        while (bootstrap.SceneState.Monsters.ContainsKey("monster-001") && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(bootstrap.SceneState.Monsters.ContainsKey("monster-001"), Is.False);
+        Assert.That(GameObject.Find("Monster-monster-001-HP-20"), Is.Null);
     }
 }
