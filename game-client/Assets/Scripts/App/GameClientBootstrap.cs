@@ -55,6 +55,19 @@ namespace Legendary.Client.App
 
         public string LastRewardText { get { return lastRewardText; } }
 
+        public void ConfigureForTest(string testHost, int testPort, string testAccount)
+        {
+            host = testHost;
+            port = testPort;
+            accountName = testAccount;
+        }
+
+        public void ConnectForTest()
+        {
+            cancellation = new CancellationTokenSource();
+            _ = ConnectAndLoginAsync();
+        }
+
         private async void Start()
         {
             if (heartbeatIntervalSeconds <= 0f)
