@@ -351,6 +351,7 @@ GameObject:
   - component: {fileID: 1404659493}
   - component: {fileID: 1404659494}
   - component: {fileID: 1404659495}
+  - component: {fileID: 1404659496}
   m_Layer: 0
   m_Name: ClientRoot
   m_TagString: Untagged
@@ -402,6 +403,18 @@ MonoBehaviour:
   accountName: unity-001
   heartbeatIntervalSeconds: 10
   enableKeyboardInput: 1
+--- !u!114 &1404659496
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404659489}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5eebcb9f80f47f8b443d7d88bd79109, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

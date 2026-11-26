@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 
 public sealed class MainSceneSmokeTest
 {
@@ -14,6 +15,12 @@ public sealed class MainSceneSmokeTest
         yield return SceneManager.LoadSceneAsync("Assets/Scenes/Main.unity");
         yield return null;
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Main"));
+        var road = GameObject.Find("VillageRoad");
+        Assert.That(road, Is.Not.Null, "村口道路应使用贴图瓦片");
+        var terrain = road.GetComponent<Tilemap>();
+        Assert.That(terrain.GetSprite(Vector3Int.zero).name, Is.EqualTo("Road"));
+        Assert.That(GameObject.Find("VillageHouse").GetComponent<SpriteRenderer>().sprite.name,
+            Is.EqualTo("House"));
         LogAssert.NoUnexpectedReceived();
     }
 }
