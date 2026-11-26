@@ -30,7 +30,7 @@ public sealed class SceneArtBootstrap : MonoBehaviour
             road.SetTile(new Vector3Int(x, center - 1, 0), tiles[3]);
         }
 
-        Place("VillageHouse", "House", -2.9f, 2.8f, 1.25f, 0);
+        Place("VillageHouse", "House", -2.9f, 2.65f, 1.1f, 0);
         Place("VillageHouseEast", "House", 4.3f, 3.65f, 1.0f, -1);
         Place("TreeWest", "Tree", -6.5f, 2.25f, 1.25f, 1);
         Place("TreeWestRear", "Tree", -4.9f, 4.1f, 1.05f, -2);
