@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getMonsterMeta, SKILLS_CONFIG, TOWN_MAP_CONFIG } from '../data/gameData';
 import type { WeatherMode } from '../renderer/WuxiaPixiStage';
 import {
   getRealmInfo,
@@ -31,7 +32,9 @@ interface WuxiaHudProps {
   flightCooldownMs: number;
   pressedKeys: Set<string>;
   weather: WeatherMode;
+  muted: boolean;
   onToggleWeather: () => void;
+  onToggleMute: () => void;
   onAttack: () => void;
   onCastSwordsRain: () => void;
   onCastDash: () => void;
@@ -86,7 +89,9 @@ export function WuxiaHud({
   flightCooldownMs,
   pressedKeys,
   weather,
+  muted,
   onToggleWeather,
+  onToggleMute,
   onAttack,
   onCastSwordsRain,
   onCastDash,
@@ -124,7 +129,7 @@ export function WuxiaHud({
       <header className="wx-top-bar">
         <div className="wx-top-left">
           <span className="wx-mini-seal">{weather === 'snow' ? '雪至' : '初晴'}</span>
-          <span className="wx-loc-name">青瓦雪桥镇 · {sceneId || 'default-scene'}</span>
+          <span className="wx-loc-name">{TOWN_MAP_CONFIG.name} · {sceneId || TOWN_MAP_CONFIG.sceneId}</span>
           <span className="wx-loc-sep">|</span>
           <span className="wx-loc-meta">同城侠客 {playerCount} · 恶客 {activeMonsters.length}</span>
           <span className="wx-loc-sep">|</span>
@@ -137,13 +142,7 @@ export function WuxiaHud({
         {targetMonster ? (
           <div className="wx-target-bar">
             <div className="wx-target-head">
-              <span className="wx-target-name">
-                {targetMonster.monsterId === 'monster-002'
-                  ? '玄铁重刀客'
-                  : targetMonster.monsterId === 'monster-003'
-                    ? '桥北孤煞'
-                    : '赤煞刀客'}
-              </span>
+              <span className="wx-target-name">{getMonsterMeta(targetMonster.monsterId).name}</span>
               <span className="wx-target-pos">
                 {targetMonster.monsterId} · ({targetMonster.x}, {targetMonster.y})
               </span>
@@ -165,6 +164,9 @@ export function WuxiaHud({
         )}
 
         <div className="wx-top-right">
+          <button type="button" className="wx-top-btn" onClick={onToggleMute} title="切换音效静音">
+            {muted ? '🔇 已静音' : '🔊 音效开'}
+          </button>
           <button type="button" className="wx-top-btn" onClick={onToggleWeather} title="快捷键 Q">
             {weather === 'snow' ? '❄ 雨歇雪至 → 初晴' : '☀ 雪后初晴 → 落雪'}
           </button>
@@ -244,11 +246,11 @@ export function WuxiaHud({
               type="button"
               className="wx-slot wx-slot-skill"
               onClick={onAttack}
-              title="近身月牙剑气（快捷键 Space / 1 / 右键）"
+              title={SKILLS_CONFIG.basicAttack.tooltip}
             >
-              <span className="wx-slot-glyph">⚔</span>
-              <span className="wx-slot-name">青锋剑诀</span>
-              <span className="wx-slot-key">1</span>
+              <span className="wx-slot-glyph">{SKILLS_CONFIG.basicAttack.glyph}</span>
+              <span className="wx-slot-name">{SKILLS_CONFIG.basicAttack.name}</span>
+              <span className="wx-slot-key">{SKILLS_CONFIG.basicAttack.hotkey}</span>
               {cdBasic > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdBasic * 100)}%` }} /> : null}
             </button>
 
@@ -256,11 +258,11 @@ export function WuxiaHud({
               type="button"
               className="wx-slot wx-slot-rain"
               onClick={onCastSwordsRain}
-              title="3 格中程万剑齐发，造成 15 点剑伤（快捷键 2）"
+              title={SKILLS_CONFIG.swordsRain.tooltip}
             >
-              <span className="wx-slot-glyph">✦</span>
-              <span className="wx-slot-name">万剑归宗</span>
-              <span className="wx-slot-key">2</span>
+              <span className="wx-slot-glyph">{SKILLS_CONFIG.swordsRain.glyph}</span>
+              <span className="wx-slot-name">{SKILLS_CONFIG.swordsRain.name}</span>
+              <span className="wx-slot-key">{SKILLS_CONFIG.swordsRain.hotkey}</span>
               {cdRain > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdRain * 100)}%` }} /> : null}
             </button>
 
@@ -268,11 +270,11 @@ export function WuxiaHud({
               type="button"
               className="wx-slot"
               onClick={onCastDash}
-              title="轻功突进 2 格并留下青影残像（快捷键 3）"
+              title={SKILLS_CONFIG.dash.tooltip}
             >
-              <span className="wx-slot-glyph">༄</span>
-              <span className="wx-slot-name">踏雪无痕</span>
-              <span className="wx-slot-key">3</span>
+              <span className="wx-slot-glyph">{SKILLS_CONFIG.dash.glyph}</span>
+              <span className="wx-slot-name">{SKILLS_CONFIG.dash.name}</span>
+              <span className="wx-slot-key">{SKILLS_CONFIG.dash.hotkey}</span>
               {cdDash > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdDash * 100)}%` }} /> : null}
             </button>
 
@@ -280,11 +282,11 @@ export function WuxiaHud({
               type="button"
               className="wx-slot wx-slot-flight"
               onClick={onCastSwordFlight}
-              title="踩剑浮空加速 5 秒并伴随云雾拖尾（快捷键 4）"
+              title={SKILLS_CONFIG.swordFlight.tooltip}
             >
-              <span className="wx-slot-glyph">◈</span>
-              <span className="wx-slot-name">御剑凌空</span>
-              <span className="wx-slot-key">4</span>
+              <span className="wx-slot-glyph">{SKILLS_CONFIG.swordFlight.glyph}</span>
+              <span className="wx-slot-name">{SKILLS_CONFIG.swordFlight.name}</span>
+              <span className="wx-slot-key">{SKILLS_CONFIG.swordFlight.hotkey}</span>
               {cdFlight > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdFlight * 100)}%` }} /> : null}
             </button>
 

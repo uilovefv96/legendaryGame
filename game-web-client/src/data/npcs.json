@@ -1,0 +1,39 @@
+[
+  {
+    "id": "npc-scholar",
+    "name": "青衫书生",
+    "speed": 0.42,
+    "facingLeft": false,
+    "initialQuoteDelayMs": 1800,
+    "initialQuoteDurationMs": 4400,
+    "waypoints": [
+      { "x": -1.1, "y": 1.2 },
+      { "x": -0.2, "y": 2.3 },
+      { "x": 0.5, "y": 1.8 },
+      { "x": -0.6, "y": 0.7 }
+    ],
+    "lines": [
+      "雨歇雪至，一城青瓦渐渐白了头。",
+      "踏雪过桥时，桥下溪水尚有余温。",
+      "雪从檐上慢慢化开，倒是个温酒的好时辰。"
+    ]
+  },
+  {
+    "id": "npc-merchant",
+    "name": "酒楼掌柜",
+    "speed": 0.3,
+    "facingLeft": true,
+    "initialQuoteDelayMs": 4200,
+    "initialQuoteDurationMs": 4400,
+    "waypoints": [
+      { "x": 2.3, "y": -0.4 },
+      { "x": 2.8, "y": 0.3 },
+      { "x": 1.9, "y": -0.9 }
+    ],
+    "lines": [
+      "客官小心，东街与桥北来了几位赤煞恶客！",
+      "按 2 施展万剑归宗，三丈内皆可御剑伤敌！",
+      "左键点地即可踏雪漫游，按 4 还能御剑凌空。"
+    ]
+  }
+]

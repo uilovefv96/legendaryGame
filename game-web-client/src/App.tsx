@@ -162,7 +162,9 @@ export function App() {
             flightCooldownMs={game.flightCooldownMs}
             pressedKeys={pressedKeys}
             weather={weather}
+            muted={game.muted}
             onToggleWeather={toggleWeather}
+            onToggleMute={game.toggleMute}
             onAttack={() => game.sendAttack()}
             onCastSwordsRain={game.castSwordsRain}
             onCastDash={game.castDash}

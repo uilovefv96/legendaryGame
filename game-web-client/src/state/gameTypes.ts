@@ -1,4 +1,5 @@
 import type { DirectionCode } from '../protocol/protoMessages';
+import type { FeelTier } from '../renderer/feel';
 
 export type ConnectionPhase =
   | 'idle'
@@ -91,6 +92,11 @@ export interface SparkParticle {
   durationMs: number;
 }
 
+export interface AttackLungeState {
+  startedAt: number;
+  direction: DirectionCode;
+}
+
 export interface VisualEffectsState {
   slashes: SlashEffect[];
   projectiles: SwordProjectile[];
@@ -99,10 +105,10 @@ export interface VisualEffectsState {
   floatingTexts: FloatingTextEffect[];
   sparks: SparkParticle[];
   hitFlashByMonster: Record<string, number>;
+  attackLungeByPlayer: Record<string, AttackLungeState>;
+  feelSignals: FeelTier[];
   flySwordUntil: number;
   levelUpUntil: number;
-  shakeUntil: number;
-  shakeIntensity: number;
 }
 
 export interface RealmInfo {

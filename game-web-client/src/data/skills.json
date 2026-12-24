@@ -1,0 +1,40 @@
+{
+  "basicAttack": {
+    "skillId": 1,
+    "name": "青锋剑诀",
+    "glyph": "⚔",
+    "hotkey": "1",
+    "cooldownMs": 220,
+    "authoritative": true,
+    "tooltip": "近身月牙剑气（快捷键 Space / 1 / 右键）"
+  },
+  "swordsRain": {
+    "skillId": 2,
+    "name": "万剑归宗",
+    "glyph": "✦",
+    "hotkey": "2",
+    "cooldownMs": 1600,
+    "rangeTiles": 3,
+    "authoritative": true,
+    "tooltip": "3 格中程万剑齐发，服务端权威判定（快捷键 2）"
+  },
+  "dash": {
+    "skillId": 3,
+    "name": "踏雪无痕",
+    "glyph": "༄",
+    "hotkey": "3",
+    "cooldownMs": 1800,
+    "authoritative": false,
+    "tooltip": "轻功突进 2 格并留下青影残像（快捷键 3，复用权威移动步进）"
+  },
+  "swordFlight": {
+    "skillId": 4,
+    "name": "御剑凌空",
+    "glyph": "◈",
+    "hotkey": "4",
+    "cooldownMs": 8000,
+    "durationMs": 5000,
+    "authoritative": false,
+    "tooltip": "踩剑浮空疾行 5 秒并伴随云雾拖尾（快捷键 4，表现层加速）"
+  }
+}
