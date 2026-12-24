@@ -21,6 +21,8 @@ namespace Legendary.Client.Network
         AttackResponse = 13,
         MonsterDamagedEvent = 14,
         MonsterRemovedEvent = 15,
-        RewardEvent = 16
+        RewardEvent = 16,
+        DungeonInput = 17,
+        DungeonState = 18
     }
 }

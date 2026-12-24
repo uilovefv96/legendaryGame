@@ -137,3 +137,44 @@ message RewardEvent {
   int32 gold = 4;
   string reward_id = 5;
 }
+
+enum DungeonAction {
+  DUNGEON_ACTION_UNSPECIFIED = 0;
+  DUNGEON_ACTION_START = 1;
+  DUNGEON_ACTION_MOVE = 2;
+  DUNGEON_ACTION_ATTACK = 3;
+}
+
+enum DungeonPhase {
+  DUNGEON_PHASE_UNSPECIFIED = 0;
+  DUNGEON_PHASE_COURTYARD = 1;
+  DUNGEON_PHASE_BRIDGE = 2;
+  DUNGEON_PHASE_BOSS = 3;
+  DUNGEON_PHASE_CLEARED = 4;
+  DUNGEON_PHASE_FAILED = 5;
+}
+
+message DungeonInput {
+  uint64 run_id = 1;
+  DungeonAction action = 2;
+  Direction direction = 3;
+}
+
+message DungeonWarning {
+  int32 x = 1;
+  int32 y = 2;
+  int32 radius = 3;
+}
+
+message DungeonState {
+  ErrorCode error_code = 1;
+  uint64 run_id = 2;
+  DungeonPhase phase = 3;
+  int32 x = 4;
+  int32 y = 5;
+  int32 health = 6;
+  uint64 elapsed_ticks = 7;
+  repeated MonsterSnapshot monsters = 8;
+  DungeonWarning warning = 9;
+  bool boss_vulnerable = 10;
+}

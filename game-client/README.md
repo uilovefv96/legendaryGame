@@ -4,6 +4,8 @@
 
 ## 工程基线
 
+刷图试玩入口、运行命令和阅读顺序见[废弃哨站试玩](../docs/功能说明/废弃哨站试玩.md)。
+
 本节学习目标：理解 Unity 如何用场景资源创建组件实例，再调用组件的 `Start()`。
 
 1. `ProjectSettings/ProjectVersion.txt` 记录编辑器版本；`Packages/manifest.json` 声明包依赖，`packages-lock.json` 锁定解析结果。

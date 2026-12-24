@@ -60,21 +60,39 @@ namespace Legendary.Protocol {
             "GAUgASgFIjsKE01vbnN0ZXJSZW1vdmVkRXZlbnQSEAoIc2NlbmVfaWQYASAB",
             "KAkSEgoKbW9uc3Rlcl9pZBgCIAEoCSJnCgtSZXdhcmRFdmVudBIQCghzY2Vu",
             "ZV9pZBgBIAEoCRIRCglwbGF5ZXJfaWQYAiABKAkSEgoKZXhwZXJpZW5jZRgD",
-            "IAEoBRIMCgRnb2xkGAQgASgFEhEKCXJld2FyZF9pZBgFIAEoCSpNCglEaXJl",
-            "Y3Rpb24SGQoVRElSRUNUSU9OX1VOU1BFQ0lGSUVEEAASBgoCVVAQARIICgRE",
-            "T1dOEAISCAoETEVGVBADEgkKBVJJR0hUEAQqyAIKCUVycm9yQ29kZRIaChZF",
-            "UlJPUl9DT0RFX1VOU1BFQ0lGSUVEEAASBgoCT0sQARITCg9JTlZBTElEX1JF",
-            "UVVFU1QQAhIVChFOT1RfQVVUSEVOVElDQVRFRBADEg8KC1NFUlZFUl9CVVNZ",
-            "EAQSEAoMTk9UX0lOX1NDRU5FEAUSGgoWSU5WQUxJRF9JTlBVVF9TRVFVRU5D",
-            "RRAGEhEKDU9VVF9PRl9CT1VORFMQBxIVChFJTlZBTElEX0RJUkVDVElPThAI",
-            "EhEKDUlOVkFMSURfU0tJTEwQCRIVChFTS0lMTF9PTl9DT09MRE9XThAKEhAK",
-            "DE9VVF9PRl9SQU5HRRALEg8KC1RBUkdFVF9ERUFEEAwSHgoaUExBWUVSX1BS",
-            "T0ZJTEVfVU5BVkFJTEFCTEUQDRIVChFMT0dJTl9JTl9QUk9HUkVTUxAOQj0K",
-            "FmNvbS5sZWdlbmRhcnkucHJvdG9jb2xCDEdhbWVQcm90b2NvbFABqgISTGVn",
-            "ZW5kYXJ5LlByb3RvY29sYgZwcm90bzM="));
+            "IAEoBRIMCgRnb2xkGAQgASgFEhEKCXJld2FyZF9pZBgFIAEoCSKDAQoMRHVu",
+            "Z2VvbklucHV0Eg4KBnJ1bl9pZBgBIAEoBBIxCgZhY3Rpb24YAiABKA4yIS5s",
+            "ZWdlbmRhcnkucHJvdG9jb2wuRHVuZ2VvbkFjdGlvbhIwCglkaXJlY3Rpb24Y",
+            "AyABKA4yHS5sZWdlbmRhcnkucHJvdG9jb2wuRGlyZWN0aW9uIjYKDkR1bmdl",
+            "b25XYXJuaW5nEgkKAXgYASABKAUSCQoBeRgCIAEoBRIOCgZyYWRpdXMYAyAB",
+            "KAUixAIKDER1bmdlb25TdGF0ZRIxCgplcnJvcl9jb2RlGAEgASgOMh0ubGVn",
+            "ZW5kYXJ5LnByb3RvY29sLkVycm9yQ29kZRIOCgZydW5faWQYAiABKAQSLwoF",
+            "cGhhc2UYAyABKA4yIC5sZWdlbmRhcnkucHJvdG9jb2wuRHVuZ2VvblBoYXNl",
+            "EgkKAXgYBCABKAUSCQoBeRgFIAEoBRIOCgZoZWFsdGgYBiABKAUSFQoNZWxh",
+            "cHNlZF90aWNrcxgHIAEoBBI1Cghtb25zdGVycxgIIAMoCzIjLmxlZ2VuZGFy",
+            "eS5wcm90b2NvbC5Nb25zdGVyU25hcHNob3QSMwoHd2FybmluZxgJIAEoCzIi",
+            "LmxlZ2VuZGFyeS5wcm90b2NvbC5EdW5nZW9uV2FybmluZxIXCg9ib3NzX3Z1",
+            "bG5lcmFibGUYCiABKAgqTQoJRGlyZWN0aW9uEhkKFURJUkVDVElPTl9VTlNQ",
+            "RUNJRklFRBAAEgYKAlVQEAESCAoERE9XThACEggKBExFRlQQAxIJCgVSSUdI",
+            "VBAEKsgCCglFcnJvckNvZGUSGgoWRVJST1JfQ09ERV9VTlNQRUNJRklFRBAA",
+            "EgYKAk9LEAESEwoPSU5WQUxJRF9SRVFVRVNUEAISFQoRTk9UX0FVVEhFTlRJ",
+            "Q0FURUQQAxIPCgtTRVJWRVJfQlVTWRAEEhAKDE5PVF9JTl9TQ0VORRAFEhoK",
+            "FklOVkFMSURfSU5QVVRfU0VRVUVOQ0UQBhIRCg1PVVRfT0ZfQk9VTkRTEAcS",
+            "FQoRSU5WQUxJRF9ESVJFQ1RJT04QCBIRCg1JTlZBTElEX1NLSUxMEAkSFQoR",
+            "U0tJTExfT05fQ09PTERPV04QChIQCgxPVVRfT0ZfUkFOR0UQCxIPCgtUQVJH",
+            "RVRfREVBRBAMEh4KGlBMQVlFUl9QUk9GSUxFX1VOQVZBSUxBQkxFEA0SFQoR",
+            "TE9HSU5fSU5fUFJPR1JFU1MQDip9Cg1EdW5nZW9uQWN0aW9uEh4KGkRVTkdF",
+            "T05fQUNUSU9OX1VOU1BFQ0lGSUVEEAASGAoURFVOR0VPTl9BQ1RJT05fU1RB",
+            "UlQQARIXChNEVU5HRU9OX0FDVElPTl9NT1ZFEAISGQoVRFVOR0VPTl9BQ1RJ",
+            "T05fQVRUQUNLEAMqsQEKDER1bmdlb25QaGFzZRIdChlEVU5HRU9OX1BIQVNF",
+            "X1VOU1BFQ0lGSUVEEAASGwoXRFVOR0VPTl9QSEFTRV9DT1VSVFlBUkQQARIY",
+            "ChREVU5HRU9OX1BIQVNFX0JSSURHRRACEhYKEkRVTkdFT05fUEhBU0VfQk9T",
+            "UxADEhkKFURVTkdFT05fUEhBU0VfQ0xFQVJFRBAEEhgKFERVTkdFT05fUEhB",
+            "U0VfRkFJTEVEEAVCPQoWY29tLmxlZ2VuZGFyeS5wcm90b2NvbEIMR2FtZVBy",
+            "b3RvY29sUAGqAhJMZWdlbmRhcnkuUHJvdG9jb2xiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Legendary.Protocol.Direction), typeof(global::Legendary.Protocol.ErrorCode), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::Legendary.Protocol.Direction), typeof(global::Legendary.Protocol.ErrorCode), typeof(global::Legendary.Protocol.DungeonAction), typeof(global::Legendary.Protocol.DungeonPhase), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.LoginRequest), global::Legendary.Protocol.LoginRequest.Parser, new[]{ "AccountName", "ClientVersion" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.LoginResponse), global::Legendary.Protocol.LoginResponse.Parser, new[]{ "ErrorCode", "AccountId", "PlayerId", "SessionId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.HeartbeatRequest), global::Legendary.Protocol.HeartbeatRequest.Parser, new[]{ "ClientTimeMillis" }, null, null, null, null),
@@ -91,7 +109,10 @@ namespace Legendary.Protocol {
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterSnapshot), global::Legendary.Protocol.MonsterSnapshot.Parser, new[]{ "MonsterId", "X", "Y", "Health" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterDamagedEvent), global::Legendary.Protocol.MonsterDamagedEvent.Parser, new[]{ "SceneId", "AttackerId", "MonsterId", "Damage", "Health" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.MonsterRemovedEvent), global::Legendary.Protocol.MonsterRemovedEvent.Parser, new[]{ "SceneId", "MonsterId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.RewardEvent), global::Legendary.Protocol.RewardEvent.Parser, new[]{ "SceneId", "PlayerId", "Experience", "Gold", "RewardId" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.RewardEvent), global::Legendary.Protocol.RewardEvent.Parser, new[]{ "SceneId", "PlayerId", "Experience", "Gold", "RewardId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.DungeonInput), global::Legendary.Protocol.DungeonInput.Parser, new[]{ "RunId", "Action", "Direction" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.DungeonWarning), global::Legendary.Protocol.DungeonWarning.Parser, new[]{ "X", "Y", "Radius" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::Legendary.Protocol.DungeonState), global::Legendary.Protocol.DungeonState.Parser, new[]{ "ErrorCode", "RunId", "Phase", "X", "Y", "Health", "ElapsedTicks", "Monsters", "Warning", "BossVulnerable" }, null, null, null, null)
           }));
     }
     #endregion
@@ -122,6 +143,22 @@ namespace Legendary.Protocol {
     [pbr::OriginalName("TARGET_DEAD")] TargetDead = 12,
     [pbr::OriginalName("PLAYER_PROFILE_UNAVAILABLE")] PlayerProfileUnavailable = 13,
     [pbr::OriginalName("LOGIN_IN_PROGRESS")] LoginInProgress = 14,
+  }
+
+  public enum DungeonAction {
+    [pbr::OriginalName("DUNGEON_ACTION_UNSPECIFIED")] Unspecified = 0,
+    [pbr::OriginalName("DUNGEON_ACTION_START")] Start = 1,
+    [pbr::OriginalName("DUNGEON_ACTION_MOVE")] Move = 2,
+    [pbr::OriginalName("DUNGEON_ACTION_ATTACK")] Attack = 3,
+  }
+
+  public enum DungeonPhase {
+    [pbr::OriginalName("DUNGEON_PHASE_UNSPECIFIED")] Unspecified = 0,
+    [pbr::OriginalName("DUNGEON_PHASE_COURTYARD")] Courtyard = 1,
+    [pbr::OriginalName("DUNGEON_PHASE_BRIDGE")] Bridge = 2,
+    [pbr::OriginalName("DUNGEON_PHASE_BOSS")] Boss = 3,
+    [pbr::OriginalName("DUNGEON_PHASE_CLEARED")] Cleared = 4,
+    [pbr::OriginalName("DUNGEON_PHASE_FAILED")] Failed = 5,
   }
 
   #endregion
@@ -4831,6 +4868,1079 @@ namespace Legendary.Protocol {
           }
           case 42: {
             RewardId = input.ReadString();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DungeonInput : pb::IMessage<DungeonInput>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DungeonInput> _parser = new pb::MessageParser<DungeonInput>(() => new DungeonInput());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DungeonInput> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Legendary.Protocol.GameProtocolReflection.Descriptor.MessageTypes[17]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonInput() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonInput(DungeonInput other) : this() {
+      runId_ = other.runId_;
+      action_ = other.action_;
+      direction_ = other.direction_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonInput Clone() {
+      return new DungeonInput(this);
+    }
+
+    /// <summary>Field number for the "run_id" field.</summary>
+    public const int RunIdFieldNumber = 1;
+    private ulong runId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong RunId {
+      get { return runId_; }
+      set {
+        runId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "action" field.</summary>
+    public const int ActionFieldNumber = 2;
+    private global::Legendary.Protocol.DungeonAction action_ = global::Legendary.Protocol.DungeonAction.Unspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Legendary.Protocol.DungeonAction Action {
+      get { return action_; }
+      set {
+        action_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "direction" field.</summary>
+    public const int DirectionFieldNumber = 3;
+    private global::Legendary.Protocol.Direction direction_ = global::Legendary.Protocol.Direction.Unspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Legendary.Protocol.Direction Direction {
+      get { return direction_; }
+      set {
+        direction_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DungeonInput);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DungeonInput other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RunId != other.RunId) return false;
+      if (Action != other.Action) return false;
+      if (Direction != other.Direction) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RunId != 0UL) hash ^= RunId.GetHashCode();
+      if (Action != global::Legendary.Protocol.DungeonAction.Unspecified) hash ^= Action.GetHashCode();
+      if (Direction != global::Legendary.Protocol.Direction.Unspecified) hash ^= Direction.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RunId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(RunId);
+      }
+      if (Action != global::Legendary.Protocol.DungeonAction.Unspecified) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Action);
+      }
+      if (Direction != global::Legendary.Protocol.Direction.Unspecified) {
+        output.WriteRawTag(24);
+        output.WriteEnum((int) Direction);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RunId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(RunId);
+      }
+      if (Action != global::Legendary.Protocol.DungeonAction.Unspecified) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Action);
+      }
+      if (Direction != global::Legendary.Protocol.Direction.Unspecified) {
+        output.WriteRawTag(24);
+        output.WriteEnum((int) Direction);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RunId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(RunId);
+      }
+      if (Action != global::Legendary.Protocol.DungeonAction.Unspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Action);
+      }
+      if (Direction != global::Legendary.Protocol.Direction.Unspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Direction);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DungeonInput other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RunId != 0UL) {
+        RunId = other.RunId;
+      }
+      if (other.Action != global::Legendary.Protocol.DungeonAction.Unspecified) {
+        Action = other.Action;
+      }
+      if (other.Direction != global::Legendary.Protocol.Direction.Unspecified) {
+        Direction = other.Direction;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            RunId = input.ReadUInt64();
+            break;
+          }
+          case 16: {
+            Action = (global::Legendary.Protocol.DungeonAction) input.ReadEnum();
+            break;
+          }
+          case 24: {
+            Direction = (global::Legendary.Protocol.Direction) input.ReadEnum();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            RunId = input.ReadUInt64();
+            break;
+          }
+          case 16: {
+            Action = (global::Legendary.Protocol.DungeonAction) input.ReadEnum();
+            break;
+          }
+          case 24: {
+            Direction = (global::Legendary.Protocol.Direction) input.ReadEnum();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DungeonWarning : pb::IMessage<DungeonWarning>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DungeonWarning> _parser = new pb::MessageParser<DungeonWarning>(() => new DungeonWarning());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DungeonWarning> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Legendary.Protocol.GameProtocolReflection.Descriptor.MessageTypes[18]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonWarning() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonWarning(DungeonWarning other) : this() {
+      x_ = other.x_;
+      y_ = other.y_;
+      radius_ = other.radius_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonWarning Clone() {
+      return new DungeonWarning(this);
+    }
+
+    /// <summary>Field number for the "x" field.</summary>
+    public const int XFieldNumber = 1;
+    private int x_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int X {
+      get { return x_; }
+      set {
+        x_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "y" field.</summary>
+    public const int YFieldNumber = 2;
+    private int y_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Y {
+      get { return y_; }
+      set {
+        y_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "radius" field.</summary>
+    public const int RadiusFieldNumber = 3;
+    private int radius_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Radius {
+      get { return radius_; }
+      set {
+        radius_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DungeonWarning);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DungeonWarning other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (X != other.X) return false;
+      if (Y != other.Y) return false;
+      if (Radius != other.Radius) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (X != 0) hash ^= X.GetHashCode();
+      if (Y != 0) hash ^= Y.GetHashCode();
+      if (Radius != 0) hash ^= Radius.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (X != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(X);
+      }
+      if (Y != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Y);
+      }
+      if (Radius != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(Radius);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (X != 0) {
+        output.WriteRawTag(8);
+        output.WriteInt32(X);
+      }
+      if (Y != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Y);
+      }
+      if (Radius != 0) {
+        output.WriteRawTag(24);
+        output.WriteInt32(Radius);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (X != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(X);
+      }
+      if (Y != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Y);
+      }
+      if (Radius != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Radius);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DungeonWarning other) {
+      if (other == null) {
+        return;
+      }
+      if (other.X != 0) {
+        X = other.X;
+      }
+      if (other.Y != 0) {
+        Y = other.Y;
+      }
+      if (other.Radius != 0) {
+        Radius = other.Radius;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            X = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            Y = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            Radius = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            X = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            Y = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            Radius = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class DungeonState : pb::IMessage<DungeonState>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<DungeonState> _parser = new pb::MessageParser<DungeonState>(() => new DungeonState());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<DungeonState> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::Legendary.Protocol.GameProtocolReflection.Descriptor.MessageTypes[19]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonState() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonState(DungeonState other) : this() {
+      errorCode_ = other.errorCode_;
+      runId_ = other.runId_;
+      phase_ = other.phase_;
+      x_ = other.x_;
+      y_ = other.y_;
+      health_ = other.health_;
+      elapsedTicks_ = other.elapsedTicks_;
+      monsters_ = other.monsters_.Clone();
+      warning_ = other.warning_ != null ? other.warning_.Clone() : null;
+      bossVulnerable_ = other.bossVulnerable_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public DungeonState Clone() {
+      return new DungeonState(this);
+    }
+
+    /// <summary>Field number for the "error_code" field.</summary>
+    public const int ErrorCodeFieldNumber = 1;
+    private global::Legendary.Protocol.ErrorCode errorCode_ = global::Legendary.Protocol.ErrorCode.Unspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Legendary.Protocol.ErrorCode ErrorCode {
+      get { return errorCode_; }
+      set {
+        errorCode_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "run_id" field.</summary>
+    public const int RunIdFieldNumber = 2;
+    private ulong runId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong RunId {
+      get { return runId_; }
+      set {
+        runId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase" field.</summary>
+    public const int PhaseFieldNumber = 3;
+    private global::Legendary.Protocol.DungeonPhase phase_ = global::Legendary.Protocol.DungeonPhase.Unspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Legendary.Protocol.DungeonPhase Phase {
+      get { return phase_; }
+      set {
+        phase_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "x" field.</summary>
+    public const int XFieldNumber = 4;
+    private int x_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int X {
+      get { return x_; }
+      set {
+        x_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "y" field.</summary>
+    public const int YFieldNumber = 5;
+    private int y_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Y {
+      get { return y_; }
+      set {
+        y_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "health" field.</summary>
+    public const int HealthFieldNumber = 6;
+    private int health_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Health {
+      get { return health_; }
+      set {
+        health_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "elapsed_ticks" field.</summary>
+    public const int ElapsedTicksFieldNumber = 7;
+    private ulong elapsedTicks_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong ElapsedTicks {
+      get { return elapsedTicks_; }
+      set {
+        elapsedTicks_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "monsters" field.</summary>
+    public const int MonstersFieldNumber = 8;
+    private static readonly pb::FieldCodec<global::Legendary.Protocol.MonsterSnapshot> _repeated_monsters_codec
+        = pb::FieldCodec.ForMessage(66, global::Legendary.Protocol.MonsterSnapshot.Parser);
+    private readonly pbc::RepeatedField<global::Legendary.Protocol.MonsterSnapshot> monsters_ = new pbc::RepeatedField<global::Legendary.Protocol.MonsterSnapshot>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::Legendary.Protocol.MonsterSnapshot> Monsters {
+      get { return monsters_; }
+    }
+
+    /// <summary>Field number for the "warning" field.</summary>
+    public const int WarningFieldNumber = 9;
+    private global::Legendary.Protocol.DungeonWarning warning_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::Legendary.Protocol.DungeonWarning Warning {
+      get { return warning_; }
+      set {
+        warning_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "boss_vulnerable" field.</summary>
+    public const int BossVulnerableFieldNumber = 10;
+    private bool bossVulnerable_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool BossVulnerable {
+      get { return bossVulnerable_; }
+      set {
+        bossVulnerable_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as DungeonState);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(DungeonState other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (ErrorCode != other.ErrorCode) return false;
+      if (RunId != other.RunId) return false;
+      if (Phase != other.Phase) return false;
+      if (X != other.X) return false;
+      if (Y != other.Y) return false;
+      if (Health != other.Health) return false;
+      if (ElapsedTicks != other.ElapsedTicks) return false;
+      if(!monsters_.Equals(other.monsters_)) return false;
+      if (!object.Equals(Warning, other.Warning)) return false;
+      if (BossVulnerable != other.BossVulnerable) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (ErrorCode != global::Legendary.Protocol.ErrorCode.Unspecified) hash ^= ErrorCode.GetHashCode();
+      if (RunId != 0UL) hash ^= RunId.GetHashCode();
+      if (Phase != global::Legendary.Protocol.DungeonPhase.Unspecified) hash ^= Phase.GetHashCode();
+      if (X != 0) hash ^= X.GetHashCode();
+      if (Y != 0) hash ^= Y.GetHashCode();
+      if (Health != 0) hash ^= Health.GetHashCode();
+      if (ElapsedTicks != 0UL) hash ^= ElapsedTicks.GetHashCode();
+      hash ^= monsters_.GetHashCode();
+      if (warning_ != null) hash ^= Warning.GetHashCode();
+      if (BossVulnerable != false) hash ^= BossVulnerable.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (ErrorCode != global::Legendary.Protocol.ErrorCode.Unspecified) {
+        output.WriteRawTag(8);
+        output.WriteEnum((int) ErrorCode);
+      }
+      if (RunId != 0UL) {
+        output.WriteRawTag(16);
+        output.WriteUInt64(RunId);
+      }
+      if (Phase != global::Legendary.Protocol.DungeonPhase.Unspecified) {
+        output.WriteRawTag(24);
+        output.WriteEnum((int) Phase);
+      }
+      if (X != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(X);
+      }
+      if (Y != 0) {
+        output.WriteRawTag(40);
+        output.WriteInt32(Y);
+      }
+      if (Health != 0) {
+        output.WriteRawTag(48);
+        output.WriteInt32(Health);
+      }
+      if (ElapsedTicks != 0UL) {
+        output.WriteRawTag(56);
+        output.WriteUInt64(ElapsedTicks);
+      }
+      monsters_.WriteTo(output, _repeated_monsters_codec);
+      if (warning_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Warning);
+      }
+      if (BossVulnerable != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(BossVulnerable);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (ErrorCode != global::Legendary.Protocol.ErrorCode.Unspecified) {
+        output.WriteRawTag(8);
+        output.WriteEnum((int) ErrorCode);
+      }
+      if (RunId != 0UL) {
+        output.WriteRawTag(16);
+        output.WriteUInt64(RunId);
+      }
+      if (Phase != global::Legendary.Protocol.DungeonPhase.Unspecified) {
+        output.WriteRawTag(24);
+        output.WriteEnum((int) Phase);
+      }
+      if (X != 0) {
+        output.WriteRawTag(32);
+        output.WriteInt32(X);
+      }
+      if (Y != 0) {
+        output.WriteRawTag(40);
+        output.WriteInt32(Y);
+      }
+      if (Health != 0) {
+        output.WriteRawTag(48);
+        output.WriteInt32(Health);
+      }
+      if (ElapsedTicks != 0UL) {
+        output.WriteRawTag(56);
+        output.WriteUInt64(ElapsedTicks);
+      }
+      monsters_.WriteTo(ref output, _repeated_monsters_codec);
+      if (warning_ != null) {
+        output.WriteRawTag(74);
+        output.WriteMessage(Warning);
+      }
+      if (BossVulnerable != false) {
+        output.WriteRawTag(80);
+        output.WriteBool(BossVulnerable);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (ErrorCode != global::Legendary.Protocol.ErrorCode.Unspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) ErrorCode);
+      }
+      if (RunId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(RunId);
+      }
+      if (Phase != global::Legendary.Protocol.DungeonPhase.Unspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Phase);
+      }
+      if (X != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(X);
+      }
+      if (Y != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Y);
+      }
+      if (Health != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Health);
+      }
+      if (ElapsedTicks != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(ElapsedTicks);
+      }
+      size += monsters_.CalculateSize(_repeated_monsters_codec);
+      if (warning_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Warning);
+      }
+      if (BossVulnerable != false) {
+        size += 1 + 1;
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(DungeonState other) {
+      if (other == null) {
+        return;
+      }
+      if (other.ErrorCode != global::Legendary.Protocol.ErrorCode.Unspecified) {
+        ErrorCode = other.ErrorCode;
+      }
+      if (other.RunId != 0UL) {
+        RunId = other.RunId;
+      }
+      if (other.Phase != global::Legendary.Protocol.DungeonPhase.Unspecified) {
+        Phase = other.Phase;
+      }
+      if (other.X != 0) {
+        X = other.X;
+      }
+      if (other.Y != 0) {
+        Y = other.Y;
+      }
+      if (other.Health != 0) {
+        Health = other.Health;
+      }
+      if (other.ElapsedTicks != 0UL) {
+        ElapsedTicks = other.ElapsedTicks;
+      }
+      monsters_.Add(other.monsters_);
+      if (other.warning_ != null) {
+        if (warning_ == null) {
+          Warning = new global::Legendary.Protocol.DungeonWarning();
+        }
+        Warning.MergeFrom(other.Warning);
+      }
+      if (other.BossVulnerable != false) {
+        BossVulnerable = other.BossVulnerable;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            ErrorCode = (global::Legendary.Protocol.ErrorCode) input.ReadEnum();
+            break;
+          }
+          case 16: {
+            RunId = input.ReadUInt64();
+            break;
+          }
+          case 24: {
+            Phase = (global::Legendary.Protocol.DungeonPhase) input.ReadEnum();
+            break;
+          }
+          case 32: {
+            X = input.ReadInt32();
+            break;
+          }
+          case 40: {
+            Y = input.ReadInt32();
+            break;
+          }
+          case 48: {
+            Health = input.ReadInt32();
+            break;
+          }
+          case 56: {
+            ElapsedTicks = input.ReadUInt64();
+            break;
+          }
+          case 66: {
+            monsters_.AddEntriesFrom(input, _repeated_monsters_codec);
+            break;
+          }
+          case 74: {
+            if (warning_ == null) {
+              Warning = new global::Legendary.Protocol.DungeonWarning();
+            }
+            input.ReadMessage(Warning);
+            break;
+          }
+          case 80: {
+            BossVulnerable = input.ReadBool();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            ErrorCode = (global::Legendary.Protocol.ErrorCode) input.ReadEnum();
+            break;
+          }
+          case 16: {
+            RunId = input.ReadUInt64();
+            break;
+          }
+          case 24: {
+            Phase = (global::Legendary.Protocol.DungeonPhase) input.ReadEnum();
+            break;
+          }
+          case 32: {
+            X = input.ReadInt32();
+            break;
+          }
+          case 40: {
+            Y = input.ReadInt32();
+            break;
+          }
+          case 48: {
+            Health = input.ReadInt32();
+            break;
+          }
+          case 56: {
+            ElapsedTicks = input.ReadUInt64();
+            break;
+          }
+          case 66: {
+            monsters_.AddEntriesFrom(ref input, _repeated_monsters_codec);
+            break;
+          }
+          case 74: {
+            if (warning_ == null) {
+              Warning = new global::Legendary.Protocol.DungeonWarning();
+            }
+            input.ReadMessage(Warning);
+            break;
+          }
+          case 80: {
+            BossVulnerable = input.ReadBool();
             break;
           }
         }

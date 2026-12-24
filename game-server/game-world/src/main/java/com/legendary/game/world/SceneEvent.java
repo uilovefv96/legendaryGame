@@ -8,7 +8,7 @@ package com.legendary.game.world;
  */
 public sealed interface SceneEvent
         permits PlayerEnteredSceneEvent, PlayerMovedSceneEvent, PlayerLeftSceneEvent,
-        MonsterDamagedSceneEvent, MonsterRemovedSceneEvent, RewardGrantedSceneEvent {
+        MonsterDamagedSceneEvent, MonsterRemovedSceneEvent, RewardGrantedSceneEvent, DungeonUpdatedSceneEvent {
 
     String sceneId();
 }

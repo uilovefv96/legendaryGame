@@ -16,6 +16,8 @@ import com.legendary.protocol.AttackResponse;
 import com.legendary.protocol.MonsterDamagedEvent;
 import com.legendary.protocol.MonsterRemovedEvent;
 import com.legendary.protocol.RewardEvent;
+import com.legendary.protocol.DungeonInput;
+import com.legendary.protocol.DungeonState;
 import com.google.protobuf.MessageLite;
 import com.google.protobuf.Parser;
 import java.util.Arrays;
@@ -46,7 +48,9 @@ public enum MessageType {
     ATTACK_RESPONSE(13, AttackResponse.parser()),
     MONSTER_DAMAGED_EVENT(14, MonsterDamagedEvent.parser()),
     MONSTER_REMOVED_EVENT(15, MonsterRemovedEvent.parser()),
-    REWARD_EVENT(16, RewardEvent.parser());
+    REWARD_EVENT(16, RewardEvent.parser()),
+    DUNGEON_INPUT(17, DungeonInput.parser()),
+    DUNGEON_STATE(18, DungeonState.parser());
 
     private static final Map<Integer, MessageType> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(MessageType::code, value -> value));

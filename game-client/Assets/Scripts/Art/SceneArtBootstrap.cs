@@ -7,11 +7,14 @@ public sealed class SceneArtBootstrap : MonoBehaviour
     private static readonly Color GrassTint = new Color(0.66f, 0.78f, 0.72f);
     private static readonly Color RoadTint = new Color(0.82f, 0.71f, 0.55f);
     private readonly Tile[] tiles = new Tile[4];
+    private Transform villageArt;
 
     private void Awake()
     {
+        villageArt = new GameObject("VillageArt").transform;
+        villageArt.SetParent(transform, false);
         var grid = new GameObject("VillageGrid", typeof(Grid));
-        grid.transform.SetParent(transform, false);
+        grid.transform.SetParent(villageArt, false);
         // Unity 的瓦片中心默认在半格处，平移网格使瓦片中心与服务端整数坐标对齐。
         grid.transform.localPosition = new Vector3(-0.5f, -0.5f, 0f);
         Tilemap ground = CreateLayer("VillageGrass", grid.transform, -20, GrassTint);
@@ -64,13 +67,15 @@ public sealed class SceneArtBootstrap : MonoBehaviour
     private void Place(string objectName, string spriteName, float x, float y, float scale, int order)
     {
         var prop = new GameObject(objectName, typeof(SpriteRenderer));
-        prop.transform.SetParent(transform, false);
+        prop.transform.SetParent(villageArt, false);
         prop.transform.localPosition = new Vector3(x, y, 0f);
         prop.transform.localScale = Vector3.one * scale;
         var renderer = prop.GetComponent<SpriteRenderer>();
         renderer.sprite = TinySwordsSprites.Load(spriteName);
         renderer.sortingOrder = order;
     }
+
+    public void SetVisible(bool visible) => villageArt.gameObject.SetActive(visible);
 
     private void OnDestroy()
     {

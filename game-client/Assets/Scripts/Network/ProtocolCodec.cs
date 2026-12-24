@@ -87,6 +87,8 @@ namespace Legendary.Client.Network
                 case GameMessageType.MonsterDamagedEvent: return MonsterDamagedEvent.Parser.ParseFrom(body);
                 case GameMessageType.MonsterRemovedEvent: return MonsterRemovedEvent.Parser.ParseFrom(body);
                 case GameMessageType.RewardEvent: return RewardEvent.Parser.ParseFrom(body);
+                case GameMessageType.DungeonInput: return DungeonInput.Parser.ParseFrom(body);
+                case GameMessageType.DungeonState: return DungeonState.Parser.ParseFrom(body);
                 default: throw new InvalidDataException("unknown message type: " + type);
             }
         }

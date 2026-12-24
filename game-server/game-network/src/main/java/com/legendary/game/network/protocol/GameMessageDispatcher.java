@@ -5,6 +5,7 @@ import com.legendary.game.network.session.SessionRegistry;
 import com.legendary.game.network.session.SessionPresenceRecorder;
 import com.legendary.game.player.PlayerProfileStore;
 import com.legendary.game.world.EnterSceneCommand;
+import com.legendary.game.world.DungeonCommand;
 import com.legendary.game.world.LeaveSceneCommand;
 import com.legendary.game.world.MoveDirection;
 import com.legendary.game.world.MoveSceneCommand;
@@ -23,6 +24,7 @@ import com.legendary.protocol.LoginResponse;
 import com.legendary.protocol.EnterSceneRequest;
 import com.legendary.protocol.EnterSceneResponse;
 import com.legendary.protocol.Direction;
+import com.legendary.protocol.DungeonInput;
 import com.legendary.protocol.MoveRequest;
 import com.legendary.protocol.MoveResponse;
 import com.legendary.protocol.PlayerPositionSnapshot;
@@ -115,6 +117,7 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             case ENTER_SCENE_REQUEST -> handleEnterScene(context, message);
             case MOVE_REQUEST -> handleMove(context, message);
             case ATTACK_REQUEST -> handleAttack(context, message);
+            case DUNGEON_INPUT -> handleDungeonInput(context, message);
             default -> context.close();
         }
     }
@@ -316,6 +319,40 @@ public final class GameMessageDispatcher extends SimpleChannelInboundHandler<Gam
             case DIRECTION_UNSPECIFIED -> null;
             case UNRECOGNIZED -> null;
         };
+    }
+
+    private void handleDungeonInput(ChannelHandlerContext context, GameMessage message) {
+        if (scene == null) {
+            context.close();
+            return;
+        }
+        long requestId = message.requestId();
+        ClientSession session = sessionRegistry.currentSession(context.channel()).orElse(null);
+        if (session == null) {
+            context.writeAndFlush(DungeonMessages.state(requestId, ErrorCode.NOT_AUTHENTICATED, null));
+            return;
+        }
+        DungeonInput input = (DungeonInput) message.body();
+        DungeonCommand.Action action = switch (input.getAction()) {
+            case DUNGEON_ACTION_START -> DungeonCommand.Action.START;
+            case DUNGEON_ACTION_MOVE -> DungeonCommand.Action.MOVE;
+            case DUNGEON_ACTION_ATTACK -> DungeonCommand.Action.ATTACK;
+            default -> null;
+        };
+        MoveDirection direction = toMoveDirection(input.getDirection());
+        if (action == null || (action != DungeonCommand.Action.START && direction == null)) {
+            context.writeAndFlush(DungeonMessages.state(requestId, ErrorCode.INVALID_REQUEST, null));
+            return;
+        }
+        if (!scene.submit(new DungeonCommand(session.playerId(), session.connectionGeneration(), input.getRunId(),
+                action, direction, result -> {
+                    if (context.channel().isActive()) {
+                        context.writeAndFlush(DungeonMessages.state(requestId,
+                                result == null ? ErrorCode.INVALID_REQUEST : ErrorCode.OK, result));
+                    }
+                }))) {
+            context.writeAndFlush(DungeonMessages.state(requestId, ErrorCode.SERVER_BUSY, null));
+        }
     }
 
     private void handleAttack(ChannelHandlerContext context, GameMessage message) {

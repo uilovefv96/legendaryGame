@@ -45,6 +45,18 @@ namespace Legendary.Client.App
             new Dictionary<string, RemotePlayerView>();
         private readonly Dictionary<string, MonsterView> monsterViews =
             new Dictionary<string, MonsterView>();
+        private GUIStyle panelStyle;
+        private GUIStyle labelStyle;
+        private GUIStyle inputStyle;
+        private GUIStyle buttonStyle;
+        private DungeonView dungeonView;
+        private DungeonState dungeon;
+        private uint dungeonControlRequest;
+        private bool returningToVillage;
+        private Direction facing = Direction.Right;
+        private float nextStepAt;
+
+        public DungeonState Dungeon => dungeon;
 
         public SceneStateStore SceneState { get { return sceneState; } }
 
@@ -151,6 +163,7 @@ namespace Legendary.Client.App
                 ReadKeyboardInput();
             }
 
+            if (dungeon != null) return;
             RenderLocalPlayer();
             RenderRemotePlayers();
             RenderMonsters();
@@ -158,24 +171,120 @@ namespace Legendary.Client.App
 
         private void OnGUI()
         {
-            GUI.Label(new Rect(16, 16, 420, 24), "连接状态：" + connectionStatus);
-            if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(16, 42, 760, 24), "错误：" + lastErrorText);
-            if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(16, 68, 520, 24), lastRewardText);
+            EnsureGuiStyles();
+            if (dungeon != null)
+            {
+                DrawDungeonHud();
+                return;
+            }
+            GUI.Box(new Rect(14, 14, 460, client == null ? 132 : 88), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(30, 24, 420, 24), "LEGENDARY ONLINE  /  黄昏村口", labelStyle);
+            GUI.Label(new Rect(30, 48, 420, 24), "连接状态：" + connectionStatus, labelStyle);
+            if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(30, 72, 760, 24), "错误：" + lastErrorText, labelStyle);
+            if (!string.IsNullOrEmpty(lastRewardText)) GUI.Label(new Rect(30, 96, 420, 24), lastRewardText, labelStyle);
             if (client == null)
             {
-                GUI.Label(new Rect(16, 98, 54, 28), "账号");
-                accountInput = GUI.TextField(new Rect(72, 98, 154, 28), accountInput ?? "");
-                GUI.Label(new Rect(234, 98, 50, 28), "端口");
-                portInput = GUI.TextField(new Rect(286, 98, 66, 28), portInput ?? "", 5);
+                GUI.Label(new Rect(30, 112, 42, 24), "账号", labelStyle);
+                accountInput = GUI.TextField(new Rect(72, 110, 148, 28), accountInput ?? "", inputStyle);
+                GUI.Label(new Rect(230, 112, 42, 24), "端口", labelStyle);
+                portInput = GUI.TextField(new Rect(272, 110, 66, 28), portInput ?? "", 5, inputStyle);
                 string action = connectionStatus == "等待登录" || accountInput.Trim() != accountName
                     || portInput != port.ToString()
                     ? "登录" : "重新连接";
-                if (GUI.Button(new Rect(360, 98, 100, 28), action)) TryLogin(accountInput, portInput);
+                if (GUI.Button(new Rect(350, 110, 100, 28), action, buttonStyle)) TryLogin(accountInput, portInput);
             }
-            else if (GUI.Button(new Rect(16, 98, 100, 28), "断开连接"))
+            else if (GUI.Button(new Rect(30, 72, 116, 28), "断开连接", buttonStyle))
             {
                 Disconnect();
             }
+            if (sceneReady && GUI.Button(new Rect(155, 72, 160, 28), "挑战废弃哨站", buttonStyle)) StartDungeon();
+        }
+
+        private void DrawDungeonHud()
+        {
+            GUI.Box(new Rect(14, 14, 296, 84), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(28, 20, 260, 24), "废弃哨站  /  " + (dungeon.Phase switch
+            {
+                DungeonPhase.Courtyard => "前庭",
+                DungeonPhase.Bridge => "木桥已开放",
+                DungeonPhase.Boss => dungeon.Warning != null ? "首领蓄力" : dungeon.BossVulnerable ? "首领破绽" : "首领防御",
+                DungeonPhase.Cleared => "通关",
+                _ => "挑战失败"
+            }), labelStyle);
+            GUI.Label(new Rect(28, 44, 260, 24), "生命  " + dungeon.Health + " / 30", labelStyle);
+            dungeonView.Muted = !GUI.Toggle(new Rect(28, 69, 100, 22), !dungeonView.Muted, "配乐");
+            if (!string.IsNullOrEmpty(lastErrorText)) GUI.Label(new Rect(28, 99, 360, 24), lastErrorText, labelStyle);
+            if (GUI.Button(new Rect(185, 64, 110, 26), "返回村口", buttonStyle)) ReturnToVillage();
+            if (!DungeonFinished) return;
+
+            float left = (Screen.width - 268) * 0.5f;
+            float top = (Screen.height - 116) * 0.5f;
+            GUI.Box(new Rect(left, top, 268, 116), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(left + 20, top + 12, 230, 24),
+                dungeon.Phase == DungeonPhase.Cleared ? "哨站已收复" : "倒在了哨站", labelStyle);
+            GUI.Label(new Rect(left + 20, top + 37, 230, 23), $"本局用时  {dungeon.ElapsedTicks / 20f:F1} 秒", labelStyle);
+            if (GUI.Button(new Rect(left + 20, top + 71, 228, 30), "再挑战", buttonStyle)) StartDungeon();
+        }
+
+        private bool DungeonFinished => dungeon?.Phase == DungeonPhase.Cleared || dungeon?.Phase == DungeonPhase.Failed;
+
+        public void StartDungeon()
+        {
+            if (!sceneReady || dungeonControlRequest != 0 || returningToVillage || (dungeon != null && !DungeonFinished)) return;
+            dungeonControlRequest = requestSequence + 1;
+            _ = SendDungeonInputAsync(DungeonAction.Start, Direction.Unspecified, dungeon?.RunId ?? 0, dungeonControlRequest);
+        }
+
+        public void ReturnToVillage()
+        {
+            if (dungeon == null || dungeonControlRequest != 0 || returningToVillage) return;
+            returningToVillage = true;
+            _ = ReturnToVillageAsync();
+        }
+
+        private async Task ReturnToVillageAsync()
+        {
+            try
+            {
+                await SendAsync(GameMessageType.EnterSceneRequest, new EnterSceneRequest { SceneId = "default-scene" });
+            }
+            catch (Exception exception)
+            {
+                returningToVillage = false;
+                Debug.LogException(exception);
+            }
+        }
+
+        private async Task SendDungeonInputAsync(DungeonAction action, Direction direction, ulong runId, uint controlRequest = 0)
+        {
+            try
+            {
+                await SendAsync(GameMessageType.DungeonInput, new DungeonInput { Action = action, Direction = direction, RunId = runId });
+            }
+            catch (Exception exception)
+            {
+                if (dungeonControlRequest == controlRequest) dungeonControlRequest = 0;
+                Debug.LogException(exception);
+            }
+        }
+
+        private void EnsureGuiStyles()
+        {
+            if (panelStyle != null) return;
+            panelStyle = new GUIStyle(GUI.skin.box);
+            panelStyle.normal.background = SolidTexture(new Color(0.08f, 0.11f, 0.14f, 0.94f));
+            panelStyle.border = new RectOffset(2, 2, 2, 2);
+            labelStyle = new GUIStyle(GUI.skin.label) { normal = { textColor = new Color(1f, 0.82f, 0.55f) }, fontSize = 14 };
+            inputStyle = new GUIStyle(GUI.skin.textField) { fontSize = 14 };
+            buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 14, normal = { textColor = new Color(0.12f, 0.08f, 0.08f) } };
+        }
+
+        private static Texture2D SolidTexture(Color color)
+        {
+            Texture2D texture = new Texture2D(1, 1);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            return texture;
         }
 
         private void OnDestroy()
@@ -196,7 +305,15 @@ namespace Legendary.Client.App
             sceneReady = false;
             connectionStatus = "已断开";
             lastRewardText = "";
+            dungeonControlRequest = 0;
+            returningToVillage = false;
+            LeaveDungeonView();
             sceneState.Clear();
+            ClearVillageViews();
+        }
+
+        private void ClearVillageViews()
+        {
             if (localPlayerView != null) Destroy(localPlayerView.gameObject);
             localPlayerView = null;
             foreach (RemotePlayerView view in remotePlayerViews.Values)
@@ -209,6 +326,43 @@ namespace Legendary.Client.App
                 if (view != null) Destroy(view.gameObject);
             }
             monsterViews.Clear();
+        }
+
+        private void LeaveDungeonView()
+        {
+            dungeon = null;
+            if (dungeonView == null) return;
+            dungeonView.Close();
+            Destroy(dungeonView.gameObject);
+            dungeonView = null;
+            GetComponent<SceneArtBootstrap>()?.SetVisible(true);
+        }
+
+        private void ApplyDungeonState(GameClientMessage message)
+        {
+            var state = (DungeonState)message.Body;
+            bool controlReply = dungeonControlRequest != 0 && message.RequestId == dungeonControlRequest;
+            if (controlReply) dungeonControlRequest = 0;
+            if (state.ErrorCode != ErrorCode.Ok)
+            {
+                if (controlReply) lastErrorText = "副本请求失败：" + state.ErrorCode;
+                return;
+            }
+            // 不接收村口期间推迟到达的副本事件；只有开始请求可切换 runId。
+            if (!controlReply && dungeon?.RunId != state.RunId) return;
+            if (dungeonView == null)
+            {
+                ClearVillageViews();
+                GetComponent<SceneArtBootstrap>()?.SetVisible(false);
+                dungeonView = new GameObject("AbandonedOutpost").AddComponent<DungeonView>();
+            }
+            if (controlReply)
+            {
+                lastErrorText = "";
+                facing = Direction.Right;
+            }
+            dungeon = state;
+            dungeonView.Apply(state);
         }
 
         private void RenderLocalPlayer()
@@ -326,10 +480,14 @@ namespace Legendary.Client.App
                     if (enter.ErrorCode != ErrorCode.Ok)
                     {
                         sceneEnterRequested = false;
+                        returningToVillage = false;
                         Debug.LogError("Enter scene failed: " + enter.ErrorCode);
                     }
                     break;
                 case GameMessageType.SceneSnapshot:
+                    if (dungeon != null && !returningToVillage) break;
+                    LeaveDungeonView();
+                    returningToVillage = false;
                     sceneState.ApplySnapshot((SceneSnapshot)message.Body);
                     sceneReady = false;
                     if (loginSucceeded && sceneState.LocalPlayerId != null
@@ -340,6 +498,9 @@ namespace Legendary.Client.App
                         sceneReady = true;
                     }
                     Debug.Log("Scene snapshot received: " + sceneState.SceneId);
+                    break;
+                case GameMessageType.DungeonState:
+                    ApplyDungeonState(message);
                     break;
                 case GameMessageType.PlayerPositionSnapshot:
                     sceneState.ApplyPlayerPosition((PlayerPositionSnapshot)message.Body);
@@ -395,6 +556,11 @@ namespace Legendary.Client.App
 
         private void ReadKeyboardInput()
         {
+            if (dungeon != null)
+            {
+                ReadDungeonInput();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
             {
                 SendMove(Direction.Up);
@@ -418,6 +584,22 @@ namespace Legendary.Client.App
             }
         }
 
+        private void ReadDungeonInput()
+        {
+            if (returningToVillage || DungeonFinished) return;
+            Direction direction = Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W) ? Direction.Up
+                : Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S) ? Direction.Down
+                : Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? Direction.Left
+                : Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? Direction.Right : Direction.Unspecified;
+            if (direction != Direction.Unspecified) facing = direction;
+            if (Input.GetKeyDown(KeyCode.Space)) SendAttack(facing);
+            else if (direction != Direction.Unspecified && Time.unscaledTime >= nextStepAt)
+            {
+                nextStepAt = Time.unscaledTime + 0.15f;
+                SendMove(direction);
+            }
+        }
+
         /// <summary>
         /// 只发送移动方向和递增序号，不发送本地坐标。最终坐标由服务端返回并写入 Store。
         /// </summary>
@@ -428,6 +610,11 @@ namespace Legendary.Client.App
                 return;
             }
 
+            if (dungeon != null)
+            {
+                if (!returningToVillage && !DungeonFinished) _ = SendDungeonInputAsync(DungeonAction.Move, direction, dungeon.RunId);
+                return;
+            }
             moveInputSequence++;
             _ = SendSceneInputAsync(GameMessageType.MoveRequest, new MoveRequest
             {
@@ -446,6 +633,16 @@ namespace Legendary.Client.App
                 return;
             }
 
+            if (dungeon != null)
+            {
+                if (!returningToVillage && !DungeonFinished)
+                {
+                    dungeonView.PlayAttack(direction);
+                    _ = SendDungeonInputAsync(DungeonAction.Attack, direction, dungeon.RunId);
+                }
+                return;
+            }
+            localPlayerView?.PlayAttack(direction);
             attackInputSequence++;
             _ = SendSceneInputAsync(GameMessageType.AttackRequest, new AttackRequest
             {

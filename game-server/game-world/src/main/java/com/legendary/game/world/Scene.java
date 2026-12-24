@@ -69,6 +69,8 @@ public final class Scene implements AutoCloseable {
     private final Map<String, ScenePlayerSnapshot> playersById = new LinkedHashMap<>();
     /** 当前场景的怪物状态，只允许 scene-tick 线程修改。 */
     private final Map<String, MonsterState> monstersById = new LinkedHashMap<>();
+    private final Map<String, DungeonRun> dungeonsByPlayer = new LinkedHashMap<>();
+    private long nextDungeonId;
     /** 攻击输入序号和冷却都属于场景状态，不能由网络线程直接更新。 */
     private final Map<String, Integer> lastAttackInputByPlayer = new LinkedHashMap<>();
     private final Map<String, Long> lastAttackTickByPlayer = new LinkedHashMap<>();
@@ -269,6 +271,11 @@ public final class Scene implements AutoCloseable {
                     log.error("Scene command failed: {}", command.name(), exception);
                 }
             }
+            dungeonsByPlayer.forEach((playerId, run) -> {
+                if (run.tick(tickSequence)) {
+                    publish(new DungeonUpdatedSceneEvent(playerId, run.snapshot(tickSequence)));
+                }
+            });
             return processed;
         } finally {
             metrics.tickCompleted(System.nanoTime() - startNanos, processed, commandQueue.size(),
@@ -294,6 +301,8 @@ public final class Scene implements AutoCloseable {
             return new SceneEntryResult(false, sceneId, List.of(), false, monsterSnapshots());
         }
 
+        // 重新进入村口会放弃临时副本；不会把副本位置或生命合并到村口角色上。
+        dungeonsByPlayer.remove(playerId);
         boolean added = !playersById.containsKey(playerId);
         playersById.putIfAbsent(playerId, new ScenePlayerSnapshot(playerId, 0, 0, 0));
         return new SceneEntryResult(
@@ -455,6 +464,33 @@ public final class Scene implements AutoCloseable {
         return monstersById.values().stream().map(MonsterState::snapshot).toList();
     }
 
+    DungeonSnapshot dungeonInput(DungeonCommand command) {
+        String playerId = command.playerId();
+        if (!Objects.equals(latestConnectionGeneration.get(playerId), command.connectionGeneration())) return null;
+        DungeonRun run = dungeonsByPlayer.get(playerId);
+        if (command.action() == DungeonCommand.Action.START) {
+            if (run != null) {
+                if (command.runId() == 0) return run.snapshot(tickSequence);
+                if (run.id() != command.runId() || !run.finished()) return null;
+            } else {
+                if (command.runId() != 0 || !playersById.containsKey(playerId)) return null;
+                SceneLeaveResult departed = leave(playerId);
+                publish(new PlayerLeftSceneEvent(departed.sceneId(), playerId, departed.players()));
+            }
+            run = new DungeonRun(++nextDungeonId, tickSequence);
+            dungeonsByPlayer.put(playerId, run);
+            return run.snapshot(tickSequence);
+        }
+        if (run == null || run.id() != command.runId()) return null;
+        if (command.direction() == null) return null;
+        switch (command.action()) {
+            case MOVE -> run.move(command.direction(), tickSequence);
+            case ATTACK -> run.attack(command.direction(), tickSequence);
+            default -> throw new IllegalStateException("Unexpected dungeon action: " + command.action());
+        }
+        return run.snapshot(tickSequence);
+    }
+
     /**
      * 在场景线程中移除玩家实体。
      *
@@ -473,6 +509,7 @@ public final class Scene implements AutoCloseable {
             return new SceneLeaveResult(false, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
         }
         pendingLeaves.remove(playerId);
+        dungeonsByPlayer.remove(playerId);
         boolean removed = playersById.remove(playerId) != null;
         return new SceneLeaveResult(removed, DEFAULT_SCENE_ID, playerId, List.copyOf(playersById.values()));
     }

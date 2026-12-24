@@ -38,8 +38,8 @@ public final class GameServerApplication {
      * 使用 9000。关闭钩子由 JVM 在正常退出时调用，用于停止场景线程和 Netty 线程组。</p>
      */
     public static void main(String[] args) throws Exception {
-        int port = Integer.getInteger("game.server.port", 9000);
-        int metricsPort = Integer.getInteger("game.metrics.port", 9091);
+        int port = Integer.getInteger("game.server.port", 19127);
+        int metricsPort = Integer.getInteger("game.metrics.port", 19128);
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
         SessionPresenceRecorder presenceRecorder = createPresenceRecorder();

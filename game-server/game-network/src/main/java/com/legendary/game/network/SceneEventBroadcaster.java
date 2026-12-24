@@ -1,6 +1,7 @@
 package com.legendary.game.network;
 
 import com.legendary.game.network.protocol.GameMessage;
+import com.legendary.game.network.protocol.DungeonMessages;
 import com.legendary.game.network.protocol.MessageType;
 import com.legendary.game.network.session.ClientSession;
 import com.legendary.game.network.session.SessionRegistry;
@@ -14,6 +15,8 @@ import com.legendary.game.world.ScenePlayerSnapshot;
 import com.legendary.game.world.MonsterDamagedSceneEvent;
 import com.legendary.game.world.MonsterRemovedSceneEvent;
 import com.legendary.game.world.RewardGrantedSceneEvent;
+import com.legendary.game.world.DungeonUpdatedSceneEvent;
+import com.legendary.protocol.ErrorCode;
 import com.legendary.protocol.EntityRemovedEvent;
 import com.legendary.protocol.MonsterDamagedEvent;
 import com.legendary.protocol.MonsterRemovedEvent;
@@ -61,6 +64,8 @@ public final class SceneEventBroadcaster {
             case MonsterDamagedSceneEvent damaged -> broadcastMonsterDamaged(damaged);
             case MonsterRemovedSceneEvent removed -> broadcastMonsterRemoved(removed);
             case RewardGrantedSceneEvent reward -> broadcastReward(reward);
+            case DungeonUpdatedSceneEvent dungeon -> sendToPlayer(dungeon.playerId(),
+                    DungeonMessages.state(0, ErrorCode.OK, dungeon.snapshot()));
         }
     }
 
