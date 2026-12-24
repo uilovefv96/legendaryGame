@@ -62,7 +62,7 @@ export function WuxiaLoginScreen({
               type="text"
               value={wsUrl}
               onChange={(e) => setWsUrl(e.target.value)}
-              placeholder="ws://127.0.0.1:9001/ws"
+              placeholder={import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:9001/ws'}
             />
           </label>
 

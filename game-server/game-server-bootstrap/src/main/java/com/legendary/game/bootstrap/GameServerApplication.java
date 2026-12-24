@@ -34,17 +34,19 @@ public final class GameServerApplication {
     /**
      * 启动场景 Tick 和 Netty 网络服务。
      *
-     * <p>端口通过 JVM 系统参数读取，例如 {@code -Dgame.server.port=9001}；没有配置时
-     * 使用 9000。关闭钩子由 JVM 在正常退出时调用，用于停止场景线程和 Netty 线程组。</p>
+     * <p>端口与外部依赖配置按 {@code JVM -D 系统属性 > 操作系统环境变量 > 默认值} 顺序读取，
+     * 例如 {@code -Dgame.ws.port=9001} 或 {@code GAME_WS_PORT=9001}。关闭钩子由 JVM 在正常退出时
+     * 调用，用于按序停止场景线程、Netty 线程组和外部连接池。</p>
      */
     public static void main(String[] args) throws Exception {
-        int port = Integer.getInteger("game.server.port", 9000);
-        int wsPort = Integer.getInteger("game.ws.port", 9001);
-        int metricsPort = Integer.getInteger("game.metrics.port", 9091);
+        ServerConfig config = ServerConfig.fromRuntime();
+        int port = config.getInt("game.server.port", "GAME_SERVER_PORT", 9000);
+        int wsPort = config.getInt("game.ws.port", "GAME_WS_PORT", 9001);
+        int metricsPort = config.getInt("game.metrics.port", "GAME_METRICS_PORT", 9091);
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
-        SessionPresenceRecorder presenceRecorder = createPresenceRecorder();
-        PlayerProfileStore profileStore = createProfileStore();
+        SessionPresenceRecorder presenceRecorder = createPresenceRecorder(config);
+        PlayerProfileStore profileStore = createProfileStore(config);
         PrometheusMeterRegistry metricsRegistry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         GameMetrics gameMetrics = new GameMetrics(metricsRegistry, sessionRegistry);
         Scene scene = new Scene(
@@ -96,17 +98,17 @@ public final class GameServerApplication {
      * Redis 是在线状态旁路，默认关闭以保证没有 Redis 时仍能启动实时服务。
      * 开启后连接失败会直接阻止启动，避免用户误以为 Redis 在线状态已经生效。
      */
-    private static SessionPresenceRecorder createPresenceRecorder() {
-        if (!Boolean.getBoolean("game.redis.enabled")) {
+    private static SessionPresenceRecorder createPresenceRecorder(ServerConfig config) {
+        if (!config.getBoolean("game.redis.enabled", "GAME_REDIS_ENABLED", false)) {
             log.info("Redis presence is disabled; using in-process session state only");
             return SessionPresenceRecorder.noop();
         }
 
-        String host = System.getProperty("game.redis.host", "127.0.0.1");
-        int port = Integer.getInteger("game.redis.port", 6379);
-        String password = System.getProperty("game.redis.password", "");
-        String keyPrefix = System.getProperty("game.redis.key-prefix", "legendary:presence");
-        long ttlSeconds = Long.getLong("game.redis.ttl.seconds", 45L);
+        String host = config.getString("game.redis.host", "GAME_REDIS_HOST", "127.0.0.1");
+        int port = config.getInt("game.redis.port", "GAME_REDIS_PORT", 6379);
+        String password = config.getString("game.redis.password", "GAME_REDIS_PASSWORD", "");
+        String keyPrefix = config.getString("game.redis.key-prefix", "GAME_REDIS_KEY_PREFIX", "legendary:presence");
+        long ttlSeconds = config.getLong("game.redis.ttl.seconds", "GAME_REDIS_TTL_SECONDS", 45L);
         return RedisPresenceStore.connect(host, port, password, keyPrefix, Duration.ofSeconds(ttlSeconds));
     }
 
@@ -114,17 +116,17 @@ public final class GameServerApplication {
      * MySQL 角色档案默认关闭，避免只想运行实时内存切片时被外部数据库绑住。
      * 显式开启后，连接失败会阻止启动，避免服务在“看似登录成功但没有长期数据”的状态下运行。
      */
-    private static PlayerProfileStore createProfileStore() {
-        if (!Boolean.getBoolean("game.mysql.enabled")) {
+    private static PlayerProfileStore createProfileStore(ServerConfig config) {
+        if (!config.getBoolean("game.mysql.enabled", "GAME_MYSQL_ENABLED", false)) {
             log.info("MySQL player profile is disabled; using in-process identity state only");
             return null;
         }
 
-        String url = System.getProperty(
-                "game.mysql.url", "jdbc:mysql://127.0.0.1:3306/legendary_game");
-        String username = System.getProperty("game.mysql.username", "legendary");
-        String password = System.getProperty("game.mysql.password", "legendary");
-        int poolSize = Integer.getInteger("game.mysql.pool-size", 4);
+        String url = config.getString(
+                "game.mysql.url", "GAME_MYSQL_URL", "jdbc:mysql://127.0.0.1:3306/legendary_game");
+        String username = config.getString("game.mysql.username", "GAME_MYSQL_USERNAME", "legendary");
+        String password = config.getString("game.mysql.password", "GAME_MYSQL_PASSWORD", "legendary");
+        int poolSize = config.getInt("game.mysql.pool-size", "GAME_MYSQL_POOL_SIZE", 4);
         return MySqlPlayerProfileStore.connect(url, username, password, poolSize);
     }
 }

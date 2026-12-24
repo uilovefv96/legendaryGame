@@ -122,9 +122,11 @@ function createEmptyEffects(): VisualEffectsState {
 
 export function useGameClient() {
   const params = new URLSearchParams(window.location.search);
+  const defaultAccount = import.meta.env.VITE_DEFAULT_ACCOUNT || 'qingfeng-01';
+  const defaultWsUrl = import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:9001/ws';
   const [phase, setPhase] = useState<ConnectionPhase>('idle');
-  const [accountName, setAccountName] = useState(() => params.get('account') || 'qingfeng-01');
-  const [wsUrl, setWsUrl] = useState(() => params.get('ws') || 'ws://127.0.0.1:9001/ws');
+  const [accountName, setAccountName] = useState(() => params.get('account') || defaultAccount);
+  const [wsUrl, setWsUrl] = useState(() => params.get('ws') || defaultWsUrl);
   const [localPlayerId, setLocalPlayerId] = useState<string>('');
   const [sceneId, setSceneId] = useState<string>('');
   const [pingMs, setPingMs] = useState<number | null>(null);
