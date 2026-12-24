@@ -5,16 +5,19 @@ Legendary Online 是一个面向 Java 游戏服务端学习和求职展示的多
 ## 项目路线
 
 ```text
-Unity 2D + C# 客户端
-        |
-        | TCP + Protocol Buffers
-        v
-Java 21 + Netty 游戏服务端
-        |
-        +-- Session
-        +-- Scene Tick
-        +-- 服务端权威移动和战斗
-        +-- 状态广播
+Web 2.5D 武侠客户端 (PixiJS + React + TS)      Java Bot / 历史 Unity 壳
+        |                                               |
+        | WebSocket 二进制帧 (9001/ws)                   | 原生 TCP (9000)
+        +-----------------------+-----------------------+
+                                |
+                                | 14 字节帧头 + Protocol Buffers
+                                v
+                  Java 21 + Netty 游戏服务端
+                                |
+                                +-- Session
+                                +-- Scene Tick
+                                +-- 服务端权威移动和战斗
+                                +-- 状态广播
 ```
 
 ## 就业目标
@@ -43,7 +46,7 @@ Java 21 + Netty 游戏服务端
 
 当前 Netty 代码中的注释会重点解释 `ServerBootstrap`、`EventLoopGroup`、`Channel`、`ChannelPipeline`、TCP 拆包粘包和场景 Tick 线程。后续实现新功能时，继续遵循“先讲清楚，再实现，再验证”的节奏。
 
-项目主线从多人服务端工程重新建立，最终客户端采用 Unity 2D + C#。
+项目主线客户端已切换为 Web 端（`game-web-client`：PixiJS 8 + React + TypeScript），通过 Netty WebSocket 二进制帧复用同一套 14 字节消息头与 Protobuf 协议；原生 TCP 端口继续服务于 `game-bot` 压测与回归，原 `game-client`（Unity 2D + C#）冻结为历史参考壳（详参 [ADR-008](docs/架构决策/ADR-008-客户端主线切换为Web.md)）。
 
 ## 文档入口
 
@@ -54,7 +57,8 @@ Java 21 + Netty 游戏服务端
 - [学习路线](docs/学习路线.md)：概念、代码阅读、实验验证和复盘问题。
 - [阶段拆解与处理步骤](docs/阶段拆解与处理步骤.md)：按大单元和内部步骤描述每一步处理内容。
 - [组件说明](docs/组件说明/README.md)：每个技术组件的基础知识、项目用法和学习实验。
-- [Unity 客户端规划](docs/功能说明/Unity客户端规划.md)：Unity/C# 客户端职责、线程模型和联调步骤。
+- [Web 客户端协作规范](game-web-client/AGENTS.md)：Web 端技术栈、目录分层、权威边界与验证门槛。
+- [Unity 客户端规划（已冻结）](docs/功能说明/Unity客户端规划.md)：原 Unity/C# 客户端职责、线程模型和历史联调记录。
 - [个人学习画像](docs/个人学习画像.md)：已有能力、待补齐短板和阶段目标。
 - [就业证据矩阵](docs/就业证据矩阵.md)：招聘要求与代码、测试和运行证据的映射。
 - [Prometheus 与 Grafana 组件说明](docs/组件说明/Prometheus与Grafana.md)：指标模型、旁路采集和本地监控启动方式。
@@ -76,6 +80,7 @@ mvn clean test
 ```text
 Game server started
 Netty listening on port 9000
+Netty WebSocket listening on port 9001 (path /ws)
 ```
 
 ## 发展边界

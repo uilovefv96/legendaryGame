@@ -5,7 +5,7 @@
 - 与用户沟通时使用简体中文。
 - 项目文档使用简体中文。
 - 代码注释使用简体中文，除非引用第三方 API、协议字段或标准术语。
-- `Java`、`Netty`、`Protocol Buffers`、`Maven`、`Unity`、`Spring Boot`、`MySQL`、`Redis`、`Kafka`、`Flink` 等技术标识保留原文。
+- `Java`、`Netty`、`Protocol Buffers`、`Maven`、`WebSocket`、`PixiJS`、`React`、`TypeScript`、`Vite`、`pnpm`、`Unity`、`Spring Boot`、`MySQL`、`Redis`、`Kafka`、`Flink` 等技术标识保留原文。
 - 类名、方法名、变量名、配置键、命令和路径保持原始技术写法，不强行翻译。
 
 ## 项目定位
@@ -28,9 +28,10 @@
 ## 技术路线
 
 - 服务端使用 `Java 21`。
-- 实时网络使用 `Netty + TCP`。
+- 实时网络使用 `Netty`，同时提供原生 `TCP`（默认 `9000`，服务于 `game-bot` 及原生客户端）与 `WebSocket` 二进制帧网关（默认 `9001/ws`，服务于 Web 客户端），两条入口共用同一套 14 字节消息头、`Protocol Buffers` 编解码、Session 与场景分发链路。
 - 第一版主协议使用 `Protocol Buffers`。
-- 客户端主线使用 `Unity 2D + C#`。
+- 客户端主线使用 **Web 端（`game-web-client`：`Vite` + `React 19` + `TypeScript` + `PixiJS 8` + `protobufjs`，包管理器 `pnpm`）**，统一采用武侠 2.5D 视觉路线；具体前端分层与开发红线见 `game-web-client/AGENTS.md`。
+- 原 `Unity 2D + C#` 客户端（`game-client`）冻结为历史参考与原生 TCP 协议验证壳，不再双线并行投入美术与新玩法。
 - 第一阶段采用模块化单体，不提前拆分微服务。
 - `Spring Boot` 用于登录、管理接口和外围服务，不承载每次移动和战斗请求。
 - `MySQL`、`Redis`、`Kafka`、`Flink` 按阶段引入，不进入第一阶段主链路。
@@ -71,13 +72,14 @@
 
 - 修改后执行与改动范围匹配的聚焦测试。
 - 多模块工程建立后，根目录应支持 `mvn clean test`。
+- 修改 `game-web-client` 后，必须在该目录执行 `pnpm typecheck` 与 `pnpm build`（接入单测后同步执行测试命令）。
 - 提交或交付前执行 `git diff --check`，如果当前目录不是 Git 仓库，需要明确说明。
 - 未实际执行的测试不能写成已通过。
-- 涉及 Unity、数据库、消息队列、压测和外部服务时，明确区分已验证、未验证和环境缺失。
+- 涉及 Web 端、Unity、数据库、消息队列、压测和外部服务时，明确区分已验证、未验证和环境缺失。
 
 ## Skills 和子代理
 
 - 当前不默认安装额外 Skill。
 - 只有当重复工作稳定出现时，才考虑沉淀自定义 Skill。
-- 模块级 `AGENTS.md` 等对应模块存在后再创建。
+- 模块级 `AGENTS.md` 等对应模块存在后再创建；当前已建立 `game-web-client/AGENTS.md`。
 - 子代理只在任务边界清晰、可以并行推进时使用，不作为默认流程。
