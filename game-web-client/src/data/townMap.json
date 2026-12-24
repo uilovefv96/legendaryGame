@@ -17,9 +17,13 @@
     }
   ],
   "iso": {
-    "stepX": 76,
-    "stepY": 42,
+    "stepX": 78,
+    "stepY": 43,
     "originU": 0.47,
-    "originV": 0.56
+    "originV": 0.57
+  },
+  "actorScale": {
+    "playerHeight": 76,
+    "npcHeight": 68
   }
 }

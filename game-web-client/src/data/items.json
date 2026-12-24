@@ -1,0 +1,102 @@
+{
+  "slots": [
+    { "key": "weapon", "label": "兵刃" },
+    { "key": "helm", "label": "冠冕" },
+    { "key": "armor", "label": "道袍" },
+    { "key": "belt", "label": "玉带" },
+    { "key": "boots", "label": "履靴" },
+    { "key": "ring", "label": "指环" },
+    { "key": "pendant", "label": "玉佩" },
+    { "key": "talisman", "label": "剑匣" }
+  ],
+  "templates": [
+    {
+      "id": "wpn-qingfeng",
+      "name": "青锋古剑",
+      "slot": "weapon",
+      "rarity": "fine",
+      "glyph": "⚔",
+      "attack": 18,
+      "hp": 20,
+      "crit": 4,
+      "desc": "百炼青钢所铸，挥动间自带清越剑鸣。"
+    },
+    {
+      "id": "arm-xueyi",
+      "name": "踏雪青衫",
+      "slot": "armor",
+      "rarity": "fine",
+      "glyph": "袍",
+      "attack": 4,
+      "hp": 65,
+      "crit": 1,
+      "desc": "青瓦镇裁缝以雪蚕丝织就，轻盈御寒。"
+    },
+    {
+      "id": "wpn-hanshuang",
+      "name": "玄霜断雪剑",
+      "slot": "weapon",
+      "rarity": "epic",
+      "glyph": "🗡",
+      "attack": 36,
+      "hp": 45,
+      "crit": 9,
+      "desc": "剑身泛着冰蓝寒芒，御剑穿云时可引动风雪。"
+    },
+    {
+      "id": "pen-cangyu",
+      "name": "沧溟寒玉佩",
+      "slot": "pendant",
+      "rarity": "epic",
+      "glyph": "玉",
+      "attack": 12,
+      "hp": 90,
+      "crit": 6,
+      "desc": "桥北孤煞珍藏的古玉，佩戴可稳固丹田真气。"
+    },
+    {
+      "id": "boo-tashui",
+      "name": "逐风踏雪履",
+      "slot": "boots",
+      "rarity": "rare",
+      "glyph": "履",
+      "attack": 6,
+      "hp": 40,
+      "crit": 5,
+      "desc": "轻功宗师遗物，踏雪无痕，步步生风。"
+    },
+    {
+      "id": "tal-wanjian",
+      "name": "青莲飞剑匣",
+      "slot": "talisman",
+      "rarity": "legendary",
+      "glyph": "匣",
+      "attack": 28,
+      "hp": 110,
+      "crit": 12,
+      "desc": "匣中蕴养九柄灵剑，催动万剑归宗威力倍增。"
+    },
+    {
+      "id": "rng-chisha",
+      "name": "赤煞指环",
+      "slot": "ring",
+      "rarity": "rare",
+      "glyph": "戒",
+      "attack": 14,
+      "hp": 25,
+      "crit": 7,
+      "desc": "赤煞刀客随身铁环，隐隐透着肃杀之气。"
+    },
+    {
+      "id": "hlm-yunv",
+      "name": "素雪玉冠",
+      "slot": "helm",
+      "rarity": "common",
+      "glyph": "冠",
+      "attack": 3,
+      "hp": 30,
+      "crit": 1,
+      "desc": "江湖剑客常戴束发玉冠，素雅端庄。"
+    }
+  ]
+}

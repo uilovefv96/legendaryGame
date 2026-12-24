@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Application, Assets, Container, Sprite, Texture } from 'pixi.js';
-import type { MonsterEntity, PlayerEntity, VisualEffectsState } from '../state/gameTypes';
+import type { NpcConfig } from '../data/gameData';
+import type {
+  GroundLootItem,
+  MonsterEntity,
+  PlayerEntity,
+  VisualEffectsState,
+} from '../state/gameTypes';
+import { CloudParallaxLayer } from './cloudLayer';
 import { EntityLayer } from './entityLayer';
 import { GameFeelController } from './feel';
 import { createIsoProjection, gridToMap, mapToGrid } from './isoMath';
@@ -14,39 +21,51 @@ interface WuxiaPixiStageProps {
   localPlayerId: string;
   players: Record<string, PlayerEntity>;
   monsters: Record<string, MonsterEntity>;
+  groundLoot: GroundLootItem[];
   weather: WeatherMode;
   effectsRef: React.MutableRefObject<VisualEffectsState>;
   onWalkToGrid: (gx: number, gy: number, showRipple?: boolean) => void;
   onQuickAttack: () => void;
+  onPickupLoot: (lootId: number) => void;
+  onSelectNpc: (npc: NpcConfig) => void;
 }
 
 /**
  * 武侠 2.5D PixiJS 舞台薄容器组件。
- * 只负责挂载 Pixi Application、加载纹理资源、转发指针意图与编排各渲染子层。
+ * 负责挂载 Pixi Application、资源加载、鼠标滚轮缩放、拾取/NPC 交互与渲染子层编排。
  */
 export function WuxiaPixiStage({
   localPlayerId,
   players,
   monsters,
+  groundLoot,
   weather,
   effectsRef,
   onWalkToGrid,
   onQuickAttack,
+  onPickupLoot,
+  onSelectNpc,
 }: WuxiaPixiStageProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playersRef = useRef(players);
   const monstersRef = useRef(monsters);
+  const lootRef = useRef(groundLoot);
   const localIdRef = useRef(localPlayerId);
   const weatherRef = useRef(weather);
   const onWalkRef = useRef(onWalkToGrid);
   const onQuickAttackRef = useRef(onQuickAttack);
+  const onPickupLootRef = useRef(onPickupLoot);
+  const onSelectNpcRef = useRef(onSelectNpc);
 
   playersRef.current = players;
   monstersRef.current = monsters;
+  lootRef.current = groundLoot;
   localIdRef.current = localPlayerId;
   weatherRef.current = weather;
   onWalkRef.current = onWalkToGrid;
   onQuickAttackRef.current = onQuickAttack;
+  onPickupLootRef.current = onPickupLoot;
+  onSelectNpcRef.current = onSelectNpc;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -81,8 +100,9 @@ export function WuxiaPixiStage({
         }
       };
 
-      const [townTex, heroTex, allyTex, rivalTex, npcTex] = await Promise.all([
-        loadSafe('/assets/wuxia/town-snow.jpg'),
+      const [townTex, cloudTex, heroTex, allyTex, rivalTex, npcTex] = await Promise.all([
+        loadSafe('/assets/wuxia/world-wuxia-dark.jpg'),
+        loadSafe('/assets/wuxia/cloud-mist.jpg'),
         loadSafe('/assets/wuxia/hero-swordsman.png'),
         loadSafe('/assets/wuxia/ally-cultivator.png'),
         loadSafe('/assets/wuxia/rival-blademaster.png'),
@@ -98,8 +118,8 @@ export function WuxiaPixiStage({
       app.stage.addChild(worldRoot);
 
       const mapSprite = new Sprite(townTex);
-      const baseMapW = Math.max(1920, townTex.width * 1.45);
-      const baseMapH = townTex.width > 0 ? baseMapW * (townTex.height / townTex.width) : 1080;
+      const baseMapW = Math.max(2400, townTex.width * 1.7);
+      const baseMapH = townTex.width > 0 ? baseMapW * (townTex.height / townTex.width) : 1350;
       mapSprite.width = baseMapW;
       mapSprite.height = baseMapH;
       worldRoot.addChild(mapSprite);
@@ -112,22 +132,31 @@ export function WuxiaPixiStage({
       );
       vfxLayer = new WuxiaVfxLayer(worldRoot, entityLayer.container, heroTex, proj);
       const npcSystem = new NpcPatrolSystem(performance.now());
-      const weatherLayer = new WeatherLayer(app.stage, worldRoot, weatherRef.current);
+      const weatherLayer = new WeatherLayer(app.stage, worldRoot, baseMapW, baseMapH, weatherRef.current);
+      const cloudLayer = new CloudParallaxLayer(app.stage, cloudTex);
       const feel = new GameFeelController();
 
-      const screenToGrid = (clientX: number, clientY: number) => {
+      let userZoom = 1.0;
+      let currentZoom = 1.0;
+
+      const clientToMap = (clientX: number, clientY: number) => {
         const rect = app.canvas.getBoundingClientRect();
         const scale = worldRoot.scale.x || 1;
-        const sx = clientX - rect.left;
-        const sy = clientY - rect.top;
-        const mx = (sx - worldRoot.x) / scale;
-        const my = (sy - worldRoot.y) / scale;
+        return {
+          mx: (clientX - rect.left - worldRoot.x) / scale,
+          my: (clientY - rect.top - worldRoot.y) / scale,
+        };
+      };
+
+      const screenToGrid = (clientX: number, clientY: number) => {
+        const { mx, my } = clientToMap(clientX, clientY);
         return mapToGrid(mx, my, proj);
       };
 
       let pointerDown = false;
       let lastDragGridKey = '';
       let hoverGrid: { gx: number; gy: number } | null = null;
+      let latestNpcs = npcSystem.update(0, performance.now());
 
       const onPointerDown = (ev: PointerEvent) => {
         if (ev.button === 2) {
@@ -135,8 +164,39 @@ export function WuxiaPixiStage({
           return;
         }
         if (ev.button !== 0) return;
+
+        const { mx, my } = clientToMap(ev.clientX, ev.clientY);
+
+        // 优先检测是否点击地面光柱掉落物
+        for (const loot of lootRef.current) {
+          const lp = gridToMap(loot.x, loot.y, proj);
+          if (Math.hypot(mx - lp.mx, my - (lp.my - 26)) < 36) {
+            onPickupLootRef.current(loot.id);
+            return;
+          }
+        }
+
+        // 其次检测是否点击城镇 NPC 触发对话
+        for (const npc of latestNpcs) {
+          const np = gridToMap(npc.x, npc.y, proj);
+          if (Math.hypot(mx - np.mx, my - (np.my - 34)) < 34) {
+            onSelectNpcRef.current({
+              id: npc.id,
+              name: npc.name,
+              title: npc.id === 'npc-scholar' ? '雪桥吟客' : '青瓦雪镇居民',
+              speed: npc.speed,
+              facingLeft: npc.facingLeft,
+              initialQuoteDelayMs: 0,
+              initialQuoteDurationMs: 0,
+              waypoints: npc.waypoints,
+              lines: npc.lines,
+            });
+            return;
+          }
+        }
+
         pointerDown = true;
-        const { gx, gy } = screenToGrid(ev.clientX, ev.clientY);
+        const { gx, gy } = mapToGrid(mx, my, proj);
         lastDragGridKey = `${gx},${gy}`;
         onWalkRef.current(gx, gy, true);
       };
@@ -157,9 +217,16 @@ export function WuxiaPixiStage({
         lastDragGridKey = '';
       };
 
+      const onWheel = (ev: WheelEvent) => {
+        ev.preventDefault();
+        const delta = ev.deltaY > 0 ? -0.07 : 0.07;
+        userZoom = Math.max(0.82, Math.min(1.32, userZoom + delta));
+      };
+
       const onContextMenu = (ev: MouseEvent) => ev.preventDefault();
 
       app.canvas.addEventListener('pointerdown', onPointerDown);
+      app.canvas.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
       app.canvas.addEventListener('contextmenu', onContextMenu);
@@ -173,17 +240,16 @@ export function WuxiaPixiStage({
         const vw = app.screen.width;
         const vh = app.screen.height;
         const effects = effectsRef.current;
+        const isFlying = now < effects.flySwordUntil;
 
-        // 消费状态层写入的打击感信号队列
         while (effects.feelSignals.length > 0) {
-          const tier = effects.feelSignals.shift()!;
-          feel.trigger(tier);
+          feel.trigger(effects.feelSignals.shift()!);
         }
 
         const feelStep = feel.step(rawDt);
         const visualDt = feelStep.scaledDt;
 
-        const npcs = npcSystem.update(visualDt, now);
+        latestNpcs = npcSystem.update(visualDt, now);
         entityLayer.update({
           dt: visualDt,
           now,
@@ -192,14 +258,14 @@ export function WuxiaPixiStage({
           localPlayerId: localIdRef.current,
           players: playersRef.current,
           monsters: monstersRef.current,
-          npcs,
+          groundLoot: lootRef.current,
+          npcs: latestNpcs,
           effects,
           onFootprint: (wx, wy, ts) => vfxLayer?.addFootprint(wx, wy, ts),
         });
 
         vfxLayer?.update(now, timeSec, weatherLayer.getSnowFactor(), hoverGrid, effects);
 
-        // 相机平滑跟随 + Trauma 震屏 + 击杀微缩放
         const localVisual = entityLayer.getLocalVisual(localIdRef.current);
         if (localVisual) {
           const target = gridToMap(localVisual.x, localVisual.y, proj);
@@ -208,24 +274,28 @@ export function WuxiaPixiStage({
           cam.y += (target.my - cam.y) * camBlend;
         }
 
-        const zoom = 1 + feelStep.zoomBoost;
-        worldRoot.scale.set(zoom);
+        // 御剑穿云时镜头自动平滑拉远，俯瞰雪镇青瓦
+        const targetZoom = (isFlying ? Math.min(userZoom, 0.86) : userZoom) + feelStep.zoomBoost;
+        currentZoom += (targetZoom - currentZoom) * Math.min(1, rawDt * 4.5);
+        worldRoot.scale.set(currentZoom);
 
-        const minCamX = (vw * 0.5) / zoom;
-        const maxCamX = Math.max(minCamX, baseMapW - (vw * 0.5) / zoom);
-        const minCamY = (vh * 0.5) / zoom;
-        const maxCamY = Math.max(minCamY, baseMapH - (vh * 0.5) / zoom);
+        const minCamX = (vw * 0.5) / currentZoom;
+        const maxCamX = Math.max(minCamX, baseMapW - (vw * 0.5) / currentZoom);
+        const minCamY = (vh * 0.5) / currentZoom;
+        const maxCamY = Math.max(minCamY, baseMapH - (vh * 0.5) / currentZoom);
         const clampedX = Math.max(minCamX, Math.min(maxCamX, cam.x));
         const clampedY = Math.max(minCamY, Math.min(maxCamY, cam.y));
 
-        worldRoot.x = Math.round(vw * 0.5 - clampedX * zoom + feelStep.offsetX);
-        worldRoot.y = Math.round(vh * 0.5 - clampedY * zoom + feelStep.offsetY);
+        worldRoot.x = Math.round(vw * 0.5 - clampedX * currentZoom + feelStep.offsetX);
+        worldRoot.y = Math.round(vh * 0.5 - clampedY * currentZoom + feelStep.offsetY);
 
+        cloudLayer.update(rawDt, timeSec, vw, vh, isFlying);
         weatherLayer.update(rawDt, timeSec, vw, vh, weatherRef.current, feelStep.flashAlpha);
       });
 
       return () => {
         app.canvas.removeEventListener('pointerdown', onPointerDown);
+        app.canvas.removeEventListener('wheel', onWheel);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         app.canvas.removeEventListener('contextmenu', onContextMenu);

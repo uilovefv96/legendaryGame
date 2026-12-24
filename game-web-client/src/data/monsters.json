@@ -1,23 +1,23 @@
 {
   "default": {
     "name": "赤煞刀客",
-    "spriteHeight": 122,
+    "spriteHeight": 82,
     "ringColor": "0xd9383a"
   },
   "byId": {
     "monster-001": {
       "name": "赤煞刀客",
-      "spriteHeight": 122,
+      "spriteHeight": 82,
       "ringColor": "0xd9383a"
     },
     "monster-002": {
       "name": "玄铁重刀客",
-      "spriteHeight": 128,
+      "spriteHeight": 86,
       "ringColor": "0xe06038"
     },
     "monster-003": {
       "name": "桥北孤煞",
-      "spriteHeight": 124,
+      "spriteHeight": 84,
       "ringColor": "0xc92a6a"
     }
   }

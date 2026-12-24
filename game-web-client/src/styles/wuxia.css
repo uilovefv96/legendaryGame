@@ -58,7 +58,7 @@ body,
 .wx-login-bg {
   position: absolute;
   inset: -3%;
-  background: url('/assets/wuxia/town-snow.jpg') center / cover no-repeat;
+  background: url('/assets/wuxia/world-wuxia-dark.jpg') center / cover no-repeat;
   filter: brightness(0.76) contrast(1.04);
   animation: wxSlowPan 22s ease-in-out infinite alternate;
 }
@@ -730,4 +730,699 @@ body,
   display: flex;
   gap: 10px;
   justify-content: center;
+}
+
+
+/* ==========================================================================
+   M1.5 极简暗黑国风底栏、诗意节气印章题字、水墨小地图与角色行囊浮层
+   ========================================================================== */
+
+.wx-login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wx-btn-secondary {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(201, 165, 102, 0.35);
+  background: rgba(18, 22, 28, 0.72);
+  color: #dfd3ba;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wx-btn-secondary:hover {
+  border-color: rgba(127, 255, 224, 0.55);
+  color: #e6fff7;
+  background: rgba(24, 34, 42, 0.88);
+}
+
+.wx-top-minimal {
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.72) 0%, rgba(8, 10, 14, 0) 100%);
+  border-bottom: none;
+  backdrop-filter: none;
+  padding: 8px 16px;
+}
+
+.wx-target-compact {
+  min-width: 220px;
+  padding: 4px 12px;
+  background: rgba(12, 10, 12, 0.76);
+  border: 1px solid rgba(196, 152, 88, 0.38);
+}
+
+/* 视频 1 式左下角诗意节气印章题字 */
+.wx-poetic-banner {
+  position: fixed;
+  left: 34px;
+  bottom: 104px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+  z-index: 15;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+
+.wx-poetic-banner.is-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wx-poetic-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wx-poetic-heading {
+  font-family: "Songti SC", "SimSun", Georgia, serif;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f4efe4;
+}
+
+.wx-poetic-seal {
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 4px 3px;
+  border-radius: 2px;
+  background: #a32620;
+  color: #f7ece4;
+  border: 1px solid rgba(255, 224, 185, 0.45);
+}
+
+.wx-poetic-divider {
+  width: 170px;
+  height: 1px;
+  margin: 6px 0;
+  background: linear-gradient(90deg, rgba(226, 206, 164, 0.85), rgba(226, 206, 164, 0));
+}
+
+.wx-poetic-sub {
+  margin: 0;
+  font-family: "Songti SC", "SimSun", serif;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  color: #dfd8c8;
+}
+
+/* 视频 2 式极简暗黑国风底栏 */
+.wx-dark-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 680px;
+  max-width: calc(100vw - 24px);
+  background: linear-gradient(180deg, rgba(16, 15, 18, 0.92), rgba(9, 9, 11, 0.96));
+  border: 1px solid rgba(130, 112, 86, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 190, 0.08);
+  border-radius: 3px;
+  z-index: 20;
+}
+
+.wx-dark-exp-bar {
+  position: relative;
+  height: 13px;
+  background: #0a0a0c;
+  border-bottom: 1px solid rgba(120, 104, 78, 0.32);
+  overflow: hidden;
+}
+
+.wx-dark-exp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7a5a26, #d4aa58);
+  transition: width 0.35s ease;
+}
+
+.wx-dark-exp-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: rgba(242, 232, 210, 0.88);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wx-dark-dock-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+}
+
+.wx-sword-emblem {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(130, 112, 86, 0.32);
+  padding-right: 8px;
+}
+
+.wx-sword-char {
+  font-family: "KaiTi", "STKaiti", "Songti SC", serif;
+  font-size: 32px;
+  line-height: 1;
+  color: #e8e1d2;
+  text-shadow: 0 0 12px rgba(120, 230, 190, 0.25);
+}
+
+.wx-dark-vitals {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 170px;
+}
+
+.wx-dark-bar {
+  position: relative;
+  height: 17px;
+  background: #141215;
+  border: 1px solid rgba(110, 96, 76, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.wx-dark-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+}
+
+.wx-bar-hp .wx-dark-bar-fill {
+  background: linear-gradient(90deg, #6e1515, #b42626);
+}
+
+.wx-bar-mp .wx-dark-bar-fill {
+  background: linear-gradient(90deg, #123764, #2568a8);
+}
+
+.wx-dark-bar-name,
+.wx-dark-bar-val {
+  position: relative;
+  z-index: 1;
+  color: #f3ede2;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wx-dark-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wx-dark-slot {
+  position: relative;
+  width: 56px;
+  height: 44px;
+  border: 1px solid rgba(125, 110, 88, 0.45);
+  background: linear-gradient(180deg, #1b1a1f, #101013);
+  color: #e8dfd0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 2px;
+  transition: border-color 0.16s ease, transform 0.12s ease;
+}
+
+.wx-dark-slot:hover {
+  border-color: #d4aa58;
+  transform: translateY(-1px);
+}
+
+.wx-dark-slot.is-accent {
+  border-color: rgba(98, 242, 200, 0.55);
+}
+
+.wx-ds-key {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9px;
+  color: #a8997e;
+}
+
+.wx-ds-glyph {
+  font-size: 15px;
+  line-height: 1.1;
+  color: #e8f7f0;
+}
+
+.wx-ds-name {
+  font-size: 10px;
+  color: #cfc5b4;
+}
+
+.wx-dark-gold {
+  margin-left: auto;
+  padding-left: 10px;
+  border-left: 1px solid rgba(130, 112, 86, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11px;
+  color: #a8997e;
+}
+
+.wx-dark-gold strong {
+  color: #ffd166;
+  font-size: 14px;
+}
+
+/* 右上角水墨小地图 */
+.wx-minimap-card {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  width: 214px;
+  padding: 10px;
+  background: rgba(11, 13, 18, 0.9);
+  border: 1px solid rgba(196, 160, 102, 0.45);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.wx-minimap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #e8dcc4;
+  margin-bottom: 8px;
+}
+
+.wx-mini-close {
+  border: none;
+  background: transparent;
+  color: #b8aa92;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.wx-minimap-grid {
+  display: grid;
+  gap: 2px;
+  aspect-ratio: 1;
+  background: rgba(5, 7, 10, 0.9);
+  padding: 4px;
+  border: 1px solid rgba(120, 106, 84, 0.3);
+}
+
+.wx-map-cell {
+  position: relative;
+  border: none;
+  padding: 0;
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+.wx-map-cell.is-walkable {
+  background: rgba(186, 198, 210, 0.16);
+}
+
+.wx-map-cell.is-walkable:hover {
+  background: rgba(98, 242, 200, 0.35);
+}
+
+.wx-map-cell.is-water {
+  background: rgba(34, 86, 118, 0.42);
+  cursor: not-allowed;
+}
+
+.wx-map-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.wx-map-cell .wx-map-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.wx-map-dot.is-self { background: #62f2c8; box-shadow: 0 0 6px #62f2c8; }
+.wx-map-dot.is-ally { background: #74c7ff; }
+.wx-map-dot.is-monster { background: #e03e3e; }
+.wx-map-dot.is-loot { background: #ffd166; }
+
+.wx-minimap-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #b7ad9c;
+}
+
+.wx-minimap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 角色与行囊弹窗 */
+.wx-char-modal {
+  width: min(780px, calc(100vw - 32px));
+  background: linear-gradient(180deg, rgba(16, 17, 22, 0.97), rgba(10, 10, 14, 0.98));
+  border: 1px solid rgba(201, 165, 102, 0.5);
+  border-radius: 4px;
+  padding: 16px 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  color: #ece2d0;
+}
+
+.wx-char-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(201, 165, 102, 0.25);
+  margin-bottom: 14px;
+}
+
+.wx-char-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wx-char-title-group h2 {
+  margin: 0;
+  font-size: 18px;
+  font-family: "Songti SC", serif;
+}
+
+.wx-char-body {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+}
+
+.wx-equip-stage {
+  display: grid;
+  grid-template-columns: 70px 1fr 70px;
+  gap: 10px;
+  align-items: center;
+}
+
+.wx-equip-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wx-equip-slot {
+  height: 54px;
+  border: 1px solid rgba(145, 128, 102, 0.42);
+  background: rgba(18, 20, 26, 0.9);
+  color: #dcd2c0;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wx-eq-glyph {
+  font-size: 16px;
+}
+
+.wx-eq-label {
+  font-size: 10px;
+  color: #a89f90;
+}
+
+.wx-portrait-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(circle at 50% 40%, rgba(98, 242, 200, 0.12), rgba(8, 10, 14, 0.6));
+  border: 1px solid rgba(145, 128, 102, 0.28);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.wx-portrait-img {
+  height: 150px;
+  object-fit: contain;
+}
+
+.wx-portrait-stats {
+  width: 100%;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  font-size: 12px;
+}
+
+.wx-portrait-stats div {
+  display: flex;
+  justify-content: space-between;
+  color: #b7ad9c;
+}
+
+.wx-portrait-stats b {
+  color: #f2e8d4;
+}
+
+.wx-item-inspect {
+  margin-top: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
+  background: rgba(10, 12, 16, 0.86);
+  border: 1px solid rgba(145, 128, 102, 0.3);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.wx-inspect-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.wx-item-inspect p {
+  margin: 0;
+  color: #bfb5a2;
+}
+
+.wx-inspect-hint {
+  color: #8f8678;
+}
+
+.wx-bag-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+  color: #cfc5b4;
+}
+
+.wx-bag-gold {
+  color: #ffd166;
+}
+
+.wx-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.wx-bag-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(125, 112, 92, 0.32);
+  background: rgba(14, 16, 22, 0.85);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #ece2d0;
+  cursor: pointer;
+}
+
+.wx-bag-cell.has-item:hover {
+  background: rgba(30, 34, 44, 0.95);
+}
+
+.wx-bag-glyph {
+  font-size: 18px;
+}
+
+.wx-bag-name {
+  font-size: 10px;
+  color: #d6ccba;
+}
+
+/* NPC 对话框 */
+.wx-npc-dialog-wrap {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 96px;
+  background: rgba(0, 0, 0, 0.28);
+  z-index: 30;
+}
+
+.wx-npc-dialog {
+  width: min(520px, calc(100vw - 32px));
+  background: rgba(13, 15, 20, 0.95);
+  border: 1px solid rgba(201, 165, 102, 0.52);
+  border-radius: 4px;
+  padding: 14px 18px;
+  color: #ede3d0;
+}
+
+.wx-npc-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.wx-npc-dialog-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-npc-title {
+  font-size: 12px;
+  color: #a8997e;
+}
+
+.wx-npc-dialog-lines p {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #dfd5c2;
+}
+
+.wx-npc-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+
+/* ==========================================================================
+   贴底暗黑金属操作栏、实绘技能图标、独立居中目标血条与墨晕诗意题字
+   ========================================================================== */
+
+.wx-target-float {
+  position: fixed;
+  top: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 248px;
+  padding: 5px 12px 6px;
+  background: linear-gradient(180deg, rgba(14, 12, 14, 0.86), rgba(8, 7, 9, 0.92));
+  border: 1px solid rgba(186, 146, 86, 0.42);
+  border-radius: 2px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58);
+  pointer-events: none;
+  z-index: 18;
+}
+
+.wx-poetic-banner {
+  padding: 12px 22px 12px 14px;
+  background: radial-gradient(ellipse at 25% 55%, rgba(6, 8, 12, 0.62) 0%, rgba(6, 8, 12, 0) 76%);
+}
+
+.wx-dock-flush {
+  bottom: 0;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, rgba(18, 17, 20, 0.95), rgba(7, 7, 9, 0.98));
+  border-color: rgba(112, 98, 76, 0.52);
+}
+
+.wx-dark-slot.has-art {
+  padding: 0;
+}
+
+.wx-ds-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.wx-dark-slot:hover .wx-ds-art {
+  transform: scale(1.06);
+  opacity: 1;
+}
+
+.wx-ds-svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+
+.wx-ds-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+  color: #f0e6d2;
+  background: linear-gradient(180deg, rgba(8, 8, 10, 0) 0%, rgba(8, 8, 10, 0.86) 65%);
+  text-shadow: 0 1px 2px #000;
+  z-index: 2;
+}
+
+.wx-ds-key {
+  z-index: 3;
+  text-shadow: 0 1px 3px #000;
+}
+
+.wx-slot-text {
+  background: linear-gradient(180deg, #1a191e, #0d0d10);
+}
+
+.wx-ds-seal {
+  font-family: "Songti SC", "SimSun", serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #dfd3bc;
 }

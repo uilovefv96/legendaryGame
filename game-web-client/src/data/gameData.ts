@@ -1,3 +1,4 @@
+import itemsRaw from './items.json';
 import monstersRaw from './monsters.json';
 import npcsRaw from './npcs.json';
 import skillsRaw from './skills.json';
@@ -27,6 +28,10 @@ export interface TownMapConfig {
     originU: number;
     originV: number;
   };
+  actorScale: {
+    playerHeight: number;
+    npcHeight: number;
+  };
 }
 
 export interface MonsterMeta {
@@ -38,6 +43,7 @@ export interface MonsterMeta {
 export interface NpcConfig {
   id: string;
   name: string;
+  title: string;
   speed: number;
   facingLeft: boolean;
   initialQuoteDelayMs: number;
@@ -46,9 +52,43 @@ export interface NpcConfig {
   lines: string[];
 }
 
+export type EquipSlotKey =
+  | 'weapon'
+  | 'helm'
+  | 'armor'
+  | 'belt'
+  | 'boots'
+  | 'ring'
+  | 'pendant'
+  | 'talisman';
+
+export type ItemRarity = 'common' | 'fine' | 'rare' | 'epic' | 'legendary';
+
+export interface ItemTemplate {
+  id: string;
+  name: string;
+  slot: EquipSlotKey;
+  rarity: ItemRarity;
+  glyph: string;
+  attack: number;
+  hp: number;
+  crit: number;
+  desc: string;
+}
+
 export const TOWN_MAP_CONFIG: TownMapConfig = townMapRaw;
 export const SKILLS_CONFIG = skillsRaw;
 export const NPCS_CONFIG: NpcConfig[] = npcsRaw;
+export const EQUIP_SLOTS = itemsRaw.slots as Array<{ key: EquipSlotKey; label: string }>;
+export const ITEM_TEMPLATES = itemsRaw.templates as ItemTemplate[];
+
+export const RARITY_META: Record<ItemRarity, { label: string; color: string; hex: number }> = {
+  common: { label: '凡品', color: '#c8c4bc', hex: 0xc8c4bc },
+  fine: { label: '良品', color: '#69db9c', hex: 0x69db9c },
+  rare: { label: '灵品', color: '#6ec4ff', hex: 0x6ec4ff },
+  epic: { label: '玄品', color: '#d08cff', hex: 0xd08cff },
+  legendary: { label: '仙品', color: '#ffd166', hex: 0xffd166 },
+};
 
 function parseHexColor(raw: string, fallback: number): number {
   const parsed = Number.parseInt(raw, 16);
@@ -73,4 +113,8 @@ for (const [id, entry] of Object.entries(monstersRaw.byId)) {
 /** 按怪物 ID 读取客户端表现元数据，未知 ID 回落至默认配置。 */
 export function getMonsterMeta(monsterId: string): MonsterMeta {
   return monstersById[monsterId] ?? defaultMonsterMeta;
+}
+
+export function getItemTemplate(id: string): ItemTemplate | undefined {
+  return ITEM_TEMPLATES.find((t) => t.id === id);
 }

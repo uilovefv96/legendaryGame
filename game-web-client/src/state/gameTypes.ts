@@ -1,3 +1,4 @@
+import type { EquipSlotKey, ItemTemplate } from '../data/gameData';
 import type { DirectionCode } from '../protocol/protoMessages';
 import type { FeelTier } from '../renderer/feel';
 
@@ -8,6 +9,8 @@ export type ConnectionPhase =
   | 'entering'
   | 'in_scene'
   | 'disconnected';
+
+export type ClientRunMode = 'online' | 'preview';
 
 export interface PlayerEntity {
   playerId: string;
@@ -23,6 +26,19 @@ export interface MonsterEntity {
   y: number;
   health: number;
   maxHealth: number;
+}
+
+export interface GroundLootItem {
+  id: number;
+  x: number;
+  y: number;
+  item: ItemTemplate;
+  droppedAt: number;
+}
+
+export interface InventoryState {
+  equipped: Partial<Record<EquipSlotKey, ItemTemplate>>;
+  bag: ItemTemplate[];
 }
 
 export interface CombatLogEntry {

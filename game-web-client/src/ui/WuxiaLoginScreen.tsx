@@ -7,6 +7,7 @@ interface WuxiaLoginScreenProps {
   phase: ConnectionPhase;
   errorText: string;
   onSubmit: (account: string, wsUrl: string) => void;
+  onEnterPreview: (account: string) => void;
 }
 
 export function WuxiaLoginScreen({
@@ -15,6 +16,7 @@ export function WuxiaLoginScreen({
   phase,
   errorText,
   onSubmit,
+  onEnterPreview,
 }: WuxiaLoginScreenProps) {
   const [account, setAccount] = useState(initialAccount);
   const [wsUrl, setWsUrl] = useState(initialWsUrl);
@@ -38,7 +40,7 @@ export function WuxiaLoginScreen({
             <span className="wx-poetic">一城青瓦 · 踏雪过桥</span>
           </div>
           <h1 className="wx-main-title">雪落青瓦 · 江湖行</h1>
-          <p className="wx-sub-title">Legendary Online · 2.5D 国风实时联机垂直切片</p>
+          <p className="wx-sub-title">Legendary Online · 2.5D 国风写实多人联机 ARPG</p>
         </div>
 
         <form className="wx-login-form" onSubmit={handleSubmit}>
@@ -68,17 +70,23 @@ export function WuxiaLoginScreen({
 
           {errorText ? <div className="wx-error">{errorText}</div> : null}
 
-          <button className="wx-btn-primary" type="submit" disabled={busy}>
-            {busy ? '正在步入青瓦雪镇...' : '仗剑入城'}
-          </button>
+          <div className="wx-login-actions">
+            <button className="wx-btn-primary" type="submit" disabled={busy}>
+              {busy ? '正在步入青瓦雪镇...' : '仗剑入城（联机）'}
+            </button>
+            <button
+              className="wx-btn-secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => onEnterPreview(account)}
+            >
+              踏雪预览（免开服务端直接体验）
+            </button>
+          </div>
         </form>
 
         <div className="wx-login-foot">
-          <span>WASD / 方向键踏雪而行</span>
-          <span>·</span>
-          <span>Space / J 青锋剑诀</span>
-          <span>·</span>
-          <span>Q 切换雪落/初晴</span>
+          <span>WASD / 点地漫游 · 1/2/3/4 剑诀与御剑穿云 · C/B 角色行囊 · M 舆图 · Q 雪晴</span>
         </div>
       </div>
     </div>

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { wuxiaAudio } from '../audio/wuxiaAudio';
-import { SKILLS_CONFIG, TOWN_MAP_CONFIG } from '../data/gameData';
+import {
+  RARITY_META,
+  SKILLS_CONFIG,
+  TOWN_MAP_CONFIG,
+  type EquipSlotKey,
+} from '../data/gameData';
 import { GameSocketClient, type DecodedGameMessage } from '../network/GameSocketClient';
 import { MessageType } from '../protocol/frameCodec';
 import {
@@ -28,13 +33,23 @@ import {
 } from './effectsHelper';
 import {
   getRealmInfo,
+  type ClientRunMode,
   type CombatLogEntry,
   type ConnectionPhase,
+  type GroundLootItem,
+  type InventoryState,
   type MonsterEntity,
   type PlayerEntity,
   type VisualEffectsState,
 } from './gameTypes';
-import { findPathDirections } from './pathfinding';
+import { findPathDirections, isTownWalkable } from './pathfinding';
+import {
+  createInitialInventory,
+  createPreviewMonsters,
+  equipBagItem,
+  rollPreviewDrop,
+  unequipSlot,
+} from './previewInventory';
 
 const HEARTBEAT_INTERVAL_MS = 10_000;
 const BASIC_ATTACK_CD_MS = SKILLS_CONFIG.basicAttack.cooldownMs;
@@ -48,6 +63,8 @@ export function useGameClient() {
   const params = new URLSearchParams(window.location.search);
   const defaultAccount = import.meta.env.VITE_DEFAULT_ACCOUNT || 'qingfeng-01';
   const defaultWsUrl = import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:9001/ws';
+
+  const [runMode, setRunMode] = useState<ClientRunMode>('online');
   const [phase, setPhase] = useState<ConnectionPhase>('idle');
   const [accountName, setAccountName] = useState(() => params.get('account') || defaultAccount);
   const [wsUrl, setWsUrl] = useState(() => params.get('ws') || defaultWsUrl);
@@ -57,8 +74,10 @@ export function useGameClient() {
   const [errorText, setErrorText] = useState<string>('');
   const [players, setPlayers] = useState<Record<string, PlayerEntity>>({});
   const [monsters, setMonsters] = useState<Record<string, MonsterEntity>>({});
+  const [groundLoot, setGroundLoot] = useState<GroundLootItem[]>([]);
+  const [inventory, setInventory] = useState<InventoryState>(() => createInitialInventory());
   const [totalExp, setTotalExp] = useState<number>(0);
-  const [totalGold, setTotalGold] = useState<number>(0);
+  const [totalGold, setTotalGold] = useState<number>(120);
   const [logs, setLogs] = useState<CombatLogEntry[]>([]);
   const [muted, setMuted] = useState<boolean>(() => wuxiaAudio.isMuted());
   const [attackReadyAt, setAttackReadyAt] = useState<number>(0);
@@ -66,6 +85,7 @@ export function useGameClient() {
   const [dashReadyAt, setDashReadyAt] = useState<number>(0);
   const [flightReadyAt, setFlightReadyAt] = useState<number>(0);
 
+  const runModeRef = useRef<ClientRunMode>('online');
   const socketRef = useRef<GameSocketClient>(new GameSocketClient());
   const localPlayerIdRef = useRef<string>('');
   const playersRef = useRef<Record<string, PlayerEntity>>({});
@@ -75,21 +95,18 @@ export function useGameClient() {
   const attackSeqRef = useRef<number>(0);
   const sceneEnteredRef = useRef<boolean>(false);
   const heartbeatTimerRef = useRef<number | null>(null);
+  const respawnTimerRef = useRef<number | null>(null);
   const lastHeartbeatSentAtRef = useRef<number>(0);
   const pathQueueRef = useRef<DirectionCode[]>([]);
   const pathTimerRef = useRef<number | null>(null);
   const logIdRef = useRef<number>(1);
   const effectIdRef = useRef<number>(1);
+  const lootIdRef = useRef<number>(1);
   const prevRealmIndexRef = useRef<number>(0);
   const effectsRef = useRef<VisualEffectsState>(createEmptyEffects());
 
   const pushLog = useCallback((kind: CombatLogEntry['kind'], text: string) => {
-    const entry: CombatLogEntry = {
-      id: logIdRef.current++,
-      time: nowTimeLabel(),
-      kind,
-      text,
-    };
+    const entry: CombatLogEntry = { id: logIdRef.current++, time: nowTimeLabel(), kind, text };
     setLogs((prev) => [entry, ...prev].slice(0, 40));
   }, []);
 
@@ -97,10 +114,14 @@ export function useGameClient() {
     setMuted(wuxiaAudio.toggleMute());
   }, []);
 
-  const stopHeartbeat = useCallback(() => {
+  const stopTimers = useCallback(() => {
     if (heartbeatTimerRef.current !== null) {
       window.clearInterval(heartbeatTimerRef.current);
       heartbeatTimerRef.current = null;
+    }
+    if (respawnTimerRef.current !== null) {
+      window.clearTimeout(respawnTimerRef.current);
+      respawnTimerRef.current = null;
     }
   }, []);
 
@@ -112,21 +133,117 @@ export function useGameClient() {
     }
   }, []);
 
+  const spawnPreviewLoot = useCallback(
+    (x: number, y: number) => {
+      const item = rollPreviewDrop();
+      const entry: GroundLootItem = {
+        id: lootIdRef.current++,
+        x,
+        y,
+        item,
+        droppedAt: performance.now(),
+      };
+      setGroundLoot((prev) => [...prev.slice(-11), entry]);
+      pushLog('reward', `地面现出【${RARITY_META[item.rarity].label}·${item.name}】光柱，点击可拾取`);
+    },
+    [pushLog]
+  );
+
+  const pickupLoot = useCallback(
+    (lootId: number) => {
+      setGroundLoot((prev) => {
+        const found = prev.find((l) => l.id === lootId);
+        if (!found) return prev;
+        setInventory((inv) => {
+          if (inv.bag.length >= 24) {
+            pushLog('error', '行囊已满，请先整理装备');
+            return inv;
+          }
+          pushLog('reward', `拾取【${RARITY_META[found.item.rarity].label}·${found.item.name}】收入行囊`);
+          wuxiaAudio.playLevelUp();
+          return { ...inv, bag: [...inv.bag, found.item] };
+        });
+        return prev.filter((l) => l.id !== lootId);
+      });
+    },
+    [pushLog]
+  );
+
+  const equipFromBag = useCallback(
+    (bagIndex: number) => {
+      setInventory((prev) => {
+        const target = prev.bag[bagIndex];
+        if (target) {
+          pushLog('system', `已佩带【${target.name}】（攻击 +${target.attack}，气血 +${target.hp}）`);
+        }
+        return equipBagItem(prev, bagIndex);
+      });
+    },
+    [pushLog]
+  );
+
+  const unequipItem = useCallback(
+    (slot: EquipSlotKey) => {
+      setInventory((prev) => unequipSlot(prev, slot));
+    },
+    []
+  );
+
+  const grantExpAndGold = useCallback(
+    (exp: number, gold: number) => {
+      setTotalExp((prev) => {
+        const nextExp = prev + exp;
+        const nextRealm = getRealmInfo(nextExp);
+        if (nextRealm.index > prevRealmIndexRef.current) {
+          prevRealmIndexRef.current = nextRealm.index;
+          effectsRef.current.levelUpUntil = performance.now() + 2300;
+          wuxiaAudio.playLevelUp();
+          const self = playersRef.current[localPlayerIdRef.current];
+          if (self) {
+            spawnFloatingText(
+              effectsRef.current,
+              effectIdRef.current++,
+              self.x,
+              self.y + 1.25,
+              `境界突破 · ${nextRealm.name}！`,
+              '#ffe985',
+              1.3,
+              2000
+            );
+          }
+          pushLog('reward', `★ 境界突破！修为精进至【${nextRealm.name}】`);
+        }
+        return nextExp;
+      });
+      setTotalGold((v) => v + gold);
+      const self = playersRef.current[localPlayerIdRef.current];
+      if (self) {
+        spawnFloatingText(
+          effectsRef.current,
+          effectIdRef.current++,
+          self.x,
+          self.y + 0.85,
+          `+${exp} 历练  +${gold} 银两`,
+          '#ffd670',
+          1.08,
+          1500
+        );
+      }
+      pushLog('reward', `江湖赏格：历练 +${exp}，银两 +${gold}`);
+    },
+    [pushLog]
+  );
+
   const sendHeartbeat = useCallback(() => {
     if (!socketRef.current.isOpen()) return;
     lastHeartbeatSentAtRef.current = performance.now();
-    socketRef.current.send(MessageType.HEARTBEAT_REQUEST, {
-      clientTimeMillis: Date.now(),
-    });
+    socketRef.current.send(MessageType.HEARTBEAT_REQUEST, { clientTimeMillis: Date.now() });
   }, []);
 
   const applyPlayerPosition = useCallback((snap: PlayerPositionSnapshotMsg) => {
     setPlayers((prev) => {
       const existing = prev[snap.playerId];
-      // 按服务端 inputSequence 拒绝旧快照，防止响应与广播乱序回退坐标
-      if (existing && snap.lastInputSequence < existing.lastInputSequence) {
-        return prev;
-      }
+      if (existing && snap.lastInputSequence < existing.lastInputSequence) return prev;
       let facing: DirectionCode = existing?.facing ?? Direction.RIGHT;
       if (existing) {
         if (snap.x > existing.x) facing = Direction.RIGHT;
@@ -158,7 +275,7 @@ export function useGameClient() {
             const err = `登录失败：${formatErrorCode(res.errorCode)}`;
             setErrorText(err);
             pushLog('error', err);
-            stopHeartbeat();
+            stopTimers();
             socketRef.current.close();
             setPhase('disconnected');
             return;
@@ -168,11 +285,10 @@ export function useGameClient() {
           setPhase('entering');
           pushLog('system', `认证通过，角色编号 ${res.playerId}`);
           sendHeartbeat();
-          stopHeartbeat();
+          stopTimers();
           heartbeatTimerRef.current = window.setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
           break;
         }
-
         case MessageType.HEARTBEAT_RESPONSE: {
           if (lastHeartbeatSentAtRef.current > 0) {
             setPingMs(Math.max(1, Math.round(performance.now() - lastHeartbeatSentAtRef.current)));
@@ -183,7 +299,6 @@ export function useGameClient() {
           }
           break;
         }
-
         case MessageType.ENTER_SCENE_RESPONSE: {
           const res = msg.body as EnterSceneResponseMsg;
           if (res.errorCode !== ErrorCode.OK) {
@@ -194,7 +309,6 @@ export function useGameClient() {
           }
           break;
         }
-
         case MessageType.SCENE_SNAPSHOT: {
           const snap = msg.body as SceneSnapshotMsg;
           const wasInScene = Object.keys(playersRef.current).length > 0;
@@ -214,9 +328,7 @@ export function useGameClient() {
           setPlayers(nextPlayers);
 
           const self = nextPlayers[localPlayerIdRef.current];
-          if (self) {
-            moveSeqRef.current = Math.max(moveSeqRef.current, self.lastInputSequence);
-          }
+          if (self) moveSeqRef.current = Math.max(moveSeqRef.current, self.lastInputSequence);
 
           const nextMonsters: Record<string, MonsterEntity> = {};
           for (const m of snap.monsters) {
@@ -233,20 +345,17 @@ export function useGameClient() {
           setMonsters(nextMonsters);
           setPhase('in_scene');
           setErrorText('');
-
           pushLog(
             'system',
             wasInScene
               ? `古镇恶客已重新现身，场上存活 ${snap.monsters.length} 名`
-              : `已步入【${TOWN_MAP_CONFIG.name} · ${snap.sceneId}】，同城侠客 ${snap.players.length} 人、江湖恶客 ${snap.monsters.length} 名`
+              : `已步入【${TOWN_MAP_CONFIG.name} · ${snap.sceneId}】，同城侠客 ${snap.players.length} 人`
           );
           break;
         }
-
         case MessageType.PLAYER_POSITION_SNAPSHOT:
           applyPlayerPosition(msg.body as PlayerPositionSnapshotMsg);
           break;
-
         case MessageType.MOVE_RESPONSE: {
           const res = msg.body as MoveResponseMsg;
           if (res.errorCode !== ErrorCode.OK) {
@@ -263,7 +372,6 @@ export function useGameClient() {
           }
           break;
         }
-
         case MessageType.ENTITY_REMOVED_EVENT: {
           const ev = msg.body as EntityRemovedEventMsg;
           setPlayers((prev) => {
@@ -276,7 +384,6 @@ export function useGameClient() {
           pushLog('system', `侠客 ${ev.playerId} 离开了${TOWN_MAP_CONFIG.name}`);
           break;
         }
-
         case MessageType.ATTACK_RESPONSE: {
           const res = msg.body as AttackResponseMsg;
           if (res.errorCode !== ErrorCode.OK) {
@@ -295,7 +402,6 @@ export function useGameClient() {
           pushLog('combat', `${skillName}命中 ${res.targetId}，造成 ${res.damage} 点剑伤（剩余气血 ${res.targetHealth}）`);
           break;
         }
-
         case MessageType.MONSTER_DAMAGED_EVENT: {
           const ev = msg.body as MonsterDamagedEventMsg;
           const target = monstersRef.current[ev.monsterId];
@@ -325,7 +431,6 @@ export function useGameClient() {
           });
           break;
         }
-
         case MessageType.MONSTER_REMOVED_EVENT: {
           const ev = msg.body as MonsterRemovedEventMsg;
           const target = monstersRef.current[ev.monsterId];
@@ -334,6 +439,7 @@ export function useGameClient() {
             spawnFloatingText(effectsRef.current, effectIdRef.current++, target.x, target.y + 0.7, '破敌！', '#ffe082', 1.3, 1300);
             pushFeelSignal(effectsRef.current, 'kill');
             wuxiaAudio.playKill();
+            spawnPreviewLoot(target.x, target.y);
           }
           setMonsters((prev) => {
             if (!prev[ev.monsterId]) return prev;
@@ -345,53 +451,14 @@ export function useGameClient() {
           pushLog('combat', `恶客 ${ev.monsterId} 已被击退（6 秒后将有新恶客现身）`);
           break;
         }
-
         case MessageType.REWARD_EVENT: {
           const ev = msg.body as RewardEventMsg;
-          setTotalExp((prev) => {
-            const nextExp = prev + ev.experience;
-            const nextRealm = getRealmInfo(nextExp);
-            if (nextRealm.index > prevRealmIndexRef.current) {
-              prevRealmIndexRef.current = nextRealm.index;
-              effectsRef.current.levelUpUntil = performance.now() + 2300;
-              wuxiaAudio.playLevelUp();
-              const self = playersRef.current[localPlayerIdRef.current];
-              if (self) {
-                spawnFloatingText(
-                  effectsRef.current,
-                  effectIdRef.current++,
-                  self.x,
-                  self.y + 1.25,
-                  `境界突破 · ${nextRealm.name}！`,
-                  '#ffe985',
-                  1.3,
-                  2000
-                );
-              }
-              pushLog('reward', `★ 境界突破！修为精进至【${nextRealm.name}】`);
-            }
-            return nextExp;
-          });
-          setTotalGold((v) => v + ev.gold);
-          const self = playersRef.current[localPlayerIdRef.current];
-          if (self) {
-            spawnFloatingText(
-              effectsRef.current,
-              effectIdRef.current++,
-              self.x,
-              self.y + 0.85,
-              `+${ev.experience} 历练  +${ev.gold} 银两`,
-              '#ffd670',
-              1.08,
-              1500
-            );
-          }
-          pushLog('reward', `江湖赏格：历练 +${ev.experience}，银两 +${ev.gold}`);
+          grantExpAndGold(ev.experience, ev.gold);
           break;
         }
       }
     },
-    [applyPlayerPosition, clearWalkPath, pushLog, sendHeartbeat, stopHeartbeat]
+    [applyPlayerPosition, clearWalkPath, grantExpAndGold, pushLog, sendHeartbeat, spawnPreviewLoot, stopTimers]
   );
 
   const connect = useCallback(
@@ -407,7 +474,10 @@ export function useGameClient() {
         return;
       }
 
+      runModeRef.current = 'online';
+      setRunMode('online');
       clearWalkPath();
+      stopTimers();
       setAccountName(cleanAccount);
       setWsUrl(cleanUrl);
       setErrorText('');
@@ -420,6 +490,7 @@ export function useGameClient() {
       playersRef.current = {};
       setMonsters({});
       monstersRef.current = {};
+      setGroundLoot([]);
       effectsRef.current = createEmptyEffects();
 
       pushLog('system', `正在连接 ${cleanUrl} ...`);
@@ -437,7 +508,7 @@ export function useGameClient() {
           pushLog('error', message);
         },
         onClose: (reason) => {
-          stopHeartbeat();
+          stopTimers();
           clearWalkPath();
           setPhase('disconnected');
           setErrorText((prev) => prev || reason);
@@ -445,11 +516,56 @@ export function useGameClient() {
         },
       });
     },
-    [clearWalkPath, handleMessage, pushLog, stopHeartbeat]
+    [clearWalkPath, handleMessage, pushLog, stopTimers]
+  );
+
+  /** 离线踏雪预览模式：无需启动 Java 服务端，即可直观验收 2.5D 场景、穿云御剑、战斗与装备面板。 */
+  const enterPreview = useCallback(
+    (requestedAccount: string) => {
+      const cleanAccount = requestedAccount.trim() || defaultAccount;
+      stopTimers();
+      clearWalkPath();
+      socketRef.current.close();
+      runModeRef.current = 'preview';
+      setRunMode('preview');
+      setAccountName(cleanAccount);
+      setErrorText('');
+      setPingMs(0);
+      setSceneId('preview-snow-town');
+      localPlayerIdRef.current = cleanAccount;
+      setLocalPlayerId(cleanAccount);
+
+      const initialPlayers: Record<string, PlayerEntity> = {
+        [cleanAccount]: {
+          playerId: cleanAccount,
+          x: 0,
+          y: 0,
+          lastInputSequence: 0,
+          facing: Direction.RIGHT,
+        },
+        '白衣剑客': {
+          playerId: '白衣剑客',
+          x: 1,
+          y: 2,
+          lastInputSequence: 0,
+          facing: Direction.RIGHT,
+        },
+      };
+      const initialMonsters = createPreviewMonsters();
+      playersRef.current = initialPlayers;
+      monstersRef.current = initialMonsters;
+      setPlayers(initialPlayers);
+      setMonsters(initialMonsters);
+      setGroundLoot([]);
+      effectsRef.current = createEmptyEffects();
+      setPhase('in_scene');
+      pushLog('system', `已进入【离线踏雪预览】模式：按 4 御剑穿云，按 C/B 开角色行囊，按 M 开小地图`);
+    },
+    [clearWalkPath, defaultAccount, pushLog, stopTimers]
   );
 
   const disconnect = useCallback(() => {
-    stopHeartbeat();
+    stopTimers();
     clearWalkPath();
     socketRef.current.close();
     sceneEnteredRef.current = false;
@@ -460,19 +576,46 @@ export function useGameClient() {
     playersRef.current = {};
     setMonsters({});
     monstersRef.current = {};
+    setGroundLoot([]);
     pushLog('system', '已主动退隐江湖');
-  }, [clearWalkPath, pushLog, stopHeartbeat]);
+  }, [clearWalkPath, pushLog, stopTimers]);
 
   const sendMoveStep = useCallback((direction: DirectionCode) => {
-    if (!socketRef.current.isOpen()) return;
     facingRef.current = direction;
     moveSeqRef.current += 1;
     wuxiaAudio.playStep();
+
+    if (runModeRef.current === 'preview') {
+      const self = playersRef.current[localPlayerIdRef.current];
+      if (!self) return;
+      const dx = direction === Direction.RIGHT ? 1 : direction === Direction.LEFT ? -1 : 0;
+      const dy = direction === Direction.UP ? 1 : direction === Direction.DOWN ? -1 : 0;
+      const nx = self.x + dx;
+      const ny = self.y + dy;
+      const flying = performance.now() < effectsRef.current.flySwordUntil;
+      const withinBounds =
+        nx >= TOWN_MAP_CONFIG.bounds.minX &&
+        nx <= TOWN_MAP_CONFIG.bounds.maxX &&
+        ny >= TOWN_MAP_CONFIG.bounds.minY &&
+        ny <= TOWN_MAP_CONFIG.bounds.maxY;
+      // 御剑凌空时可掠过溪水上空
+      if (flying ? withinBounds : isTownWalkable(nx, ny)) {
+        applyPlayerPosition({
+          playerId: self.playerId,
+          x: nx,
+          y: ny,
+          lastInputSequence: moveSeqRef.current,
+        });
+      }
+      return;
+    }
+
+    if (!socketRef.current.isOpen()) return;
     socketRef.current.send(MessageType.MOVE_REQUEST, {
       direction,
       inputSequence: moveSeqRef.current,
     });
-  }, []);
+  }, [applyPlayerPosition]);
 
   const sendMove = useCallback(
     (direction: DirectionCode) => {
@@ -496,7 +639,8 @@ export function useGameClient() {
   const walkToGrid = useCallback(
     (targetX: number, targetY: number, showRipple = true) => {
       const self = playersRef.current[localPlayerIdRef.current];
-      if (!self || !socketRef.current.isOpen()) return;
+      if (!self) return;
+      if (runModeRef.current === 'online' && !socketRef.current.isOpen()) return;
       if (showRipple) {
         effectsRef.current.clickRipples.push({
           id: effectIdRef.current++,
@@ -515,9 +659,72 @@ export function useGameClient() {
     [clearWalkPath, pumpWalkQueue]
   );
 
+  const resolvePreviewAttack = useCallback(
+    (rangeTiles: number, damage: number) => {
+      const self = playersRef.current[localPlayerIdRef.current];
+      if (!self) return;
+      const target = Object.values(monstersRef.current)
+        .filter((m) => Math.max(Math.abs(m.x - self.x), Math.abs(m.y - self.y)) <= rangeTiles)
+        .sort(
+          (a, b) =>
+            Math.abs(a.x - self.x) + Math.abs(a.y - self.y) - (Math.abs(b.x - self.x) + Math.abs(b.y - self.y))
+        )[0];
+
+      if (!target) {
+        spawnFloatingText(effectsRef.current, effectIdRef.current++, self.x, self.y + 0.55, '范围内无敌手', '#d4a373', 0.85, 700);
+        return;
+      }
+
+      const heavy = damage >= 15;
+      const nextHealth = Math.max(0, target.health - damage);
+      effectsRef.current.hitFlashByMonster[target.monsterId] = performance.now() + 180;
+      spawnFloatingText(
+        effectsRef.current,
+        effectIdRef.current++,
+        target.x,
+        target.y + 0.45,
+        heavy ? `暴击 -${damage}` : `-${damage}`,
+        heavy ? '#ffd166' : '#ff6b4a',
+        heavy ? 1.32 : 1.15,
+        920
+      );
+      spawnHitSparks(effectsRef.current, target.x, target.y, heavy ? 22 : 14, '#8ef5d4');
+      pushFeelSignal(effectsRef.current, nextHealth === 0 ? 'kill' : heavy ? 'large' : 'medium');
+
+      if (nextHealth === 0) {
+        wuxiaAudio.playKill();
+        spawnFloatingText(effectsRef.current, effectIdRef.current++, target.x, target.y + 0.7, '破敌！', '#ffe082', 1.3, 1300);
+        spawnPreviewLoot(target.x, target.y);
+        grantExpAndGold(100, 15);
+        setMonsters((prev) => {
+          const next = { ...prev };
+          delete next[target.monsterId];
+          monstersRef.current = next;
+          if (Object.keys(next).length === 0) {
+            respawnTimerRef.current = window.setTimeout(() => {
+              const respawned = createPreviewMonsters();
+              monstersRef.current = respawned;
+              setMonsters(respawned);
+              pushLog('system', '东街与桥北再度现出江湖恶客！');
+            }, 5000);
+          }
+          return next;
+        });
+      } else {
+        wuxiaAudio.playHit(heavy);
+        setMonsters((prev) => {
+          const next = { ...prev, [target.monsterId]: { ...target, health: nextHealth } };
+          monstersRef.current = next;
+          return next;
+        });
+      }
+    },
+    [grantExpAndGold, pushLog, spawnPreviewLoot]
+  );
+
   const sendAttack = useCallback(
     (explicitDirection?: DirectionCode) => {
-      if (!socketRef.current.isOpen()) return;
+      if (runModeRef.current === 'online' && !socketRef.current.isOpen()) return;
       const now = performance.now();
       if (now < attackReadyAt) return;
 
@@ -553,18 +760,22 @@ export function useGameClient() {
         });
       }
 
+      if (runModeRef.current === 'preview') {
+        resolvePreviewAttack(1, 10);
+        return;
+      }
+
       socketRef.current.send(MessageType.ATTACK_REQUEST, {
         skillId: SKILLS_CONFIG.basicAttack.skillId,
         direction,
         inputSequence: attackSeqRef.current,
       });
     },
-    [attackReadyAt]
+    [attackReadyAt, resolvePreviewAttack]
   );
 
-  /** 技能 2：万剑归宗（服务端权威伤害与范围裁决） */
   const castSwordsRain = useCallback(() => {
-    if (!socketRef.current.isOpen()) return;
+    if (runModeRef.current === 'online' && !socketRef.current.isOpen()) return;
     const now = performance.now();
     if (now < swordsRainReadyAt) return;
     const self = playersRef.current[localPlayerIdRef.current];
@@ -574,10 +785,7 @@ export function useGameClient() {
     attackSeqRef.current += 1;
     wuxiaAudio.playSwordsRain();
     pushFeelSignal(effectsRef.current, 'small');
-    effectsRef.current.attackLungeByPlayer[self.playerId] = {
-      startedAt: now,
-      direction: facingRef.current,
-    };
+    effectsRef.current.attackLungeByPlayer[self.playerId] = { startedAt: now, direction: facingRef.current };
 
     const range = SKILLS_CONFIG.swordsRain.rangeTiles;
     const nearest = Object.values(monstersRef.current)
@@ -602,16 +810,20 @@ export function useGameClient() {
       });
     }
 
+    if (runModeRef.current === 'preview') {
+      resolvePreviewAttack(range, 18);
+      return;
+    }
+
     socketRef.current.send(MessageType.ATTACK_REQUEST, {
       skillId: SKILLS_CONFIG.swordsRain.skillId,
       direction: facingRef.current,
       inputSequence: attackSeqRef.current,
     });
-  }, [swordsRainReadyAt]);
+  }, [resolvePreviewAttack, swordsRainReadyAt]);
 
-  /** 技能 3：踏雪无痕（复用服务端权威两步移动 + 表现层青影残像） */
   const castDash = useCallback(() => {
-    if (!socketRef.current.isOpen()) return;
+    if (runModeRef.current === 'online' && !socketRef.current.isOpen()) return;
     const now = performance.now();
     if (now < dashReadyAt) return;
     const self = playersRef.current[localPlayerIdRef.current];
@@ -637,7 +849,6 @@ export function useGameClient() {
     pushLog('combat', `施展【${SKILLS_CONFIG.dash.name}】，身化残影疾掠两步`);
   }, [clearWalkPath, dashReadyAt, pumpWalkQueue, pushLog]);
 
-  /** 技能 4：御剑凌空（纯表现层浮空姿态与寻路步频视觉加速） */
   const castSwordFlight = useCallback(() => {
     const now = performance.now();
     if (now < flightReadyAt) return;
@@ -646,20 +857,21 @@ export function useGameClient() {
     wuxiaAudio.playFlight();
     const self = playersRef.current[localPlayerIdRef.current];
     if (self) {
-      spawnFloatingText(effectsRef.current, effectIdRef.current++, self.x, self.y + 0.9, '御剑凌空！', '#7fffe0', 1.12, 1100);
+      spawnFloatingText(effectsRef.current, effectIdRef.current++, self.x, self.y + 0.9, '御剑穿云！', '#7fffe0', 1.15, 1200);
     }
-    pushLog('system', `催动【${SKILLS_CONFIG.swordFlight.name}】，踩剑疾行 5 秒`);
+    pushLog('system', `催动【${SKILLS_CONFIG.swordFlight.name}】，穿云破雾疾行 5 秒`);
   }, [flightReadyAt, pushLog]);
 
   useEffect(() => {
     return () => {
-      stopHeartbeat();
+      stopTimers();
       clearWalkPath();
       socketRef.current.close();
     };
-  }, [clearWalkPath, stopHeartbeat]);
+  }, [clearWalkPath, stopTimers]);
 
   return {
+    runMode,
     phase,
     accountName,
     wsUrl,
@@ -669,6 +881,8 @@ export function useGameClient() {
     errorText,
     players,
     monsters,
+    groundLoot,
+    inventory,
     totalExp,
     totalGold,
     logs,
@@ -683,8 +897,12 @@ export function useGameClient() {
     flightCooldownMs: FLIGHT_CD_MS,
     effectsRef,
     connect,
+    enterPreview,
     disconnect,
     toggleMute,
+    pickupLoot,
+    equipFromBag,
+    unequipItem,
     sendMove,
     walkToGrid,
     sendAttack,

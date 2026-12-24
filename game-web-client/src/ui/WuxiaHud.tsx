@@ -3,13 +3,17 @@ import { getMonsterMeta, SKILLS_CONFIG, TOWN_MAP_CONFIG } from '../data/gameData
 import type { WeatherMode } from '../renderer/WuxiaPixiStage';
 import {
   getRealmInfo,
+  type ClientRunMode,
   type CombatLogEntry,
   type ConnectionPhase,
+  type InventoryState,
   type MonsterEntity,
   type PlayerEntity,
 } from '../state/gameTypes';
+import { computeHeroStats } from '../state/previewInventory';
 
 interface WuxiaHudProps {
+  runMode: ClientRunMode;
   phase: ConnectionPhase;
   accountName: string;
   wsUrl: string;
@@ -19,6 +23,7 @@ interface WuxiaHudProps {
   errorText: string;
   players: Record<string, PlayerEntity>;
   monsters: Record<string, MonsterEntity>;
+  inventory: InventoryState;
   totalExp: number;
   totalGold: number;
   logs: CombatLogEntry[];
@@ -30,11 +35,13 @@ interface WuxiaHudProps {
   dashCooldownMs: number;
   flightReadyAt: number;
   flightCooldownMs: number;
-  pressedKeys: Set<string>;
   weather: WeatherMode;
   muted: boolean;
+  showMinimap: boolean;
   onToggleWeather: () => void;
   onToggleMute: () => void;
+  onToggleMinimap: () => void;
+  onOpenCharacter: () => void;
   onAttack: () => void;
   onCastSwordsRain: () => void;
   onCastDash: () => void;
@@ -66,7 +73,48 @@ function useCooldownRatio(readyAt: number, durationMs: number): number {
   return ratio;
 }
 
+/** 精致暗黑国风 SVG 图标（用于踏雪无痕与御剑凌空，彻底告别网页 Emoji）。 */
+function DashIconSvg() {
+  return (
+    <svg viewBox="0 0 40 40" className="wx-ds-svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="dashGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#9fffe5" />
+          <stop offset="100%" stopColor="#268f78" />
+        </linearGradient>
+      </defs>
+      <path d="M6 28 C14 26, 22 18, 33 11" stroke="url(#dashGrad)" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+      <path d="M9 20 C16 19, 23 14, 30 9" stroke="#d9fff4" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.85" />
+      <path d="M12 32 C20 30, 27 24, 35 18" stroke="#53d6b2" strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.7" />
+    </svg>
+  );
+}
+
+function FlightIconSvg() {
+  return (
+    <svg viewBox="0 0 40 40" className="wx-ds-svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="flightGrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#2dc77e" />
+          <stop offset="55%" stopColor="#9cffc7" />
+          <stop offset="100%" stopColor="#ffffff" />
+        </linearGradient>
+      </defs>
+      <path d="M7 31 L31 9 L26 20 L18 24 Z" fill="url(#flightGrad)" opacity="0.92" />
+      <path d="M10 34 C16 32, 24 31, 33 27" stroke="#d7e8ec" strokeWidth="2.2" fill="none" strokeLinecap="round" opacity="0.55" />
+      <circle cx="31" cy="9" r="2.2" fill="#ffffff" />
+    </svg>
+  );
+}
+
+/**
+ * 1:1 对标双参考视频的极简电影感 HUD：
+ * - 顶部零干扰：仅留极轻暗透状态微标；目标血条居中独立悬浮在顶栏下方，永不与按钮重叠
+ * - 左下角：视频 1 式宋体诗意节气题字 + 朱红「封神」竖印章（带柔和墨晕衬底）
+ * - 底部贴边：视频 2 式暗黑金属长条（狂草“剑”+ 红蓝血蓝条 + 细经验条 + 国风实绘技能图标）
+ */
 export function WuxiaHud({
+  runMode,
   phase,
   accountName,
   wsUrl,
@@ -76,6 +124,7 @@ export function WuxiaHud({
   errorText,
   players,
   monsters,
+  inventory,
   totalExp,
   totalGold,
   logs,
@@ -87,11 +136,13 @@ export function WuxiaHud({
   dashCooldownMs,
   flightReadyAt,
   flightCooldownMs,
-  pressedKeys,
   weather,
   muted,
+  showMinimap,
   onToggleWeather,
   onToggleMute,
+  onToggleMinimap,
+  onOpenCharacter,
   onAttack,
   onCastSwordsRain,
   onCastDash,
@@ -99,7 +150,14 @@ export function WuxiaHud({
   onDisconnect,
   onReconnect,
 }: WuxiaHudProps) {
-  const [showLog, setShowLog] = useState(true);
+  const [showLog, setShowLog] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
+
+  useEffect(() => {
+    setBannerVisible(true);
+    const timer = window.setTimeout(() => setBannerVisible(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [weather, sceneId]);
 
   const cdBasic = useCooldownRatio(attackReadyAt, attackCooldownMs);
   const cdRain = useCooldownRatio(swordsRainReadyAt, swordsRainCooldownMs);
@@ -109,7 +167,6 @@ export function WuxiaHud({
   const self = localPlayerId ? players[localPlayerId] : undefined;
   const playerCount = Object.keys(players).length;
   const activeMonsters = Object.values(monsters);
-  // 顶部优先显示距离主角最近的存活魔物
   const targetMonster =
     self && activeMonsters.length > 0
       ? [...activeMonsters].sort(
@@ -119,70 +176,86 @@ export function WuxiaHud({
       : activeMonsters[0] ?? null;
 
   const realm = getRealmInfo(totalExp);
+  const stats = computeHeroStats(realm.index, inventory.equipped);
   const expSpan = Math.max(1, realm.nextExp - realm.prevExp);
   const expProgress = Math.min(100, ((totalExp - realm.prevExp) / expSpan) * 100);
-  const isKeyDown = (...codes: string[]) => codes.some((c) => pressedKeys.has(c));
 
   return (
     <div className="wx-hud-layer">
-      {/* 顶部极简水墨信息条 */}
-      <header className="wx-top-bar">
+      {/* 顶部极简透明信息条（绝不遮挡画面） */}
+      <header className="wx-top-bar wx-top-minimal">
         <div className="wx-top-left">
           <span className="wx-mini-seal">{weather === 'snow' ? '雪至' : '初晴'}</span>
-          <span className="wx-loc-name">{TOWN_MAP_CONFIG.name} · {sceneId || TOWN_MAP_CONFIG.sceneId}</span>
-          <span className="wx-loc-sep">|</span>
-          <span className="wx-loc-meta">同城侠客 {playerCount} · 恶客 {activeMonsters.length}</span>
-          <span className="wx-loc-sep">|</span>
+          <span className="wx-loc-name">{TOWN_MAP_CONFIG.name}</span>
+          <span className="wx-loc-sep">·</span>
+          <span className="wx-loc-meta">
+            {runMode === 'preview' ? '大世界漫游' : `侠客 ${playerCount}`}
+          </span>
+          <span className="wx-loc-sep">·</span>
           <span className="wx-loc-meta">
             <i className={`wx-dot ${phase === 'in_scene' ? 'is-ok' : 'is-warn'}`} />
-            {pingMs !== null ? `${pingMs}ms` : '连接中'}
+            {runMode === 'preview' ? '本地' : pingMs !== null ? `${pingMs}ms` : '连接中'}
           </span>
         </div>
 
-        {targetMonster ? (
-          <div className="wx-target-bar">
-            <div className="wx-target-head">
-              <span className="wx-target-name">{getMonsterMeta(targetMonster.monsterId).name}</span>
-              <span className="wx-target-pos">
-                {targetMonster.monsterId} · ({targetMonster.x}, {targetMonster.y})
-              </span>
-            </div>
-            <div className="wx-target-track">
-              <div
-                className="wx-target-fill"
-                style={{
-                  width: `${Math.max(0, Math.min(100, (targetMonster.health / targetMonster.maxHealth) * 100))}%`,
-                }}
-              />
-              <span className="wx-target-val">
-                气血 {targetMonster.health} / {targetMonster.maxHealth}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="wx-target-cleared">东街恶客暂退 · 6 秒后新恶客现身（左键点地可自由漫游）</div>
-        )}
-
         <div className="wx-top-right">
-          <button type="button" className="wx-top-btn" onClick={onToggleMute} title="切换音效静音">
-            {muted ? '🔇 已静音' : '🔊 音效开'}
+          <button type="button" className="wx-top-btn" onClick={onToggleMinimap} title="雪镇舆图 (M)">
+            {showMinimap ? '隐舆图' : '舆图'}
           </button>
-          <button type="button" className="wx-top-btn" onClick={onToggleWeather} title="快捷键 Q">
-            {weather === 'snow' ? '❄ 雨歇雪至 → 初晴' : '☀ 雪后初晴 → 落雪'}
+          <button type="button" className="wx-top-btn" onClick={onOpenCharacter} title="角色行囊 (C / B)">
+            行囊
+          </button>
+          <button type="button" className="wx-top-btn" onClick={onToggleWeather} title="切换雪晴 (Q)">
+            {weather === 'snow' ? '初晴' : '落雪'}
+          </button>
+          <button type="button" className="wx-top-btn" onClick={onToggleMute} title="静音开关">
+            {muted ? '静音' : '声效'}
           </button>
           <button type="button" className="wx-top-btn" onClick={() => setShowLog((v) => !v)}>
-            {showLog ? '收起战报' : '展开战报'}
+            {showLog ? '隐战报' : '战报'}
           </button>
           <button type="button" className="wx-top-btn wx-top-btn-exit" onClick={onDisconnect}>
-            退隐江湖
+            退隐
           </button>
         </div>
       </header>
 
-      {/* 左下角：克制半透明江湖战报 */}
+      {/* 目标血条：独立悬浮于顶栏正下方居中，永不与按钮重叠 */}
+      {targetMonster ? (
+        <div className="wx-target-float">
+          <div className="wx-target-head">
+            <span className="wx-target-name">{getMonsterMeta(targetMonster.monsterId).name}</span>
+            <span className="wx-target-pos">
+              {targetMonster.health} / {targetMonster.maxHealth}
+            </span>
+          </div>
+          <div className="wx-target-track">
+            <div
+              className="wx-target-fill"
+              style={{
+                width: `${Math.max(0, Math.min(100, (targetMonster.health / targetMonster.maxHealth) * 100))}%`,
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {/* 视频 1 式左下角诗意节气印章题字（柔和墨晕衬底确保亮雪背景下依然清晰） */}
+      <div className={`wx-poetic-banner ${bannerVisible ? 'is-show' : ''}`}>
+        <div className="wx-poetic-title-row">
+          <span className="wx-poetic-heading">{weather === 'snow' ? '雨歇雪至' : '雪后初晴'}</span>
+          <span className="wx-poetic-seal">封神</span>
+        </div>
+        <div className="wx-poetic-divider" />
+        <p className="wx-poetic-sub">
+          {weather === 'snow' ? '一城青瓦，渐渐白了头' : '雪从檐上慢慢化开'}
+        </p>
+      </div>
+
+      {/* 可选半透明战报 */}
       {showLog ? (
         <aside className="wx-log-box">
-          {logs.slice(0, 5).map((item) => (
+          {logs.slice(0, 6).map((item) => (
             <div key={item.id} className={`wx-log-line wx-log-${item.kind}`}>
               <span className="wx-log-time">[{item.time}]</span>
               <span>{item.text}</span>
@@ -191,113 +264,106 @@ export function WuxiaHud({
         </aside>
       ) : null}
 
-      {/* 底部居中一体化水墨暗金 HUD 面板 */}
-      <footer className="wx-bottom-dock">
-        <div className="wx-dock-crest">
-          <div className="wx-calligraphy">剑</div>
-          <div className="wx-crest-info">
-            <div className="wx-hero-title">
-              {accountName}
-              <span className="wx-realm-tag">{realm.name}</span>
-            </div>
-            <div className="wx-hero-sub">
-              {localPlayerId || '—'} · ({self ? `${self.x}, ${self.y}` : '0, 0'}) · 左键点地移动
-            </div>
-          </div>
+      {/* 1:1 对标视频 2 贴底暗黑金属质感操作栏 */}
+      <footer className="wx-dark-dock wx-dock-flush">
+        <div className="wx-dark-exp-bar" title={`历练 ${totalExp} / ${realm.nextExp} · ${realm.name}`}>
+          <div className="wx-dark-exp-fill" style={{ width: `${expProgress}%` }} />
+          <span className="wx-dark-exp-label">
+            {realm.name} · {totalExp} / {realm.nextExp}
+          </span>
         </div>
 
-        <div className="wx-vitals">
-          <div className="wx-vital-row">
-            <span className="wx-vital-label">气血</span>
-            <div className="wx-vital-track">
-              <div className="wx-vital-fill wx-fill-hp" style={{ width: '100%' }} />
-              <span className="wx-vital-num">{100 + realm.index * 50} / {100 + realm.index * 50}</span>
-            </div>
-          </div>
-          <div className="wx-vital-row">
-            <span className="wx-vital-label">真气</span>
-            <div className="wx-vital-track">
-              <div className="wx-vital-fill wx-fill-mp" style={{ width: '100%' }} />
-              <span className="wx-vital-num">{100 + realm.index * 40} / {100 + realm.index * 40}</span>
-            </div>
-          </div>
-          <div className="wx-vital-row">
-            <span className="wx-vital-label">银两</span>
-            <div className="wx-vital-track">
-              <div className="wx-vital-fill wx-fill-gold" style={{ width: `${Math.min(100, 15 + totalGold * 3)}%` }} />
-              <span className="wx-vital-num">{totalGold} 两</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="wx-action-zone">
-          <div className="wx-exp-row">
-            <span className="wx-exp-label">历练</span>
-            <div className="wx-exp-track">
-              <div className="wx-exp-fill" style={{ width: `${expProgress}%` }} />
-            </div>
-            <span className="wx-exp-num">
-              {totalExp} / {realm.nextExp}
-            </span>
+        <div className="wx-dark-dock-inner">
+          <div className="wx-sword-emblem" title={`${accountName} (${self ? `${self.x}, ${self.y}` : '0, 0'})`}>
+            <span className="wx-sword-char">剑</span>
           </div>
 
-          <div className="wx-slots-row">
+          <div className="wx-dark-vitals">
+            <div className="wx-dark-bar wx-bar-hp">
+              <div className="wx-dark-bar-fill" style={{ width: '100%' }} />
+              <span className="wx-dark-bar-name">生命值</span>
+              <span className="wx-dark-bar-val">{stats.maxHp} / {stats.maxHp}</span>
+            </div>
+            <div className="wx-dark-bar wx-bar-mp">
+              <div className="wx-dark-bar-fill" style={{ width: '100%' }} />
+              <span className="wx-dark-bar-name">真气值</span>
+              <span className="wx-dark-bar-val">{stats.maxMp} / {stats.maxMp}</span>
+            </div>
+          </div>
+
+          <div className="wx-dark-slots">
             <button
               type="button"
-              className="wx-slot wx-slot-skill"
+              className="wx-dark-slot has-art"
               onClick={onAttack}
               title={SKILLS_CONFIG.basicAttack.tooltip}
             >
-              <span className="wx-slot-glyph">{SKILLS_CONFIG.basicAttack.glyph}</span>
-              <span className="wx-slot-name">{SKILLS_CONFIG.basicAttack.name}</span>
-              <span className="wx-slot-key">{SKILLS_CONFIG.basicAttack.hotkey}</span>
+              <img src="/assets/wuxia/icon-sword.jpg" alt="青锋剑诀" className="wx-ds-art" />
+              <span className="wx-ds-key">1</span>
+              <span className="wx-ds-caption">{SKILLS_CONFIG.basicAttack.name}</span>
               {cdBasic > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdBasic * 100)}%` }} /> : null}
             </button>
 
             <button
               type="button"
-              className="wx-slot wx-slot-rain"
+              className="wx-dark-slot has-art"
               onClick={onCastSwordsRain}
               title={SKILLS_CONFIG.swordsRain.tooltip}
             >
-              <span className="wx-slot-glyph">{SKILLS_CONFIG.swordsRain.glyph}</span>
-              <span className="wx-slot-name">{SKILLS_CONFIG.swordsRain.name}</span>
-              <span className="wx-slot-key">{SKILLS_CONFIG.swordsRain.hotkey}</span>
+              <img src="/assets/wuxia/icon-rain.jpg" alt="万剑归宗" className="wx-ds-art" />
+              <span className="wx-ds-key">2</span>
+              <span className="wx-ds-caption">{SKILLS_CONFIG.swordsRain.name}</span>
               {cdRain > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdRain * 100)}%` }} /> : null}
             </button>
 
             <button
               type="button"
-              className="wx-slot"
+              className="wx-dark-slot"
               onClick={onCastDash}
               title={SKILLS_CONFIG.dash.tooltip}
             >
-              <span className="wx-slot-glyph">{SKILLS_CONFIG.dash.glyph}</span>
-              <span className="wx-slot-name">{SKILLS_CONFIG.dash.name}</span>
-              <span className="wx-slot-key">{SKILLS_CONFIG.dash.hotkey}</span>
+              <DashIconSvg />
+              <span className="wx-ds-key">3</span>
+              <span className="wx-ds-caption">{SKILLS_CONFIG.dash.name}</span>
               {cdDash > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdDash * 100)}%` }} /> : null}
             </button>
 
             <button
               type="button"
-              className="wx-slot wx-slot-flight"
+              className="wx-dark-slot is-accent"
               onClick={onCastSwordFlight}
               title={SKILLS_CONFIG.swordFlight.tooltip}
             >
-              <span className="wx-slot-glyph">{SKILLS_CONFIG.swordFlight.glyph}</span>
-              <span className="wx-slot-name">{SKILLS_CONFIG.swordFlight.name}</span>
-              <span className="wx-slot-key">{SKILLS_CONFIG.swordFlight.hotkey}</span>
+              <FlightIconSvg />
+              <span className="wx-ds-key">4</span>
+              <span className="wx-ds-caption">{SKILLS_CONFIG.swordFlight.name}</span>
               {cdFlight > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdFlight * 100)}%` }} /> : null}
             </button>
 
-            <div className="wx-wasd-pad" title="也支持左键点击/按住地面自由走动">
-              <span className={`wx-key ${isKeyDown('KeyW', 'ArrowUp') ? 'is-on' : ''}`}>W</span>
-              <div className="wx-wasd-mid">
-                <span className={`wx-key ${isKeyDown('KeyA', 'ArrowLeft') ? 'is-on' : ''}`}>A</span>
-                <span className={`wx-key ${isKeyDown('KeyS', 'ArrowDown') ? 'is-on' : ''}`}>S</span>
-                <span className={`wx-key ${isKeyDown('KeyD', 'ArrowRight') ? 'is-on' : ''}`}>D</span>
-              </div>
-            </div>
+            <button
+              type="button"
+              className="wx-dark-slot wx-slot-text"
+              onClick={onOpenCharacter}
+              title="角色属性与随身行囊（快捷键 C / B）"
+            >
+              <span className="wx-ds-key">C</span>
+              <span className="wx-ds-seal">行囊</span>
+            </button>
+
+            <button
+              type="button"
+              className="wx-dark-slot wx-slot-text"
+              onClick={onToggleMinimap}
+              title="青瓦雪镇舆图（快捷键 M）"
+            >
+              <span className="wx-ds-key">M</span>
+              <span className="wx-ds-seal">舆图</span>
+            </button>
+          </div>
+
+          <div className="wx-dark-gold" title="随身银两">
+            <span>银两</span>
+            <strong>{totalGold}</strong>
           </div>
         </div>
       </footer>

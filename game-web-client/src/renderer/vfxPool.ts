@@ -42,7 +42,8 @@ export class WuxiaVfxLayer {
     this.heroTex = heroTex;
     this.proj = proj;
 
-    // 严格保持前后图层关系：地面特效 -> 残影 -> 实体层 -> 战斗刀光 -> 飘字
+    // 严格保持前后图层关系：地面特效 -> 残影 -> 实体层 -> 战斗刀光(add 辉光) -> 飘字
+    this.combatFx.blendMode = 'add';
     const entityIdx = worldRoot.getChildIndex(entityLayer);
     worldRoot.addChildAt(this.groundFx, entityIdx);
     worldRoot.addChildAt(this.afterimageLayer, entityIdx + 1);
