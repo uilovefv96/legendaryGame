@@ -14,11 +14,14 @@ import com.legendary.game.world.ScenePlayerSnapshot;
 import com.legendary.game.world.MonsterDamagedSceneEvent;
 import com.legendary.game.world.MonsterRemovedSceneEvent;
 import com.legendary.game.world.RewardGrantedSceneEvent;
+import com.legendary.game.world.SceneSnapshotRefreshedEvent;
 import com.legendary.protocol.EntityRemovedEvent;
 import com.legendary.protocol.MonsterDamagedEvent;
 import com.legendary.protocol.MonsterRemovedEvent;
+import com.legendary.protocol.MonsterSnapshot;
 import com.legendary.protocol.PlayerPositionSnapshot;
 import com.legendary.protocol.RewardEvent;
+import com.legendary.protocol.SceneSnapshot;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
 import org.slf4j.Logger;
@@ -61,6 +64,7 @@ public final class SceneEventBroadcaster {
             case MonsterDamagedSceneEvent damaged -> broadcastMonsterDamaged(damaged);
             case MonsterRemovedSceneEvent removed -> broadcastMonsterRemoved(removed);
             case RewardGrantedSceneEvent reward -> broadcastReward(reward);
+            case SceneSnapshotRefreshedEvent refreshed -> broadcastSceneSnapshot(refreshed);
         }
     }
 
@@ -165,6 +169,25 @@ public final class SceneEventBroadcaster {
                 .setRewardId(event.rewardId())
                 .build();
         sendToPlayer(event.playerId(), new GameMessage(MessageType.REWARD_EVENT, 0, reward));
+    }
+
+    private void broadcastSceneSnapshot(SceneSnapshotRefreshedEvent event) {
+        SceneSnapshot.Builder builder = SceneSnapshot.newBuilder().setSceneId(event.sceneId());
+        for (ScenePlayerSnapshot player : event.players()) {
+            builder.addPlayers(toPositionSnapshot(player));
+        }
+        for (com.legendary.game.world.MonsterSnapshot monster : event.monsters()) {
+            builder.addMonsters(MonsterSnapshot.newBuilder()
+                    .setMonsterId(monster.monsterId())
+                    .setX(monster.x())
+                    .setY(monster.y())
+                    .setHealth(monster.health())
+                    .build());
+        }
+        SceneSnapshot snapshot = builder.build();
+        for (ScenePlayerSnapshot recipient : event.players()) {
+            sendToPlayer(recipient.playerId(), new GameMessage(MessageType.SCENE_SNAPSHOT, 0, snapshot));
+        }
     }
 
     private void sendToPlayer(String playerId, GameMessage message) {

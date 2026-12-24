@@ -28,8 +28,10 @@ import org.slf4j.LoggerFactory;
 public final class GameServer implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(GameServer.class);
 
-    /** 服务端监听端口，例如本地开发默认使用 9000。 */
+    /** 服务端 TCP 监听端口，例如本地开发默认使用 9000。 */
     private final int port;
+    /** 可选 WebSocket 监听端口（如 9001）；小于等于 0 表示不开启 WebSocket 接入。 */
+    private final int wsPort;
     /**
      * Boss 线程组，负责接收新的 TCP 连接。
      *
@@ -44,6 +46,8 @@ public final class GameServer implements AutoCloseable {
     private EventLoopGroup workerGroup;
     /** 监听端口成功后得到的服务端 Channel，用于等待关闭和主动关闭。 */
     private Channel serverChannel;
+    /** 可选 WebSocket 监听 Channel，与 TCP 共享同一套 Boss/Worker 线程组。 */
+    private Channel wsServerChannel;
     /** 当前进程内的在线连接注册表，由启动层组装后注入，避免网络层隐藏运行时状态。 */
     private final SessionRegistry sessionRegistry;
     /** 场景入口，由启动层注入；网络层只负责把消息转换为场景命令。 */
@@ -78,7 +82,23 @@ public final class GameServer implements AutoCloseable {
             Scene scene,
             SessionPresenceRecorder presenceRecorder,
             PlayerProfileStore profileStore) {
+        this(port, 0, sessionRegistry, scene, presenceRecorder, profileStore);
+    }
+
+    /**
+     * 创建支持 TCP 与可选 WebSocket 双协议接入的服务端。
+     *
+     * @param wsPort WebSocket 端口；大于 0 时复用同一线程组开启 {@code /ws} 二进制接入
+     */
+    public GameServer(
+            int port,
+            int wsPort,
+            SessionRegistry sessionRegistry,
+            Scene scene,
+            SessionPresenceRecorder presenceRecorder,
+            PlayerProfileStore profileStore) {
         this.port = port;
+        this.wsPort = wsPort;
         this.sessionRegistry = Objects.requireNonNull(sessionRegistry, "sessionRegistry");
         this.scene = Objects.requireNonNull(scene, "scene");
         this.presenceRecorder = Objects.requireNonNull(presenceRecorder, "presenceRecorder");
@@ -113,6 +133,18 @@ public final class GameServer implements AutoCloseable {
 
         serverChannel = bootstrap.bind(port).sync().channel();
         log.info("Netty listening on port {}", port);
+
+        if (wsPort > 0) {
+            ServerBootstrap wsBootstrap = new ServerBootstrap()
+                    .group(bossGroup, workerGroup)
+                    .channel(NioServerSocketChannel.class)
+                    .childHandler(new WebSocketChannelInitializer(
+                            sessionRegistry, scene, presenceRecorder, profileStore))
+                    .childOption(ChannelOption.TCP_NODELAY, true)
+                    .childOption(ChannelOption.SO_KEEPALIVE, true);
+            wsServerChannel = wsBootstrap.bind(wsPort).sync().channel();
+            log.info("Netty WebSocket listening on port {} (path {})", wsPort, WebSocketChannelInitializer.WEBSOCKET_PATH);
+        }
     }
 
     /**
@@ -136,6 +168,9 @@ public final class GameServer implements AutoCloseable {
      */
     @Override
     public void close() {
+        if (wsServerChannel != null) {
+            wsServerChannel.close();
+        }
         if (serverChannel != null) {
             serverChannel.close();
         }

@@ -39,6 +39,7 @@ public final class GameServerApplication {
      */
     public static void main(String[] args) throws Exception {
         int port = Integer.getInteger("game.server.port", 9000);
+        int wsPort = Integer.getInteger("game.ws.port", 9001);
         int metricsPort = Integer.getInteger("game.metrics.port", 9091);
         // 启动层统一组装运行时对象，后续 Scene 和网络层可以共享同一份 Session 状态。
         SessionRegistry sessionRegistry = new SessionRegistry();
@@ -55,8 +56,9 @@ public final class GameServerApplication {
                 },
                 gameMetrics);
         PlayerRewardStore rewardStore = profileStore instanceof PlayerRewardStore value ? value : null;
+        scene.enableTownSpawnsAndRespawn();
         scene.setEventListener(new SceneEventBroadcaster(sessionRegistry, rewardStore)::onSceneEvent);
-        GameServer server = new GameServer(port, sessionRegistry, scene, presenceRecorder, profileStore);
+        GameServer server = new GameServer(port, wsPort, sessionRegistry, scene, presenceRecorder, profileStore);
         PrometheusMetricsServer metricsServer = null;
         try {
             metricsServer = new PrometheusMetricsServer(metricsPort, metricsRegistry);

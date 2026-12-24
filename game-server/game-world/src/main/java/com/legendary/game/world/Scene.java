@@ -69,6 +69,11 @@ public final class Scene implements AutoCloseable {
     private final Map<String, ScenePlayerSnapshot> playersById = new LinkedHashMap<>();
     /** 当前场景的怪物状态，只允许 scene-tick 线程修改。 */
     private final Map<String, MonsterState> monstersById = new LinkedHashMap<>();
+    /** 开启自动刷新后记录各怪物的出生点与刷新延迟（仅在 scene-tick 线程访问）。 */
+    private final Map<String, MonsterSpawnPoint> spawnPointsById = new LinkedHashMap<>();
+    private final Map<String, Long> pendingRespawnTickById = new LinkedHashMap<>();
+    private boolean autoRespawnEnabled;
+    private static final long MONSTER_RESPAWN_DELAY_TICKS = 120;
     /** 攻击输入序号和冷却都属于场景状态，不能由网络线程直接更新。 */
     private final Map<String, Integer> lastAttackInputByPlayer = new LinkedHashMap<>();
     private final Map<String, Long> lastAttackTickByPlayer = new LinkedHashMap<>();
@@ -156,6 +161,24 @@ public final class Scene implements AutoCloseable {
         this.eventListener = Objects.requireNonNull(eventListener, "eventListener");
         this.metrics = Objects.requireNonNull(metrics, "metrics");
         monstersById.put("monster-001", new MonsterState("monster-001", 1, 0, 20));
+        spawnPointsById.put("monster-001", new MonsterSpawnPoint("monster-001", 1, 0, 20));
+    }
+
+    /**
+     * 为正式游玩的古镇场景启用多怪分布与击杀后自动刷新。
+     *
+     * <p>该方法需在 {@link #start()} 之前调用，避免影响仅测试单怪行为的单元测试。</p>
+     */
+    public void enableTownSpawnsAndRespawn() {
+        autoRespawnEnabled = true;
+        registerSpawn("monster-002", 3, 0, 30);
+        registerSpawn("monster-003", 0, 3, 25);
+    }
+
+    private void registerSpawn(String monsterId, int x, int y, int maxHealth) {
+        MonsterSpawnPoint point = new MonsterSpawnPoint(monsterId, x, y, maxHealth);
+        spawnPointsById.put(monsterId, point);
+        monstersById.putIfAbsent(monsterId, new MonsterState(monsterId, x, y, maxHealth));
     }
 
     /**
@@ -269,6 +292,7 @@ public final class Scene implements AutoCloseable {
                     log.error("Scene command failed: {}", command.name(), exception);
                 }
             }
+            processMonsterRespawns();
             return processed;
         } finally {
             metrics.tickCompleted(System.nanoTime() - startNanos, processed, commandQueue.size(),
@@ -385,12 +409,25 @@ public final class Scene implements AutoCloseable {
                     AttackRejectionReason.SKILL_ON_COOLDOWN, attacker, "");
         }
 
-        int targetX = attacker.x() + direction.deltaX();
-        int targetY = attacker.y() + direction.deltaY();
-        MonsterState target = monstersById.values().stream()
-                .filter(monster -> monster.x() == targetX && monster.y() == targetY)
-                .findFirst()
-                .orElse(null);
+        MonsterState target;
+        if (skill.range() <= 1) {
+            int targetX = attacker.x() + direction.deltaX();
+            int targetY = attacker.y() + direction.deltaY();
+            target = monstersById.values().stream()
+                    .filter(monster -> monster.x() == targetX && monster.y() == targetY)
+                    .findFirst()
+                    .orElse(null);
+        } else {
+            // 中程范围技能：在射程内优先锁定距离最近的存活魔物，避免客户端上报目标。
+            target = monstersById.values().stream()
+                    .filter(monster -> monster.health() > 0)
+                    .filter(monster -> Math.max(
+                            Math.abs(monster.x() - attacker.x()),
+                            Math.abs(monster.y() - attacker.y())) <= skill.range())
+                    .min(java.util.Comparator.comparingInt(monster ->
+                            Math.abs(monster.x() - attacker.x()) + Math.abs(monster.y() - attacker.y())))
+                    .orElse(null);
+        }
         if (target == null) {
             return attackRejected(playerId, skillId, inputSequence,
                     AttackRejectionReason.OUT_OF_RANGE, attacker, "monster-001");
@@ -407,6 +444,9 @@ public final class Scene implements AutoCloseable {
         MonsterSnapshot targetSnapshot = target.snapshot();
         if (targetDead) {
             monstersById.remove(target.monsterId());
+            if (autoRespawnEnabled && spawnPointsById.containsKey(target.monsterId())) {
+                pendingRespawnTickById.put(target.monsterId(), tickSequence + MONSTER_RESPAWN_DELAY_TICKS);
+            }
         }
         return new SceneAttackResult(
                 true,
@@ -512,6 +552,35 @@ public final class Scene implements AutoCloseable {
         }
     }
 
+    private void processMonsterRespawns() {
+        if (!autoRespawnEnabled || pendingRespawnTickById.isEmpty()) {
+            return;
+        }
+        boolean respawned = false;
+        var iterator = pendingRespawnTickById.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            if (tickSequence >= entry.getValue()) {
+                MonsterSpawnPoint point = spawnPointsById.get(entry.getKey());
+                if (point != null) {
+                    monstersById.put(point.monsterId(),
+                            new MonsterState(point.monsterId(), point.x(), point.y(), point.maxHealth()));
+                    respawned = true;
+                }
+                iterator.remove();
+            }
+        }
+        if (respawned && !playersById.isEmpty()) {
+            publish(new SceneSnapshotRefreshedEvent(
+                    DEFAULT_SCENE_ID,
+                    List.copyOf(playersById.values()),
+                    monsterSnapshots()));
+        }
+    }
+
     private record PendingLeave(long connectionGeneration, ScheduledFuture<?> future) {
+    }
+
+    private record MonsterSpawnPoint(String monsterId, int x, int y, int maxHealth) {
     }
 }
