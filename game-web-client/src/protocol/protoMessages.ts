@@ -291,6 +291,11 @@ const root = protobuf.Root.fromJSON({
   },
 });
 
+/** 导出独立的描述数据，供跨端协议校验；不暴露运行时编解码对象。 */
+export function describeProtoSchema(): protobuf.INamespace {
+  return structuredClone(root.toJSON());
+}
+
 const TYPE_BY_CODE: Record<MessageTypeCode, protobuf.Type> = {
   [MessageType.LOGIN_REQUEST]: root.lookupType('legendary.protocol.LoginRequest'),
   [MessageType.HEARTBEAT_REQUEST]: root.lookupType('legendary.protocol.HeartbeatRequest'),
