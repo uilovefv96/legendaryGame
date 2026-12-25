@@ -77,7 +77,7 @@ export function WuxiaCharacterModal({
               </div>
 
               <div className="wx-portrait-box">
-                <img src="/assets/wuxia/hero-swordsman.png" alt="剑客立绘" className="wx-portrait-img" />
+                <img src="/assets/wuxia/characters/hero-swordsman.png" alt="剑客立绘" className="wx-portrait-img" />
                 <div className="wx-portrait-stats">
                   <div><span>气血</span><b>{stats.maxHp}</b></div>
                   <div><span>真气</span><b>{stats.maxMp}</b></div>

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Direction } from '../protocol/protoMessages';
 import type { PlayerEntity } from '../state/gameTypes';
 import { createPreviewMonsters } from '../state/previewInventory';
-import { resolvePreviewAttack, stepPreviewMonsters, stepPreviewMovement } from '../state/previewSandbox';
+import {
+  PREVIEW_FLIGHT_SPEED,
+  PREVIEW_WALK_SPEED,
+  resolvePreviewAttack,
+  stepPreviewMonsters,
+  stepPreviewMovement,
+} from '../state/previewSandbox';
 
 const hero: PlayerEntity = { playerId: 'hero', x: 0, y: 0, lastInputSequence: 10, facing: Direction.RIGHT };
 
@@ -14,16 +20,16 @@ describe('离线预览移动', () => {
     [-1, 1, Direction.LEFT], [-1, -1, Direction.LEFT],
   ])('方向 (%i, %i) 保持相同速度，且键盘覆盖点击目标', (x, y, facing) => {
     const result = stepPreviewMovement(hero, x, y, 0.5, false, { x: -2, y: -2 });
-    expect(result.player.x).toBeCloseTo((1.7 * x) / Math.hypot(x, y));
-    expect(result.player.y).toBeCloseTo((1.7 * y) / Math.hypot(x, y));
+    expect(result.player.x).toBeCloseTo((PREVIEW_WALK_SPEED * 0.5 * x) / Math.hypot(x, y));
+    expect(result.player.y).toBeCloseTo((PREVIEW_WALK_SPEED * 0.5 * y) / Math.hypot(x, y));
     expect(result.player.facing).toBe(facing);
     expect(result.player.lastInputSequence).toBe(hero.lastInputSequence);
     expect(result.target).toBeNull();
   });
 
-  it('御剑速度为每秒 6.6 格，步行速度为每秒 3.4 格', () => {
-    expect(stepPreviewMovement(hero, 1, 0, 1, true, null).player.x).toBe(6.6);
-    expect(stepPreviewMovement(hero, 1, 0, 1, false, null).player.x).toBe(3.4);
+  it('御剑速度与舒缓步行速度符合武侠节奏设定', () => {
+    expect(stepPreviewMovement(hero, 1, 0, 1, true, null).player.x).toBe(PREVIEW_FLIGHT_SPEED);
+    expect(stepPreviewMovement(hero, 1, 0, 1, false, null).player.x).toBe(PREVIEW_WALK_SPEED);
   });
 
   it('步行和御剑均不能越过地图边界', () => {
@@ -51,7 +57,7 @@ describe('离线怪物巡逻与攻击', () => {
     expect(Object.keys(patrolling)).toEqual(Object.keys(monsters));
     for (const initial of Object.values(monsters)) {
       const moved = patrolling[initial.monsterId];
-      expect(Math.hypot(moved.x - initial.x, moved.y - initial.y)).toBeCloseTo(0.14);
+      expect(Math.hypot(moved.x - initial.x, moved.y - initial.y)).toBeCloseTo(0.075);
       expect(moved.health).toBe(initial.health);
     }
     expect(monsters).toEqual(createPreviewMonsters());
@@ -62,7 +68,7 @@ describe('离线怪物巡逻与攻击', () => {
     const monster = { ...createPreviewMonsters()['monster-001'], x: 0, y: 0 };
     const monsters = { [monster.monsterId]: monster };
     const patrol = stepPreviewMonsters(monsters, undefined, 0);
-    expect(stepPreviewMonsters(monsters, { x: 0, y: -2.59 }, 0)[monster.monsterId]).toMatchObject({ x: 0, y: -0.14 });
+    expect(stepPreviewMonsters(monsters, { x: 0, y: -2.59 }, 0)[monster.monsterId]).toMatchObject({ x: 0, y: -0.075 });
     expect(stepPreviewMonsters(monsters, { x: 0, y: -2.6 }, 0)).toEqual(patrol);
     expect(stepPreviewMonsters(monsters, { x: 0, y: -0.75 }, 0)).toEqual(patrol);
   });

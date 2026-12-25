@@ -3,6 +3,7 @@ import monstersRaw from './monsters.json';
 import npcsRaw from './npcs.json';
 import skillsRaw from './skills.json';
 import townMapRaw from './townMap.json';
+import zonesRaw from './zones.json';
 
 export interface BlockedRect {
   label: string;
@@ -76,11 +77,34 @@ export interface ItemTemplate {
   desc: string;
 }
 
+export interface ZoneMonsterSpawn {
+  monsterId: string;
+  x: number;
+  y: number;
+  health: number;
+  damage: number;
+}
+
+export interface ZoneConfig {
+  id: string;
+  name: string;
+  seal: string;
+  heading: string;
+  subtitle: string;
+  spawn: { x: number; y: number };
+  monsters: ZoneMonsterSpawn[];
+}
+
 export const TOWN_MAP_CONFIG: TownMapConfig = townMapRaw;
 export const SKILLS_CONFIG = skillsRaw;
 export const NPCS_CONFIG: NpcConfig[] = npcsRaw;
+export const ZONES_CONFIG: ZoneConfig[] = zonesRaw;
 export const EQUIP_SLOTS = itemsRaw.slots as Array<{ key: EquipSlotKey; label: string }>;
 export const ITEM_TEMPLATES = itemsRaw.templates as ItemTemplate[];
+
+export function getZoneConfig(zoneId: string): ZoneConfig {
+  return ZONES_CONFIG.find((z) => z.id === zoneId) ?? ZONES_CONFIG[0];
+}
 
 export const RARITY_META: Record<ItemRarity, { label: string; color: string; hex: number }> = {
   common: { label: '凡品', color: '#c8c4bc', hex: 0xc8c4bc },

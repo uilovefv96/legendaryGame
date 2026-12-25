@@ -1,3 +1,4 @@
+import { getZoneConfig, type ZoneConfig } from '../data/gameData';
 import { Direction } from '../protocol/protoMessages';
 import type { MonsterEntity, PlayerEntity } from './gameTypes';
 
@@ -16,6 +17,9 @@ export function clampPreviewPoint(x: number, y: number): Point {
   return { x: Math.max(-4.6, Math.min(9.2, x)), y: Math.max(-3.6, Math.min(8.6, y)) };
 }
 
+export const PREVIEW_WALK_SPEED = 1.75;
+export const PREVIEW_FLIGHT_SPEED = 3.1;
+
 // 仅计算离线预览坐标；在线移动仍由服务端裁决。
 export function stepPreviewMovement(
   player: PlayerEntity,
@@ -25,7 +29,7 @@ export function stepPreviewMovement(
   flying: boolean,
   target: Point | null
 ): { player: PlayerEntity; target: Point | null } {
-  const speed = flying ? 6.6 : 3.4;
+  const speed = flying ? PREVIEW_FLIGHT_SPEED : PREVIEW_WALK_SPEED;
   const step = speed * dtSec;
   let vx = dirX;
   let vy = dirY;
@@ -79,7 +83,7 @@ export function stepPreviewMonsters(
     const dx = tx - m.x;
     const dy = ty - m.y;
     const d = Math.hypot(dx, dy);
-    const step = Math.min(d, 0.14);
+    const step = Math.min(d, 0.075);
     next[m.monsterId] = d > 0.04 ? { ...m, x: m.x + (dx / d) * step, y: m.y + (dy / d) * step } : m;
   }
   return next;
@@ -107,4 +111,47 @@ export function resolvePreviewAttack(
   if (!target) return null;
   const nextHealth = Math.max(0, target.health - damage);
   return { target, nextHealth, heavy: damage >= 15, killed: nextHealth === 0 };
+}
+
+/** 按区域配置生成离线预览怪物表（保留唯一 key，支持同模板多只怪物）。 */
+export function createZoneMonsters(zoneId: string): {
+  zone: ZoneConfig;
+  monsters: Record<string, MonsterEntity>;
+} {
+  const zone = getZoneConfig(zoneId);
+  const monsters: Record<string, MonsterEntity> = {};
+  zone.monsters.forEach((spawn, idx) => {
+    const key = idx === 0 && spawn.monsterId === 'boss-xuanshuang'
+      ? 'boss-xuanshuang'
+      : monsters[spawn.monsterId]
+        ? `${spawn.monsterId}#${idx + 1}`
+        : spawn.monsterId;
+    monsters[key] = {
+      monsterId: spawn.monsterId,
+      x: spawn.x,
+      y: spawn.y,
+      health: spawn.health,
+      maxHealth: spawn.health,
+    };
+  });
+  return { zone, monsters };
+}
+
+/** 查找距离玩家进入反击半径（默认 1.15 格）内的最近存活怪物。 */
+export function findRetaliatingMonster(
+  player: Point | undefined,
+  monsters: Record<string, MonsterEntity>,
+  radius = 1.15
+): MonsterEntity | null {
+  if (!player) return null;
+  let best: MonsterEntity | null = null;
+  let bestDist = Infinity;
+  for (const m of Object.values(monsters)) {
+    const d = Math.hypot(m.x - player.x, m.y - player.y);
+    if (d <= radius && d < bestDist) {
+      bestDist = d;
+      best = m;
+    }
+  }
+  return best;
 }

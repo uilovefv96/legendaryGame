@@ -19,6 +19,11 @@
       "name": "桥北孤煞",
       "spriteHeight": 84,
       "ringColor": "0xc92a6a"
+    },
+    "boss-xuanshuang": {
+      "name": "玄霜剑魔 · 首领",
+      "spriteHeight": 106,
+      "ringColor": "0xffb703"
     }
   }
 }

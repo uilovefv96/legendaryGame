@@ -90,7 +90,7 @@ export function useClientMovement({
     sendMoveStep(nextDir);
     if (pathQueueRef.current.length > 0) {
       const flying = performance.now() < effectsRef.current.flySwordUntil;
-      pathTimerRef.current = window.setTimeout(pumpWalkQueue, flying ? 78 : 122);
+      pathTimerRef.current = window.setTimeout(pumpWalkQueue, flying ? 135 : 220);
     }
   }, [effectsRef, sendMoveStep]);
 

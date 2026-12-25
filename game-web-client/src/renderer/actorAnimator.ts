@@ -52,13 +52,13 @@ export function computeActorPose(input: ActorPoseInput): ActorPoseTransform {
     scaleYFactor = 1.02 + Math.sin(t * 4.5) * 0.015;
     scaleXFactor = 1 / Math.sqrt(scaleYFactor);
   } else if (isMoving) {
-    // 奔跑：双频步态起伏 + 落地压缩拉伸 + 明显奔跑前倾
-    const stride = t * 14.5 + phaseOffset;
+    // 奔跑：舒缓沉稳的武侠步态起伏 + 落地轻度压缩拉伸 + 前倾角
+    const stride = t * 9.0 + phaseOffset;
     const bounce = Math.abs(Math.sin(stride));
-    offsetY = -bounce * 5.5;
-    scaleYFactor = 0.94 + bounce * 0.1;
-    scaleXFactor = 1.05 - bounce * 0.07;
-    rotation = dirSign * (0.09 + Math.sin(stride) * 0.045);
+    offsetY = -bounce * 4.2;
+    scaleYFactor = 0.96 + bounce * 0.07;
+    scaleXFactor = 1.03 - bounce * 0.05;
+    rotation = dirSign * (0.075 + Math.sin(stride) * 0.035);
   } else {
     // 待机：柔和丹田呼吸伸缩，告别死板静止
     const breath = Math.sin(t * 2.6 + phaseOffset);

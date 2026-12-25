@@ -1,0 +1,373 @@
+}
+
+/* 断线重连弹窗 */
+
+.wx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(7, 9, 13, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.wx-modal {
+  width: min(390px, calc(100vw - 32px));
+  padding: 24px 22px 20px;
+  background: var(--wx-panel-deep);
+  border: 1px solid var(--wx-gold);
+  text-align: center;
+}
+
+.wx-modal-title {
+  margin: 0 0 8px;
+  font-family: var(--wx-serif);
+  font-size: 20px;
+  color: #f6e7cc;
+}
+
+.wx-modal-desc {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #c8cfd8;
+}
+
+.wx-modal-meta {
+  margin-bottom: 16px;
+  font-size: 11px;
+  color: var(--wx-muted);
+  font-family: Consolas, monospace;
+}
+
+.wx-modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* 右上角水墨小地图 */
+.wx-minimap-card {
+  position: fixed;
+  top: 52px;
+  right: 16px;
+  width: 214px;
+  padding: 10px;
+  background: rgba(11, 13, 18, 0.9);
+  border: 1px solid rgba(196, 160, 102, 0.45);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.wx-minimap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #e8dcc4;
+  margin-bottom: 8px;
+}
+
+.wx-mini-close {
+  border: none;
+  background: transparent;
+  color: #b8aa92;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.wx-minimap-grid {
+  display: grid;
+  gap: 2px;
+  aspect-ratio: 1;
+  background: rgba(5, 7, 10, 0.9);
+  padding: 4px;
+  border: 1px solid rgba(120, 106, 84, 0.3);
+}
+
+.wx-map-cell {
+  position: relative;
+  border: none;
+  padding: 0;
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+.wx-map-cell.is-walkable {
+  background: rgba(186, 198, 210, 0.16);
+}
+
+.wx-map-cell.is-walkable:hover {
+  background: rgba(98, 242, 200, 0.35);
+}
+
+.wx-map-cell.is-water {
+  background: rgba(34, 86, 118, 0.42);
+  cursor: not-allowed;
+}
+
+.wx-map-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.wx-map-cell .wx-map-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.wx-map-dot.is-self { background: #62f2c8; box-shadow: 0 0 6px #62f2c8; }
+.wx-map-dot.is-ally { background: #74c7ff; }
+.wx-map-dot.is-monster { background: #e03e3e; }
+.wx-map-dot.is-loot { background: #ffd166; }
+
+.wx-minimap-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #b7ad9c;
+}
+
+.wx-minimap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 角色与行囊弹窗 */
+.wx-char-modal {
+  width: min(780px, calc(100vw - 32px));
+  background: linear-gradient(180deg, rgba(16, 17, 22, 0.97), rgba(10, 10, 14, 0.98));
+  border: 1px solid rgba(201, 165, 102, 0.5);
+  border-radius: 4px;
+  padding: 16px 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  color: #ece2d0;
+}
+
+.wx-char-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(201, 165, 102, 0.25);
+  margin-bottom: 14px;
+}
+
+.wx-char-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wx-char-title-group h2 {
+  margin: 0;
+  font-size: 18px;
+  font-family: "Songti SC", serif;
+}
+
+.wx-char-body {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+}
+
+.wx-equip-stage {
+  display: grid;
+  grid-template-columns: 70px 1fr 70px;
+  gap: 10px;
+  align-items: center;
+}
+
+.wx-equip-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wx-equip-slot {
+  height: 54px;
+  border: 1px solid rgba(145, 128, 102, 0.42);
+  background: rgba(18, 20, 26, 0.9);
+  color: #dcd2c0;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wx-eq-glyph {
+  font-size: 16px;
+}
+
+.wx-eq-label {
+  font-size: 10px;
+  color: #a89f90;
+}
+
+.wx-portrait-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(circle at 50% 40%, rgba(98, 242, 200, 0.12), rgba(8, 10, 14, 0.6));
+  border: 1px solid rgba(145, 128, 102, 0.28);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.wx-portrait-img {
+  height: 150px;
+  object-fit: contain;
+}
+
+.wx-portrait-stats {
+  width: 100%;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  font-size: 12px;
+}
+
+.wx-portrait-stats div {
+  display: flex;
+  justify-content: space-between;
+  color: #b7ad9c;
+}
+
+.wx-portrait-stats b {
+  color: #f2e8d4;
+}
+
+.wx-item-inspect {
+  margin-top: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
+  background: rgba(10, 12, 16, 0.86);
+  border: 1px solid rgba(145, 128, 102, 0.3);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.wx-inspect-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.wx-item-inspect p {
+  margin: 0;
+  color: #bfb5a2;
+}
+
+.wx-inspect-hint {
+  color: #8f8678;
+}
+
+.wx-bag-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+  color: #cfc5b4;
+}
+
+.wx-bag-gold {
+  color: #ffd166;
+}
+
+.wx-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.wx-bag-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(125, 112, 92, 0.32);
+  background: rgba(14, 16, 22, 0.85);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #ece2d0;
+  cursor: pointer;
+}
+
+.wx-bag-cell.has-item:hover {
+  background: rgba(30, 34, 44, 0.95);
+}
+
+.wx-bag-glyph {
+  font-size: 18px;
+}
+
+.wx-bag-name {
+  font-size: 10px;
+  color: #d6ccba;
+}
+
+/* NPC 对话框 */
+.wx-npc-dialog-wrap {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 96px;
+  background: rgba(0, 0, 0, 0.28);
+  z-index: 30;
+}
+
+.wx-npc-dialog {
+  width: min(520px, calc(100vw - 32px));
+  background: rgba(13, 15, 20, 0.95);
+  border: 1px solid rgba(201, 165, 102, 0.52);
+  border-radius: 4px;
+  padding: 14px 18px;
+  color: #ede3d0;
+}
+
+.wx-npc-dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.wx-npc-dialog-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-npc-title {
+  font-size: 12px;
+  color: #a8997e;
+}
+
+.wx-npc-dialog-lines p {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #dfd5c2;
+}
+
+.wx-npc-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}

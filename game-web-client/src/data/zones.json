@@ -1,0 +1,42 @@
+[
+  {
+    "id": "snow-town",
+    "name": "青瓦雪桥镇",
+    "seal": "封神",
+    "heading": "雨歇雪至",
+    "subtitle": "一城青瓦，渐渐白了头",
+    "spawn": { "x": 0, "y": 0 },
+    "monsters": [
+      { "monsterId": "monster-001", "x": 2, "y": 0, "health": 30, "damage": 8 },
+      { "monsterId": "monster-002", "x": 5, "y": 1, "health": 45, "damage": 12 },
+      { "monsterId": "monster-003", "x": 1, "y": 5, "health": 35, "damage": 10 }
+    ]
+  },
+  {
+    "id": "frost-road",
+    "name": "寒林古道",
+    "seal": "野外",
+    "heading": "寒林古道",
+    "subtitle": "霜刃映孤松，夜雪埋枯骨",
+    "spawn": { "x": -1, "y": -1 },
+    "monsters": [
+      { "monsterId": "monster-001", "x": 1.5, "y": 0.5, "health": 45, "damage": 14 },
+      { "monsterId": "monster-002", "x": 4.2, "y": 1.4, "health": 65, "damage": 18 },
+      { "monsterId": "monster-003", "x": 2.4, "y": 4.2, "health": 55, "damage": 16 },
+      { "monsterId": "monster-002", "x": 6.0, "y": 3.2, "health": 70, "damage": 19 }
+    ]
+  },
+  {
+    "id": "sword-tomb",
+    "name": "玄霜剑冢",
+    "seal": "首领",
+    "heading": "玄霜剑冢",
+    "subtitle": "剑气裂寒霄，孤锋镇九渊",
+    "spawn": { "x": -0.5, "y": -0.5 },
+    "monsters": [
+      { "monsterId": "boss-xuanshuang", "x": 3.5, "y": 2.2, "health": 180, "damage": 28 },
+      { "monsterId": "monster-003", "x": 2.0, "y": 1.4, "health": 55, "damage": 16 },
+      { "monsterId": "monster-002", "x": 4.6, "y": 1.2, "health": 60, "damage": 18 }
+    ]
+  }
+]

@@ -137,7 +137,7 @@ export class EntityLayer {
       } else {
         const prevX = vp.x;
         const prevY = vp.y;
-        const blend = 1 - Math.exp(-(isFlying && p.playerId === localPlayerId ? 17 : 13) * dt);
+        const blend = 1 - Math.exp(-(isFlying && p.playerId === localPlayerId ? 11.5 : 8.5) * dt);
         vp.x += (p.x - vp.x) * blend;
         vp.y += (p.y - vp.y) * blend;
         if (p.facing === Direction.LEFT || p.facing === Direction.UP) vp.facingLeft = true;

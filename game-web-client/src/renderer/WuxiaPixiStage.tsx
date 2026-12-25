@@ -101,12 +101,12 @@ export function WuxiaPixiStage({
       };
 
       const [townTex, cloudTex, heroTex, allyTex, rivalTex, npcTex] = await Promise.all([
-        loadSafe('/assets/wuxia/world-wuxia-dark.jpg'),
-        loadSafe('/assets/wuxia/cloud-mist.jpg'),
-        loadSafe('/assets/wuxia/hero-swordsman.png'),
-        loadSafe('/assets/wuxia/ally-cultivator.png'),
-        loadSafe('/assets/wuxia/rival-blademaster.png'),
-        loadSafe('/assets/wuxia/npc-scholar.png'),
+        loadSafe('/assets/wuxia/maps/world-wuxia-dark.jpg'),
+        loadSafe('/assets/wuxia/vfx/cloud-mist.jpg'),
+        loadSafe('/assets/wuxia/characters/hero-swordsman.png'),
+        loadSafe('/assets/wuxia/characters/ally-cultivator.png'),
+        loadSafe('/assets/wuxia/characters/rival-blademaster.png'),
+        loadSafe('/assets/wuxia/characters/npc-scholar.png'),
       ]);
 
       if (destroyed) {

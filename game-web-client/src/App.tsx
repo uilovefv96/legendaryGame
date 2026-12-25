@@ -9,7 +9,7 @@ import { WuxiaLoginScreen } from './ui/WuxiaLoginScreen';
 import { WuxiaMinimap } from './ui/WuxiaMinimap';
 import { WuxiaNpcDialog } from './ui/WuxiaNpcDialog';
 
-const MOVE_REPEAT_MS = 145;
+const MOVE_REPEAT_MS = 220;
 
 function keyToDirection(code: string): DirectionCode | null {
   switch (code) {
@@ -110,6 +110,12 @@ export function App() {
         return;
       }
 
+      if (event.code === 'KeyR' && !event.repeat) {
+        event.preventDefault();
+        game.drinkPotion();
+        return;
+      }
+
       const dir = keyToDirection(event.code);
       if (dir !== null) {
         event.preventDefault();
@@ -149,6 +155,7 @@ export function App() {
     game.castSwordsRain,
     game.castDash,
     game.castSwordFlight,
+    game.drinkPotion,
     showCharacter,
     toggleWeather,
   ]);
@@ -193,6 +200,7 @@ export function App() {
           />
           <WuxiaHud
             runMode={game.runMode}
+            zoneId={game.zoneId}
             phase={game.phase}
             accountName={game.accountName}
             wsUrl={game.wsUrl}
@@ -203,6 +211,10 @@ export function App() {
             players={game.players}
             monsters={game.monsters}
             inventory={game.inventory}
+            currentHp={game.currentHp}
+            maxHp={game.maxHp}
+            potionReadyAt={game.potionReadyAt}
+            potionCooldownMs={game.potionCooldownMs}
             totalExp={game.totalExp}
             totalGold={game.totalGold}
             logs={game.logs}
@@ -221,6 +233,8 @@ export function App() {
             onToggleMute={game.toggleMute}
             onToggleMinimap={() => setShowMinimap((v) => !v)}
             onOpenCharacter={() => setShowCharacter(true)}
+            onSwitchZone={game.switchZone}
+            onDrinkPotion={game.drinkPotion}
             onAttack={() => game.sendAttack()}
             onCastSwordsRain={game.castSwordsRain}
             onCastDash={game.castDash}

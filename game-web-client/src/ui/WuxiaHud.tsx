@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getMonsterMeta, SKILLS_CONFIG, TOWN_MAP_CONFIG } from '../data/gameData';
+import { getMonsterMeta, getZoneConfig, SKILLS_CONFIG, ZONES_CONFIG } from '../data/gameData';
 import type { WeatherMode } from '../renderer/WuxiaPixiStage';
 import {
   getRealmInfo,
@@ -14,6 +14,7 @@ import { computeHeroStats } from '../state/previewInventory';
 
 interface WuxiaHudProps {
   runMode: ClientRunMode;
+  zoneId: string;
   phase: ConnectionPhase;
   accountName: string;
   wsUrl: string;
@@ -24,6 +25,10 @@ interface WuxiaHudProps {
   players: Record<string, PlayerEntity>;
   monsters: Record<string, MonsterEntity>;
   inventory: InventoryState;
+  currentHp: number;
+  maxHp: number;
+  potionReadyAt: number;
+  potionCooldownMs: number;
   totalExp: number;
   totalGold: number;
   logs: CombatLogEntry[];
@@ -42,6 +47,8 @@ interface WuxiaHudProps {
   onToggleMute: () => void;
   onToggleMinimap: () => void;
   onOpenCharacter: () => void;
+  onSwitchZone: (zoneId: string) => void;
+  onDrinkPotion: () => void;
   onAttack: () => void;
   onCastSwordsRain: () => void;
   onCastDash: () => void;
@@ -115,6 +122,7 @@ function FlightIconSvg() {
  */
 export function WuxiaHud({
   runMode,
+  zoneId,
   phase,
   accountName,
   wsUrl,
@@ -125,6 +133,10 @@ export function WuxiaHud({
   players,
   monsters,
   inventory,
+  currentHp,
+  maxHp,
+  potionReadyAt,
+  potionCooldownMs,
   totalExp,
   totalGold,
   logs,
@@ -143,6 +155,8 @@ export function WuxiaHud({
   onToggleMute,
   onToggleMinimap,
   onOpenCharacter,
+  onSwitchZone,
+  onDrinkPotion,
   onAttack,
   onCastSwordsRain,
   onCastDash,
@@ -157,12 +171,16 @@ export function WuxiaHud({
     setBannerVisible(true);
     const timer = window.setTimeout(() => setBannerVisible(false), 5000);
     return () => window.clearTimeout(timer);
-  }, [weather, sceneId]);
+  }, [weather, sceneId, zoneId]);
 
   const cdBasic = useCooldownRatio(attackReadyAt, attackCooldownMs);
   const cdRain = useCooldownRatio(swordsRainReadyAt, swordsRainCooldownMs);
   const cdDash = useCooldownRatio(dashReadyAt, dashCooldownMs);
   const cdFlight = useCooldownRatio(flightReadyAt, flightCooldownMs);
+  const cdPotion = useCooldownRatio(potionReadyAt, potionCooldownMs);
+
+  const curZone = getZoneConfig(zoneId);
+  const hpPct = Math.max(0, Math.min(100, (currentHp / Math.max(1, maxHp)) * 100));
 
   const self = localPlayerId ? players[localPlayerId] : undefined;
   const playerCount = Object.keys(players).length;
@@ -186,7 +204,7 @@ export function WuxiaHud({
       <header className="wx-top-bar wx-top-minimal">
         <div className="wx-top-left">
           <span className="wx-mini-seal">{weather === 'snow' ? '雪至' : '初晴'}</span>
-          <span className="wx-loc-name">{TOWN_MAP_CONFIG.name}</span>
+          <span className="wx-loc-name">{curZone.name}</span>
           <span className="wx-loc-sep">·</span>
           <span className="wx-loc-meta">
             {runMode === 'preview' ? '大世界漫游' : `侠客 ${playerCount}`}
@@ -196,6 +214,20 @@ export function WuxiaHud({
             <i className={`wx-dot ${phase === 'in_scene' ? 'is-ok' : 'is-warn'}`} />
             {runMode === 'preview' ? '本地' : pingMs !== null ? `${pingMs}ms` : '连接中'}
           </span>
+          {runMode === 'preview' ? (
+            <div className="wx-zone-tabs">
+              {ZONES_CONFIG.map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  className={`wx-zone-tab ${z.id === curZone.id ? 'is-active' : ''}`}
+                  onClick={() => onSwitchZone(z.id)}
+                >
+                  {z.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="wx-top-right">
@@ -240,15 +272,21 @@ export function WuxiaHud({
         </div>
       ) : null}
 
-      {/* 视频 1 式左下角诗意节气印章题字（柔和墨晕衬底确保亮雪背景下依然清晰） */}
+      {/* 视频 1 式左下角诗意节气/区域印章题字 */}
       <div className={`wx-poetic-banner ${bannerVisible ? 'is-show' : ''}`}>
         <div className="wx-poetic-title-row">
-          <span className="wx-poetic-heading">{weather === 'snow' ? '雨歇雪至' : '雪后初晴'}</span>
-          <span className="wx-poetic-seal">封神</span>
+          <span className="wx-poetic-heading">
+            {curZone.id === 'snow-town' ? (weather === 'snow' ? '雨歇雪至' : '雪后初晴') : curZone.heading}
+          </span>
+          <span className="wx-poetic-seal">{curZone.seal}</span>
         </div>
         <div className="wx-poetic-divider" />
         <p className="wx-poetic-sub">
-          {weather === 'snow' ? '一城青瓦，渐渐白了头' : '雪从檐上慢慢化开'}
+          {curZone.id === 'snow-town'
+            ? weather === 'snow'
+              ? '一城青瓦，渐渐白了头'
+              : '雪从檐上慢慢化开'
+            : curZone.subtitle}
         </p>
       </div>
 
@@ -280,9 +318,9 @@ export function WuxiaHud({
 
           <div className="wx-dark-vitals">
             <div className="wx-dark-bar wx-bar-hp">
-              <div className="wx-dark-bar-fill" style={{ width: '100%' }} />
+              <div className="wx-dark-bar-fill" style={{ width: `${hpPct}%` }} />
               <span className="wx-dark-bar-name">生命值</span>
-              <span className="wx-dark-bar-val">{stats.maxHp} / {stats.maxHp}</span>
+              <span className="wx-dark-bar-val">{currentHp} / {maxHp}</span>
             </div>
             <div className="wx-dark-bar wx-bar-mp">
               <div className="wx-dark-bar-fill" style={{ width: '100%' }} />
@@ -298,7 +336,7 @@ export function WuxiaHud({
               onClick={onAttack}
               title={SKILLS_CONFIG.basicAttack.tooltip}
             >
-              <img src="/assets/wuxia/icon-sword.jpg" alt="青锋剑诀" className="wx-ds-art" />
+              <img src="/assets/wuxia/icons/icon-sword.jpg" alt="青锋剑诀" className="wx-ds-art" />
               <span className="wx-ds-key">1</span>
               <span className="wx-ds-caption">{SKILLS_CONFIG.basicAttack.name}</span>
               {cdBasic > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdBasic * 100)}%` }} /> : null}
@@ -310,7 +348,7 @@ export function WuxiaHud({
               onClick={onCastSwordsRain}
               title={SKILLS_CONFIG.swordsRain.tooltip}
             >
-              <img src="/assets/wuxia/icon-rain.jpg" alt="万剑归宗" className="wx-ds-art" />
+              <img src="/assets/wuxia/icons/icon-rain.jpg" alt="万剑归宗" className="wx-ds-art" />
               <span className="wx-ds-key">2</span>
               <span className="wx-ds-caption">{SKILLS_CONFIG.swordsRain.name}</span>
               {cdRain > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdRain * 100)}%` }} /> : null}
@@ -338,6 +376,17 @@ export function WuxiaHud({
               <span className="wx-ds-key">4</span>
               <span className="wx-ds-caption">{SKILLS_CONFIG.swordFlight.name}</span>
               {cdFlight > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdFlight * 100)}%` }} /> : null}
+            </button>
+
+            <button
+              type="button"
+              className="wx-dark-slot wx-slot-text"
+              onClick={onDrinkPotion}
+              title="服用金创丹恢复 45% 气血（快捷键 R）"
+            >
+              <span className="wx-ds-key">R</span>
+              <span className="wx-ds-seal" style={{ color: '#8ee6b2' }}>金创</span>
+              {cdPotion > 0 ? <span className="wx-slot-cd" style={{ height: `${Math.round(cdPotion * 100)}%` }} /> : null}
             </button>
 
             <button

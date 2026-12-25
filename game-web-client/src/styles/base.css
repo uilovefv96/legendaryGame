@@ -1,0 +1,264 @@
+:root {
+  --wx-ink: #0c0f14;
+  --wx-panel: rgba(14, 17, 22, 0.86);
+  --wx-panel-deep: rgba(10, 12, 16, 0.94);
+  --wx-gold: #c9a566;
+  --wx-gold-soft: rgba(201, 165, 102, 0.36);
+  --wx-jade: #62f2c8;
+  --wx-cinnabar: #a82424;
+  --wx-paper: #efe6d5;
+  --wx-muted: #9da4ad;
+  --wx-serif: "STKaiti", "KaiTi", "Songti SC", "SimSun", Georgia, serif;
+  --wx-sans: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--wx-ink);
+  color: var(--wx-paper);
+  font-family: var(--wx-sans);
+  overflow: hidden;
+}
+
+.app-root,
+.pixi-stage-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.pixi-stage-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ================= 国风登录门扉 ================= */
+
+.wx-login-backdrop {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.wx-login-bg {
+  position: absolute;
+  inset: -3%;
+  background: url('/assets/wuxia/maps/world-wuxia-dark.jpg') center / cover no-repeat;
+  filter: brightness(0.76) contrast(1.04);
+  animation: wxSlowPan 22s ease-in-out infinite alternate;
+}
+
+@keyframes wxSlowPan {
+  from {
+    transform: scale(1.02) translate(0, 0);
+  }
+  to {
+    transform: scale(1.07) translate(-12px, -6px);
+  }
+}
+
+.wx-login-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(12, 16, 22, 0.28) 0%, rgba(9, 12, 17, 0.82) 78%),
+    linear-gradient(180deg, rgba(10, 13, 18, 0.45) 0%, rgba(10, 13, 18, 0.16) 50%, rgba(10, 13, 18, 0.78) 100%);
+}
+
+.wx-login-card {
+  position: relative;
+  z-index: 2;
+  width: min(420px, calc(100vw - 32px));
+  padding: 32px 30px 24px;
+  background: linear-gradient(180deg, rgba(19, 23, 30, 0.92) 0%, rgba(11, 14, 19, 0.96) 100%);
+  border: 1px solid var(--wx-gold);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 3px rgba(10, 12, 16, 0.9),
+    inset 0 0 0 4px rgba(201, 165, 102, 0.25);
+}
+
+.wx-title-block {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.wx-seal-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wx-seal {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--wx-serif);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff2e8;
+  background: var(--wx-cinnabar);
+  border: 1px solid #d96b6b;
+  letter-spacing: 0.08em;
+}
+
+.wx-poetic {
+  font-family: var(--wx-serif);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: var(--wx-gold);
+}
+
+.wx-main-title {
+  margin: 0;
+  font-family: var(--wx-serif);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f6eedc;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.7);
+}
+
+.wx-sub-title {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--wx-muted);
+}
+
+.wx-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-field-label {
+  font-size: 12px;
+  color: #d7c9ae;
+  letter-spacing: 0.06em;
+}
+
+.wx-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  color: var(--wx-paper);
+  background: rgba(8, 10, 14, 0.88);
+  border: 1px solid var(--wx-gold-soft);
+  font-size: 14px;
+  outline: none;
+  user-select: text;
+  transition: border-color 0.16s ease;
+}
+
+.wx-input:focus {
+  border-color: var(--wx-gold);
+}
+
+.wx-input-mono {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+}
+
+.wx-error {
+  padding: 9px 12px;
+  font-size: 12px;
+  color: #ffd0d0;
+  background: rgba(168, 36, 36, 0.34);
+  border: 1px solid rgba(220, 74, 74, 0.6);
+}
+
+.wx-btn-primary {
+  height: 42px;
+  padding: 0 22px;
+  border: 1px solid #e4c181;
+  background: linear-gradient(180deg, #a62626 0%, #6f1518 100%);
+  color: #fff6e5;
+  font-family: var(--wx-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.wx-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+
+.wx-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.wx-login-foot {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(201, 165, 102, 0.22);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--wx-muted);
+}
+
+
+.wx-realm-tag {
+  padding: 1px 6px;
+  font-family: var(--wx-sans);
+  font-size: 10px;
+  font-weight: 600;
+  color: #ffe8a3;
+  background: rgba(168, 36, 36, 0.36);
+  border: 1px solid rgba(201, 165, 102, 0.55);
+}
+
+
+/* ==========================================================================
+   M1.5 极简暗黑国风底栏、诗意节气印章题字、水墨小地图与角色行囊浮层
+   ========================================================================== */
+
+.wx-login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wx-btn-secondary {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(201, 165, 102, 0.35);
+  background: rgba(18, 22, 28, 0.72);
+  color: #dfd3ba;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wx-btn-secondary:hover {
+  border-color: rgba(127, 255, 224, 0.55);
+  color: #e6fff7;
+  background: rgba(24, 34, 42, 0.88);
+}
