@@ -10,6 +10,7 @@ import type {
 import { computeActorPose } from './actorAnimator';
 import { gridToMap, type IsoProjection } from './isoMath';
 import type { NpcRuntimeState } from './npcLayer';
+import { pickAnimFrameIndex, resolveActorAnimState, type ActorSpriteSheet } from './spriteSheet';
 
 export interface VisualActor {
   x: number;
@@ -34,6 +35,8 @@ export interface EntityTextures {
   ally: Texture;
   rival: Texture;
   npc: Texture;
+  heroSheet?: ActorSpriteSheet;
+  bossSheet?: ActorSpriteSheet;
 }
 
 const nameStyleSelf = new TextStyle({
@@ -188,13 +191,30 @@ export class EntityLayer {
         isLocal ? nameStyleSelf : nameStyleAlly
       );
 
+      // 主角接入多帧动作序列帧（idle / run / attack），与物理姿态叠加
+      if (isLocal && this.textures.heroSheet) {
+        const animState = resolveActorAnimState({
+          isMoving: moving,
+          isFlying,
+          attackAgeMs,
+        });
+        const frames = this.textures.heroSheet[animState];
+        if (frames && frames.length > 0) {
+          const frameIdx = pickAnimFrameIndex(animState, t, attackAgeMs, frames.length);
+          const nextTex = frames[frameIdx];
+          if (display.sprite.texture !== nextTex) {
+            display.sprite.texture = nextTex;
+          }
+        }
+      }
+
       display.root.x = pos.mx + pose.offsetX;
       display.root.y = pos.my;
       display.root.zIndex = pos.my + (flightLift > 0 ? 120 : 0);
       display.sprite.y = pose.offsetY;
       display.sprite.rotation = pose.rotation;
-      const baseScale =
-        display.sprite.texture.height > 0 ? this.playerHeight / display.sprite.texture.height : 1;
+      const refHeight = this.textures.hero.height > 0 ? this.textures.hero.height : display.sprite.texture.height;
+      const baseScale = refHeight > 0 ? this.playerHeight / refHeight : 1;
       display.sprite.scale.set(
         (vp.facingLeft ? -baseScale : baseScale) * pose.scaleXFactor,
         baseScale * pose.scaleYFactor
@@ -217,22 +237,29 @@ export class EntityLayer {
           )[0]?.monsterId
         : null;
 
-    for (const m of Object.values(monsters)) {
-      const key = `monster:${m.monsterId}`;
+    for (const [mKey, m] of Object.entries(monsters)) {
+      const key = `monster:${mKey}`;
       aliveKeys.add(key);
       const pos = gridToMap(m.x, m.y, this.proj);
       const flashUntil = effects.hitFlashByMonster[m.monsterId] ?? 0;
       const hitRemain = Math.max(0, flashUntil - now);
       const isFlashing = hitRemain > 0;
       const meta = getMonsterMeta(m.monsterId);
+      const isBoss = m.monsterId === 'boss-xuanshuang';
       const isFocused = m.monsterId === nearestMonsterId;
+      const activeBossTelegraph = isBoss
+        ? effects.telegraphs.find((tg) => !tg.resolved && tg.casterId === m.monsterId)
+        : undefined;
+      const bossAttackAge = activeBossTelegraph
+        ? ((now - activeBossTelegraph.startedAt) % 210)
+        : null;
       const pose = computeActorPose({
         timeSec: t,
         phaseOffset: m.x * 1.3 + m.y * 0.7,
         isMoving: false,
         isFlying: false,
         facingLeft: self ? self.x < m.x : true,
-        attackAgeMs: null,
+        attackAgeMs: bossAttackAge,
         hitFlashRemainingMs: hitRemain,
       });
 
@@ -243,12 +270,31 @@ export class EntityLayer {
         meta.name,
         nameStyleEnemy
       );
+
+      // 玄霜剑魔 BOSS 接入多帧动作序列帧（蓄力红圈时切换挥剑/重斩帧）
+      if (isBoss && this.textures.bossSheet) {
+        const animState = resolveActorAnimState({
+          isMoving: false,
+          isFlying: false,
+          attackAgeMs: bossAttackAge,
+        });
+        const frames = this.textures.bossSheet[animState];
+        if (frames && frames.length > 0) {
+          const frameIdx = pickAnimFrameIndex(animState, t, bossAttackAge, frames.length);
+          const nextTex = frames[frameIdx];
+          if (display.sprite.texture !== nextTex) {
+            display.sprite.texture = nextTex;
+          }
+        }
+      }
+
       display.root.x = pos.mx + pose.offsetX;
       display.root.y = pos.my;
       display.root.zIndex = pos.my;
       display.sprite.y = pose.offsetY;
       display.sprite.rotation = pose.rotation;
-      const mBase = display.sprite.texture.height > 0 ? meta.spriteHeight / display.sprite.texture.height : 1;
+      const mRefH = this.textures.rival.height > 0 ? this.textures.rival.height : display.sprite.texture.height;
+      const mBase = mRefH > 0 ? meta.spriteHeight / mRefH : 1;
       display.sprite.scale.set(
         (self && self.x < m.x ? -mBase : mBase) * pose.scaleXFactor,
         mBase * pose.scaleYFactor

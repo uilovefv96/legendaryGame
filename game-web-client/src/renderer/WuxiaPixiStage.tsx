@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Application, Assets, Container, Sprite, Texture } from 'pixi.js';
-import type { NpcConfig } from '../data/gameData';
+import { getZoneConfig, ZONES_CONFIG, type NpcConfig } from '../data/gameData';
 import type {
   GroundLootItem,
   MonsterEntity,
@@ -12,12 +12,14 @@ import { EntityLayer } from './entityLayer';
 import { GameFeelController } from './feel';
 import { createIsoProjection, gridToMap, mapToGrid } from './isoMath';
 import { NpcPatrolSystem } from './npcLayer';
+import { bakeActorSpriteSheet } from './spriteSheetBaker';
 import { WuxiaVfxLayer } from './vfxPool';
 import { WeatherLayer, type WeatherMode } from './weatherLayer';
 
 export type { WeatherMode } from './weatherLayer';
 
 interface WuxiaPixiStageProps {
+  zoneId: string;
   localPlayerId: string;
   players: Record<string, PlayerEntity>;
   monsters: Record<string, MonsterEntity>;
@@ -32,9 +34,10 @@ interface WuxiaPixiStageProps {
 
 /**
  * 武侠 2.5D PixiJS 舞台薄容器组件。
- * 负责挂载 Pixi Application、资源加载、鼠标滚轮缩放、拾取/NPC 交互与渲染子层编排。
+ * 负责挂载 Pixi Application、三区专属地图热切换、鼠标滚轮缩放、拾取/NPC 交互与渲染子层编排。
  */
 export function WuxiaPixiStage({
+  zoneId,
   localPlayerId,
   players,
   monsters,
@@ -47,6 +50,7 @@ export function WuxiaPixiStage({
   onSelectNpc,
 }: WuxiaPixiStageProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const zoneIdRef = useRef(zoneId);
   const playersRef = useRef(players);
   const monstersRef = useRef(monsters);
   const lootRef = useRef(groundLoot);
@@ -57,6 +61,7 @@ export function WuxiaPixiStage({
   const onPickupLootRef = useRef(onPickupLoot);
   const onSelectNpcRef = useRef(onSelectNpc);
 
+  zoneIdRef.current = zoneId;
   playersRef.current = players;
   monstersRef.current = monsters;
   lootRef.current = groundLoot;
@@ -100,8 +105,10 @@ export function WuxiaPixiStage({
         }
       };
 
-      const [townTex, cloudTex, heroTex, allyTex, rivalTex, npcTex] = await Promise.all([
-        loadSafe('/assets/wuxia/maps/world-wuxia-dark.jpg'),
+      const [zoneTexturesEntries, cloudTex, heroTex, allyTex, rivalTex, npcTex] = await Promise.all([
+        Promise.all(
+          ZONES_CONFIG.map(async (z) => [z.id, await loadSafe(z.mapAsset)] as const)
+        ),
         loadSafe('/assets/wuxia/vfx/cloud-mist.jpg'),
         loadSafe('/assets/wuxia/characters/hero-swordsman.png'),
         loadSafe('/assets/wuxia/characters/ally-cultivator.png'),
@@ -114,27 +121,41 @@ export function WuxiaPixiStage({
         return;
       }
 
+      const mapTexturesByZone = new Map<string, Texture>(zoneTexturesEntries);
+      const initialZone = getZoneConfig(zoneIdRef.current);
+      const initialTex = mapTexturesByZone.get(initialZone.id) ?? Texture.EMPTY;
+
       const worldRoot = new Container();
       app.stage.addChild(worldRoot);
 
-      const mapSprite = new Sprite(townTex);
-      const baseMapW = Math.max(2400, townTex.width * 1.7);
-      const baseMapH = townTex.width > 0 ? baseMapW * (townTex.height / townTex.width) : 1350;
+      const mapSprite = new Sprite(initialTex);
+      const baseMapW = Math.max(2400, initialTex.width * 1.7);
+      const baseMapH = initialTex.width > 0 ? baseMapW * (initialTex.height / initialTex.width) : 1350;
       mapSprite.width = baseMapW;
       mapSprite.height = baseMapH;
       worldRoot.addChild(mapSprite);
 
       const proj = createIsoProjection(baseMapW, baseMapH);
+      const heroSheet = bakeActorSpriteSheet(heroTex, 'hero');
+      const bossSheet = bakeActorSpriteSheet(rivalTex, 'boss');
       const entityLayer = new EntityLayer(
         worldRoot,
-        { hero: heroTex, ally: allyTex, rival: rivalTex, npc: npcTex },
+        { hero: heroTex, ally: allyTex, rival: rivalTex, npc: npcTex, heroSheet, bossSheet },
         proj
       );
       vfxLayer = new WuxiaVfxLayer(worldRoot, entityLayer.container, heroTex, proj);
       const npcSystem = new NpcPatrolSystem(performance.now());
-      const weatherLayer = new WeatherLayer(app.stage, worldRoot, baseMapW, baseMapH, weatherRef.current);
+      const weatherLayer = new WeatherLayer(
+        app.stage,
+        worldRoot,
+        baseMapW,
+        baseMapH,
+        weatherRef.current,
+        initialZone
+      );
       const cloudLayer = new CloudParallaxLayer(app.stage, cloudTex);
       const feel = new GameFeelController();
+      let appliedZoneId = initialZone.id;
 
       let userZoom = 1.0;
       let currentZoom = 1.0;
@@ -176,22 +197,31 @@ export function WuxiaPixiStage({
           }
         }
 
-        // 其次检测是否点击城镇 NPC 触发对话
-        for (const npc of latestNpcs) {
-          const np = gridToMap(npc.x, npc.y, proj);
-          if (Math.hypot(mx - np.mx, my - (np.my - 34)) < 34) {
-            onSelectNpcRef.current({
-              id: npc.id,
-              name: npc.name,
-              title: npc.id === 'npc-scholar' ? '雪桥吟客' : '青瓦雪镇居民',
-              speed: npc.speed,
-              facingLeft: npc.facingLeft,
-              initialQuoteDelayMs: 0,
-              initialQuoteDurationMs: 0,
-              waypoints: npc.waypoints,
-              lines: npc.lines,
-            });
-            return;
+        // 其次检测是否点击城镇 NPC 触发对话（仅安全雪镇出现居民）
+        if (getZoneConfig(zoneIdRef.current).showTownNpcs) {
+          for (const npc of latestNpcs) {
+            const np = gridToMap(npc.x, npc.y, proj);
+            if (Math.hypot(mx - np.mx, my - (np.my - 34)) < 34) {
+              onSelectNpcRef.current({
+                id: npc.id,
+                name: npc.name,
+                title:
+                  npc.id === 'npc-scholar'
+                    ? '雪桥吟客'
+                    : npc.id === 'npc-guard'
+                      ? '雪镇捕头'
+                      : npc.id === 'npc-merchant'
+                        ? '醉仙居东家'
+                        : '青城散修',
+                speed: npc.speed,
+                facingLeft: npc.facingLeft,
+                initialQuoteDelayMs: 0,
+                initialQuoteDurationMs: 0,
+                waypoints: npc.waypoints,
+                lines: npc.lines,
+              });
+              return;
+            }
           }
         }
 
@@ -249,7 +279,20 @@ export function WuxiaPixiStage({
         const feelStep = feel.step(rawDt);
         const visualDt = feelStep.scaledDt;
 
-        latestNpcs = npcSystem.update(visualDt, now);
+        // 区域切换时同步热替换专属地图纹理与区域点光源
+        const activeZone = getZoneConfig(zoneIdRef.current);
+        if (activeZone.id !== appliedZoneId) {
+          appliedZoneId = activeZone.id;
+          const nextTex = mapTexturesByZone.get(activeZone.id);
+          if (nextTex && nextTex.width > 0) {
+            mapSprite.texture = nextTex;
+            mapSprite.width = baseMapW;
+            mapSprite.height = baseMapH;
+          }
+          weatherLayer.setZone(activeZone);
+        }
+
+        latestNpcs = activeZone.showTownNpcs ? npcSystem.update(visualDt, now) : [];
         entityLayer.update({
           dt: visualDt,
           now,

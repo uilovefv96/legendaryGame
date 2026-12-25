@@ -15,6 +15,7 @@ export function createEmptyEffects(): VisualEffectsState {
     afterimages: [],
     floatingTexts: [],
     sparks: [],
+    telegraphs: [],
     hitFlashByMonster: {},
     attackLungeByPlayer: {},
     feelSignals: [],

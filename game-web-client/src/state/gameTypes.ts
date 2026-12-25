@@ -113,6 +113,28 @@ export interface AttackLungeState {
   direction: DirectionCode;
 }
 
+/** BOSS 地面红圈预警技能状态。 */
+export interface BossTelegraph {
+  id: number;
+  casterId: string;
+  x: number;
+  y: number;
+  radiusTiles: number;
+  startedAt: number;
+  durationMs: number;
+  damage: number;
+  label: string;
+  resolved: boolean;
+}
+
+export type QuestStatus = 'available' | 'active' | 'completed' | 'claimed';
+
+export interface QuestProgress {
+  questId: string;
+  status: QuestStatus;
+  progress: number;
+}
+
 export interface VisualEffectsState {
   slashes: SlashEffect[];
   projectiles: SwordProjectile[];
@@ -120,6 +142,7 @@ export interface VisualEffectsState {
   afterimages: DashAfterimage[];
   floatingTexts: FloatingTextEffect[];
   sparks: SparkParticle[];
+  telegraphs: BossTelegraph[];
   hitFlashByMonster: Record<string, number>;
   attackLungeByPlayer: Record<string, AttackLungeState>;
   feelSignals: FeelTier[];

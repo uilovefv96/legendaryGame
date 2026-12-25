@@ -7,7 +7,13 @@ import { Direction, type DirectionCode, type PlayerPositionSnapshotMsg } from '.
 import { createEmptyEffects, pushFeelSignal, spawnFloatingText } from './effectsHelper';
 import { getRealmInfo, type ClientRunMode, type ConnectionPhase, type MonsterEntity, type PlayerEntity, type VisualEffectsState } from './gameTypes';
 import { computeHeroStats } from './previewInventory';
-import { createZoneMonsters, findRetaliatingMonster, stepPreviewMonsters } from './previewSandbox';
+import {
+  createBossTelegraph,
+  createZoneMonsters,
+  findRetaliatingMonster,
+  isPointInTelegraph,
+  stepPreviewMonsters,
+} from './previewSandbox';
 import { handleProtocolMessage, mergePlayerPositionSnapshot } from './protocolHandler';
 import { useClientCombat } from './useClientCombat';
 import { useClientMovement } from './useClientMovement';
@@ -34,6 +40,7 @@ export function useGameClient() {
   const [monsters, setMonsters] = useState<Record<string, MonsterEntity>>({});
   const [currentHp, setCurrentHp] = useState<number>(205);
   const [potionReadyAt, setPotionReadyAt] = useState<number>(0);
+  const [zoneTransitionSeq, setZoneTransitionSeq] = useState<number>(0);
 
   const runModeRef = useRef<ClientRunMode>('online');
   const zoneIdRef = useRef<string>('snow-town');
@@ -43,6 +50,8 @@ export function useGameClient() {
   const monstersRef = useRef<Record<string, MonsterEntity>>({});
   const maxHpRef = useRef<number>(205);
   const lastMonsterHitAtRef = useRef<number>(0);
+  const lastBossSkillAtRef = useRef<number>(0);
+  const bossSkillToggleRef = useRef<boolean>(false);
   const facingRef = useRef<DirectionCode>(Direction.RIGHT);
   const moveSeqRef = useRef<number>(0);
   const sceneEnteredRef = useRef<boolean>(false);
@@ -54,8 +63,9 @@ export function useGameClient() {
   const effectsRef = useRef<VisualEffectsState>(createEmptyEffects());
 
   const {
-    groundLoot, setGroundLoot, inventory, totalExp, totalGold, logs, muted,
-    pushLog, toggleMute, pickupLoot, equipFromBag, unequipItem, spawnPreviewLoot, grantExpAndGold,
+    groundLoot, setGroundLoot, inventory, quests, totalExp, totalGold, logs, muted,
+    pushLog, toggleMute, pickupLoot, equipFromBag, unequipItem, enhanceSlot,
+    acceptQuest, onMonsterKilled, claimQuest, spawnPreviewLoot, grantExpAndGold,
   } = useClientProgression(localPlayerIdRef, playersRef, effectsRef, effectIdRef);
 
   const realm = getRealmInfo(totalExp);
@@ -117,8 +127,8 @@ export function useGameClient() {
     dashReadyAt, dashCooldownMs, flightReadyAt, flightCooldownMs,
     sendAttack, castSwordsRain, castDash, castSwordFlight,
   } = useClientCombat({
-    runModeRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
-    respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, pushLog, spawnPreviewLoot,
+    runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
+    respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, onMonsterKilled, pushLog, spawnPreviewLoot,
   });
 
   const sendHeartbeat = useCallback(() => {
@@ -244,7 +254,7 @@ export function useGameClient() {
     [clearWalkPath, handleMessage, pushLog, stopTimers]
   );
 
-  /** 切换大世界预览区域（青瓦雪桥镇 / 寒林古道 / 玄霜剑冢），即时刷新恶客与诗意题字。 */
+  /** 切换大世界预览区域（青瓦雪桥镇 / 寒林古道 / 玄霜剑冢），触发水墨过场并即时刷新专属地图与恶客。 */
   const switchZone = useCallback(
     (nextZoneId: string) => {
       if (runModeRef.current !== 'preview') return;
@@ -253,9 +263,12 @@ export function useGameClient() {
       zoneIdRef.current = zone.id;
       setZoneId(zone.id);
       setSceneId(`preview-${zone.id}`);
+      setZoneTransitionSeq((s) => s + 1);
       monstersRef.current = zoneMonsters;
       setMonsters(zoneMonsters);
       setGroundLoot([]);
+      effectsRef.current.telegraphs = [];
+      lastBossSkillAtRef.current = performance.now() - 3200;
       const localId = localPlayerIdRef.current;
       if (localId && playersRef.current[localId]) {
         const updated = {
@@ -314,38 +327,86 @@ export function useGameClient() {
       effectsRef.current = createEmptyEffects();
       setPhase('in_scene');
 
-      // 离线预览每 120ms 更新怪物巡逻、警戒追击与近身反击
-      patrolTimerRef.current = window.setInterval(() => {
-        if (runModeRef.current !== 'preview') return;
-        const self = playersRef.current[localPlayerIdRef.current];
-        const now = performance.now();
-        const t = now / 1000;
-        setMonsters((prev) => {
-          const next = stepPreviewMonsters(prev, self, t);
-          if (next !== prev) monstersRef.current = next;
-          return next;
-        });
+      pushLog('system', `已进入【大世界漫游】：按 R 服用金创丹，按 4 御剑穿云，顶栏可切换三大江湖区域`);
+    },
+    [clearWalkPath, defaultAccount, pushLog, setGroundLoot, stopTimers]
+  );
 
-        // 御剑凌空时不受到地面近战反击
-        if (self && now >= effectsRef.current.flySwordUntil && now - lastMonsterHitAtRef.current >= 1350) {
-          const attacker = findRetaliatingMonster(self, monstersRef.current, 1.15);
-          if (attacker) {
-            lastMonsterHitAtRef.current = now;
-            const curZone = getZoneConfig(zoneIdRef.current);
-            const dmg = curZone.monsters.find((m) => m.monsterId === attacker.monsterId)?.damage ?? 10;
-            wuxiaAudio.playHit(false);
-            pushFeelSignal(effectsRef.current, 'small');
-            spawnFloatingText(effectsRef.current, effectIdRef.current++, self.x, self.y + 0.7, `-${dmg}`, '#ff4d4f', 1.05, 820);
+  // 离线预览巡逻、BOSS 红圈预警与反击主循环（独立 useEffect 兼容 React 19 StrictMode 双挂载）
+  useEffect(() => {
+    if (phase !== 'in_scene' || runMode !== 'preview') return;
+    const timerId = window.setInterval(() => {
+      if (runModeRef.current !== 'preview') return;
+      const self = playersRef.current[localPlayerIdRef.current];
+      const now = performance.now();
+      const t = now / 1000;
+      setMonsters((prev) => {
+        const next = stepPreviewMonsters(prev, self, t);
+        if (next !== prev) monstersRef.current = next;
+        return next;
+      });
+
+      // 1. 玄霜剑魔 BOSS 红圈预警 AoE 调度（每 4.8s 蓄力一次）
+      const boss = Object.values(monstersRef.current).find((m) => m.monsterId === 'boss-xuanshuang');
+      if (boss && self && now - lastBossSkillAtRef.current >= 4800) {
+        const dist = Math.hypot(self.x - boss.x, self.y - boss.y);
+        if (dist <= 6.2) {
+          lastBossSkillAtRef.current = now;
+          bossSkillToggleRef.current = !bossSkillToggleRef.current;
+          const tg = createBossTelegraph(
+            effectIdRef.current++,
+            boss,
+            self,
+            now,
+            bossSkillToggleRef.current ? 'slash' : 'nova'
+          );
+          effectsRef.current.telegraphs.push(tg);
+          spawnFloatingText(
+            effectsRef.current,
+            effectIdRef.current++,
+            boss.x,
+            boss.y + 1.05,
+            `⚠ ${tg.label}！`,
+            '#ff6b6b',
+            1.25,
+            1400
+          );
+          pushLog('error', `玄霜剑魔正在蓄力【${tg.label}】，速以走位 / 踏雪无痕(3) / 御剑(4) 闪出红圈！`);
+        }
+      }
+
+      // 2. 结算已读条完毕的 BOSS 红圈预警
+      for (const tg of effectsRef.current.telegraphs) {
+        if (tg.resolved || now < tg.startedAt + tg.durationMs) continue;
+        tg.resolved = true;
+        wuxiaAudio.playSwordsRain();
+        pushFeelSignal(effectsRef.current, 'large');
+        if (self) {
+          const isFlyingNow = now < effectsRef.current.flySwordUntil;
+          if (!isFlyingNow && isPointInTelegraph(self, tg)) {
+            spawnFloatingText(
+              effectsRef.current,
+              effectIdRef.current++,
+              self.x,
+              self.y + 0.85,
+              `重创 -${tg.damage}`,
+              '#ff3b47',
+              1.28,
+              1100
+            );
+            pushLog('error', `未能躲开【${tg.label}】，受到 ${tg.damage} 点寒霜剑气重创！`);
             setCurrentHp((hp) => {
-              const nextHp = hp - dmg;
+              const nextHp = hp - tg.damage;
               if (nextHp <= 0) {
                 const safeZone = getZoneConfig('snow-town');
                 zoneIdRef.current = 'snow-town';
                 setZoneId('snow-town');
                 setSceneId('preview-snow-town');
+                setZoneTransitionSeq((s) => s + 1);
                 const { monsters: resetMonsters } = createZoneMonsters('snow-town');
                 monstersRef.current = resetMonsters;
                 setMonsters(resetMonsters);
+                effectsRef.current.telegraphs = [];
                 const revived = {
                   ...playersRef.current,
                   [self.playerId]: { ...self, x: safeZone.spawn.x, y: safeZone.spawn.y },
@@ -357,14 +418,63 @@ export function useGameClient() {
               }
               return nextHp;
             });
+          } else {
+            spawnFloatingText(
+              effectsRef.current,
+              effectIdRef.current++,
+              self.x,
+              self.y + 0.85,
+              '身法灵动 · 闪避成功！',
+              '#7fffe0',
+              1.1,
+              1000
+            );
           }
         }
-      }, 120);
+      }
 
-      pushLog('system', `已进入【大世界漫游】：按 R 服用金创丹，按 4 御剑穿云，顶栏可切换三大江湖区域`);
-    },
-    [clearWalkPath, defaultAccount, pushLog, setGroundLoot, stopTimers]
-  );
+      // 3. 御剑凌空时不受到地面近战反击
+      if (self && now >= effectsRef.current.flySwordUntil && now - lastMonsterHitAtRef.current >= 1350) {
+        const attacker = findRetaliatingMonster(self, monstersRef.current, 1.15);
+        if (attacker) {
+          lastMonsterHitAtRef.current = now;
+          const curZone = getZoneConfig(zoneIdRef.current);
+          const dmg = curZone.monsters.find((m) => m.monsterId === attacker.monsterId)?.damage ?? 10;
+          wuxiaAudio.playHit(false);
+          pushFeelSignal(effectsRef.current, 'small');
+          spawnFloatingText(effectsRef.current, effectIdRef.current++, self.x, self.y + 0.7, `-${dmg}`, '#ff4d4f', 1.05, 820);
+          setCurrentHp((hp) => {
+            const nextHp = hp - dmg;
+            if (nextHp <= 0) {
+              const safeZone = getZoneConfig('snow-town');
+              zoneIdRef.current = 'snow-town';
+              setZoneId('snow-town');
+              setSceneId('preview-snow-town');
+              setZoneTransitionSeq((s) => s + 1);
+              const { monsters: resetMonsters } = createZoneMonsters('snow-town');
+              monstersRef.current = resetMonsters;
+              setMonsters(resetMonsters);
+              effectsRef.current.telegraphs = [];
+              const revived = {
+                ...playersRef.current,
+                [self.playerId]: { ...self, x: safeZone.spawn.x, y: safeZone.spawn.y },
+              };
+              playersRef.current = revived;
+              setPlayers(revived);
+              pushLog('error', '气血耗尽重伤归城，已在青瓦雪桥镇调息复原！');
+              return maxHpRef.current;
+            }
+            return nextHp;
+          });
+        }
+      }
+    }, 120);
+    patrolTimerRef.current = timerId;
+    return () => {
+      window.clearInterval(timerId);
+      if (patrolTimerRef.current === timerId) patrolTimerRef.current = null;
+    };
+  }, [phase, pushLog, runMode]);
 
   const disconnect = useCallback(() => {
     stopTimers();
@@ -382,6 +492,20 @@ export function useGameClient() {
     pushLog('system', '已主动退隐江湖');
   }, [clearWalkPath, pushLog, stopTimers]);
 
+  const autoPreviewTriggeredRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (autoPreviewTriggeredRef.current) return;
+    const urlParams = new URLSearchParams(window.location.search);
+    const shouldAutoPreview =
+      urlParams.get('preview') === '1' ||
+      (import.meta.env.VITE_AUTO_PREVIEW === 'true' && !urlParams.get('ws'));
+    if (shouldAutoPreview) {
+      autoPreviewTriggeredRef.current = true;
+      enterPreview(accountName);
+    }
+  }, [accountName, enterPreview]);
+
   useEffect(() => {
     return () => {
       stopTimers();
@@ -393,6 +517,7 @@ export function useGameClient() {
   return {
     runMode,
     zoneId,
+    zoneTransitionSeq,
     phase,
     accountName,
     wsUrl,
@@ -404,6 +529,7 @@ export function useGameClient() {
     monsters,
     groundLoot,
     inventory,
+    quests,
     currentHp,
     maxHp: heroStats.maxHp,
     potionReadyAt,
@@ -430,6 +556,9 @@ export function useGameClient() {
     pickupLoot,
     equipFromBag,
     unequipItem,
+    enhanceSlot,
+    acceptQuest,
+    claimQuest,
     sendMove,
     stepFreeMovement,
     walkToGrid,

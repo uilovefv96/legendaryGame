@@ -66,11 +66,11 @@ export function stepPreviewMonsters(
   player: Point | undefined,
   timeSec: number
 ): Record<string, MonsterEntity> {
-  const entries = Object.values(monsters);
+  const entries = Object.entries(monsters);
   if (entries.length === 0) return monsters;
   const next: Record<string, MonsterEntity> = {};
-  for (const m of entries) {
-    const home = MONSTER_HOMES[m.monsterId] ?? { x: m.x, y: m.y, phase: 0 };
+  for (const [key, m] of entries) {
+    const home = MONSTER_HOMES[m.monsterId] ?? { x: m.x, y: m.y, phase: m.x * 1.1 + m.y * 0.7 };
     let tx = home.x + Math.cos(timeSec * 0.55 + home.phase) * 0.9;
     let ty = home.y + Math.sin(timeSec * 0.45 + home.phase) * 0.7;
     if (player) {
@@ -84,7 +84,7 @@ export function stepPreviewMonsters(
     const dy = ty - m.y;
     const d = Math.hypot(dx, dy);
     const step = Math.min(d, 0.075);
-    next[m.monsterId] = d > 0.04 ? { ...m, x: m.x + (dx / d) * step, y: m.y + (dy / d) * step } : m;
+    next[key] = d > 0.04 ? { ...m, x: m.x + (dx / d) * step, y: m.y + (dy / d) * step } : m;
   }
   return next;
 }
@@ -154,4 +154,35 @@ export function findRetaliatingMonster(
     }
   }
   return best;
+}
+
+/** 为玄霜剑魔生成地面红圈预警 AoE（玩家需在蓄力结束前走位/踏雪/御剑闪避）。 */
+export function createBossTelegraph(
+  id: number,
+  boss: MonsterEntity,
+  target: Point,
+  now: number,
+  variant: 'slash' | 'nova' = 'slash'
+) {
+  const isNova = variant === 'nova';
+  return {
+    id,
+    casterId: boss.monsterId,
+    x: isNova ? boss.x : target.x,
+    y: isNova ? boss.y : target.y,
+    radiusTiles: isNova ? 2.05 : 1.65,
+    startedAt: now,
+    durationMs: isNova ? 1750 : 1550,
+    damage: isNova ? 42 : 34,
+    label: isNova ? '九渊剑狱' : '玄霜裂空斩',
+    resolved: false,
+  };
+}
+
+/** 判断坐标是否处于红圈预警半径内。 */
+export function isPointInTelegraph(
+  point: Point,
+  telegraph: { x: number; y: number; radiusTiles: number }
+): boolean {
+  return Math.hypot(point.x - telegraph.x, point.y - telegraph.y) <= telegraph.radiusTiles;
 }

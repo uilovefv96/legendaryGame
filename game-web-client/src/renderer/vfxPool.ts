@@ -133,6 +133,50 @@ export class WuxiaVfxLayer {
         .lineTo(rx + 14, ry - 7)
         .stroke({ color: 0xc9e8ea, width: 1.5, alpha: 0.14 + Math.abs(wave) * 0.12 });
     }
+
+    // BOSS 地面红圈蓄力预警（等距 2.5D 椭圆，外圈鲜红脉冲 + 内圈扩张进度 + 引爆余波）
+    effects.telegraphs = effects.telegraphs.filter((tg) => now - tg.startedAt < tg.durationMs + 380);
+    for (const tg of effects.telegraphs) {
+      const elapsed = now - tg.startedAt;
+      const pos = gridToMap(tg.x, tg.y, this.proj);
+      const rx = tg.radiusTiles * this.proj.stepX * 1.12;
+      const ry = tg.radiusTiles * this.proj.stepY * 1.12;
+
+      if (elapsed < tg.durationMs) {
+        const p = Math.max(0, Math.min(1, elapsed / tg.durationMs));
+        const pulse = 0.72 + Math.sin(t * 14) * 0.22;
+        const imminent = p > 0.82;
+        // 危险底色
+        g.ellipse(pos.mx, pos.my, rx, ry).fill({
+          color: imminent ? 0xff4040 : 0xc9182b,
+          alpha: 0.14 + p * 0.14,
+        });
+        // 从中心向外扩张的蓄力进度填充环
+        g.ellipse(pos.mx, pos.my, rx * p, ry * p).fill({
+          color: 0xff2a3c,
+          alpha: 0.24 + p * 0.22,
+        });
+        // 锋利外边界预警环
+        g.ellipse(pos.mx, pos.my, rx, ry).stroke({
+          color: imminent ? 0xffe4e4 : 0xff3b47,
+          width: imminent ? 3.2 : 2.2,
+          alpha: 0.85 * pulse,
+        });
+        // 十字准星暗纹
+        g.moveTo(pos.mx - rx * 0.35, pos.my)
+          .lineTo(pos.mx + rx * 0.35, pos.my)
+          .moveTo(pos.mx, pos.my - ry * 0.35)
+          .lineTo(pos.mx, pos.my + ry * 0.35)
+          .stroke({ color: 0xff8a8a, width: 1.2, alpha: 0.45 });
+      } else {
+        // 引爆瞬间：寒霜与猩红剑气扩散冲击波
+        const blastP = Math.min(1, (elapsed - tg.durationMs) / 380);
+        const fade = 1 - blastP;
+        g.ellipse(pos.mx, pos.my, rx * (1 + blastP * 0.25), ry * (1 + blastP * 0.25))
+          .fill({ color: 0x62e8ff, alpha: 0.28 * fade })
+          .stroke({ color: 0xff4d4f, width: 4.5 * fade, alpha: 0.9 * fade });
+      }
+    }
   }
 
   private renderAfterimages(now: number, effects: VisualEffectsState): void {

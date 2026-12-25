@@ -1,5 +1,3 @@
-}
-
 /* 断线重连弹窗 */
 
 .wx-modal-backdrop {
@@ -370,4 +368,145 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 10px;
+}
+
+
+/* 装备强化、属性对比与 NPC 悬赏卡片 */
+.wx-equip-slot,
+.wx-bag-cell {
+  position: relative;
+}
+
+.wx-equip-slot.is-selected {
+  box-shadow: 0 0 0 1px #ffd166, 0 0 12px rgba(255, 209, 102, 0.32);
+}
+
+.wx-eq-plus {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffd166;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wx-inspect-stats {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wx-stat-diff {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wx-stat-diff.is-up {
+  color: #69db9c;
+}
+
+.wx-stat-diff.is-down {
+  color: #ff6b6b;
+}
+
+.wx-enhance-bar {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(145, 128, 102, 0.24);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-enhance-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #cfc5b4;
+}
+
+.wx-enhance-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.wx-btn-sm {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.wx-enhance-notice {
+  margin-top: 6px !important;
+  font-size: 11px;
+}
+
+.wx-enhance-notice.is-ok {
+  color: #ffd166 !important;
+}
+
+.wx-enhance-notice.is-warn {
+  color: #ff8787 !important;
+}
+
+.wx-npc-quests {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wx-npc-quest-card {
+  padding: 10px 12px;
+  background: rgba(18, 20, 28, 0.88);
+  border: 1px solid rgba(201, 165, 102, 0.35);
+  border-radius: 3px;
+}
+
+.wx-npc-quest-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #f4e6ca;
+}
+
+.wx-quest-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: rgba(120, 110, 92, 0.25);
+  color: #d6ccba;
+}
+
+.wx-quest-badge.is-completed {
+  background: rgba(255, 209, 102, 0.2);
+  color: #ffd166;
+}
+
+.wx-quest-badge.is-claimed {
+  background: rgba(105, 219, 156, 0.18);
+  color: #69db9c;
+}
+
+.wx-npc-quest-brief {
+  margin: 6px 0 8px;
+  font-size: 12px;
+  color: #bfb5a2;
+  line-height: 1.5;
+}
+
+.wx-npc-quest-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-npc-quest-reward {
+  font-size: 11px;
+  color: #e4c37b;
 }

@@ -1,4 +1,5 @@
 import { ColorMatrixFilter, type Container, Graphics } from 'pixi.js';
+import type { ZoneAmbientTone, ZoneConfig } from '../data/gameData';
 
 export type WeatherMode = 'snow' | 'clearing';
 
@@ -12,23 +13,23 @@ interface Snowflake {
   alpha: number;
 }
 
-/**
- * 对应 world-wuxia-dark.jpg 地图中 6 处真实火盆与石灯笼的归一化坐标，
- * 用于叠加 WebGL additive 暖橘呼吸点光源，拉出电影级明暗对比。
- */
-const BRAZIER_LIGHTS: Array<{ u: number; v: number; radius: number; phase: number }> = [
-  { u: 0.215, v: 0.135, radius: 92, phase: 0.2 },
-  { u: 0.48, v: 0.225, radius: 108, phase: 1.4 },
-  { u: 0.54, v: 0.405, radius: 112, phase: 2.3 },
-  { u: 0.692, v: 0.492, radius: 118, phase: 3.1 },
-  { u: 0.365, v: 0.605, radius: 96, phase: 4.0 },
-  { u: 0.212, v: 0.945, radius: 104, phase: 5.2 },
-];
+interface ParsedZoneLight {
+  u: number;
+  v: number;
+  radius: number;
+  phase: number;
+  color: number;
+}
+
+function parseHex(raw: string, fallback: number): number {
+  const n = Number.parseInt(raw, 16);
+  return Number.isNaN(n) ? fallback : n;
+}
 
 /**
  * 电影级光影与气候氛围层：
- * 1. 世界空间火盆/灯笼动态呼吸暖光（additive 混合）
- * 2. 暗调青灰雪景 ↔ 雪后初晴暖光滤镜平滑过渡
+ * 1. 按区域配置渲染世界空间呼吸点光源（雪镇火盆暖光 / 寒林孤灯 / 剑冢冰蓝符文）
+ * 2. 暗调青灰雪景 ↔ 雪后初晴暖光滤镜平滑过渡，并叠合区域氛围色偏
  * 3. 细密飘雪、斜阳体积光、受击闪白与电影四周暗角
  */
 export class WeatherLayer {
@@ -39,13 +40,16 @@ export class WeatherLayer {
   private readonly baseMapW: number;
   private readonly baseMapH: number;
   private snowFactor: number;
+  private lights: ParsedZoneLight[] = [];
+  private ambientTone: ZoneAmbientTone = 'town';
 
   constructor(
     stage: Container,
     worldRoot: Container,
     baseMapW: number,
     baseMapH: number,
-    initialWeather: WeatherMode
+    initialWeather: WeatherMode,
+    initialZone: ZoneConfig
   ) {
     this.baseMapW = baseMapW;
     this.baseMapH = baseMapH;
@@ -54,6 +58,7 @@ export class WeatherLayer {
     worldRoot.addChild(this.lightFx);
     stage.addChild(this.screenFx);
 
+    this.setZone(initialZone);
     this.snowFactor = initialWeather === 'snow' ? 1 : 0;
     this.snowflakes = Array.from({ length: 165 }, () => ({
       x: Math.random() * 1920,
@@ -63,6 +68,17 @@ export class WeatherLayer {
       vx: -20 - Math.random() * 26,
       driftPhase: Math.random() * Math.PI * 2,
       alpha: 0.28 + Math.random() * 0.52,
+    }));
+  }
+
+  setZone(zone: ZoneConfig): void {
+    this.ambientTone = zone.ambientTone;
+    this.lights = zone.lights.map((l) => ({
+      u: l.u,
+      v: l.v,
+      radius: l.radius,
+      phase: l.phase,
+      color: parseHex(l.color, 0xff8b2e),
     }));
   }
 
@@ -81,27 +97,30 @@ export class WeatherLayer {
     const targetSnow = weather === 'snow' ? 1 : 0;
     this.snowFactor += (targetSnow - this.snowFactor) * Math.min(1, dt * 1.4);
 
-    // 压低环境亮度强化暗调电影质感（雪景偏清冷青灰，初晴偏暖金对比）
+    // 压低环境亮度强化暗调电影质感，并按区域微调冷暖色偏
     this.weatherFilter.reset();
     const warm = 1 - this.snowFactor;
+    const toneR = this.ambientTone === 'tomb' ? 0.8 : this.ambientTone === 'forest' ? 0.84 : 0.88;
+    const toneG = this.ambientTone === 'tomb' ? 0.9 : this.ambientTone === 'forest' ? 0.9 : 0.91;
+    const toneB = this.ambientTone === 'tomb' ? 1.06 : this.ambientTone === 'forest' ? 0.98 : 0.96;
     this.weatherFilter.matrix = [
-      0.86 + warm * 0.16, 0.02 * warm, 0, 0, warm * 0.018,
-      0.01 * warm, 0.89 + warm * 0.09, 0, 0, warm * 0.01,
-      0, 0.02 * this.snowFactor, 0.96 - warm * 0.12, 0, this.snowFactor * 0.015,
+      toneR + warm * 0.14, 0.02 * warm, 0, 0, warm * 0.016,
+      0.01 * warm, toneG + warm * 0.08, 0, 0, warm * 0.008,
+      0, 0.02 * this.snowFactor, toneB - warm * 0.1, 0, this.snowFactor * 0.015,
       0, 0, 0, 1, 0,
     ];
 
-    // 1. 世界空间火盆/灯笼呼吸暖橘点光源
+    // 1. 世界空间区域呼吸点光源
     const lf = this.lightFx;
     lf.clear();
-    for (const light of BRAZIER_LIGHTS) {
+    for (const light of this.lights) {
       const lx = this.baseMapW * light.u;
       const ly = this.baseMapH * light.v;
-      const flicker = 0.86 + Math.sin(timeSec * 6.5 + light.phase) * 0.14;
+      const flicker = 0.86 + Math.sin(timeSec * 6.2 + light.phase) * 0.14;
       const r = light.radius * flicker;
-      lf.circle(lx, ly, r).fill({ color: 0xff8b2e, alpha: 0.09 * flicker });
-      lf.circle(lx, ly, r * 0.48).fill({ color: 0xffc864, alpha: 0.14 * flicker });
-      lf.circle(lx, ly, r * 0.16).fill({ color: 0xfff3c4, alpha: 0.22 * flicker });
+      lf.circle(lx, ly, r).fill({ color: light.color, alpha: 0.095 * flicker });
+      lf.circle(lx, ly, r * 0.48).fill({ color: light.color, alpha: 0.14 * flicker });
+      lf.circle(lx, ly, r * 0.16).fill({ color: 0xf4fbff, alpha: 0.2 * flicker });
     }
 
     // 2. 屏幕空间细密飘雪、斜阳与电影暗角
@@ -118,13 +137,13 @@ export class WeatherLayer {
         }
         if (flake.x < -10) flake.x = vw + 10;
         fx.circle(flake.x, flake.y, flake.radius).fill({
-          color: 0xf4f8ff,
+          color: this.ambientTone === 'tomb' ? 0xcff2ff : 0xf4f8ff,
           alpha: flake.alpha * this.snowFactor,
         });
       }
     }
 
-    if (warm > 0.05) {
+    if (warm > 0.05 && this.ambientTone !== 'tomb') {
       fx.poly([vw * 0.64, 0, vw, 0, vw * 0.72, vh, vw * 0.36, vh]).fill({
         color: 0xffe4a8,
         alpha: warm * 0.055,
@@ -135,7 +154,7 @@ export class WeatherLayer {
       fx.rect(0, 0, vw, vh).fill({ color: 0xe6fff7, alpha: flashAlpha });
     }
 
-    // 上下轻电影暗角（更贴近视频 2 压暗四周的聚光感）
+    // 上下轻电影暗角
     fx.rect(0, 0, vw, 38).fill({ color: 0x05070a, alpha: 0.42 });
     fx.rect(0, vh - 70, vw, 70).fill({ color: 0x05070a, alpha: 0.56 });
   }

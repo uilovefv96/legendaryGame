@@ -1,0 +1,44 @@
+[
+  {
+    "id": "quest-town-bandits",
+    "title": "雪镇除恶",
+    "giverNpcId": "npc-guard",
+    "giverName": "镇口巡卫",
+    "zoneId": "snow-town",
+    "targetLabel": "击败青瓦雪桥镇恶客",
+    "targetMonsterIds": ["monster-001", "monster-002", "monster-003"],
+    "requiredCount": 2,
+    "rewardExp": 120,
+    "rewardGold": 80,
+    "rewardItemId": "rng-chisha",
+    "brief": "近夜赤煞恶客潜入石桥附近滋事，烦请侠客出手清剿二贼，护一方安宁。"
+  },
+  {
+    "id": "quest-hanlin-patrol",
+    "title": "寒林清道",
+    "giverNpcId": "npc-merchant",
+    "giverName": "酒楼掌柜",
+    "zoneId": "frost-road",
+    "targetLabel": "清除寒林古道拦路恶客",
+    "targetMonsterIds": ["monster-001", "monster-002", "monster-003"],
+    "requiredCount": 3,
+    "rewardExp": 220,
+    "rewardGold": 150,
+    "rewardItemId": "boo-tashui",
+    "brief": "商队运酒途径寒林古道屡遭劫掠，若侠客能扫清三名拦路恶客，小店重金相谢。"
+  },
+  {
+    "id": "quest-boss-xuanshuang",
+    "title": "剑冢伏魔",
+    "giverNpcId": "npc-monk",
+    "giverName": "云游道人",
+    "zoneId": "sword-tomb",
+    "targetLabel": "斩杀「玄霜剑魔 · 首领」",
+    "targetMonsterIds": ["boss-xuanshuang"],
+    "requiredCount": 1,
+    "rewardExp": 450,
+    "rewardGold": 300,
+    "rewardItemId": "tal-wanjian",
+    "brief": "玄霜剑冢戾气冲霄，首领剑魔已苏醒。请留意其红圈蓄力剑阵，善用踏雪无痕与御剑闪避。"
+  }
+]

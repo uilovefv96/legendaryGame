@@ -1,6 +1,7 @@
 import itemsRaw from './items.json';
 import monstersRaw from './monsters.json';
 import npcsRaw from './npcs.json';
+import questsRaw from './quests.json';
 import skillsRaw from './skills.json';
 import townMapRaw from './townMap.json';
 import zonesRaw from './zones.json';
@@ -75,7 +76,19 @@ export interface ItemTemplate {
   hp: number;
   crit: number;
   desc: string;
+  /** 装备强化等级（0~10，未强化时省略或为 0）。 */
+  enhanceLevel?: number;
 }
+
+export interface ZoneLightConfig {
+  u: number;
+  v: number;
+  radius: number;
+  phase: number;
+  color: string;
+}
+
+export type ZoneAmbientTone = 'town' | 'forest' | 'tomb';
 
 export interface ZoneMonsterSpawn {
   monsterId: string;
@@ -91,19 +104,43 @@ export interface ZoneConfig {
   seal: string;
   heading: string;
   subtitle: string;
+  mapAsset: string;
+  showTownNpcs: boolean;
+  ambientTone: ZoneAmbientTone;
   spawn: { x: number; y: number };
+  lights: ZoneLightConfig[];
   monsters: ZoneMonsterSpawn[];
+}
+
+export interface QuestConfig {
+  id: string;
+  title: string;
+  giverNpcId: string;
+  giverName: string;
+  zoneId: string;
+  targetLabel: string;
+  targetMonsterIds: string[];
+  requiredCount: number;
+  rewardExp: number;
+  rewardGold: number;
+  rewardItemId?: string;
+  brief: string;
 }
 
 export const TOWN_MAP_CONFIG: TownMapConfig = townMapRaw;
 export const SKILLS_CONFIG = skillsRaw;
 export const NPCS_CONFIG: NpcConfig[] = npcsRaw;
-export const ZONES_CONFIG: ZoneConfig[] = zonesRaw;
+export const ZONES_CONFIG: ZoneConfig[] = zonesRaw as ZoneConfig[];
+export const QUESTS_CONFIG: QuestConfig[] = questsRaw as QuestConfig[];
 export const EQUIP_SLOTS = itemsRaw.slots as Array<{ key: EquipSlotKey; label: string }>;
 export const ITEM_TEMPLATES = itemsRaw.templates as ItemTemplate[];
 
 export function getZoneConfig(zoneId: string): ZoneConfig {
   return ZONES_CONFIG.find((z) => z.id === zoneId) ?? ZONES_CONFIG[0];
+}
+
+export function getQuestsByNpc(npcId: string): QuestConfig[] {
+  return QUESTS_CONFIG.filter((q) => q.giverNpcId === npcId);
 }
 
 export const RARITY_META: Record<ItemRarity, { label: string; color: string; hex: number }> = {

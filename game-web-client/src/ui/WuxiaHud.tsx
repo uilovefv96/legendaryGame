@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getMonsterMeta, getZoneConfig, SKILLS_CONFIG, ZONES_CONFIG } from '../data/gameData';
+import { getMonsterMeta, getZoneConfig, QUESTS_CONFIG, SKILLS_CONFIG, ZONES_CONFIG } from '../data/gameData';
 import type { WeatherMode } from '../renderer/WuxiaPixiStage';
 import {
   getRealmInfo,
@@ -11,10 +11,12 @@ import {
   type PlayerEntity,
 } from '../state/gameTypes';
 import { computeHeroStats } from '../state/previewInventory';
+import type { QuestStateMap } from '../state/questSystem';
 
 interface WuxiaHudProps {
   runMode: ClientRunMode;
   zoneId: string;
+  zoneTransitionSeq: number;
   phase: ConnectionPhase;
   accountName: string;
   wsUrl: string;
@@ -25,6 +27,7 @@ interface WuxiaHudProps {
   players: Record<string, PlayerEntity>;
   monsters: Record<string, MonsterEntity>;
   inventory: InventoryState;
+  quests: QuestStateMap;
   currentHp: number;
   maxHp: number;
   potionReadyAt: number;
@@ -48,6 +51,8 @@ interface WuxiaHudProps {
   onToggleMinimap: () => void;
   onOpenCharacter: () => void;
   onSwitchZone: (zoneId: string) => void;
+  onAcceptQuest: (questId: string) => void;
+  onClaimQuest: (questId: string) => void;
   onDrinkPotion: () => void;
   onAttack: () => void;
   onCastSwordsRain: () => void;
@@ -123,6 +128,7 @@ function FlightIconSvg() {
 export function WuxiaHud({
   runMode,
   zoneId,
+  zoneTransitionSeq,
   phase,
   accountName,
   wsUrl,
@@ -133,6 +139,7 @@ export function WuxiaHud({
   players,
   monsters,
   inventory,
+  quests,
   currentHp,
   maxHp,
   potionReadyAt,
@@ -156,6 +163,8 @@ export function WuxiaHud({
   onToggleMinimap,
   onOpenCharacter,
   onSwitchZone,
+  onAcceptQuest,
+  onClaimQuest,
   onDrinkPotion,
   onAttack,
   onCastSwordsRain,
@@ -165,13 +174,22 @@ export function WuxiaHud({
   onReconnect,
 }: WuxiaHudProps) {
   const [showLog, setShowLog] = useState(false);
+  const [showQuests, setShowQuests] = useState(true);
   const [bannerVisible, setBannerVisible] = useState(true);
+  const [inkTransitionActive, setInkTransitionActive] = useState(false);
 
   useEffect(() => {
     setBannerVisible(true);
     const timer = window.setTimeout(() => setBannerVisible(false), 5000);
     return () => window.clearTimeout(timer);
   }, [weather, sceneId, zoneId]);
+
+  useEffect(() => {
+    if (zoneTransitionSeq <= 0) return;
+    setInkTransitionActive(true);
+    const timer = window.setTimeout(() => setInkTransitionActive(false), 780);
+    return () => window.clearTimeout(timer);
+  }, [zoneTransitionSeq]);
 
   const cdBasic = useCooldownRatio(attackReadyAt, attackCooldownMs);
   const cdRain = useCooldownRatio(swordsRainReadyAt, swordsRainCooldownMs);
@@ -300,6 +318,83 @@ export function WuxiaHud({
             </div>
           ))}
         </aside>
+      ) : null}
+
+      {/* 右侧极简悬赏追踪面板（可折叠） */}
+      {runMode === 'preview' ? (
+        <aside className={`wx-quest-tracker ${showQuests ? '' : 'is-collapsed'}`}>
+          <button
+            type="button"
+            className="wx-quest-tracker-head"
+            onClick={() => setShowQuests((v) => !v)}
+          >
+            <span>江湖悬赏</span>
+            <span className="wx-quest-toggle">{showQuests ? '收起' : '展开'}</span>
+          </button>
+          {showQuests ? (
+            <div className="wx-quest-list">
+              {QUESTS_CONFIG.map((q) => {
+                const st = quests[q.id];
+                const status = st?.status ?? 'available';
+                return (
+                  <div key={q.id} className={`wx-quest-item is-${status}`}>
+                    <div className="wx-quest-item-row">
+                      <strong className="wx-quest-item-title">{q.title}</strong>
+                      <span className="wx-quest-item-count">
+                        {status === 'claimed'
+                          ? '已完结'
+                          : status === 'completed'
+                            ? '可领赏'
+                            : status === 'active'
+                              ? `${st.progress}/${q.requiredCount}`
+                              : '待接'}
+                      </span>
+                    </div>
+                    <div className="wx-quest-item-sub">{q.targetLabel}</div>
+                    <div className="wx-quest-item-actions">
+                      {status === 'available' ? (
+                        <button
+                          type="button"
+                          className="wx-quest-mini-btn"
+                          onClick={() => onAcceptQuest(q.id)}
+                        >
+                          接取
+                        </button>
+                      ) : status === 'active' && q.zoneId !== zoneId ? (
+                        <button
+                          type="button"
+                          className="wx-quest-mini-btn"
+                          onClick={() => onSwitchZone(q.zoneId)}
+                        >
+                          前往区域
+                        </button>
+                      ) : status === 'completed' ? (
+                        <button
+                          type="button"
+                          className="wx-quest-mini-btn is-claim"
+                          onClick={() => onClaimQuest(q.id)}
+                        >
+                          交付领赏
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </aside>
+      ) : null}
+
+      {/* 区域切换水墨晕染过场遮罩 */}
+      {inkTransitionActive ? (
+        <div className="wx-ink-transition" key={zoneTransitionSeq}>
+          <div className="wx-ink-transition-inner">
+            <span className="wx-poetic-seal">{curZone.seal}</span>
+            <strong className="wx-ink-transition-title">{curZone.name}</strong>
+            <span className="wx-ink-transition-sub">{curZone.subtitle}</span>
+          </div>
+        </div>
       ) : null}
 
       {/* 1:1 对标视频 2 贴底暗黑金属质感操作栏 */}

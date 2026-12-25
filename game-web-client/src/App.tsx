@@ -187,6 +187,7 @@ export function App() {
       {inWorld ? (
         <>
           <WuxiaPixiStage
+            zoneId={game.zoneId}
             localPlayerId={game.localPlayerId}
             players={game.players}
             monsters={game.monsters}
@@ -201,6 +202,7 @@ export function App() {
           <WuxiaHud
             runMode={game.runMode}
             zoneId={game.zoneId}
+            zoneTransitionSeq={game.zoneTransitionSeq}
             phase={game.phase}
             accountName={game.accountName}
             wsUrl={game.wsUrl}
@@ -211,6 +213,7 @@ export function App() {
             players={game.players}
             monsters={game.monsters}
             inventory={game.inventory}
+            quests={game.quests}
             currentHp={game.currentHp}
             maxHp={game.maxHp}
             potionReadyAt={game.potionReadyAt}
@@ -234,6 +237,8 @@ export function App() {
             onToggleMinimap={() => setShowMinimap((v) => !v)}
             onOpenCharacter={() => setShowCharacter(true)}
             onSwitchZone={game.switchZone}
+            onAcceptQuest={game.acceptQuest}
+            onClaimQuest={game.claimQuest}
             onDrinkPotion={game.drinkPotion}
             onAttack={() => game.sendAttack()}
             onCastSwordsRain={game.castSwordsRain}
@@ -260,11 +265,18 @@ export function App() {
               inventory={game.inventory}
               onEquipFromBag={game.equipFromBag}
               onUnequipSlot={game.unequipItem}
+              onEnhanceSlot={game.enhanceSlot}
               onClose={() => setShowCharacter(false)}
             />
           ) : null}
           {activeNpc ? (
-            <WuxiaNpcDialog npc={activeNpc} onClose={() => setActiveNpc(null)} />
+            <WuxiaNpcDialog
+              npc={activeNpc}
+              quests={game.quests}
+              onAcceptQuest={game.acceptQuest}
+              onClaimQuest={game.claimQuest}
+              onClose={() => setActiveNpc(null)}
+            />
           ) : null}
         </>
       ) : (

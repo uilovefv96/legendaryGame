@@ -5,7 +5,18 @@
     "seal": "封神",
     "heading": "雨歇雪至",
     "subtitle": "一城青瓦，渐渐白了头",
+    "mapAsset": "/assets/wuxia/maps/world-wuxia-dark.jpg",
+    "showTownNpcs": true,
+    "ambientTone": "town",
     "spawn": { "x": 0, "y": 0 },
+    "lights": [
+      { "u": 0.215, "v": 0.135, "radius": 92, "phase": 0.2, "color": "0xff8b2e" },
+      { "u": 0.48, "v": 0.225, "radius": 108, "phase": 1.4, "color": "0xff8b2e" },
+      { "u": 0.54, "v": 0.405, "radius": 112, "phase": 2.3, "color": "0xff8b2e" },
+      { "u": 0.692, "v": 0.492, "radius": 118, "phase": 3.1, "color": "0xff8b2e" },
+      { "u": 0.365, "v": 0.605, "radius": 96, "phase": 4.0, "color": "0xff8b2e" },
+      { "u": 0.212, "v": 0.945, "radius": 104, "phase": 5.2, "color": "0xff8b2e" }
+    ],
     "monsters": [
       { "monsterId": "monster-001", "x": 2, "y": 0, "health": 30, "damage": 8 },
       { "monsterId": "monster-002", "x": 5, "y": 1, "health": 45, "damage": 12 },
@@ -18,7 +29,16 @@
     "seal": "野外",
     "heading": "寒林古道",
     "subtitle": "霜刃映孤松，夜雪埋枯骨",
+    "mapAsset": "/assets/wuxia/maps/world-hanlin.jpg",
+    "showTownNpcs": false,
+    "ambientTone": "forest",
     "spawn": { "x": -1, "y": -1 },
+    "lights": [
+      { "u": 0.28, "v": 0.28, "radius": 88, "phase": 0.5, "color": "0xff9a3c" },
+      { "u": 0.52, "v": 0.48, "radius": 96, "phase": 1.9, "color": "0xff9a3c" },
+      { "u": 0.74, "v": 0.68, "radius": 92, "phase": 3.4, "color": "0xff9a3c" },
+      { "u": 0.42, "v": 0.74, "radius": 105, "phase": 4.7, "color": "0x5ec8e8" }
+    ],
     "monsters": [
       { "monsterId": "monster-001", "x": 1.5, "y": 0.5, "health": 45, "damage": 14 },
       { "monsterId": "monster-002", "x": 4.2, "y": 1.4, "health": 65, "damage": 18 },
@@ -32,7 +52,17 @@
     "seal": "首领",
     "heading": "玄霜剑冢",
     "subtitle": "剑气裂寒霄，孤锋镇九渊",
+    "mapAsset": "/assets/wuxia/maps/world-xuanshuang.jpg",
+    "showTownNpcs": false,
+    "ambientTone": "tomb",
     "spawn": { "x": -0.5, "y": -0.5 },
+    "lights": [
+      { "u": 0.5, "v": 0.5, "radius": 160, "phase": 0.4, "color": "0x4ce8ff" },
+      { "u": 0.34, "v": 0.38, "radius": 96, "phase": 1.8, "color": "0x38b6ff" },
+      { "u": 0.66, "v": 0.38, "radius": 96, "phase": 2.9, "color": "0x38b6ff" },
+      { "u": 0.36, "v": 0.64, "radius": 96, "phase": 4.1, "color": "0x62f2c8" },
+      { "u": 0.64, "v": 0.64, "radius": 96, "phase": 5.3, "color": "0x62f2c8" }
+    ],
     "monsters": [
       { "monsterId": "boss-xuanshuang", "x": 3.5, "y": 2.2, "health": 180, "damage": 28 },
       { "monsterId": "monster-003", "x": 2.0, "y": 1.4, "health": 55, "damage": 16 },

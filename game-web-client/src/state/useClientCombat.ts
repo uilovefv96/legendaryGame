@@ -6,8 +6,7 @@ import { MessageType } from '../protocol/frameCodec';
 import { Direction, type DirectionCode } from '../protocol/protoMessages';
 import { pushFeelSignal, spawnFloatingText, spawnHitSparks } from './effectsHelper';
 import type { ClientRunMode, CombatLogEntry, MonsterEntity, PlayerEntity, VisualEffectsState } from './gameTypes';
-import { createPreviewMonsters } from './previewInventory';
-import { findAttackTarget, resolvePreviewAttack } from './previewSandbox';
+import { createZoneMonsters, findAttackTarget, resolvePreviewAttack } from './previewSandbox';
 
 const BASIC_ATTACK_CD_MS = SKILLS_CONFIG.basicAttack.cooldownMs;
 const SWORDS_RAIN_CD_MS = SKILLS_CONFIG.swordsRain.cooldownMs;
@@ -17,6 +16,7 @@ const FLIGHT_DURATION_MS = SKILLS_CONFIG.swordFlight.durationMs;
 
 interface CombatContext {
   runModeRef: RefObject<ClientRunMode>;
+  zoneIdRef: RefObject<string>;
   socketRef: RefObject<GameSocketClient>;
   localPlayerIdRef: RefObject<string>;
   playersRef: RefObject<Record<string, PlayerEntity>>;
@@ -28,13 +28,14 @@ interface CombatContext {
   setMonsters: Dispatch<SetStateAction<Record<string, MonsterEntity>>>;
   queueDash: (direction: DirectionCode) => void;
   grantExpAndGold: (exp: number, gold: number) => void;
+  onMonsterKilled: (monsterId: string, zoneId: string) => void;
   pushLog: (kind: CombatLogEntry['kind'], text: string) => void;
   spawnPreviewLoot: (x: number, y: number) => void;
 }
 
 export function useClientCombat({
-  runModeRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
-  respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, pushLog, spawnPreviewLoot,
+  runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
+  respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, onMonsterKilled, pushLog, spawnPreviewLoot,
 }: CombatContext) {
   const [attackReadyAt, setAttackReadyAt] = useState<number>(0);
   const [swordsRainReadyAt, setSwordsRainReadyAt] = useState<number>(0);
@@ -54,6 +55,8 @@ export function useClientCombat({
       }
 
       const { target, heavy, nextHealth, killed } = hit;
+      const targetEntryKey =
+        Object.entries(monstersRef.current).find(([, m]) => m === target)?.[0] ?? target.monsterId;
       effectsRef.current.hitFlashByMonster[target.monsterId] = performance.now() + 180;
       spawnFloatingText(
         effectsRef.current,
@@ -70,19 +73,32 @@ export function useClientCombat({
 
       if (killed) {
         wuxiaAudio.playKill();
-        spawnFloatingText(effectsRef.current, effectIdRef.current++, target.x, target.y + 0.7, '破敌！', '#ffe082', 1.3, 1300);
+        const isBoss = target.monsterId === 'boss-xuanshuang';
+        spawnFloatingText(
+          effectsRef.current,
+          effectIdRef.current++,
+          target.x,
+          target.y + 0.7,
+          isBoss ? '斩首领 · 剑冢伏魔！' : '破敌！',
+          '#ffe082',
+          isBoss ? 1.45 : 1.3,
+          1400
+        );
         spawnPreviewLoot(target.x, target.y);
-        grantExpAndGold(100, 15);
+        grantExpAndGold(isBoss ? 240 : 100, isBoss ? 80 : 15);
+        onMonsterKilled(target.monsterId, zoneIdRef.current);
         setMonsters((prev) => {
           const next = { ...prev };
-          delete next[target.monsterId];
+          delete next[targetEntryKey];
           monstersRef.current = next;
           if (Object.keys(next).length === 0) {
+            const activeZoneId = zoneIdRef.current;
             respawnTimerRef.current = window.setTimeout(() => {
-              const respawned = createPreviewMonsters();
+              if (zoneIdRef.current !== activeZoneId) return;
+              const { zone, monsters: respawned } = createZoneMonsters(activeZoneId);
               monstersRef.current = respawned;
               setMonsters(respawned);
-              pushLog('system', '东街与桥北再度现出江湖恶客！');
+              pushLog('system', `【${zone.name}】再度现出江湖恶客！`);
             }, 5000);
           }
           return next;
@@ -90,13 +106,13 @@ export function useClientCombat({
       } else {
         wuxiaAudio.playHit(heavy);
         setMonsters((prev) => {
-          const next = { ...prev, [target.monsterId]: { ...target, health: nextHealth } };
+          const next = { ...prev, [targetEntryKey]: { ...target, health: nextHealth } };
           monstersRef.current = next;
           return next;
         });
       }
     },
-    [effectIdRef, effectsRef, grantExpAndGold, localPlayerIdRef, monstersRef, playersRef, pushLog, respawnTimerRef, setMonsters, spawnPreviewLoot]
+    [effectIdRef, effectsRef, grantExpAndGold, localPlayerIdRef, monstersRef, onMonsterKilled, playersRef, pushLog, respawnTimerRef, setMonsters, spawnPreviewLoot, zoneIdRef]
   );
 
   const sendAttack = useCallback(
