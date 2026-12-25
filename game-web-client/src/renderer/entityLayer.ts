@@ -11,12 +11,29 @@ import { computeActorPose } from './actorAnimator';
 import { gridToMap, type IsoProjection } from './isoMath';
 import type { NpcRuntimeState } from './npcLayer';
 import { pickAnimFrameIndex, resolveActorAnimState, type ActorSpriteSheet } from './spriteSheet';
+import { mapVelocityToYaw } from './three/ThreeActorLayer';
+import type { ActorRigTheme, RigAction } from './three/wuxiaRig';
 
 export interface VisualActor {
   x: number;
   y: number;
   facingLeft: boolean;
+  yaw: number;
   lastFootprintAt: number;
+}
+
+/** 供 ThreeActorLayer 消费的实时实体快照（单一事实源，与 PixiJS 脚底光环/名牌 100% 对齐）。 */
+export interface ActorRenderSnapshot {
+  key: string;
+  theme: ActorRigTheme;
+  mx: number;
+  my: number;
+  heightPx: number;
+  flightLiftPx: number;
+  yaw: number;
+  action: RigAction;
+  attackProgress: number;
+  hitFlash: boolean;
 }
 
 interface ActorDisplay {
@@ -81,18 +98,27 @@ export class EntityLayer {
   private readonly lootFx = new Graphics();
   private readonly displays = new Map<string, ActorDisplay>();
   private readonly visualPlayers: Record<string, VisualActor> = {};
+  private readonly lastMonsterPos = new Map<string, { x: number; y: number; yaw: number }>();
+  private readonly lastNpcPos = new Map<string, { x: number; y: number; yaw: number }>();
+  private readonly renderSnapshots: ActorRenderSnapshot[] = [];
   private readonly textures: EntityTextures;
   private readonly proj: IsoProjection;
+  private readonly use3DActors: boolean;
   private readonly playerHeight = TOWN_MAP_CONFIG.actorScale.playerHeight;
   private readonly npcHeight = TOWN_MAP_CONFIG.actorScale.npcHeight;
 
-  constructor(worldRoot: Container, textures: EntityTextures, proj: IsoProjection) {
+  constructor(worldRoot: Container, textures: EntityTextures, proj: IsoProjection, use3DActors = true) {
     this.textures = textures;
     this.proj = proj;
+    this.use3DActors = use3DActors;
     this.container.sortableChildren = true;
     this.lootFx.zIndex = 99999;
     this.container.addChild(this.lootFx);
     worldRoot.addChild(this.container);
+  }
+
+  getActorRenderSnapshots(): readonly ActorRenderSnapshot[] {
+    return this.renderSnapshots;
   }
 
   getLocalVisual(localPlayerId: string): VisualActor | undefined {
@@ -127,6 +153,7 @@ export class EntityLayer {
     } = params;
     const isFlying = now < effects.flySwordUntil;
     const aliveKeys = new Set<string>();
+    this.renderSnapshots.length = 0;
 
     // 1. 玩家渲染
     for (const p of Object.values(players)) {
@@ -134,15 +161,23 @@ export class EntityLayer {
       aliveKeys.add(key);
 
       let vp = this.visualPlayers[p.playerId];
+      let dmx = 0;
+      let dmy = 0;
       if (!vp) {
-        vp = { x: p.x, y: p.y, facingLeft: p.facing === Direction.LEFT, lastFootprintAt: now };
+        const initYaw = p.facing === Direction.LEFT ? -Math.PI * 0.5 : p.facing === Direction.UP ? Math.PI : p.facing === Direction.DOWN ? 0 : Math.PI * 0.5;
+        vp = { x: p.x, y: p.y, facingLeft: p.facing === Direction.LEFT, yaw: initYaw, lastFootprintAt: now };
         this.visualPlayers[p.playerId] = vp;
       } else {
         const prevX = vp.x;
         const prevY = vp.y;
+        const prevMap = gridToMap(prevX, prevY, this.proj);
         const blend = 1 - Math.exp(-(isFlying && p.playerId === localPlayerId ? 11.5 : 8.5) * dt);
         vp.x += (p.x - vp.x) * blend;
         vp.y += (p.y - vp.y) * blend;
+        const nextMap = gridToMap(vp.x, vp.y, this.proj);
+        dmx = nextMap.mx - prevMap.mx;
+        dmy = nextMap.my - prevMap.my;
+        vp.yaw = mapVelocityToYaw(dmx, dmy, vp.yaw);
         if (p.facing === Direction.LEFT || p.facing === Direction.UP) vp.facingLeft = true;
         else if (p.facing === Direction.RIGHT || p.facing === Direction.DOWN) vp.facingLeft = false;
 
@@ -164,7 +199,7 @@ export class EntityLayer {
       let attackAgeMs: number | null = null;
       if (lunge) {
         const age = now - lunge.startedAt;
-        if (age < 210) {
+        if (age < 420) {
           attackAgeMs = age;
         } else {
           delete effects.attackLungeByPlayer[p.playerId];
@@ -182,6 +217,21 @@ export class EntityLayer {
         hitFlashRemainingMs: 0,
       });
       const flightLift = isLocal && isFlying ? -pose.offsetY : 0;
+
+      const playerAction: RigAction =
+        attackAgeMs !== null ? 'attack' : isLocal && isFlying ? 'fly' : moving ? 'walk' : 'idle';
+      this.renderSnapshots.push({
+        key,
+        theme: isLocal ? 'hero' : 'ally',
+        mx: pos.mx,
+        my: pos.my,
+        heightPx: this.playerHeight,
+        flightLiftPx: flightLift,
+        yaw: vp.yaw,
+        action: playerAction,
+        attackProgress: attackAgeMs !== null ? Math.min(1, attackAgeMs / 420) : 0,
+        hitFlash: false,
+      });
 
       const display = this.ensureDisplay(
         key,
@@ -208,9 +258,10 @@ export class EntityLayer {
         }
       }
 
-      display.root.x = pos.mx + pose.offsetX;
+      display.root.x = pos.mx + (this.use3DActors ? 0 : pose.offsetX);
       display.root.y = pos.my;
       display.root.zIndex = pos.my + (flightLift > 0 ? 120 : 0);
+      display.sprite.visible = !this.use3DActors;
       display.sprite.y = pose.offsetY;
       display.sprite.rotation = pose.rotation;
       const refHeight = this.textures.hero.height > 0 ? this.textures.hero.height : display.sprite.texture.height;
@@ -288,9 +339,42 @@ export class EntityLayer {
         }
       }
 
-      display.root.x = pos.mx + pose.offsetX;
+      const prevM = this.lastMonsterPos.get(key);
+      let mYaw = prevM?.yaw ?? -Math.PI * 0.35;
+      let mMoving = false;
+      if (prevM) {
+        const pMap = gridToMap(prevM.x, prevM.y, this.proj);
+        const dm = Math.hypot(pos.mx - pMap.mx, pos.my - pMap.my);
+        if (dm > 0.35) {
+          mMoving = true;
+          mYaw = mapVelocityToYaw(pos.mx - pMap.mx, pos.my - pMap.my, mYaw);
+        }
+      }
+      if (!mMoving && self) {
+        const sMap = gridToMap(self.x, self.y, this.proj);
+        mYaw = mapVelocityToYaw(sMap.mx - pos.mx, sMap.my - pos.my, mYaw);
+      }
+      this.lastMonsterPos.set(key, { x: m.x, y: m.y, yaw: mYaw });
+
+      this.renderSnapshots.push({
+        key,
+        theme: isBoss ? 'boss' : 'enemy',
+        mx: pos.mx,
+        my: pos.my,
+        heightPx: meta.spriteHeight,
+        flightLiftPx: 0,
+        yaw: mYaw,
+        action: activeBossTelegraph ? 'attack' : mMoving ? 'walk' : 'idle',
+        attackProgress: activeBossTelegraph
+          ? Math.min(1, ((now - activeBossTelegraph.startedAt) % 600) / 600)
+          : 0,
+        hitFlash: isFlashing,
+      });
+
+      display.root.x = pos.mx + (this.use3DActors ? 0 : pose.offsetX);
       display.root.y = pos.my;
       display.root.zIndex = pos.my;
+      display.sprite.visible = !this.use3DActors;
       display.sprite.y = pose.offsetY;
       display.sprite.rotation = pose.rotation;
       const mRefH = this.textures.rival.height > 0 ? this.textures.rival.height : display.sprite.texture.height;
@@ -330,9 +414,36 @@ export class EntityLayer {
         npc.name,
         nameStyleNpc
       );
+      const prevNpc = this.lastNpcPos.get(key);
+      let npcYaw = prevNpc?.yaw ?? (npc.facingLeft ? -Math.PI * 0.5 : Math.PI * 0.5);
+      let npcMoving = false;
+      if (prevNpc) {
+        const pMap = gridToMap(prevNpc.x, prevNpc.y, this.proj);
+        const dn = Math.hypot(pos.mx - pMap.mx, pos.my - pMap.my);
+        if (dn > 0.15) {
+          npcMoving = true;
+          npcYaw = mapVelocityToYaw(pos.mx - pMap.mx, pos.my - pMap.my, npcYaw);
+        }
+      }
+      this.lastNpcPos.set(key, { x: npc.x, y: npc.y, yaw: npcYaw });
+
+      this.renderSnapshots.push({
+        key,
+        theme: 'npc',
+        mx: pos.mx,
+        my: pos.my,
+        heightPx: this.npcHeight,
+        flightLiftPx: 0,
+        yaw: npcYaw,
+        action: npcMoving ? 'walk' : 'idle',
+        attackProgress: 0,
+        hitFlash: false,
+      });
+
       display.root.x = pos.mx;
       display.root.y = pos.my;
       display.root.zIndex = pos.my;
+      display.sprite.visible = !this.use3DActors;
       display.sprite.y = -Math.abs(Math.sin(t * 7)) * 1.8;
       const npcScale =
         display.sprite.texture.height > 0 ? this.npcHeight / display.sprite.texture.height : 1;

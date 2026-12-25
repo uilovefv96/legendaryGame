@@ -13,6 +13,7 @@ import { GameFeelController } from './feel';
 import { createIsoProjection, gridToMap, mapToGrid } from './isoMath';
 import { NpcPatrolSystem } from './npcLayer';
 import { bakeActorSpriteSheet } from './spriteSheetBaker';
+import { ThreeActorLayer, type ThreeActorFrame } from './three/ThreeActorLayer';
 import { WuxiaVfxLayer } from './vfxPool';
 import { WeatherLayer, type WeatherMode } from './weatherLayer';
 
@@ -78,6 +79,7 @@ export function WuxiaPixiStage({
 
     let destroyed = false;
     let vfxLayer: WuxiaVfxLayer | null = null;
+    let threeLayer: ThreeActorLayer | null = null;
     const app = new Application();
 
     const init = async () => {
@@ -95,7 +97,9 @@ export function WuxiaPixiStage({
       }
 
       host.innerHTML = '';
+      host.style.position = 'relative';
       host.appendChild(app.canvas);
+      threeLayer = new ThreeActorLayer(host);
 
       const loadSafe = async (url: string): Promise<Texture> => {
         try {
@@ -332,6 +336,24 @@ export function WuxiaPixiStage({
         worldRoot.x = Math.round(vw * 0.5 - clampedX * currentZoom + feelStep.offsetX);
         worldRoot.y = Math.round(vh * 0.5 - clampedY * currentZoom + feelStep.offsetY);
 
+        // 同步渲染 Three.js 透明 3D 骨骼角色层（与 2.5D 地图缩放与坐标 1:1 严格对齐）
+        if (threeLayer) {
+          const snapshots = entityLayer.getActorRenderSnapshots();
+          const threeFrames: ThreeActorFrame[] = snapshots.map((s) => ({
+            key: s.key,
+            theme: s.theme,
+            screenX: worldRoot.x + s.mx * currentZoom,
+            screenY: worldRoot.y + s.my * currentZoom,
+            heightPx: s.heightPx * currentZoom,
+            flightLiftPx: s.flightLiftPx * currentZoom,
+            targetYaw: s.yaw,
+            action: s.action,
+            attackProgress: s.attackProgress,
+            hitFlash: s.hitFlash,
+          }));
+          threeLayer.render(visualDt, vw, vh, threeFrames);
+        }
+
         cloudLayer.update(rawDt, timeSec, vw, vh, isFlying);
         weatherLayer.update(rawDt, timeSec, vw, vh, weatherRef.current, feelStep.flashAlpha);
       });
@@ -354,6 +376,7 @@ export function WuxiaPixiStage({
       destroyed = true;
       cleanupListeners?.();
       vfxLayer?.destroy();
+      threeLayer?.destroy();
       try {
         app.destroy(true);
       } catch {

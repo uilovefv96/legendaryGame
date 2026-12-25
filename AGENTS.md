@@ -24,7 +24,7 @@
 
 - **服务端（`game-server`）**：`Java 21` + `Maven` 多模块单体；实时网络采用 `Netty 4.1` 双协议入口——原生 `TCP`（默认 `9000`，服务于 `game-bot` 与原生客户端）与 `WebSocket` 二进制帧网关（默认 `9001/ws`，服务于 Web 客户端），两条入口共用同一套 14 字节消息头、`Protocol Buffers` 编解码、Session 与 `20 Tick/s` 单线程场景分发链路。
 - **通信协议（`game-protocol`）**：`Protocol Buffers`（`.proto` 为跨端唯一事实源）+ 14 字节自定义消息头。
-- **主线客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + `PixiJS 8` + `protobufjs` + `pnpm`，统一武侠 2.5D（雪落青瓦 · 江湖行）视觉路线。
+- **主线客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + `PixiJS 8`（2.5D 地图、氛围光影、特效与飘雪）+ `Three.js`（透明 3D 骨骼角色层，锁 2.5D 斜视角，支持 `.glb` 模型热替换）+ `protobufjs` + `pnpm`，统一武侠 2.5D（雪落青瓦 · 江湖行）视觉路线。
 - **持久化与基础设施**：`MySQL`（角色与长期存档）、`Redis`（在线状态/缓存/排行）、`Prometheus + Grafana`（运行指标）；`Spring Boot` 管理端与 `Kafka` 事件流按产品里程碑后置接入，不阻塞核心玩法与实时主链路。
 - **历史客户端（`game-client`）**：原 `Unity 2D + C#` 工程已冻结为历史参考与原生 TCP 协议验证壳，不再并行开发。
 - 模块级细则分别见 [game-server/AGENTS.md](game-server/AGENTS.md) 与 [game-web-client/AGENTS.md](game-web-client/AGENTS.md)。
