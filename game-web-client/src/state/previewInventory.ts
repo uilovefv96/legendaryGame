@@ -197,8 +197,8 @@ export function rollPreviewDrop(seed = Math.random()): ItemTemplate {
 
 export function createPreviewMonsters(): Record<string, MonsterEntity> {
   return {
-    'monster-001': { monsterId: 'monster-001', x: 2, y: 0, health: 30, maxHealth: 30 },
-    'monster-002': { monsterId: 'monster-002', x: 5, y: 1, health: 45, maxHealth: 45 },
-    'monster-003': { monsterId: 'monster-003', x: 1, y: 5, health: 35, maxHealth: 35 },
+    'monster-001': { monsterId: 'monster-001', x: 2.4, y: 0.2, health: 30, maxHealth: 30 },
+    'monster-002': { monsterId: 'monster-002', x: 4.8, y: 1.2, health: 45, maxHealth: 45 },
+    'monster-003': { monsterId: 'monster-003', x: 3.4, y: 4.4, health: 35, maxHealth: 35 },
   };
 }

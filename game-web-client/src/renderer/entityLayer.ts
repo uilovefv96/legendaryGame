@@ -171,7 +171,7 @@ export class EntityLayer {
         const prevX = vp.x;
         const prevY = vp.y;
         const prevMap = gridToMap(prevX, prevY, this.proj);
-        const blend = 1 - Math.exp(-(isFlying && p.playerId === localPlayerId ? 11.5 : 8.5) * dt);
+        const blend = 1 - Math.exp(-(isFlying && p.playerId === localPlayerId ? 15.0 : 14.0) * dt);
         vp.x += (p.x - vp.x) * blend;
         vp.y += (p.y - vp.y) * blend;
         const nextMap = gridToMap(vp.x, vp.y, this.proj);
@@ -194,12 +194,12 @@ export class EntityLayer {
 
       const isLocal = p.playerId === localPlayerId;
       const pos = gridToMap(vp.x, vp.y, this.proj);
-      const moving = Math.hypot(p.x - vp.x, p.y - vp.y) > 0.025;
+      const moving = Math.hypot(p.x - vp.x, p.y - vp.y) > 0.015;
       const lunge = effects.attackLungeByPlayer[p.playerId];
       let attackAgeMs: number | null = null;
       if (lunge) {
         const age = now - lunge.startedAt;
-        if (age < 420) {
+        if (age < 580) {
           attackAgeMs = age;
         } else {
           delete effects.attackLungeByPlayer[p.playerId];

@@ -23,16 +23,102 @@ interface ActorRuntime {
   mixer?: THREE.AnimationMixer;
   actions?: Partial<Record<RigAction, THREE.AnimationAction>>;
   currentGlbAction?: RigAction;
+  attachedSwordGlow?: THREE.MeshBasicMaterial;
   usingGlb: boolean;
   yawOffset: number;
   theme: ActorRigTheme;
   yaw: number;
   walkPhase: number;
   idlePhase: number;
+  lastScreenX: number;
+  lastScreenY: number;
+  smoothScreenSpeed: number;
+}
+
+/**
+ * 按真实屏幕位移速度与人物屏幕像素身高动态计算走路动画倍速，
+ * 消除 2.5D 等距地图横向(78px)/纵向(43px)速度差导致的脚底滑步与拖步感。
+ */
+export function computeWalkTimeScale(
+  screenSpeedPxPerSec: number,
+  heightPx: number,
+  clipDurationSec: number,
+  strideHeightRatio = 1.15
+): number {
+  const safeHeight = Math.max(24, heightPx);
+  const safeDuration = Math.max(0.2, clipDurationSec);
+  const stridePx = safeHeight * strideHeightRatio;
+  const raw = (screenSpeedPxPerSec * safeDuration) / stridePx;
+  return Math.max(0.75, Math.min(2.45, raw));
+}
+
+/** 为 Mixamo 绑骨主角的右手骨节挂载青霜古剑（消除空手挥剑，挥砍时亮起青金剑芒）。 */
+function attachSwordToRightHand(
+  root: THREE.Object3D,
+  unitScale: number
+): THREE.MeshBasicMaterial | undefined {
+  let rightHand: THREE.Object3D | null = null;
+  root.traverse((obj) => {
+    if (rightHand) return;
+    if (obj.type === 'Bone' && /righthand$/i.test(obj.name.replace(/[:_\s-]/g, ''))) {
+      rightHand = obj;
+    }
+  });
+  if (!rightHand) return undefined;
+
+  // 抵消模型自身的缩放因子，保证剑身长度始终与身高比例协调（约 1.05 单位）
+  const invScale = 1 / Math.max(0.0005, unitScale);
+  const swordGroup = new THREE.Group();
+  swordGroup.scale.setScalar(invScale);
+  swordGroup.rotation.set(Math.PI * 0.48, 0, Math.PI * 0.08);
+  swordGroup.position.set(0, 0.06 * invScale, 0.02 * invScale);
+
+  const grip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.02, 0.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1b242c, roughness: 0.7 })
+  );
+  grip.rotation.x = Math.PI / 2;
+  swordGroup.add(grip);
+
+  const guard = new THREE.Mesh(
+    new THREE.TorusGeometry(0.052, 0.014, 6, 12),
+    new THREE.MeshStandardMaterial({ color: 0xd4aa58, roughness: 0.3, metalness: 0.78 })
+  );
+  guard.scale.set(1.5, 0.48, 1);
+  guard.position.z = 0.1;
+  swordGroup.add(guard);
+
+  const blade = new THREE.Mesh(
+    new THREE.ConeGeometry(0.036, 0.98, 4),
+    new THREE.MeshStandardMaterial({
+      color: 0xe2f9ff,
+      emissive: 0x267a68,
+      emissiveIntensity: 0.55,
+      roughness: 0.18,
+      metalness: 0.9,
+    })
+  );
+  blade.rotation.x = Math.PI / 2;
+  blade.scale.set(1, 1, 0.28);
+  blade.position.z = 0.6;
+  swordGroup.add(blade);
+
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0x62f2c8,
+    transparent: true,
+    opacity: 0.15,
+    side: THREE.DoubleSide,
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 1.04), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.z = 0.62;
+  swordGroup.add(glow);
+
+  (rightHand as THREE.Object3D).add(swordGroup);
+  return glowMat;
 }
 
 const RIG_MODEL_HEIGHT = 1.85;
-const GLB_THEMES: ActorRigTheme[] = ['hero', 'ally', 'boss', 'enemy', 'npc'];
 
 /**
  * 透明 3D 骨骼角色叠加层（Three.js 锁 2.5D 斜视角正交相机）。
@@ -48,6 +134,7 @@ export class ThreeActorLayer {
   private readonly camera: THREE.OrthographicCamera;
   private readonly actors = new Map<string, ActorRuntime>();
   private readonly glbTemplates = new Map<ActorRigTheme, LoadedGlbTemplate>();
+  private readonly loadingThemes = new Set<ActorRigTheme>();
   private disposed = false;
   private lastW = 0;
   private lastH = 0;
@@ -79,21 +166,25 @@ export class ThreeActorLayer {
     const rimLight = new THREE.DirectionalLight(0x5ee8ff, 0.95);
     rimLight.position.set(-400, 320, -300);
     this.scene.add(rimLight);
+  }
 
-    // 静默探测并预加载外部商业 .glb 骨骼模型
-    for (const theme of GLB_THEMES) {
-      void tryLoadGlbTemplate(theme).then((tpl) => {
-        if (!tpl || this.disposed) return;
-        this.glbTemplates.set(theme, tpl);
-      });
-    }
+  /** 按需懒加载当前场景实际出现的角色模型（避免首屏一次性并发解析全部区域大模型阻塞主线程）。 */
+  private ensureThemeLoaded(theme: ActorRigTheme): void {
+    const cacheKey: ActorRigTheme = theme === 'npc' ? 'ally' : theme;
+    if (this.glbTemplates.has(cacheKey) || this.loadingThemes.has(cacheKey)) return;
+    this.loadingThemes.add(cacheKey);
+    void tryLoadGlbTemplate(cacheKey).then((tpl) => {
+      if (!tpl || this.disposed) return;
+      this.glbTemplates.set(cacheKey, tpl);
+    });
   }
 
   private createActorRuntime(theme: ActorRigTheme, initialYaw: number): ActorRuntime {
     const anchor = new THREE.Group();
     anchor.rotation.x = 0.52;
 
-    const glbTpl = this.glbTemplates.get(theme);
+    const cacheKey: ActorRigTheme = theme === 'npc' ? 'ally' : theme;
+    const glbTpl = this.glbTemplates.get(cacheKey);
     if (glbTpl) {
       const cloned = cloneSkinned(glbTpl.scene);
       cloned.scale.setScalar(glbTpl.unitScale);
@@ -109,6 +200,9 @@ export class ThreeActorLayer {
           if (act === 'attack') {
             animAct.setLoop(THREE.LoopOnce, 1);
             animAct.clampWhenFinished = false;
+            animAct.timeScale = 1.9;
+          } else if (act === 'walk') {
+            animAct.timeScale = 1.38;
           }
           actions[act] = animAct;
         }
@@ -116,6 +210,8 @@ export class ThreeActorLayer {
 
       const defaultAct = actions.idle ?? Object.values(actions)[0];
       defaultAct?.play();
+      const attachedSwordGlow =
+        theme === 'hero' ? attachSwordToRightHand(cloned, glbTpl.unitScale) : undefined;
 
       return {
         anchor,
@@ -123,12 +219,16 @@ export class ThreeActorLayer {
         mixer,
         actions,
         currentGlbAction: 'idle',
+        attachedSwordGlow,
         usingGlb: true,
         yawOffset: glbTpl.yawOffset,
         theme,
         yaw: initialYaw,
         walkPhase: Math.random(),
         idlePhase: Math.random(),
+        lastScreenX: Number.NaN,
+        lastScreenY: Number.NaN,
+        smoothScreenSpeed: 0,
       };
     }
 
@@ -145,6 +245,9 @@ export class ThreeActorLayer {
       yaw: initialYaw,
       walkPhase: Math.random(),
       idlePhase: Math.random(),
+      lastScreenX: Number.NaN,
+      lastScreenY: Number.NaN,
+      smoothScreenSpeed: 0,
     };
   }
 
@@ -166,8 +269,10 @@ export class ThreeActorLayer {
     const alive = new Set<string>();
     for (const f of frames) {
       alive.add(f.key);
+      this.ensureThemeLoaded(f.theme);
       let rt = this.actors.get(f.key);
-      const glbReadyNow = this.glbTemplates.has(f.theme);
+      const cacheKey: ActorRigTheme = f.theme === 'npc' ? 'ally' : f.theme;
+      const glbReadyNow = this.glbTemplates.has(cacheKey);
 
       // 当主题变更或外部 .glb 模型刚加载就绪时，自动热切换为真实 .glb 骨骼实例
       if (!rt || rt.theme !== f.theme || (!rt.usingGlb && glbReadyNow)) {
@@ -176,6 +281,17 @@ export class ThreeActorLayer {
         rt = this.createActorRuntime(f.theme, keepYaw);
         this.actors.set(f.key, rt);
       }
+
+      // 实时统计屏幕像素位移速度（供动态同步走路动画步频，彻底消除滑步）
+      if (Number.isFinite(rt.lastScreenX) && dt > 0.0005) {
+        const instSpeed = Math.hypot(f.screenX - rt.lastScreenX, f.screenY - rt.lastScreenY) / dt;
+        // 忽略切图瞬移产生的极大跳变
+        if (instSpeed < 900) {
+          rt.smoothScreenSpeed += (instSpeed - rt.smoothScreenSpeed) * Math.min(1, dt * 14);
+        }
+      }
+      rt.lastScreenX = f.screenX;
+      rt.lastScreenY = f.screenY;
 
       // 360° 丝滑最短弧转向插值
       const diff = Math.atan2(Math.sin(f.targetYaw - rt.yaw), Math.cos(f.targetYaw - rt.yaw));
@@ -197,7 +313,14 @@ export class ThreeActorLayer {
             }
             rt.currentGlbAction = mapped;
           }
+          if (mapped === 'walk' && rt.actions.walk) {
+            const clipDur = rt.actions.walk.getClip().duration;
+            rt.actions.walk.timeScale = computeWalkTimeScale(rt.smoothScreenSpeed, f.heightPx, clipDur);
+          }
           rt.mixer.update(dt);
+          if (rt.attachedSwordGlow) {
+            rt.attachedSwordGlow.opacity = f.action === 'attack' ? 0.85 : 0.12;
+          }
           rt.modelRoot.position.y = 0;
           rt.modelRoot.rotation.x = 0;
           rt.modelRoot.rotation.z = 0;

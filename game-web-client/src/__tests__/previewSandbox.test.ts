@@ -3,6 +3,7 @@ import { Direction } from '../protocol/protoMessages';
 import type { PlayerEntity } from '../state/gameTypes';
 import { createPreviewMonsters } from '../state/previewInventory';
 import {
+  isPreviewWalkable,
   PREVIEW_FLIGHT_SPEED,
   PREVIEW_WALK_SPEED,
   resolvePreviewAttack,
@@ -19,7 +20,7 @@ describe('离线预览移动', () => {
     [1, 1, Direction.RIGHT], [1, -1, Direction.RIGHT],
     [-1, 1, Direction.LEFT], [-1, -1, Direction.LEFT],
   ])('方向 (%i, %i) 保持相同速度，且键盘覆盖点击目标', (x, y, facing) => {
-    const result = stepPreviewMovement(hero, x, y, 0.5, false, { x: -2, y: -2 });
+    const result = stepPreviewMovement(hero, x, y, 0.5, false, { x: -2, y: -2 }, 'frost-road');
     expect(result.player.x).toBeCloseTo((PREVIEW_WALK_SPEED * 0.5 * x) / Math.hypot(x, y));
     expect(result.player.y).toBeCloseTo((PREVIEW_WALK_SPEED * 0.5 * y) / Math.hypot(x, y));
     expect(result.player.facing).toBe(facing);
@@ -81,5 +82,21 @@ describe('离线怪物巡逻与攻击', () => {
     expect(resolvePreviewAttack(hero, { first }, 1, 10)).toEqual({ target: first, nextHealth: 20, heavy: false, killed: false });
     expect(resolvePreviewAttack(hero, monsters, 1, 50)).toEqual({ target: nearest, nextHealth: 0, heavy: true, killed: true });
     expect(nearest.health).toBe(45);
+  });
+
+  it('雪镇步行不可涉水进入河道，御剑凌空时可飞跃河面', () => {
+    // 石桥左上河面 (0, 2.5) 与石桥右下河面 (0, -2.0) 均不可步行；石桥中央 (0, 0) 可走
+    expect(isPreviewWalkable(0, 2.5, 'snow-town')).toBe(false);
+    expect(isPreviewWalkable(0, -2.0, 'snow-town')).toBe(false);
+    expect(isPreviewWalkable(0, 0, 'snow-town')).toBe(true);
+
+    // 站在石桥边缘 (0, 0.8) 试图向左上河面涉水：应被阻挡不能超过 y=0.85
+    const bridgeEdgeHero = { ...hero, x: 0, y: 0.8 };
+    const blocked = stepPreviewMovement(bridgeEdgeHero, 0, 1, 0.25, false, null, 'snow-town');
+    expect(blocked.player.y).toBeLessThanOrEqual(0.85);
+
+    // 开启御剑凌空后可飞跃河面
+    const flying = stepPreviewMovement(bridgeEdgeHero, 0, 1, 0.25, true, null, 'snow-town');
+    expect(flying.player.y).toBeGreaterThan(1.0);
   });
 });

@@ -6,10 +6,11 @@ import { MessageType } from '../protocol/frameCodec';
 import { Direction, type DirectionCode, type PlayerPositionSnapshotMsg } from '../protocol/protoMessages';
 import type { ClientRunMode, PlayerEntity, VisualEffectsState } from './gameTypes';
 import { findPathDirections, isTownWalkable } from './pathfinding';
-import { clampPreviewPoint, stepPreviewMovement } from './previewSandbox';
+import { clampPreviewPoint, isPreviewWalkable, stepPreviewMovement } from './previewSandbox';
 
 interface MovementContext {
   runModeRef: RefObject<ClientRunMode>;
+  zoneIdRef: RefObject<string>;
   socketRef: RefObject<GameSocketClient>;
   localPlayerIdRef: RefObject<string>;
   playersRef: RefObject<Record<string, PlayerEntity>>;
@@ -22,7 +23,7 @@ interface MovementContext {
 }
 
 export function useClientMovement({
-  runModeRef, socketRef, localPlayerIdRef, playersRef, facingRef, moveSeqRef,
+  runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, facingRef, moveSeqRef,
   effectsRef, effectIdRef, setPlayers, applyPlayerPosition,
 }: MovementContext) {
   const pathQueueRef = useRef<DirectionCode[]>([]);
@@ -102,7 +103,7 @@ export function useClientMovement({
 
     const flying = performance.now() < effectsRef.current.flySwordUntil;
 
-    const result = stepPreviewMovement(self, dirX, dirY, dtSec, flying, freeTargetRef.current);
+    const result = stepPreviewMovement(self, dirX, dirY, dtSec, flying, freeTargetRef.current, zoneIdRef.current);
     freeTargetRef.current = result.target;
     if (result.player === self) return;
     facingRef.current = result.player.facing;
@@ -110,7 +111,7 @@ export function useClientMovement({
     const nextPlayers = { ...playersRef.current, [self.playerId]: result.player };
     playersRef.current = nextPlayers;
     setPlayers(nextPlayers);
-  }, [effectsRef, facingRef, localPlayerIdRef, playersRef, runModeRef, setPlayers]);
+  }, [effectsRef, facingRef, localPlayerIdRef, playersRef, runModeRef, setPlayers, zoneIdRef]);
 
   const walkToGrid = useCallback(
     (targetX: number, targetY: number, showRipple = true) => {
@@ -128,7 +129,12 @@ export function useClientMovement({
       }
 
       if (runModeRef.current === 'preview') {
-        freeTargetRef.current = clampPreviewPoint(targetX, targetY);
+        const clamped = clampPreviewPoint(targetX, targetY);
+        const flying = performance.now() < effectsRef.current.flySwordUntil;
+        if (!flying && !isPreviewWalkable(clamped.x, clamped.y, zoneIdRef.current)) {
+          return;
+        }
+        freeTargetRef.current = clamped;
         return;
       }
 

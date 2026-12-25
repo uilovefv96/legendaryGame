@@ -119,7 +119,7 @@ export function useGameClient() {
   }, [updatePlayers]);
 
   const { clearWalkPath, sendMove, stepFreeMovement, walkToGrid, queueDash } = useClientMovement({
-    runModeRef, socketRef, localPlayerIdRef, playersRef, facingRef, moveSeqRef,
+    runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, facingRef, moveSeqRef,
     effectsRef, effectIdRef, setPlayers, applyPlayerPosition,
   });
   const {
@@ -313,8 +313,8 @@ export function useGameClient() {
         },
         '白衣剑客': {
           playerId: '白衣剑客',
-          x: 1,
-          y: 2,
+          x: -2.2,
+          y: -0.2,
           lastInputSequence: 0,
           facing: Direction.RIGHT,
         },
@@ -341,7 +341,7 @@ export function useGameClient() {
       const now = performance.now();
       const t = now / 1000;
       setMonsters((prev) => {
-        const next = stepPreviewMonsters(prev, self, t);
+        const next = stepPreviewMonsters(prev, self, t, zoneIdRef.current);
         if (next !== prev) monstersRef.current = next;
         return next;
       });

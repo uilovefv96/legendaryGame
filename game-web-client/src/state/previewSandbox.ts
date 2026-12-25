@@ -20,6 +20,37 @@ export function clampPreviewPoint(x: number, y: number): Point {
 export const PREVIEW_WALK_SPEED = 1.75;
 export const PREVIEW_FLIGHT_SPEED = 3.1;
 
+export interface BlockedZoneRect {
+  label: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/**
+ * 青瓦雪桥镇河道禁行区（按 isoMath.ts 等距投影精确反算自 world-wuxia-dark.jpg）：
+ * - 石桥沿 x 轴横跨河面（y ∈ [-0.85, 0.85] 为石桥桥面通道）
+ * - 河流沿 y 轴贯穿全图（x ∈ [-2.1, 1.55]），石桥左上 (y > 0.85) 与石桥右下 (y < -0.85) 全为水面
+ * 平时步行不可涉水，仅开启「4 御剑穿云」时可凌空飞跃河面。
+ */
+const SNOW_TOWN_BLOCKED_ZONES: BlockedZoneRect[] = [
+  { label: '石桥左上整段溪河', minX: -2.15, maxX: 1.45, minY: 0.85, maxY: 8.6 },
+  { label: '石桥右下整段深水溪河', minX: -1.45, maxX: 2.35, minY: -3.6, maxY: -0.85 },
+  { label: '桥北溪水延伸湾', minX: 1.45, maxX: 3.2, minY: 1.85, maxY: 3.15 },
+];
+
+export function isPreviewWalkable(x: number, y: number, zoneId = 'snow-town'): boolean {
+  if (x < -4.6 || x > 9.2 || y < -3.6 || y > 8.6) return false;
+  if (zoneId !== 'snow-town') return true;
+  for (const r of SNOW_TOWN_BLOCKED_ZONES) {
+    if (x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // 仅计算离线预览坐标；在线移动仍由服务端裁决。
 export function stepPreviewMovement(
   player: PlayerEntity,
@@ -27,7 +58,8 @@ export function stepPreviewMovement(
   dirY: number,
   dtSec: number,
   flying: boolean,
-  target: Point | null
+  target: Point | null,
+  zoneId = 'snow-town'
 ): { player: PlayerEntity; target: Point | null } {
   const speed = flying ? PREVIEW_FLIGHT_SPEED : PREVIEW_WALK_SPEED;
   const step = speed * dtSec;
@@ -55,16 +87,32 @@ export function stepPreviewMovement(
   const facing = Math.abs(vx) >= Math.abs(vy)
     ? (vx >= 0 ? Direction.RIGHT : Direction.LEFT)
     : (vy >= 0 ? Direction.UP : Direction.DOWN);
-  const point = arrived && target
+  const desired = arrived && target
     ? clampPreviewPoint(target.x, target.y)
     : clampPreviewPoint(player.x + vx * step, player.y + vy * step);
-  return { player: { ...player, ...point, facing }, target };
+
+  if (flying || isPreviewWalkable(desired.x, desired.y, zoneId)) {
+    return { player: { ...player, ...desired, facing }, target };
+  }
+
+  // 碰撞轴向滑动：撞到河岸时顺着可行走方向滑行，不卡死也不踩水
+  const slideX = clampPreviewPoint(desired.x, player.y);
+  if (Math.abs(slideX.x - player.x) > 0.002 && isPreviewWalkable(slideX.x, slideX.y, zoneId)) {
+    return { player: { ...player, ...slideX, facing }, target: arrived ? null : target };
+  }
+  const slideY = clampPreviewPoint(player.x, desired.y);
+  if (Math.abs(slideY.y - player.y) > 0.002 && isPreviewWalkable(slideY.x, slideY.y, zoneId)) {
+    return { player: { ...player, ...slideY, facing }, target: arrived ? null : target };
+  }
+
+  return { player: { ...player, facing }, target: null };
 }
 
 export function stepPreviewMonsters(
   monsters: Record<string, MonsterEntity>,
   player: Point | undefined,
-  timeSec: number
+  timeSec: number,
+  zoneId = 'snow-town'
 ): Record<string, MonsterEntity> {
   const entries = Object.entries(monsters);
   if (entries.length === 0) return monsters;
@@ -84,7 +132,13 @@ export function stepPreviewMonsters(
     const dy = ty - m.y;
     const d = Math.hypot(dx, dy);
     const step = Math.min(d, 0.075);
-    next[key] = d > 0.04 ? { ...m, x: m.x + (dx / d) * step, y: m.y + (dy / d) * step } : m;
+    if (d > 0.04) {
+      const nx = m.x + (dx / d) * step;
+      const ny = m.y + (dy / d) * step;
+      next[key] = isPreviewWalkable(nx, ny, zoneId) ? { ...m, x: nx, y: ny } : m;
+    } else {
+      next[key] = m;
+    }
   }
   return next;
 }
