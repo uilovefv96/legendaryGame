@@ -19,6 +19,7 @@ export interface ThreeActorFrame {
 interface ActorRuntime {
   anchor: THREE.Group;
   modelRoot: THREE.Object3D;
+  contactShadow: THREE.Mesh;
   rig?: WuxiaRig;
   mixer?: THREE.AnimationMixer;
   actions?: Partial<Record<RigAction, THREE.AnimationAction>>;
@@ -33,6 +34,35 @@ interface ActorRuntime {
   lastScreenX: number;
   lastScreenY: number;
   smoothScreenSpeed: number;
+}
+
+let sharedShadowTex: THREE.CanvasTexture | null = null;
+function getContactShadowTexture(): THREE.CanvasTexture {
+  if (sharedShadowTex) return sharedShadowTex;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(4, 7, 12, 0.72)');
+  grad.addColorStop(0.55, 'rgba(6, 10, 16, 0.36)');
+  grad.addColorStop(1, 'rgba(6, 10, 16, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  sharedShadowTex = new THREE.CanvasTexture(c);
+  return sharedShadowTex;
+}
+
+function createContactShadow(): THREE.Mesh {
+  const mat = new THREE.MeshBasicMaterial({
+    map: getContactShadowTexture(),
+    transparent: true,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.35), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.02;
+  return mesh;
 }
 
 /**
@@ -158,13 +188,13 @@ export class ThreeActorLayer {
     this.camera.position.set(0, 0, 1200);
     this.camera.lookAt(0, 0, 0);
 
-    // 暗调雪镇写实三点光照：冷青环境 + 暖橘侧主光 + 冰蓝轮廓光
-    this.scene.add(new THREE.AmbientLight(0x88a4be, 1.45));
-    const keyLight = new THREE.DirectionalLight(0xffe4be, 1.75);
-    keyLight.position.set(300, 600, 500);
+    // 暗调雪镇融合光照：压低总光强匹配暗调地图明度，消除过亮“手办贴纸感”
+    this.scene.add(new THREE.AmbientLight(0x6d849e, 0.92));
+    const keyLight = new THREE.DirectionalLight(0xffe0b2, 1.05);
+    keyLight.position.set(280, 560, 460);
     this.scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x5ee8ff, 0.95);
-    rimLight.position.set(-400, 320, -300);
+    const rimLight = new THREE.DirectionalLight(0x58b8e0, 0.48);
+    rimLight.position.set(-380, 300, -280);
     this.scene.add(rimLight);
   }
 
@@ -181,7 +211,9 @@ export class ThreeActorLayer {
 
   private createActorRuntime(theme: ActorRigTheme, initialYaw: number): ActorRuntime {
     const anchor = new THREE.Group();
-    anchor.rotation.x = 0.52;
+    anchor.rotation.x = 0.44;
+    const contactShadow = createContactShadow();
+    anchor.add(contactShadow);
 
     const cacheKey: ActorRigTheme = theme === 'npc' ? 'ally' : theme;
     const glbTpl = this.glbTemplates.get(cacheKey);
@@ -216,6 +248,7 @@ export class ThreeActorLayer {
       return {
         anchor,
         modelRoot: cloned,
+        contactShadow,
         mixer,
         actions,
         currentGlbAction: 'idle',
@@ -238,6 +271,7 @@ export class ThreeActorLayer {
     return {
       anchor,
       modelRoot: rig.root,
+      contactShadow,
       rig,
       usingGlb: false,
       yawOffset: 0,
@@ -362,6 +396,10 @@ export class ThreeActorLayer {
 
       const scale = Math.max(12, f.heightPx) / RIG_MODEL_HEIGHT;
       rt.anchor.scale.setScalar(scale);
+      // 接触影随御剑升空自动缩小淡化，平时紧贴脚底把人物“压”进石板与雪地
+      const shadowScale = f.flightLiftPx > 2 ? 0.65 : 1.0;
+      rt.contactShadow.scale.setScalar(shadowScale);
+      rt.contactShadow.position.y = f.flightLiftPx > 2 ? -(f.flightLiftPx / scale) + 0.02 : 0.02;
       rt.anchor.position.set(
         f.screenX - vw * 0.5,
         vh * 0.5 - f.screenY + f.flightLiftPx,

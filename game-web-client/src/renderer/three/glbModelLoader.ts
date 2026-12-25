@@ -14,6 +14,7 @@ export interface LoadedGlbTemplate {
 interface ModelConfig {
   fbxUrl?: string;
   glbUrl: string;
+  albedoUrl?: string;
   yawOffset: number;
 }
 
@@ -21,7 +22,12 @@ const MODEL_CONFIGS: Partial<Record<ActorRigTheme, ModelConfig>> = {
   hero: { fbxUrl: '/assets/models/hero.fbx', glbUrl: '/assets/models/hero.glb', yawOffset: 0 },
   ally: { fbxUrl: '/assets/models/ally.fbx', glbUrl: '/assets/models/ally.glb', yawOffset: 0 },
   boss: { fbxUrl: '/assets/models/boss.fbx', glbUrl: '/assets/models/boss.glb', yawOffset: 0 },
-  enemy: { fbxUrl: '/assets/models/enemy.fbx', glbUrl: '/assets/models/enemy.glb', yawOffset: 0 },
+  enemy: {
+    fbxUrl: '/assets/models/enemy.fbx',
+    glbUrl: '/assets/models/enemy.glb',
+    albedoUrl: '/assets/models/textures/enemy_albedo.png',
+    yawOffset: 0,
+  },
   npc: { fbxUrl: '/assets/models/npc.fbx', glbUrl: '/assets/models/npc.glb', yawOffset: 0 },
 };
 
@@ -133,7 +139,11 @@ function normalizeModelRoot(rawScene: THREE.Group): { normalizedRoot: THREE.Grou
  * 其次加载 `.glb`，均未放置时静默返回 null 由内置骨骼兜底）。
  */
 export async function tryLoadGlbTemplate(theme: ActorRigTheme): Promise<LoadedGlbTemplate | null> {
-  const cfg = MODEL_CONFIGS[theme];
+  const effectiveTheme: ActorRigTheme =
+    theme === 'hero' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hero') === 'enemy'
+      ? 'enemy'
+      : theme;
+  const cfg = MODEL_CONFIGS[effectiveTheme];
   if (!cfg) return null;
 
   // 1. 优先尝试加载 Mixamo 绑骨 .fbx（自带皮肤与 Idle，自动挂载共享 walk / attack 动作库）
@@ -145,15 +155,59 @@ export async function tryLoadGlbTemplate(theme: ActorRigTheme): Promise<LoadedGl
         loadSharedFbxAnims(),
       ]);
 
-      // 修复部分 FBX 材质默认过于反光或透明度异常的问题，保留古风布料柔和质感
+      // 若 Mixamo 导出 FBX 未内嵌彩色贴图，自动补挂本地保留的混元原版高清 PBR 漫反射贴图
+      let fallbackMap: THREE.Texture | null = null;
+      if (cfg.albedoUrl && (await assetExists(cfg.albedoUrl))) {
+        fallbackMap = await new THREE.TextureLoader().loadAsync(cfg.albedoUrl);
+        fallbackMap.colorSpace = THREE.SRGBColorSpace;
+        fallbackMap.flipY = true;
+      }
+
+      // 统一国风哑光去油光，并对过暗剪影（如玄黑劲装）温和提亮，避免在暗青雪桥上糊成纯黑
       fbx.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
+          obj.castShadow = false;
+          obj.receiveShadow = false;
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of mats) {
-            if (mat && 'shininess' in mat) {
-              (mat as THREE.MeshPhongMaterial).shininess = 18;
+            if (!mat) continue;
+            if (fallbackMap && 'map' in mat && !(mat as THREE.MeshPhongMaterial).map) {
+              const phong = mat as THREE.MeshPhongMaterial;
+              phong.map = fallbackMap;
+              phong.color.setHex(0xffffff);
+              phong.needsUpdate = true;
             }
-            if (mat && 'transparent' in mat && mat.opacity >= 0.99) {
+            if ('shininess' in mat) {
+              const phong = mat as THREE.MeshPhongMaterial;
+              phong.shininess = 5;
+              phong.specular?.setHex(0x283646);
+            }
+            if ('roughness' in mat) {
+              const std = mat as THREE.MeshStandardMaterial;
+              std.roughness = Math.max(0.8, std.roughness);
+              std.metalness = Math.min(0.2, std.metalness);
+            }
+            if ('emissive' in mat && mat.emissive instanceof THREE.Color) {
+              // 极轻雪地冷青漫反射提亮，拯救暗色劲装在雪夜里的层次感，防止纯黑剪影
+              const baseHex =
+                'color' in mat && mat.color instanceof THREE.Color ? mat.color.getHex() : 0xffffff;
+              const isDarkEnemy = effectiveTheme === 'enemy' || effectiveTheme === 'boss';
+              mat.emissive.setHex(isDarkEnemy ? 0x2a2428 : 0x16222c);
+              if ('emissiveIntensity' in mat) {
+                (mat as THREE.MeshStandardMaterial).emissiveIntensity =
+                  isDarkEnemy || baseHex < 0x333333 ? 0.42 : 0.16;
+              }
+            }
+            if ('color' in mat && mat.color instanceof THREE.Color) {
+              const lum = mat.color.r * 0.299 + mat.color.g * 0.587 + mat.color.b * 0.114;
+              if (lum < 0.25) {
+                // 过暗材质温和提亮，确保轮廓和布料折痕清晰可见
+                mat.color.lerp(new THREE.Color(0x6e7c8a), 0.32);
+              } else {
+                mat.color.multiply(new THREE.Color(0xdce6f0));
+              }
+            }
+            if ('transparent' in mat && mat.opacity >= 0.99) {
               mat.transparent = false;
             }
           }

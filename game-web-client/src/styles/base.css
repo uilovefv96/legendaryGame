@@ -43,6 +43,123 @@ body,
   height: 100%;
 }
 
+/* ================= 纯 Three.js 单引擎舞台与高清铭牌浮层 ================= */
+
+.three-single-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.three-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.three-label-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.three-flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(230, 255, 247, 0.9);
+  opacity: 0;
+  z-index: 4;
+}
+
+.three-actor-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.actor-name {
+  font-family: var(--wx-sans);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 6px rgba(0, 0, 0, 0.85);
+}
+
+.actor-name.name-self {
+  color: #e6fff7;
+  font-weight: 700;
+}
+
+.actor-name.name-ally {
+  color: #bfe8ff;
+  font-weight: 600;
+}
+
+.actor-name.name-enemy {
+  color: #ffd3c4;
+  font-weight: 700;
+}
+
+.actor-name.name-npc {
+  color: #f1e4c6;
+  font-size: 11px;
+}
+
+.actor-hp-bar {
+  display: block;
+  width: 48px;
+  height: 5px;
+  background: rgba(18, 12, 14, 0.82);
+  border: 1px solid rgba(255, 198, 178, 0.35);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.actor-hp-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b8252a 0%, #ef4747 100%);
+}
+
+.actor-bubble {
+  max-width: 190px;
+  padding: 4px 8px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #efe6d5;
+  background: rgba(14, 18, 24, 0.86);
+  border: 1px solid rgba(201, 165, 102, 0.45);
+  border-radius: 3px;
+  white-space: normal;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.three-float-text {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--wx-serif);
+  font-size: 16px;
+  font-weight: 700;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 0, 0, 0.8);
+  will-change: transform, opacity;
+}
+
 /* ================= 国风登录门扉 ================= */
 
 .wx-login-backdrop {
@@ -261,4 +378,17 @@ body,
   border-color: rgba(127, 255, 224, 0.55);
   color: #e6fff7;
   background: rgba(24, 34, 42, 0.88);
+}
+
+
+/* 叠在 3D 角色层上方的前景微暗角与雪镇冷雾融合层，避免角色显得浮在地图顶层 */
+.pixi-stage-host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(10, 16, 24, 0) 54%, rgba(5, 8, 13, 0.44) 100%),
+    linear-gradient(180deg, rgba(16, 26, 38, 0.08) 0%, rgba(16, 26, 38, 0.04) 60%, rgba(5, 8, 12, 0.24) 100%);
 }

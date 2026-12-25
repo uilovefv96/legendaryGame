@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NpcConfig } from './data/gameData';
 import { Direction, type DirectionCode } from './protocol/protoMessages';
-import { WuxiaPixiStage, type WeatherMode } from './renderer/WuxiaPixiStage';
+import { WuxiaThreeStage, type WeatherMode } from './renderer/three/WuxiaThreeStage';
 import { useGameClient } from './state/useGameClient';
 import { WuxiaCharacterModal } from './ui/WuxiaCharacterModal';
 import { WuxiaHud } from './ui/WuxiaHud';
@@ -186,7 +186,7 @@ export function App() {
     <main className="app-root">
       {inWorld ? (
         <>
-          <WuxiaPixiStage
+          <WuxiaThreeStage
             zoneId={game.zoneId}
             localPlayerId={game.localPlayerId}
             players={game.players}
