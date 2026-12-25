@@ -6,13 +6,16 @@ export interface LoadedGlbTemplate {
   scene: THREE.Group;
   clips: Partial<Record<RigAction, THREE.AnimationClip>>;
   unitScale: number;
+  /** 模型正面朝向偏置角（常见 Mixamo/glTF 模型朝向 -Z，需加 Math.PI 对齐前进方向）。 */
+  yawOffset: number;
 }
 
-const MODEL_PATHS: Partial<Record<ActorRigTheme, string>> = {
-  hero: '/assets/models/hero.glb',
-  boss: '/assets/models/boss.glb',
-  enemy: '/assets/models/enemy.glb',
-  npc: '/assets/models/npc.glb',
+const MODEL_CONFIGS: Partial<Record<ActorRigTheme, { url: string; yawOffset: number }>> = {
+  hero: { url: '/assets/models/hero.glb', yawOffset: 0 },
+  ally: { url: '/assets/models/ally.glb', yawOffset: 0 },
+  boss: { url: '/assets/models/boss.glb', yawOffset: 0 },
+  enemy: { url: '/assets/models/enemy.glb', yawOffset: 0 },
+  npc: { url: '/assets/models/npc.glb', yawOffset: 0 },
 };
 
 /** 按常见 Mixamo / Blender 动作名自动归类到 idle / walk / attack / fly。 */
@@ -31,21 +34,28 @@ function matchClipAction(name: string): RigAction | null {
  * 未放置外部模型时静默返回 null，由内置 3D 武侠骨骼兜底，绝不产生控制台报错。
  */
 export async function tryLoadGlbTemplate(theme: ActorRigTheme): Promise<LoadedGlbTemplate | null> {
-  const url = MODEL_PATHS[theme];
-  if (!url) return null;
+  const cfg = MODEL_CONFIGS[theme];
+  if (!cfg) return null;
 
   try {
-    const head = await fetch(url, { method: 'HEAD' });
+    const head = await fetch(cfg.url, { method: 'HEAD' });
     if (!head.ok) return null;
     const ct = head.headers.get('content-type') || '';
     // Vite SPA dev server 对不存在的静态路径会返回 text/html
     if (ct.includes('text/html')) return null;
 
     const loader = new GLTFLoader();
-    const gltf: GLTF = await loader.loadAsync(url);
+    const gltf: GLTF = await loader.loadAsync(cfg.url);
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const height = Math.max(0.1, box.max.y - box.min.y);
     const unitScale = 1.85 / height;
+
+    // 自动将模型脚底居中对齐至原点 (0, 0, 0)，避免不同平台导出模型的原点偏差导致浮空或穿地
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    gltf.scene.position.set(-center.x, -box.min.y, -center.z);
+    const normalizedRoot = new THREE.Group();
+    normalizedRoot.add(gltf.scene);
 
     const clips: Partial<Record<RigAction, THREE.AnimationClip>> = {};
     for (const clip of gltf.animations) {
@@ -54,7 +64,7 @@ export async function tryLoadGlbTemplate(theme: ActorRigTheme): Promise<LoadedGl
         clips[action] = clip;
       }
     }
-    return { scene: gltf.scene, clips, unitScale };
+    return { scene: normalizedRoot, clips, unitScale, yawOffset: cfg.yawOffset };
   } catch {
     return null;
   }

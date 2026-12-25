@@ -16,3 +16,6 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# 本地原始高模资产（200万面/70MB+，减面绑骨后再产出轻量 .glb 进 public/assets/models/）
+assets-raw/
