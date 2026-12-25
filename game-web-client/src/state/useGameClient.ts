@@ -99,6 +99,9 @@ export function useGameClient() {
   const lastHeartbeatSentAtRef = useRef<number>(0);
   const pathQueueRef = useRef<DirectionCode[]>([]);
   const pathTimerRef = useRef<number | null>(null);
+  const freeTargetRef = useRef<{ x: number; y: number } | null>(null);
+  const patrolTimerRef = useRef<number | null>(null);
+  const monsterHomesRef = useRef<Record<string, { x: number; y: number; phase: number }>>({});
   const logIdRef = useRef<number>(1);
   const effectIdRef = useRef<number>(1);
   const lootIdRef = useRef<number>(1);
@@ -123,10 +126,15 @@ export function useGameClient() {
       window.clearTimeout(respawnTimerRef.current);
       respawnTimerRef.current = null;
     }
+    if (patrolTimerRef.current !== null) {
+      window.clearInterval(patrolTimerRef.current);
+      patrolTimerRef.current = null;
+    }
   }, []);
 
   const clearWalkPath = useCallback(() => {
     pathQueueRef.current = [];
+    freeTargetRef.current = null;
     if (pathTimerRef.current !== null) {
       window.clearTimeout(pathTimerRef.current);
       pathTimerRef.current = null;
@@ -552,6 +560,11 @@ export function useGameClient() {
         },
       };
       const initialMonsters = createPreviewMonsters();
+      monsterHomesRef.current = {
+        'monster-001': { x: 2, y: 0, phase: 0.4 },
+        'monster-002': { x: 5, y: 1, phase: 1.9 },
+        'monster-003': { x: 1, y: 5, phase: 3.5 },
+      };
       playersRef.current = initialPlayers;
       monstersRef.current = initialMonsters;
       setPlayers(initialPlayers);
@@ -559,7 +572,40 @@ export function useGameClient() {
       setGroundLoot([]);
       effectsRef.current = createEmptyEffects();
       setPhase('in_scene');
-      pushLog('system', `已进入【离线踏雪预览】模式：按 4 御剑穿云，按 C/B 开角色行囊，按 M 开小地图`);
+
+      // 预览模式轻量怪物巡逻与警戒靠近 AI（每 120ms 更新一次，告别纯木桩）
+      patrolTimerRef.current = window.setInterval(() => {
+        if (runModeRef.current !== 'preview') return;
+        const self = playersRef.current[localPlayerIdRef.current];
+        const t = performance.now() / 1000;
+        setMonsters((prev) => {
+          const entries = Object.values(prev);
+          if (entries.length === 0) return prev;
+          const next: Record<string, MonsterEntity> = {};
+          for (const m of entries) {
+            const home = monsterHomesRef.current[m.monsterId] ?? { x: m.x, y: m.y, phase: 0 };
+            let tx = home.x + Math.cos(t * 0.55 + home.phase) * 0.9;
+            let ty = home.y + Math.sin(t * 0.45 + home.phase) * 0.7;
+            if (self) {
+              const distToHero = Math.hypot(self.x - m.x, self.y - m.y);
+              if (distToHero < 2.6 && distToHero > 0.75) {
+                tx = self.x;
+                ty = self.y;
+              }
+            }
+            const dx = tx - m.x;
+            const dy = ty - m.y;
+            const d = Math.hypot(dx, dy);
+            const step = Math.min(d, 0.14);
+            next[m.monsterId] =
+              d > 0.04 ? { ...m, x: m.x + (dx / d) * step, y: m.y + (dy / d) * step } : m;
+          }
+          monstersRef.current = next;
+          return next;
+        });
+      }, 120);
+
+      pushLog('system', `已进入【大世界自由漫游】：WASD 8 方向丝滑奔跑，按 4 御剑穿云，按 C/B 行囊，按 M 舆图`);
     },
     [clearWalkPath, defaultAccount, pushLog, stopTimers]
   );
@@ -636,6 +682,59 @@ export function useGameClient() {
     }
   }, [sendMoveStep]);
 
+  /** 大世界预览模式连续 8 方向自由移动（支持键盘按住与点地平滑直线奔跑）。 */
+  const stepFreeMovement = useCallback((dirX: number, dirY: number, dtSec: number) => {
+    if (runModeRef.current !== 'preview') return;
+    const self = playersRef.current[localPlayerIdRef.current];
+    if (!self) return;
+
+    const flying = performance.now() < effectsRef.current.flySwordUntil;
+    const speed = flying ? 6.6 : 3.4;
+
+    let vx = dirX;
+    let vy = dirY;
+    if (vx !== 0 || vy !== 0) {
+      freeTargetRef.current = null;
+      const len = Math.hypot(vx, vy);
+      vx /= len;
+      vy /= len;
+    } else if (freeTargetRef.current) {
+      const dx = freeTargetRef.current.x - self.x;
+      const dy = freeTargetRef.current.y - self.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.08) {
+        freeTargetRef.current = null;
+        return;
+      }
+      vx = dx / dist;
+      vy = dy / dist;
+    } else {
+      return;
+    }
+
+    const nx = Math.max(-4.6, Math.min(9.2, self.x + vx * speed * dtSec));
+    const ny = Math.max(-3.6, Math.min(8.6, self.y + vy * speed * dtSec));
+
+    let nextFacing: DirectionCode = self.facing;
+    if (Math.abs(vx) >= Math.abs(vy)) {
+      nextFacing = vx >= 0 ? Direction.RIGHT : Direction.LEFT;
+    } else {
+      nextFacing = vy >= 0 ? Direction.UP : Direction.DOWN;
+    }
+    facingRef.current = nextFacing;
+    wuxiaAudio.playStep();
+
+    const updated: PlayerEntity = {
+      ...self,
+      x: nx,
+      y: ny,
+      facing: nextFacing,
+    };
+    const nextPlayers = { ...playersRef.current, [self.playerId]: updated };
+    playersRef.current = nextPlayers;
+    setPlayers(nextPlayers);
+  }, []);
+
   const walkToGrid = useCallback(
     (targetX: number, targetY: number, showRipple = true) => {
       const self = playersRef.current[localPlayerIdRef.current];
@@ -650,6 +749,15 @@ export function useGameClient() {
           durationMs: 520,
         });
       }
+
+      if (runModeRef.current === 'preview') {
+        freeTargetRef.current = {
+          x: Math.max(-4.6, Math.min(9.2, targetX)),
+          y: Math.max(-3.6, Math.min(8.6, targetY)),
+        };
+        return;
+      }
+
       const steps = findPathDirections(self.x, self.y, targetX, targetY);
       if (steps.length === 0) return;
       clearWalkPath();
@@ -904,6 +1012,7 @@ export function useGameClient() {
     equipFromBag,
     unequipItem,
     sendMove,
+    stepFreeMovement,
     walkToGrid,
     sendAttack,
     castSwordsRain,

@@ -9,7 +9,7 @@ import { WuxiaLoginScreen } from './ui/WuxiaLoginScreen';
 import { WuxiaMinimap } from './ui/WuxiaMinimap';
 import { WuxiaNpcDialog } from './ui/WuxiaNpcDialog';
 
-const MOVE_REPEAT_MS = 115;
+const MOVE_REPEAT_MS = 145;
 
 function keyToDirection(code: string): DirectionCode | null {
   switch (code) {
@@ -37,6 +37,7 @@ export function App() {
   const [showCharacter, setShowCharacter] = useState(false);
   const [activeNpc, setActiveNpc] = useState<NpcConfig | null>(null);
   const lastMoveSentAtRef = useRef<number>(0);
+  const heldKeysRef = useRef<Set<string>>(new Set());
 
   const inWorld = game.phase === 'in_scene' || game.phase === 'disconnected';
   const toggleWeather = useCallback(
@@ -112,19 +113,37 @@ export function App() {
       const dir = keyToDirection(event.code);
       if (dir !== null) {
         event.preventDefault();
-        const now = performance.now();
-        if (!event.repeat || now - lastMoveSentAtRef.current >= MOVE_REPEAT_MS) {
-          lastMoveSentAtRef.current = now;
-          game.sendMove(dir);
+        heldKeysRef.current.add(event.code);
+        if (game.runMode === 'online') {
+          const now = performance.now();
+          if (!event.repeat || now - lastMoveSentAtRef.current >= MOVE_REPEAT_MS) {
+            lastMoveSentAtRef.current = now;
+            game.sendMove(dir);
+          }
         }
       }
     };
 
+    const onKeyUp = (event: KeyboardEvent) => {
+      heldKeysRef.current.delete(event.code);
+    };
+
+    const onBlur = () => {
+      heldKeysRef.current.clear();
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [
     activeNpc,
     game.phase,
+    game.runMode,
     game.sendAttack,
     game.sendMove,
     game.castSwordsRain,
@@ -133,6 +152,28 @@ export function App() {
     showCharacter,
     toggleWeather,
   ]);
+
+  // 预览模式下以 60fps 驱动连续 8 方向自由漫游与点击直线走位
+  useEffect(() => {
+    if (game.phase !== 'in_scene' || game.runMode !== 'preview') return;
+    let raf = 0;
+    let lastTs = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (!showCharacter && !activeNpc) {
+        const keys = heldKeysRef.current;
+        const right = keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0;
+        const left = keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0;
+        const up = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
+        const down = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
+        game.stepFreeMovement(right - left, up - down, dt);
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeNpc, game.phase, game.runMode, game.stepFreeMovement, showCharacter]);
 
   return (
     <main className="app-root">

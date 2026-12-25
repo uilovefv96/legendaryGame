@@ -7,7 +7,8 @@ import type {
   PlayerEntity,
   VisualEffectsState,
 } from '../state/gameTypes';
-import { directionToIsoAngle, gridToMap, type IsoProjection } from './isoMath';
+import { computeActorPose } from './actorAnimator';
+import { gridToMap, type IsoProjection } from './isoMath';
 import type { NpcRuntimeState } from './npcLayer';
 
 export interface VisualActor {
@@ -155,29 +156,29 @@ export class EntityLayer {
 
       const isLocal = p.playerId === localPlayerId;
       const pos = gridToMap(vp.x, vp.y, this.proj);
-      const moving = Math.hypot(p.x - vp.x, p.y - vp.y) > 0.03;
-      const flightLift = isLocal && isFlying ? 34 + Math.sin(t * 5.2) * 5 : 0;
-      const bob =
-        flightLift > 0
-          ? flightLift
-          : moving
-            ? Math.abs(Math.sin(t * 16)) * 4.5
-            : Math.sin(t * 2.8 + (isLocal ? 0 : 1.5)) * 1.4;
-
-      let lungeX = 0;
-      let lungeY = 0;
+      const moving = Math.hypot(p.x - vp.x, p.y - vp.y) > 0.025;
       const lunge = effects.attackLungeByPlayer[p.playerId];
+      let attackAgeMs: number | null = null;
       if (lunge) {
         const age = now - lunge.startedAt;
-        if (age < 170) {
-          const phase = Math.sin((age / 170) * Math.PI);
-          const ang = directionToIsoAngle(lunge.direction, this.proj.stepX, this.proj.stepY);
-          lungeX = Math.cos(ang) * 12 * phase;
-          lungeY = Math.sin(ang) * 8 * phase;
+        if (age < 210) {
+          attackAgeMs = age;
         } else {
           delete effects.attackLungeByPlayer[p.playerId];
         }
       }
+
+      const pose = computeActorPose({
+        timeSec: t,
+        phaseOffset: isLocal ? 0 : 1.7,
+        isMoving: moving,
+        isFlying: isLocal && isFlying,
+        facingLeft: vp.facingLeft,
+        attackAgeMs,
+        attackDirection: lunge?.direction,
+        hitFlashRemainingMs: 0,
+      });
+      const flightLift = isLocal && isFlying ? -pose.offsetY : 0;
 
       const display = this.ensureDisplay(
         key,
@@ -187,13 +188,17 @@ export class EntityLayer {
         isLocal ? nameStyleSelf : nameStyleAlly
       );
 
-      display.root.x = pos.mx + lungeX;
-      display.root.y = pos.my + lungeY;
+      display.root.x = pos.mx + pose.offsetX;
+      display.root.y = pos.my;
       display.root.zIndex = pos.my + (flightLift > 0 ? 120 : 0);
-      display.sprite.y = -bob;
+      display.sprite.y = pose.offsetY;
+      display.sprite.rotation = pose.rotation;
       const baseScale =
         display.sprite.texture.height > 0 ? this.playerHeight / display.sprite.texture.height : 1;
-      display.sprite.scale.set(vp.facingLeft ? -baseScale : baseScale, baseScale);
+      display.sprite.scale.set(
+        (vp.facingLeft ? -baseScale : baseScale) * pose.scaleXFactor,
+        baseScale * pose.scaleYFactor
+      );
 
       this.drawPlayerFx(display, isLocal, isFlying, flightLift, vp.facingLeft, now, t, effects);
     }
@@ -217,11 +222,19 @@ export class EntityLayer {
       aliveKeys.add(key);
       const pos = gridToMap(m.x, m.y, this.proj);
       const flashUntil = effects.hitFlashByMonster[m.monsterId] ?? 0;
-      const isFlashing = now < flashUntil;
-      const jitter = isFlashing ? Math.sin(now * 0.14) * 5 : 0;
-      const breath = Math.sin(t * 2.4 + 0.9) * 1.4;
+      const hitRemain = Math.max(0, flashUntil - now);
+      const isFlashing = hitRemain > 0;
       const meta = getMonsterMeta(m.monsterId);
       const isFocused = m.monsterId === nearestMonsterId;
+      const pose = computeActorPose({
+        timeSec: t,
+        phaseOffset: m.x * 1.3 + m.y * 0.7,
+        isMoving: false,
+        isFlying: false,
+        facingLeft: self ? self.x < m.x : true,
+        attackAgeMs: null,
+        hitFlashRemainingMs: hitRemain,
+      });
 
       const display = this.ensureDisplay(
         key,
@@ -230,10 +243,16 @@ export class EntityLayer {
         meta.name,
         nameStyleEnemy
       );
-      display.root.x = pos.mx + jitter;
+      display.root.x = pos.mx + pose.offsetX;
       display.root.y = pos.my;
       display.root.zIndex = pos.my;
-      display.sprite.y = -breath;
+      display.sprite.y = pose.offsetY;
+      display.sprite.rotation = pose.rotation;
+      const mBase = display.sprite.texture.height > 0 ? meta.spriteHeight / display.sprite.texture.height : 1;
+      display.sprite.scale.set(
+        (self && self.x < m.x ? -mBase : mBase) * pose.scaleXFactor,
+        mBase * pose.scaleYFactor
+      );
       display.sprite.tint = isFlashing ? 0xffb3b3 : 0xffffff;
 
       display.underFx.clear();
