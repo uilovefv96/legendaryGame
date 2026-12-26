@@ -4,7 +4,7 @@ services:
     container_name: legendary-mysql
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:13306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: legendary-root
       MYSQL_DATABASE: legendary_game
@@ -21,6 +21,20 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  legendary-redis:
+    image: redis:8.2-alpine
+    container_name: legendary-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16379:6379"
+    # 在线状态是临时数据，重启后由会话心跳重建。
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   legendary-mysql-data:
