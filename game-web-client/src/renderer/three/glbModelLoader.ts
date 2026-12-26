@@ -11,6 +11,23 @@ export interface LoadedGlbTemplate {
   yawOffset: number;
 }
 
+/** 青衫样板自带骨架与动作，不使用旧长袍的 FBX 或动作库。 */
+export async function loadQingshanTemplate(): Promise<LoadedGlbTemplate | null> {
+  try {
+    const gltf = await new GLTFLoader().loadAsync('/assets/models/characters/hero-qingshan.glb');
+    const clips: Partial<Record<RigAction, THREE.AnimationClip>> = {};
+    for (const clip of gltf.animations) {
+      const action = matchClipAction(clip.name);
+      if (action) clips[action] = clip;
+    }
+    if (!clips.idle || !clips.walk || !clips.attack) return null;
+    const { normalizedRoot, unitScale } = normalizeModelRoot(gltf.scene);
+    return { scene: normalizedRoot, clips, unitScale, yawOffset: 0 };
+  } catch {
+    return null;
+  }
+}
+
 interface ModelConfig {
   fbxUrl?: string;
   glbUrl: string;

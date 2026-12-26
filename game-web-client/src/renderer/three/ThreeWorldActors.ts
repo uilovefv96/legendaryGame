@@ -5,7 +5,7 @@ import {
   attachSwordToRightHand,
   type DynamicRibbonHandle,
 } from './accessorySlots';
-import { tryLoadGlbTemplate, type LoadedGlbTemplate } from './glbModelLoader';
+import { loadQingshanTemplate, tryLoadGlbTemplate, type LoadedGlbTemplate } from './glbModelLoader';
 import { loadNormalizedPropGlb } from './propModelLoader';
 import { computeWalkTimeScale } from './ThreeActorLayer';
 import {
@@ -126,15 +126,16 @@ export class ThreeWorldActors {
   private readonly ringTextures: Record<'hero' | 'ally' | 'enemy' | 'boss' | 'npc', THREE.CanvasTexture>;
   private readonly useExternalModels: boolean;
   private disposed = false;
+  private readonly previewQingshan: boolean;
 
   constructor(parentGroup: THREE.Group, baseMapW: number, baseMapH: number) {
     this.parentGroup = parentGroup;
     this.baseMapW = baseMapW;
     this.baseMapH = baseMapH;
     // 默认采用零粘腿、全可控的精修国风分体骨架 wuxiaRig；仅在 URL 显式携带 ?externalModels=1 时启用外部 FBX/GLB 素体
-    this.useExternalModels =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('externalModels') === '1';
+    const query = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    this.previewQingshan = query.get('hero') === 'qingshan';
+    this.useExternalModels = query.get('externalModels') === '1';
 
     this.shadowTex = createSlantedShadowTexture();
     this.shadowGeo = new THREE.PlaneGeometry(1.55, 0.92);
@@ -149,14 +150,21 @@ export class ThreeWorldActors {
   }
 
   private ensureThemeLoaded(theme: ActorRigTheme): void {
-    if (!this.useExternalModels) return;
-    const cacheKey: ActorRigTheme = theme === 'npc' ? 'ally' : theme;
+    const qingshan = this.previewQingshan && (theme === 'hero' || theme === 'ally');
+    if (!qingshan && !this.useExternalModels) return;
+    const cacheKey = this.modelCacheKey(theme);
     if (this.glbTemplates.has(cacheKey) || this.loadingThemes.has(cacheKey)) return;
     this.loadingThemes.add(cacheKey);
-    void tryLoadGlbTemplate(cacheKey).then((tpl) => {
+    void (qingshan ? loadQingshanTemplate() : tryLoadGlbTemplate(cacheKey)).then((tpl) => {
       if (!tpl || this.disposed) return;
       this.glbTemplates.set(cacheKey, tpl);
     });
+  }
+
+  private modelCacheKey(theme: ActorRigTheme): ActorRigTheme {
+    // 两个阵营共享模型模板；每个角色仍由 cloneSkinned 创建自己的骨骼和动作状态。
+    if (this.previewQingshan && theme === 'ally') return 'hero';
+    return theme === 'npc' && !this.previewQingshan ? 'ally' : theme;
   }
 
   private createOrbitSwords(): THREE.Group {
@@ -213,7 +221,7 @@ export class ThreeWorldActors {
       anchor.add(orbitSwords);
     }
 
-    const cacheKey: ActorRigTheme = theme === 'npc' ? 'ally' : theme;
+    const cacheKey = this.modelCacheKey(theme);
     const glbTpl = this.glbTemplates.get(cacheKey);
     if (glbTpl) {
       const cloned = cloneSkinned(glbTpl.scene);
@@ -240,8 +248,9 @@ export class ThreeWorldActors {
 
       const defaultAct = actions.idle ?? Object.values(actions)[0];
       defaultAct?.play();
+      const usesQingshan = this.previewQingshan && (theme === 'hero' || theme === 'ally');
       const attachedSwordGlow =
-        theme === 'hero' ? attachSwordToRightHand(cloned, glbTpl.unitScale) : undefined;
+        theme === 'hero' || usesQingshan ? attachSwordToRightHand(cloned, glbTpl.unitScale) : undefined;
       const ribbons =
         theme === 'hero' ? attachDynamicRibbonsToWaist(cloned, glbTpl.unitScale, 0x9cd8e2) : undefined;
 
@@ -334,7 +343,7 @@ export class ThreeWorldActors {
       this.ensureThemeLoaded(f.theme);
 
       let rt = this.actors.get(f.key);
-      const cacheKey: ActorRigTheme = f.theme === 'npc' ? 'ally' : f.theme;
+      const cacheKey = this.modelCacheKey(f.theme);
       const glbReadyNow = this.glbTemplates.has(cacheKey);
 
       if (!rt || rt.theme !== f.theme || (!rt.usingGlb && glbReadyNow)) {
