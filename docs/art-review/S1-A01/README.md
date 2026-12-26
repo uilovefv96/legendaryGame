@@ -25,10 +25,11 @@
 
 运行版使用同机位 Blender 原生图。浏览器 1280×720 实走青石街、门洞、城外出口并返回狮后。门内角色变暗，石狮基座遮脚；墙后能看见角色，但局部暗圈仍明显。「城外」只验证穿过墙厚，尚无郊外接景。Vitest 覆盖六地标两两通行、墙体拒绝、正反投影和手动打断。待复核增强细节回填、透明边缘、独立投影、切片及运行时资源占用。
 
-从仓库根目录重导（需同级资产目录、Blender 4.5.18 与 HIP 环境，覆盖四张运行图）：
+从仓库根目录重导到新候选目录（需同级资产目录、Blender 4.5.18 在 PATH 中。下例仅适用于已验证的 AMD HIP 环境；笔记本的渲染设备需单独验证）。核对候选后才整体更新运行图：
 
 ```powershell
-& 'D:/develop/blender-4.5.18-windows-x64/blender.exe' -b ../legendaryGame-assets/maps/city/A01/A01-court-v1.blend --python-exit-code 1 -P tools/map-pipeline/export_a01.py -- --cycles-device HIP --out game-web-client/public/assets/maps/a01
+$candidate = New-Item -ItemType Directory -Path ../legendaryGame-assets/exports/A01/court-review -ErrorAction Stop
+blender -b ../legendaryGame-assets/maps/city/A01/A01-court-v1.blend --python-exit-code 1 -P tools/map-pipeline/export_a01.py -- --cycles-device HIP --out $candidate.FullName
 ```
 
 `scene.png` 无人全景、`floor.png` 移除遮挡体后重渲的铺地、`height.png` 线性表面高度（0～12 米）均为 1440×720；`light.png` 是保留建筑投影的中性材质受光参考，360×180。四图共 3,795,822 字节。本机 `export-a01.log` 按 scene、floor、light、height 顺序记录 6.56、4.85、1.68、2.47 秒，Cycles 日志 Peak 最高 638.62M，不代表整机显存或客户端占用。

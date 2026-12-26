@@ -17,5 +17,10 @@ Thumbs.db
 .env.local
 .env.*.local
 
+# Codex 本机配置和浏览器调试输出；只共享经过脱敏的配置示例。
+/.codex/*
+!/.codex/config.example.toml
+/.playwright-mcp/
+
 # 本地原始高模资产（200万面/70MB+，减面绑骨后再产出轻量 .glb 进 public/assets/models/）
 assets-raw/

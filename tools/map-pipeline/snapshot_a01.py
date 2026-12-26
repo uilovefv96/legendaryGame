@@ -25,7 +25,9 @@ def files():
     for name in ['AGENTS.md', '.gitignore', '.env.example', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'index.html', 'tsconfig.json', 'vite.config.ts']:
         yield web / name
     yield from sorted(web.glob('playwright*.ts'))
-    for name in ['README.md', 'AGENTS.md', '.gitignore']:
+    # 只带可共享的模板和脚本，绝不递归打包本机 .codex 目录。
+    for name in ['README.md', 'AGENTS.md', '.gitignore', '.codex/config.example.toml',
+                 'scripts/check-workstation.ps1', '.agents/skills/proto-sync/SKILL.md', '.cbmignore']:
         yield repo / name
     for name in ['blockout.py', 'court-v1.py', 'A01-layout-v1.blend', 'A01-court-v1.blend', 'layers.py']:
         yield assets / 'maps/city/A01' / name

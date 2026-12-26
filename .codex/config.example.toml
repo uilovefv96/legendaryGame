@@ -1,0 +1,33 @@
+# Windows 示例。仅复制缺少的服务到本机 .codex/config.toml；不要覆盖已有配置。
+# 首次运行需访问依赖源。项目仅跟踪此模板，不保存代理、令牌和个人路径。
+[mcp_servers.context7]
+command = "npx.cmd"
+args = ["-y", "@upstash/context7-mcp@4.9.20"]
+startup_timeout_sec = 60
+
+[mcp_servers.playwright]
+command = "npx.cmd"
+args = ["-y", "@playwright/mcp@0.0.88", "--browser", "chrome", "--headless", "--isolated"]
+startup_timeout_sec = 60
+
+[mcp_servers.chrome-devtools]
+command = "npx.cmd"
+args = ["-y", "chrome-devtools-mcp@1.17.0", "--headless", "--isolated", "--no-usage-statistics", "--no-performance-crux"]
+startup_timeout_sec = 60
+
+# 可选。先安装本机程序，再将 enabled 改为 true。专用 Python 环境请替换为其解释器。
+[mcp_servers.blender]
+enabled = false
+command = "python"
+args = ["-m", "blender_mcp"]
+startup_timeout_sec = 30
+
+[mcp_servers.blender.env]
+BLENDER_HOST = "127.0.0.1"
+BLENDER_MCP_DISABLE_TELEMETRY = "true"
+
+[mcp_servers.codebase-memory-mcp]
+enabled = false
+command = "codebase-memory-mcp.cmd"
+startup_timeout_sec = 30
+tool_timeout_sec = 120
