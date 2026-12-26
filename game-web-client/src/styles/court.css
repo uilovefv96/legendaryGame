@@ -1,0 +1,10 @@
+.court { position: fixed; inset: 0; background: #211e19; color: #f5dfae; font: 18px SimSun, serif; }
+.court canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.court header, .court nav { position: absolute; background: #1b1915eb; border: 1px solid #92774b; box-shadow: 0 3px 14px #110d0890; }
+.court header { left: 16px; top: 16px; padding: 10px 16px; letter-spacing: 3px; }
+.court a { color: #d1c2a8; font-size: 13px; margin-left: 12px; letter-spacing: normal; }
+.court nav { bottom: 12px; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 96%; padding: 6px; }
+.court nav div { font-size: 13px; line-height: 24px; color: #dacdb6; }
+.court button { padding: 7px 12px; border: 1px solid transparent; background: transparent; cursor: pointer; color: inherit; font: 16px SimSun, serif; }
+.court button:hover, .court button[aria-pressed=true] { border-color: #b19163; background: #703326; }
+@media(max-width: 640px) { .court button { font-size: 13px; padding: 6px 3px; } }

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>古城门 · V01 镜头评审</title>
+<style>
+body{margin:0;background:#151513;color:#e4d6bc;font:15px system-ui}main{max-width:1720px;margin:auto;padding:2vw}header,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font:24px SimSun,serif;margin-right:auto}button,select{font:inherit;color:inherit;background:#2d2a24;border:1px solid #746549;padding:8px 16px;cursor:pointer}button[aria-pressed=true]{background:#71432e;border-color:#e1c08c}img{width:100%;display:block;margin:12px 0}p{color:#c1b59f;line-height:1.8}a{color:#dfb979}
+</style>
+<main>
+<header><h1>古城门 · 镜头对照</h1><select aria-label="分辨率"><option value="1920">1920 × 1080 · 主基准</option><option value="2560">2560 × 1440 · 复核</option><option value="3440">3440 × 1440 · 历史参考</option></select><button id="base">A　原镜头</button><button id="wide">B　宽镜头</button></header>
+<img alt="青石街站位实机截图">
+<section><strong aria-live="polite"></strong><span>方向键左右切换镜头 · 点击画面切换 A/B</span></section>
+<p>同一母版、角色、站位和光照，隐藏操作栏。观察左侧院门、右侧城门、近景屋檐和人物轮廓。宽幅版补渲左右两侧，仍沿用原有每米像素数。<a href="../round-01/A01-v1.png">画风基准</a>　<a href="finish-v1.png">材质方向</a></p>
+</main>
+<script>
+const image=document.querySelector('img'), resolution=document.querySelector('select');
+let current='wide';
+function show(mode){
+ current=mode;
+ for(const button of document.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.id===mode));
+ image.src=`${mode}-${resolution.value}.jpg`;
+ document.querySelector('strong').textContent=`人物标称高度占比：${mode==='wide'?'10.0':resolution.value==='3440'?'13.1':'12.1'}%`;
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>show(button.id);
+resolution.onchange=()=>show(current);
+image.onclick=()=>show(current==='wide'?'base':'wide');
+window.onkeydown=e=>{if(e.target!==resolution && ['ArrowLeft','ArrowRight'].includes(e.key))show(e.key==='ArrowLeft'?'base':'wide')};
+show(current);
+</script>
+</html>

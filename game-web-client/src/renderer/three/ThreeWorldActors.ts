@@ -128,7 +128,8 @@ export class ThreeWorldActors {
   private disposed = false;
   private readonly previewQingshan: boolean;
 
-  constructor(parentGroup: THREE.Group, baseMapW: number, baseMapH: number) {
+  // 定点截图固定动作起点；正常漫游与多人场景保留各角色随机相位。
+  constructor(parentGroup: THREE.Group, baseMapW: number, baseMapH: number, private readonly initialPhase?: number) {
     this.parentGroup = parentGroup;
     this.baseMapW = baseMapW;
     this.baseMapH = baseMapH;
@@ -270,8 +271,8 @@ export class ThreeWorldActors {
         yawOffset: glbTpl.yawOffset,
         theme,
         yaw: initialYaw,
-        walkPhase: Math.random(),
-        idlePhase: Math.random(),
+        walkPhase: this.initialPhase ?? Math.random(),
+        idlePhase: this.initialPhase ?? Math.random(),
         lastMx: Number.NaN,
         lastMy: Number.NaN,
         smoothMapSpeed: 0,
@@ -327,8 +328,8 @@ export class ThreeWorldActors {
       yawOffset: 0,
       theme,
       yaw: initialYaw,
-      walkPhase: Math.random(),
-      idlePhase: Math.random(),
+      walkPhase: this.initialPhase ?? Math.random(),
+      idlePhase: this.initialPhase ?? Math.random(),
       lastMx: Number.NaN,
       lastMy: Number.NaN,
       smoothMapSpeed: 0,

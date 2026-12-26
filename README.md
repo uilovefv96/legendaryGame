@@ -11,13 +11,15 @@
 
 ## 快速启动
 
+换机先看[本地运行与笔记本交接清单](docs/本地运行.md)。前端按 **1920×1080** 开发，2560×1440 复核。只调 A01 画面时打开 `http://127.0.0.1:5173/?preview=a01`，端口以终端为准，无需后端。
+
 ```powershell
 # 1. 启动 Web 客户端（默认 http://127.0.0.1:5173/，支持无后端本地漫游）
 cd game-web-client
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev
 
-# 2. 启动 Java 服务端（可选，开启多人联机权威同步）
+# 2. 在另一个终端从完整仓库根目录启动 Java 服务端（可选，开启多人联机权威同步）
 mvn -pl game-server/game-server-bootstrap -am install -DskipTests
 mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 ```
