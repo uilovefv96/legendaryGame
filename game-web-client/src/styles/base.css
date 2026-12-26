@@ -175,7 +175,7 @@ body,
 .wx-login-bg {
   position: absolute;
   inset: -3%;
-  background: url('/assets/wuxia/maps/world-wuxia-dark.jpg') center / cover no-repeat;
+  background: url('/assets/wuxia/maps/linchuan.png') center / cover no-repeat;
   filter: brightness(0.76) contrast(1.04);
   animation: wxSlowPan 22s ease-in-out infinite alternate;
 }

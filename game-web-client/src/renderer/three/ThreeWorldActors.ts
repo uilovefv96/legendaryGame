@@ -138,7 +138,7 @@ export class ThreeWorldActors {
     this.useExternalModels = query.get('externalModels') === '1';
 
     this.shadowTex = createSlantedShadowTexture();
-    this.shadowGeo = new THREE.PlaneGeometry(1.55, 0.92);
+    this.shadowGeo = new THREE.PlaneGeometry(1.95, 1.1);
     this.ringGeo = new THREE.PlaneGeometry(1.25, 0.72);
     this.ringTextures = {
       hero: createGroundRingTexture('rgba(98, 242, 200, 0.72)'),
@@ -194,6 +194,7 @@ export class ThreeWorldActors {
     // 统一左上方太阳光斜向投影（向右下方拉长）
     const shadowMat = new THREE.MeshBasicMaterial({
       map: this.shadowTex,
+      side: THREE.DoubleSide,
       transparent: true,
       depthWrite: false,
       opacity: 0.92,

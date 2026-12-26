@@ -259,6 +259,7 @@ export function WuxiaThreeStage({
     const textureLoader = new THREE.TextureLoader();
     const zoneTextures = new Map<string, THREE.Texture>();
     for (const z of ZONES_CONFIG) {
+      if (z.id === 'linchuan') continue;
       const tex = textureLoader.load(z.mapAsset);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearFilter;

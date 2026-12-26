@@ -36,10 +36,10 @@ export function WuxiaLoginScreen({
       <div className="wx-login-card">
         <div className="wx-title-block">
           <div className="wx-seal-row">
-            <span className="wx-seal">封神</span>
-            <span className="wx-poetic">一城青瓦 · 踏雪过桥</span>
+            <span className="wx-seal">临川</span>
+            <span className="wx-poetic">春入临川 · 竹溪问渡</span>
           </div>
-          <h1 className="wx-main-title">雪落青瓦 · 江湖行</h1>
+          <h1 className="wx-main-title">临川 · 江湖行</h1>
           <p className="wx-sub-title">Legendary Online · 2.5D 国风写实多人联机 ARPG</p>
         </div>
 
@@ -80,13 +80,13 @@ export function WuxiaLoginScreen({
               disabled={busy}
               onClick={() => onEnterPreview(account)}
             >
-              踏雪预览（免开服务端直接体验）
+              漫游临川府 · 市集与郊外
             </button>
           </div>
         </form>
 
         <div className="wx-login-foot">
-          <span>WASD / 点地漫游 · 1/2/3/4 剑诀与御剑穿云 · C/B 角色行囊 · M 舆图 · Q 雪晴</span>
+          <span>WASD / 点地漫游 · 滚轮缩放 · 点击路人交谈 · M 舆图 · C/B 行囊</span>
         </div>
       </div>
     </div>

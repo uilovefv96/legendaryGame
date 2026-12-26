@@ -210,6 +210,8 @@ export function useGameClient() {
       }
 
       runModeRef.current = 'online';
+      zoneIdRef.current = 'snow-town';
+      setZoneId('snow-town');
       setRunMode('online');
       clearWalkPath();
       stopTimers();
@@ -283,7 +285,7 @@ export function useGameClient() {
     [clearWalkPath, pushLog, setGroundLoot]
   );
 
-  /** 离线踏雪预览模式：无需启动 Java 服务端，即可直观验收 2.5D 场景、穿云御剑、战斗与装备面板。 */
+  /** 离线漫游预览模式：无需启动 Java 服务端，即可直观验收 2.5D 场景、穿云御剑、战斗与装备面板。 */
   const enterPreview = useCallback(
     (requestedAccount: string) => {
       const cleanAccount = requestedAccount.trim() || defaultAccount;
@@ -292,17 +294,17 @@ export function useGameClient() {
       socketRef.current.close();
       runModeRef.current = 'preview';
       setRunMode('preview');
-      zoneIdRef.current = 'snow-town';
-      setZoneId('snow-town');
+      zoneIdRef.current = 'linchuan';
+      setZoneId('linchuan');
       setAccountName(cleanAccount);
       setErrorText('');
       setPingMs(0);
-      setSceneId('preview-snow-town');
+      setSceneId('preview-linchuan');
       setCurrentHp(maxHpRef.current);
       localPlayerIdRef.current = cleanAccount;
       setLocalPlayerId(cleanAccount);
 
-      const { zone, monsters: initialMonsters } = createZoneMonsters('snow-town');
+      const { zone, monsters: initialMonsters } = createZoneMonsters('linchuan');
       const initialPlayers: Record<string, PlayerEntity> = {
         [cleanAccount]: {
           playerId: cleanAccount,
@@ -327,7 +329,7 @@ export function useGameClient() {
       effectsRef.current = createEmptyEffects();
       setPhase('in_scene');
 
-      pushLog('system', `已进入【大世界漫游】：按 R 服用金创丹，按 4 御剑穿云，顶栏可切换三大江湖区域`);
+      pushLog('system', `已进入【大世界漫游】：临川府东门外，过桥即是桃花坞`);
     },
     [clearWalkPath, defaultAccount, pushLog, setGroundLoot, stopTimers]
   );
@@ -336,7 +338,7 @@ export function useGameClient() {
   useEffect(() => {
     if (phase !== 'in_scene' || runMode !== 'preview') return;
     const timerId = window.setInterval(() => {
-      if (runModeRef.current !== 'preview') return;
+      if (runModeRef.current !== 'preview' || zoneIdRef.current === 'linchuan') return;
       const self = playersRef.current[localPlayerIdRef.current];
       const now = performance.now();
       const t = now / 1000;

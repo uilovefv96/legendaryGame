@@ -68,5 +68,11 @@
       { "monsterId": "monster-003", "x": 2.0, "y": 1.4, "health": 55, "damage": 16 },
       { "monsterId": "monster-002", "x": 4.6, "y": 1.2, "health": 60, "damage": 18 }
     ]
+  },
+  {
+    "id": "linchuan", "name": "临川府", "seal": "春", "heading": "春入临川",
+    "subtitle": "出东华门，沿竹溪过望春桥", "mapAsset": "/assets/wuxia/maps/linchuan.png",
+    "showTownNpcs": false, "ambientTone": "town", "spawn": { "x": 314, "y": 406 },
+    "lights": [], "monsters": []
   }
 ]
