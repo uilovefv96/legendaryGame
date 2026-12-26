@@ -1,0 +1,17 @@
+# 冻结的 Unity 客户端与原始美术资产
+/game-client/
+assets-raw/
+
+# 本地配置、依赖和构建产物
+.git/
+.idea/
+.env
+.env.local
+.env.*.local
+node_modules/
+target/
+out/
+dist/
+coverage/
+test-results/
+playwright-report/
