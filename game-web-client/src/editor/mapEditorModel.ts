@@ -82,6 +82,17 @@ export interface EditorAtmosphereZone {
   layer: number;
 }
 
+/** P2 编辑器素材库摆件实例（只存稳定 prefabId 与变换，不把图片二进制写入地图 JSON）。 */
+export interface EditorPropPlacement {
+  id: string;
+  prefabId: string;
+  x: number;
+  y: number;
+  scale?: number;
+  flipX?: boolean;
+  layer: number;
+}
+
 export interface MapEditorDocument {
   sceneId: string;
   revision: string;
@@ -95,6 +106,7 @@ export interface MapEditorDocument {
   landmarks: EditorLandmark[];
   spawns: EditorSpawnZone[];
   atmosphereZones?: EditorAtmosphereZone[];
+  props?: EditorPropPlacement[];
 }
 
 export interface ValidationIssue {
@@ -126,6 +138,7 @@ export interface ClientMapExport {
   landmarks: EditorLandmark[];
   spawns: EditorSpawnZone[];
   atmosphereZones: EditorAtmosphereZone[];
+  props?: EditorPropPlacement[];
 }
 
 export interface ServerMapExport {
@@ -677,6 +690,7 @@ export function exportDualPayloads(doc: MapEditorDocument): DualExportResult {
     landmarks: doc.landmarks.map((lm) => ({ ...lm })),
     spawns: doc.spawns.map((sp) => ({ ...sp })),
     atmosphereZones: (doc.atmosphereZones ?? []).map((az) => ({ ...az })),
+    props: (doc.props ?? []).map((pr) => ({ ...pr })),
   };
 
   return { ok: true, issues: [], navVersion, client, server };

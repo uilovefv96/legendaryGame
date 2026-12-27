@@ -11,6 +11,11 @@ import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
 import type { LocalWindZone } from './windField';
 import type { WorldLanternSource, WorldWaterZone } from './worldAtmosphere';
 import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
+import {
+  DEFAULT_WORLD_PROPS,
+  type WorldPropPlacement,
+  type WorldPropPrefabId,
+} from './worldPropsCatalog';
 
 /** 编辑器导出包向大世界预览热重载的本地存储键（仅用于本机联调复现）。 */
 export const EDITOR_PREVIEW_EXPORT_STORAGE_KEY = 'legendary.map.previewClientExport.v1';
@@ -96,6 +101,8 @@ export interface WorldStreamManifest {
   windZones: LocalWindZone[];
   /** 来自编辑器氛围区与竹溪预置的水域波纹区（自动排除桥面）。 */
   waterZones: WorldWaterZone[];
+  /** 大世界 2.5D 场景摆件列表（合并编辑器 P2 摆放与城郊/竹溪/营地默认布景）。 */
+  props: WorldPropPlacement[];
 }
 
 /**
@@ -113,6 +120,7 @@ export function mountClientMapIntoWorld(
   lanterns: WorldLanternSource[];
   windZones: LocalWindZone[];
   waterZones: WorldWaterZone[];
+  props: WorldPropPlacement[];
 } {
   const reviewPadX = ((clientMap.projection.reviewWidth || clientMap.projection.width) - clientMap.projection.width) / 2;
   const toWorldPx = (x: number, y: number): [number, number] => {
@@ -180,7 +188,19 @@ export function mountClientMapIntoWorld(
       };
     });
 
-  return { blocks, junctions, landmarks, lanterns, windZones, waterZones };
+  const props: WorldPropPlacement[] = (clientMap.props ?? []).map((pr) => {
+    const [wx, wy] = toWorldPx(pr.x, pr.y);
+    return {
+      id: `${clientMap.sceneId}:${pr.id}`,
+      prefabId: pr.prefabId as WorldPropPrefabId,
+      x: wx,
+      y: wy,
+      scale: pr.scale,
+      flipX: pr.flipX,
+    };
+  });
+
+  return { blocks, junctions, landmarks, lanterns, windZones, waterZones, props };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */
@@ -325,8 +345,9 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
   ];
 
   const b01Lanterns: WorldLanternSource[] = [
-    { id: 'B01:bridge-lantern-north', x: 1455, y: 1425, lampX: 1455, lampY: 1365, radiusPx: 165, intensity: 0.85 },
-    { id: 'B01:bridge-lantern-south', x: 1615, y: 1735, lampX: 1615, lampY: 1675, radiusPx: 165, intensity: 0.85 },
+    { id: 'B01:bridge-lantern-north', x: 1438, y: 1420, lampX: 1438, lampY: 1356, radiusPx: 165, intensity: 0.85 },
+    { id: 'B01:bridge-lantern-south', x: 1632, y: 1742, lampX: 1632, lampY: 1678, radiusPx: 165, intensity: 0.85 },
+    { id: 'CAMP:campfire-glow', x: 3425, y: 2495, lampX: 3425, lampY: 2465, radiusPx: 230, intensity: 0.98 },
   ];
   const b01WindZones: LocalWindZone[] = [
     { id: 'B01:stream-breeze', x: 1535, y: 1580, radiusPx: 520, intensity: 0.78 },
@@ -352,5 +373,6 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     lanterns: [...a01Mounted.lanterns, ...b01Lanterns],
     windZones: [...a01Mounted.windZones, ...b01WindZones],
     waterZones: [...a01Mounted.waterZones, ...b01WaterZones],
+    props: [...a01Mounted.props, ...DEFAULT_WORLD_PROPS],
   };
 }

@@ -16,6 +16,7 @@ import { createSlantedShadowTexture } from './ThreeWorldActors';
 import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
 import {
   DEFAULT_WIND_CONFIG,
+  sampleWindField,
   type WindFieldConfig,
   type WindQualityMode,
 } from './windField';
@@ -27,13 +28,13 @@ import {
   type WorldTimeOfDay,
 } from './worldAtmosphere';
 import {
-  CHUNK_LOD_PIXELS,
   WorldChunkStreamCache,
   worldPointToChunk,
   type ChunkCoord,
   type ChunkLod,
   type ChunkStreamStats,
 } from './worldChunkManager';
+import { createWuxiaChunkTexture } from './worldChunkTexture';
 import {
   clearEditorExportForWorldPreview,
   createDefaultWorldManifest,
@@ -42,97 +43,15 @@ import {
   isWorldSegmentClear,
   loadEditorExportForWorldPreview,
   type WorldA01ArtRevision,
-  type WorldChunkManifestEntry,
-  type WorldZoneBiome,
 } from './worldManifest';
+import {
+  createProceduralPropTexture,
+  getPropPrefab,
+  type WorldPropPrefabId,
+} from './worldPropsCatalog';
 import { createWorldCombatEngine } from './worldCombat';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
-
-/**
- * 程序化生成 512 / 1024 / 2048 档位无缝分块纹理（作为 B01 烘图合入前的可交互流式占位块）。
- * 严格使用 ClampToEdgeWrapping 与无缝周期网格，保证相邻 1024 块拼接处零黑线、零跳位。
- */
-function createProceduralChunkTexture(
-  entry: WorldChunkManifestEntry,
-  coord: ChunkCoord,
-  lod: ChunkLod,
-  showGrid: boolean
-): THREE.CanvasTexture {
-  const px = Math.min(1024, CHUNK_LOD_PIXELS[lod]);
-  const canvas = document.createElement('canvas');
-  canvas.width = px;
-  canvas.height = px;
-  const ctx = canvas.getContext('2d')!;
-
-  const baseFill: Record<WorldZoneBiome, string> = {
-    'city-gate': '#59554d',
-    'official-road': '#5c584e',
-    'bamboo-stream': '#3e4e47',
-    'wild-woods': '#464d42',
-  };
-  ctx.fillStyle = baseFill[entry.biome];
-  ctx.fillRect(0, 0, px, px);
-
-  const step = px / 16;
-  ctx.strokeStyle = entry.biome === 'city-gate' ? 'rgba(32, 30, 26, 0.34)' : 'rgba(28, 34, 30, 0.24)';
-  ctx.lineWidth = Math.max(1, px / 512);
-  for (let i = -16; i <= 32; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * step, 0);
-    ctx.lineTo(i * step + px, px);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(i * step, 0);
-    ctx.lineTo(i * step - px, px);
-    ctx.stroke();
-  }
-
-  // 贯通城郊官道
-  ctx.save();
-  ctx.strokeStyle = entry.biome === 'city-gate' ? 'rgba(128, 122, 108, 0.55)' : 'rgba(116, 106, 88, 0.48)';
-  ctx.lineWidth = px * 0.22;
-  ctx.beginPath();
-  ctx.moveTo(-px * 0.1, -px * 0.1);
-  ctx.lineTo(px * 1.1, px * 1.1);
-  ctx.stroke();
-  ctx.restore();
-
-  // B01 竹溪石桥：与 worldManifest 中的深水区阻挡和石桥通道 1:1 对齐
-  if (entry.biome === 'bamboo-stream') {
-    ctx.fillStyle = 'rgba(28, 66, 74, 0.78)';
-    ctx.fillRect(0, px * 0.44, px, px * 0.24);
-    if (coord.col === 1 && coord.row === 1) {
-      // 青石桥面（对应 x ∈ [1410, 1660] -> 块内 [386, 636]）
-      ctx.fillStyle = '#857f74';
-      ctx.fillRect(px * 0.377, px * 0.36, px * 0.244, px * 0.38);
-      ctx.strokeStyle = '#3d3932';
-      ctx.lineWidth = Math.max(2, px / 256);
-      ctx.strokeRect(px * 0.377, px * 0.36, px * 0.244, px * 0.38);
-    }
-  }
-
-  if (showGrid) {
-    ctx.strokeStyle = 'rgba(243, 198, 105, 0.65)';
-    ctx.lineWidth = Math.max(2, px / 256);
-    ctx.strokeRect(1, 1, px - 2, px - 2);
-    ctx.fillStyle = 'rgba(24, 20, 16, 0.75)';
-    ctx.fillRect(16, 16, 300, 44);
-    ctx.fillStyle = '#f5dfae';
-    ctx.font = `bold ${Math.max(14, px / 36)}px Consolas, monospace`;
-    ctx.fillText(`${coord.key} · ${entry.title} (${CHUNK_LOD_PIXELS[lod]}px)`, 26, 44);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 interface ChunkMeshResource {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -180,7 +99,7 @@ export function WorldStreamStage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [quality, setQuality] = useState<GraphicsQualityPresetId>('high');
   const [lod, setLod] = useState<ChunkLod>('standard');
-  const [showGrid, setShowGrid] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState<WorldTimeOfDay>('day');
   const [windMode, setWindMode] = useState<'gust' | 'paused' | 'off'>('gust');
   const [crowdStress, setCrowdStress] = useState(false);
@@ -435,7 +354,7 @@ export function WorldStreamStage() {
 
     const loadChunk = (coord: ChunkCoord, targetLod: ChunkLod): ChunkMeshResource => {
       const entry = manifest.chunks[coord.key];
-      const texture = createProceduralChunkTexture(entry, coord, targetLod, showGridRef.current);
+      const texture = createWuxiaChunkTexture(entry, coord, targetLod, showGridRef.current);
       const mat = new THREE.MeshBasicMaterial({ map: texture, depthWrite: true });
       const mesh = new THREE.Mesh(chunkGeo, mat);
       mesh.position.set(
@@ -446,6 +365,46 @@ export function WorldStreamStage() {
       chunkGroup.add(mesh);
       return { mesh, texture };
     };
+
+    // 挂载大世界 40+ 处古风 2.5D 场景摆件（按 prefabId 共享贴图，按脚点 y 精确排序前后遮挡）
+    const propsGroup = new THREE.Group();
+    const propTextures = new Map<WorldPropPrefabId, THREE.Texture>();
+    const propMaterials = new Map<WorldPropPrefabId, THREE.MeshBasicMaterial>();
+    const propGeos: THREE.PlaneGeometry[] = [];
+    const windSwayProps: Array<{ mesh: THREE.Mesh; wx: number; wy: number; phase: number }> = [];
+
+    for (const item of manifest.props) {
+      const def = getPropPrefab(item.prefabId);
+      let mat = propMaterials.get(def.id);
+      if (!mat) {
+        const tex = def.spriteUrl ? texLoader.load(def.spriteUrl) : createProceduralPropTexture(def);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        propTextures.set(def.id, tex);
+        mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          alphaTest: 0.08,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        propMaterials.set(def.id, mat);
+      }
+      const scale = item.scale ?? 1;
+      const w = def.widthPx * scale;
+      const h = def.heightPx * scale;
+      const geo = new THREE.PlaneGeometry(w, h);
+      // 将几何原点对齐到脚点基线，确保微风摇曳围绕根部旋转不漂移
+      geo.translate(0, h * (0.5 - def.anchorBottomRatio), 0);
+      propGeos.push(geo);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(item.x, -item.y, 20 + item.y * 0.01);
+      if (item.flipX) mesh.scale.x = -1;
+      propsGroup.add(mesh);
+      if (def.swayWithWind) {
+        windSwayProps.push({ mesh, wx: item.x, wy: item.y, phase: (item.x * 0.013 + item.y * 0.007) % 6.28 });
+      }
+    }
+    scene.add(propsGroup);
 
     const disposeChunk = (res: ChunkMeshResource) => {
       chunkGroup.remove(res.mesh);
@@ -1097,6 +1056,13 @@ export function WorldStreamStage() {
       for (const r of mountedRegions) {
         r.backMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
       }
+      for (const [prefabId, mat] of propMaterials) {
+        if (prefabId === 'prop-campfire') {
+          mat.color.setRGB(1, 0.96, 0.9);
+        } else {
+          mat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
+        }
+      }
       const windQuality: WindQualityMode =
         windModeRef.current === 'off' || !activeProfile.enableWindSway
           ? 'off'
@@ -1108,6 +1074,10 @@ export function WorldStreamStage() {
         enabled: windModeRef.current !== 'off',
         quality: windQuality,
       };
+      for (const sp of windSwayProps) {
+        const ws = sampleWindField(sp.wx, sp.wy, windTimeSec, windConfig, manifest.windZones, sp.phase, 0.65);
+        sp.mesh.rotation.z = -ws.sway * 0.055;
+      }
       atmosphere.update(elapsedSec, windTimeSec, todLighting, {
         water: activeProfile.enableWaterShader,
         lantern: activeProfile.enableLanternGlow,
@@ -1254,6 +1224,9 @@ export function WorldStreamStage() {
       cache.clear(disposeChunk);
       atmosphere.dispose();
       for (const r of mountedRegions) r.dispose();
+      for (const g of propGeos) g.dispose();
+      for (const m of propMaterials.values()) m.dispose();
+      for (const t of propTextures.values()) t.dispose();
       for (const ev of enemyVisuals) {
         ev.warnGeo.dispose();
         ev.warnMat.dispose();

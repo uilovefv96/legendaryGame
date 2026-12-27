@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_WIND_CONFIG, sampleWindField, type LocalWindZone } from '../renderer/three/windField';
 import { saveEditorExportForWorldPreview } from '../renderer/three/worldManifest';
+import {
+  getPropPrefab,
+  WORLD_PROP_CATALOG,
+  type WorldPropPrefabId,
+} from '../renderer/three/worldPropsCatalog';
 import type { StreetPoint } from '../state/streetNavigation';
 import {
   createA01EditorDocument,
@@ -17,13 +22,14 @@ import {
 } from './mapEditorModel';
 import './mapEditor.css';
 
-type EditorTool = 'select' | 'block' | 'junction' | 'landmark' | 'spawn' | 'atmosphere' | 'route';
+type EditorTool = 'select' | 'block' | 'junction' | 'landmark' | 'spawn' | 'atmosphere' | 'prop' | 'route';
 type SelectedRef =
   | { kind: 'block'; id: string }
   | { kind: 'junction'; id: string }
   | { kind: 'landmark'; id: string }
   | { kind: 'spawn'; id: string }
   | { kind: 'atmosphere'; id: string }
+  | { kind: 'prop'; id: string }
   | null;
 
 const LAYER_LABELS: Array<{ id: EditorLayerId; label: string }> = [
@@ -58,6 +64,7 @@ export function MapEditorApp() {
   const [undoStack, setUndoStack] = useState<MapEditorDocument[]>([]);
   const [redoStack, setRedoStack] = useState<MapEditorDocument[]>([]);
   const [tool, setTool] = useState<EditorTool>('select');
+  const [activePrefabId, setActivePrefabId] = useState<WorldPropPrefabId>('prop-pine-tree');
   const [selected, setSelected] = useState<SelectedRef>(null);
   const [layers, setLayers] = useState<Record<EditorLayerId, boolean>>({
     scene: true,
@@ -285,6 +292,24 @@ export function MapEditorApp() {
         ],
       }));
       setSelected({ kind: 'atmosphere', id });
+    } else if (tool === 'prop') {
+      const id = `prp-${doc.sceneId.toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
+      commitDoc((prev) => ({
+        ...prev,
+        props: [
+          ...(prev.props ?? []),
+          {
+            id,
+            prefabId: activePrefabId,
+            x: wx,
+            y: wy,
+            scale: 1,
+            flipX: false,
+            layer: 0,
+          },
+        ],
+      }));
+      setSelected({ kind: 'prop', id });
     } else if (tool === 'route') {
       if (!routeStart || routeEnd) {
         setRouteStart({ x: wx, y: wy });
@@ -438,6 +463,8 @@ export function MapEditorApp() {
         return { ...prev, landmarks: prev.landmarks.filter((l) => l.id !== selected.id) };
       if (selected.kind === 'atmosphere')
         return { ...prev, atmosphereZones: (prev.atmosphereZones ?? []).filter((a) => a.id !== selected.id) };
+      if (selected.kind === 'prop')
+        return { ...prev, props: (prev.props ?? []).filter((pr) => pr.id !== selected.id) };
       return { ...prev, spawns: prev.spawns.filter((s) => s.id !== selected.id) };
     });
     setSelected(null);
@@ -449,6 +476,7 @@ export function MapEditorApp() {
   const selectedSpawn = selected?.kind === 'spawn' ? doc.spawns.find((s) => s.id === selected.id) : null;
   const selectedAtmosphere =
     selected?.kind === 'atmosphere' ? (doc.atmosphereZones ?? []).find((a) => a.id === selected.id) : null;
+  const selectedProp = selected?.kind === 'prop' ? (doc.props ?? []).find((pr) => pr.id === selected.id) : null;
 
   return (
     <div className="map-editor">
@@ -462,6 +490,7 @@ export function MapEditorApp() {
         <button aria-pressed={tool === 'landmark'} onClick={() => setTool('landmark')}>放地标/出生</button>
         <button aria-pressed={tool === 'spawn'} onClick={() => setTool('spawn')}>放刷新区</button>
         <button aria-pressed={tool === 'atmosphere'} onClick={() => setTool('atmosphere')}>放氛围区</button>
+        <button aria-pressed={tool === 'prop'} onClick={() => setTool('prop')}>放素材摆件</button>
         <button aria-pressed={tool === 'route'} onClick={() => setTool('route')}>寻路测试</button>
         {tool === 'block' && draftPoly.length >= 3 && (
           <button onClick={finishDraftPolygon}>完成闭合 ({draftPoly.length}点)</button>
@@ -542,6 +571,25 @@ export function MapEditorApp() {
                 >
                   <span>{sp.name}</span>
                   <span className="tag">{sp.kind}×{sp.count}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="map-editor-section">
+            <h2>素材摆件库 P2 ({WORLD_PROP_CATALOG.length})</h2>
+            <div className="map-editor-list">
+              {WORLD_PROP_CATALOG.map((pf) => (
+                <button
+                  key={pf.id}
+                  aria-pressed={tool === 'prop' && activePrefabId === pf.id}
+                  onClick={() => {
+                    setActivePrefabId(pf.id);
+                    setTool('prop');
+                  }}
+                >
+                  <span>{pf.name}</span>
+                  <span className="tag">{pf.category}</span>
                 </button>
               ))}
             </div>
@@ -822,6 +870,37 @@ export function MapEditorApp() {
                     </g>
                   );
                 })}
+
+              {(doc.props ?? []).map((pr) => {
+                const s = worldToSvg(pr);
+                const def = getPropPrefab(pr.prefabId as WorldPropPrefabId);
+                const isSel = selected?.kind === 'prop' && selected.id === pr.id;
+                return (
+                  <g
+                    key={pr.id}
+                    onClick={(ev) => {
+                      if (tool !== 'select') return;
+                      ev.stopPropagation();
+                      setSelected({ kind: 'prop', id: pr.id });
+                    }}
+                  >
+                    <rect
+                      x={s.x - 16}
+                      y={s.y - 24}
+                      width={32}
+                      height={24}
+                      rx={4}
+                      fill="rgba(78, 138, 92, 0.45)"
+                      stroke={isSel ? '#ffe27a' : '#8ae0a2'}
+                      strokeWidth={isSel ? 2.2 : 1.3}
+                    />
+                    <circle cx={s.x} cy={s.y} r={3.5} fill="#ffe27a" />
+                    <text x={s.x} y={s.y - 28} textAnchor="middle" fill="#e6ffe8" fontSize={11}>
+                      {def.name}
+                    </text>
+                  </g>
+                );
+              })}
 
               {routeStart && (
                 <g pointerEvents="none">
@@ -1155,6 +1234,67 @@ export function MapEditorApp() {
                   </div>
                 </div>
                 <button onClick={deleteSelected}>删除氛围区</button>
+              </div>
+            )}
+
+            {selectedProp && (
+              <div>
+                <div className="map-editor-field">
+                  <label>素材预制体</label>
+                  <select
+                    value={selectedProp.prefabId}
+                    onChange={(e) =>
+                      commitDoc((p) => ({
+                        ...p,
+                        props: (p.props ?? []).map((pr) =>
+                          pr.id === selectedProp.id ? { ...pr, prefabId: e.target.value } : pr
+                        ),
+                      }))
+                    }
+                  >
+                    {WORLD_PROP_CATALOG.map((pf) => (
+                      <option key={pf.id} value={pf.id}>
+                        {pf.name} ({pf.category})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="map-editor-row">
+                  <div className="map-editor-field">
+                    <label>缩放</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.5"
+                      max="2"
+                      value={selectedProp.scale ?? 1}
+                      onChange={(e) =>
+                        commitDoc((p) => ({
+                          ...p,
+                          props: (p.props ?? []).map((pr) =>
+                            pr.id === selectedProp.id ? { ...pr, scale: Number(e.target.value) } : pr
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="map-editor-field">
+                    <label>水平翻转</label>
+                    <button
+                      onClick={() =>
+                        commitDoc((p) => ({
+                          ...p,
+                          props: (p.props ?? []).map((pr) =>
+                            pr.id === selectedProp.id ? { ...pr, flipX: !pr.flipX } : pr
+                          ),
+                        }))
+                      }
+                    >
+                      {selectedProp.flipX ? '已翻转' : '正向'}
+                    </button>
+                  </div>
+                </div>
+                <button onClick={deleteSelected}>删除摆件</button>
               </div>
             )}
           </section>
