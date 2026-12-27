@@ -81,14 +81,125 @@ def hex_to_rgba(hex_str: str) -> tuple[float, float, float, float]:
     return (lin(r), lin(g), lin(b), 1.0)
 
 
-def make_pbr_material(name: str, hex_color: str, roughness: float = 0.72, metallic: float = 0.0) -> bpy.types.Material:
+_PBR_TEX_CACHE: dict[str, tuple[bpy.types.Image, bpy.types.Image]] = {}
+
+
+def _get_or_create_fabric_pbr_maps(surface_kind: str) -> tuple[bpy.types.Image, bpy.types.Image]:
+    """生成轻量可平铺 128×128 织物/皮革/做旧金属微纹理（法线贴图 + 粗糙度贴图）并缓存复用。
+
+    使用 128×128 可平铺像素贴图而非 Blender 程序节点，确保导出 GLB 后在 Three.js 中直接呈现
+    真实布纹、皮纹与金饰拉丝光泽，同时严格维持单件服装体积在 40~140 KB 内且不破坏染色通道。
+    """
+    cached = _PBR_TEX_CACHE.get(surface_kind)
+    if cached is not None:
+        return cached
+
+    size = 128
+    norm_img = bpy.data.images.new(f"PBR_{surface_kind}_Normal", width=size, height=size, alpha=False)
+    norm_img.colorspace_settings.name = "Non-Color"
+    rough_img = bpy.data.images.new(f"PBR_{surface_kind}_Rough", width=size, height=size, alpha=False)
+    rough_img.colorspace_settings.name = "Non-Color"
+
+    # 构建可无缝平铺的高度场 -> 切线空间法线 + 粗糙度微起伏
+    heights = [[0.0] * size for _ in range(size)]
+    for y in range(size):
+        vy = (y / size) * 2.0 * math.pi
+        for x in range(size):
+            vx = (x / size) * 2.0 * math.pi
+            if surface_kind == "leather":
+                h = (
+                    0.45 * math.sin(vx * 7.0 + math.cos(vy * 5.0))
+                    + 0.35 * math.cos(vy * 9.0 + math.sin(vx * 6.0))
+                    + 0.20 * math.sin((vx + vy) * 15.0)
+                )
+            elif surface_kind == "metal":
+                h = 0.65 * math.sin(vy * 24.0) + 0.35 * math.cos(vx * 4.0 + vy * 12.0)
+            elif surface_kind == "hair":
+                h = 0.72 * math.sin(vx * 22.0 + math.sin(vy * 3.0) * 1.4) + 0.28 * math.cos(vx * 44.0)
+            else:  # cloth (古风暗纹麻/锦缎经纬交织 + 细竖向布褶)
+                weave = math.sin(vx * 32.0) * math.cos(vy * 32.0) * 0.38
+                drape = math.sin(vx * 6.0 + math.sin(vy * 2.0) * 0.6) * 0.42
+                slub = math.sin(vy * 14.0 + math.cos(vx * 5.0)) * 0.20
+                h = weave + drape + slub
+            heights[y][x] = h
+
+    norm_pixels = [0.0] * (size * size * 4)
+    rough_pixels = [0.0] * (size * size * 4)
+    strength = 1.65 if surface_kind == "cloth" else (1.45 if surface_kind == "leather" else (1.35 if surface_kind == "hair" else 0.75))
+    base_rough = 0.78 if surface_kind == "cloth" else (0.50 if surface_kind == "leather" else (0.56 if surface_kind == "hair" else 0.32))
+
+    for y in range(size):
+        ym = (y - 1) % size
+        yp = (y + 1) % size
+        for x in range(size):
+            xm = (x - 1) % size
+            xp = (x + 1) % size
+            dx = (heights[y][xp] - heights[y][xm]) * strength
+            dy = (heights[yp][x] - heights[ym][x]) * strength
+            nx, ny, nz = -dx, -dy, 1.0
+            inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+            idx = (y * size + x) * 4
+            norm_pixels[idx] = nx * inv * 0.5 + 0.5
+            norm_pixels[idx + 1] = ny * inv * 0.5 + 0.5
+            norm_pixels[idx + 2] = nz * inv * 0.5 + 0.5
+            norm_pixels[idx + 3] = 1.0
+
+            rv = max(0.14, min(0.96, base_rough - heights[y][x] * 0.08))
+            rough_pixels[idx] = rv
+            rough_pixels[idx + 1] = rv
+            rough_pixels[idx + 2] = rv
+            rough_pixels[idx + 3] = 1.0
+
+    norm_img.pixels = norm_pixels
+    norm_img.pack()
+    rough_img.pixels = rough_pixels
+    rough_img.pack()
+    _PBR_TEX_CACHE[surface_kind] = (norm_img, rough_img)
+    return norm_img, rough_img
+
+
+def make_pbr_material(
+    name: str,
+    hex_color: str,
+    roughness: float = 0.72,
+    metallic: float = 0.0,
+    surface_kind: str = "cloth",
+) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
     if bsdf:
         bsdf.inputs["Base Color"].default_value = hex_to_rgba(hex_color)
         bsdf.inputs["Roughness"].default_value = roughness
         bsdf.inputs["Metallic"].default_value = metallic
+
+        # 挂载轻量可平铺法线与粗糙度贴图，彻底消除纯色光滑塑料感，同时保持 Base Color 可实时染色
+        norm_img, rough_img = _get_or_create_fabric_pbr_maps(surface_kind)
+        uv_node = nt.nodes.new("ShaderNodeTexCoord")
+        uv_node.location = (-820, -120)
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        mapping.location = (-620, -120)
+        uv_scale = 5.5 if surface_kind == "cloth" else (4.0 if surface_kind == "leather" else 3.5)
+        mapping.inputs["Scale"].default_value = (uv_scale, uv_scale, 1.0)
+        nt.links.new(uv_node.outputs["UV"], mapping.inputs["Vector"])
+
+        tex_norm = nt.nodes.new("ShaderNodeTexImage")
+        tex_norm.location = (-360, -260)
+        tex_norm.image = norm_img
+        nt.links.new(mapping.outputs["Vector"], tex_norm.inputs["Vector"])
+
+        norm_map = nt.nodes.new("ShaderNodeNormalMap")
+        norm_map.location = (-120, -260)
+        norm_map.inputs["Strength"].default_value = 0.48 if surface_kind == "cloth" else 0.40
+        nt.links.new(tex_norm.outputs["Color"], norm_map.inputs["Color"])
+        nt.links.new(norm_map.outputs["Normal"], bsdf.inputs["Normal"])
+
+        tex_rough = nt.nodes.new("ShaderNodeTexImage")
+        tex_rough.location = (-360, 20)
+        tex_rough.image = rough_img
+        nt.links.new(mapping.outputs["Vector"], tex_rough.inputs["Vector"])
+        nt.links.new(tex_rough.outputs["Color"], bsdf.inputs["Roughness"])
     return mat
 
 
@@ -192,19 +303,37 @@ def extract_body_shell(
         bmesh.ops.delete(bm, geom=loose_verts, context="VERTS")
 
     bm.normal_update()
+    uv_layer = bm.loops.layers.uv.verify()
     for v in bm.verts:
         co = v.co.copy()
         n = v.normal.normalized() if v.normal.length > 1e-6 else Vector((0.0, -1.0, 0.0))
         extra = offset_m
+        ang = math.atan2(co.y, co.x)
+        # 腰封带立体外凸 5mm，打破贴皮绘制感
+        if sash_z is not None and sash_z[0] <= co.z <= sash_z[1] and abs(co.x) <= 0.24:
+            extra += 0.0055
+        # 领缘交领微翘厚度
+        elif collar_z is not None and co.z >= collar_z and abs(co.x) <= 0.22:
+            extra += 0.0035
         if flare_z is not None and flare_amount > 0.0:
             z_lo, z_hi = flare_z
             if z_lo <= co.z <= z_hi:
                 t = max(0.0, min(1.0, (z_hi - co.z) / max(1e-4, z_hi - z_lo)))
                 horiz = Vector((co.x, co.y, 0.0))
                 if horiz.length > 1e-4:
-                    co += horiz.normalized() * (flare_amount * (t ** 1.35))
+                    # 叠加自然垂坠竖向衣褶（8 道柔和褶皱随下摆加深），彻底告别光滑圆筒
+                    drape_fold = math.sin(ang * 8.0 + co.z * 5.2) * (0.0095 * t) + math.cos(ang * 13.0 - co.z * 3.1) * (0.004 * t)
+                    co += horiz.normalized() * (flare_amount * (t ** 1.32) + drape_fold)
         co += n * extra
         v.co = co
+
+    # 生成柱面连续 UV，确保 PBR 织物法线与粗糙度贴图在整件衣袍上均匀平铺无拉伸
+    for f in bm.faces:
+        for loop in f.loops:
+            vco = loop.vert.co
+            u = (math.atan2(vco.y, vco.x) / (2.0 * math.pi)) + 0.5
+            v_coord = vco.z * 1.15
+            loop[uv_layer].uv = (u, v_coord)
 
     # 按高度分配染色材质槽（0=主色, 1=副色/领缘, 2=腰封/镶边；腰封限定在躯干宽度内不染到袖口）
     if materials and len(materials) >= 2:
@@ -265,10 +394,15 @@ def build_cape_mesh(name: str, materials: list[bpy.types.Material]) -> bpy.types
             row_verts.append(bm.verts.new((x, curve_y, z)))
         grid.append(row_verts)
 
+    uv_layer = bm.loops.layers.uv.verify()
     for r in range(rows - 1):
         for c in range(cols - 1):
             f = bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
             f.material_index = 1 if (r == 0 or r == rows - 2 or c == 0 or c == cols - 2) else 0
+            u0, u1 = c / (cols - 1), (c + 1) / (cols - 1)
+            v0, v1 = r / (rows - 1), (r + 1) / (rows - 1)
+            for loop, uv_pt in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+                loop[uv_layer].uv = uv_pt
 
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -296,9 +430,9 @@ def build_skinned_garment(
     height_scale: float = 1.0,
 ) -> bpy.types.Object:
     dye = meta.get("dyeDefaults") or {}
-    m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#3c4a56"), roughness=0.76)
-    m_secondary = make_pbr_material("Mat_Secondary", dye.get("secondary", "#d2d9de"), roughness=0.72)
-    m_trim = make_pbr_material("Mat_Trim", dye.get("trim", "#a88b55"), roughness=0.52, metallic=0.25)
+    m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#3c4a56"), roughness=0.78, surface_kind="cloth")
+    m_secondary = make_pbr_material("Mat_Secondary", dye.get("secondary", "#d2d9de"), roughness=0.74, surface_kind="cloth")
+    m_trim = make_pbr_material("Mat_Trim", dye.get("trim", "#a88b55"), roughness=0.46, metallic=0.30, surface_kind="metal")
     hs = height_scale
 
     if part_id == "robe_qingshan_long":
@@ -316,7 +450,7 @@ def build_skinned_garment(
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "robe_guard_armor":
-        m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#384652"), roughness=0.45, metallic=0.55)
+        m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#384652"), roughness=0.42, metallic=0.55, surface_kind="metal")
         return extract_body_shell(
             part_id,
             base_body,
@@ -421,7 +555,7 @@ def build_skinned_garment(
             materials=[m_primary],
         )
     if part_id == "boots_leather_tall":
-        m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#26211e"), roughness=0.48, metallic=0.08)
+        m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#26211e"), roughness=0.48, metallic=0.08, surface_kind="leather")
         return extract_body_shell(
             part_id,
             base_body,
@@ -462,8 +596,9 @@ def build_skinned_garment(
 def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Object:
     """在局部原点构建刚性挂件（头发/头盔/斗笠/刀剑/剑鞘），严格对齐对应 Socket 局部坐标。"""
     dye = meta.get("dyeDefaults") or {}
-    m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#333333"), roughness=0.65)
-    m_accent = make_pbr_material("Mat_Accent", dye.get("accent", "#9c7e47"), roughness=0.38, metallic=0.55)
+    surf_kind = "hair" if part_id.startswith("hair_") else ("metal" if part_id.startswith("weapon_") or part_id == "hat_guard_helm" else "leather")
+    m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#333333"), roughness=0.62, surface_kind=surf_kind)
+    m_accent = make_pbr_material("Mat_Accent", dye.get("accent", "#9c7e47"), roughness=0.36, metallic=0.58, surface_kind="metal")
 
     bm = bmesh.new()
 
@@ -478,22 +613,59 @@ def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Obj
             f.material_index = mat_idx
 
     if part_id == "hair_topknot_bun":
-        # 贴合头颅的发冠罩 + 顶部高束发髻 + 横向玉簪
+        # 贴合头颅的发冠罩 + 两侧鬓发束 + 顶部高束发髻 + 脑后垂发束 + 横向玉簪
         add_mesh_primitive(
             bmesh.ops.create_uvsphere,
             mat_idx=0,
-            matrix=Matrix.Translation((0.0, 0.015, 0.02)) @ Matrix.Diagonal((0.098, 0.112, 0.105, 1.0)),
-            u_segments=16,
-            v_segments=10,
+            matrix=Matrix.Translation((0.0, 0.015, 0.02)) @ Matrix.Diagonal((0.100, 0.114, 0.106, 1.0)),
+            u_segments=18,
+            v_segments=12,
             radius=1.0,
         )
+        # 双侧修饰脸型鬓发束
+        for sx in (-1.0, 1.0):
+            add_mesh_primitive(
+                bmesh.ops.create_cone,
+                mat_idx=0,
+                matrix=Matrix.Translation((sx * 0.082, -0.022, -0.048))
+                @ Euler((math.radians(10), math.radians(-sx * 8), 0.0)).to_matrix().to_4x4(),
+                cap_ends=True,
+                segments=10,
+                radius1=0.008,
+                radius2=0.024,
+                depth=0.145,
+            )
+        # 脑后自然飘垂长发束
+        for bx, sc in ((-0.032, 0.85), (0.0, 1.0), (0.032, 0.85)):
+            add_mesh_primitive(
+                bmesh.ops.create_cone,
+                mat_idx=0,
+                matrix=Matrix.Translation((bx, 0.095, -0.105))
+                @ Euler((math.radians(-14), 0.0, 0.0)).to_matrix().to_4x4(),
+                cap_ends=True,
+                segments=10,
+                radius1=0.014 * sc,
+                radius2=0.042 * sc,
+                depth=0.25 * sc,
+            )
         add_mesh_primitive(
             bmesh.ops.create_uvsphere,
             mat_idx=0,
-            matrix=Matrix.Translation((0.0, 0.025, 0.135)) @ Matrix.Diagonal((0.040, 0.044, 0.048, 1.0)),
+            matrix=Matrix.Translation((0.0, 0.025, 0.135)) @ Matrix.Diagonal((0.042, 0.046, 0.050, 1.0)),
             u_segments=14,
             v_segments=8,
             radius=1.0,
+        )
+        # 金属束发冠箍
+        add_mesh_primitive(
+            bmesh.ops.create_cone,
+            mat_idx=1,
+            matrix=Matrix.Translation((0.0, 0.025, 0.118)),
+            cap_ends=True,
+            segments=16,
+            radius1=0.045,
+            radius2=0.040,
+            depth=0.032,
         )
         add_mesh_primitive(
             bmesh.ops.create_cone,
@@ -523,19 +695,44 @@ def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Obj
             radius=1.0,
         )
     elif part_id == "hair_female_chignon":
-        # 女性素雅发冠罩 + 脑后低盘发髻 + 双玉钗
+        # 女性素雅发冠罩 + 双侧柔垂鬓丝 + 脑后低盘双层发髻 + 后背垂发长尾 + 双玉钗
         add_mesh_primitive(
             bmesh.ops.create_uvsphere,
             mat_idx=0,
-            matrix=Matrix.Translation((0.0, 0.016, 0.014)) @ Matrix.Diagonal((0.092, 0.106, 0.098, 1.0)),
-            u_segments=16,
-            v_segments=10,
+            matrix=Matrix.Translation((0.0, 0.016, 0.014)) @ Matrix.Diagonal((0.095, 0.108, 0.100, 1.0)),
+            u_segments=18,
+            v_segments=12,
             radius=1.0,
         )
+        for sx in (-1.0, 1.0):
+            add_mesh_primitive(
+                bmesh.ops.create_cone,
+                mat_idx=0,
+                matrix=Matrix.Translation((sx * 0.078, -0.024, -0.068))
+                @ Euler((math.radians(8), math.radians(-sx * 6), 0.0)).to_matrix().to_4x4(),
+                cap_ends=True,
+                segments=10,
+                radius1=0.007,
+                radius2=0.024,
+                depth=0.175,
+            )
+        # 脑后飘逸长发尾（3 股分层）
+        for bx, sc, dz in ((-0.036, 0.85, -0.14), (0.0, 1.0, -0.17), (0.036, 0.85, -0.14)):
+            add_mesh_primitive(
+                bmesh.ops.create_cone,
+                mat_idx=0,
+                matrix=Matrix.Translation((bx, 0.098, dz))
+                @ Euler((math.radians(-16), 0.0, 0.0)).to_matrix().to_4x4(),
+                cap_ends=True,
+                segments=10,
+                radius1=0.012 * sc,
+                radius2=0.044 * sc,
+                depth=0.30 * sc,
+            )
         add_mesh_primitive(
             bmesh.ops.create_uvsphere,
             mat_idx=0,
-            matrix=Matrix.Translation((0.0, 0.102, 0.008)) @ Matrix.Diagonal((0.044, 0.036, 0.042, 1.0)),
+            matrix=Matrix.Translation((0.0, 0.102, 0.018)) @ Matrix.Diagonal((0.048, 0.038, 0.046, 1.0)),
             u_segments=14,
             v_segments=8,
             radius=1.0,
@@ -544,13 +741,13 @@ def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Obj
             add_mesh_primitive(
                 bmesh.ops.create_cone,
                 mat_idx=1,
-                matrix=Matrix.Translation((0.0, 0.106, 0.010))
-                @ Euler((0.0, math.radians(90 + sign * 18), 0.0)).to_matrix().to_4x4(),
+                matrix=Matrix.Translation((0.0, 0.106, 0.022))
+                @ Euler((0.0, math.radians(90 + sign * 20), 0.0)).to_matrix().to_4x4(),
                 cap_ends=True,
                 segments=10,
                 radius1=0.0045,
                 radius2=0.003,
-                depth=0.145,
+                depth=0.155,
             )
     elif part_id == "hat_bamboo_douli":
         # 宽檐竹编斗笠（明代武侠比例：直径 ~52cm，微弧宽檐 + 顶结 + 内圈）
@@ -721,6 +918,15 @@ def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Obj
             )
     else:
         raise ValueError(f"未实现的刚性挂件: {part_id}")
+
+    uv_layer = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for loop in f.loops:
+            vco = loop.vert.co
+            loop[uv_layer].uv = (
+                (math.atan2(vco.y, vco.x) / (2.0 * math.pi)) + 0.5,
+                vco.z * 2.4 + 0.5,
+            )
 
     me = bpy.data.meshes.new(part_id)
     bm.to_mesh(me)
