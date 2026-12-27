@@ -125,7 +125,7 @@ export function useGameClient() {
   const {
     attackReadyAt, attackCooldownMs, swordsRainReadyAt, swordsRainCooldownMs,
     dashReadyAt, dashCooldownMs, flightReadyAt, flightCooldownMs,
-    sendAttack, castSwordsRain, castDash, castSwordFlight,
+    sendAttack, castSwordsRain, castDash, castSwordFlight, settleAttackResponse, resetAttackAuthority, clearAttackAuthority,
   } = useClientCombat({
     runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
     respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, onMonsterKilled, pushLog, spawnPreviewLoot,
@@ -193,8 +193,13 @@ export function useGameClient() {
       playKill: () => wuxiaAudio.playKill(),
       spawnPreviewLoot,
       grantExpAndGold,
+      settleAttackResponse,
+      cancelAttackPresentation: () => {
+        const playerId = localPlayerIdRef.current;
+        if (playerId) delete effectsRef.current.attackLungeByPlayer[playerId];
+      },
     });
-  }, [clearWalkPath, grantExpAndGold, pushLog, sendHeartbeat, spawnPreviewLoot, stopTimers, updatePlayers]);
+  }, [clearWalkPath, grantExpAndGold, pushLog, sendHeartbeat, settleAttackResponse, spawnPreviewLoot, stopTimers, updatePlayers]);
 
   const connect = useCallback(
     (requestedAccount: string, requestedUrl: string) => {
@@ -229,6 +234,7 @@ export function useGameClient() {
       monstersRef.current = {};
       setGroundLoot([]);
       effectsRef.current = createEmptyEffects();
+      clearAttackAuthority();
 
       pushLog('system', `正在连接 ${cleanUrl} ...`);
       socketRef.current.connect(cleanUrl, {
@@ -247,13 +253,14 @@ export function useGameClient() {
         onClose: (reason) => {
           stopTimers();
           clearWalkPath();
+          clearAttackAuthority();
           setPhase('disconnected');
           setErrorText((prev) => prev || reason);
           pushLog('error', `连接中断：${reason}`);
         },
       });
     },
-    [clearWalkPath, handleMessage, pushLog, stopTimers]
+    [clearAttackAuthority, clearWalkPath, handleMessage, pushLog, stopTimers]
   );
 
   /** 切换大世界预览区域（青瓦雪桥镇 / 寒林古道 / 玄霜剑冢），触发水墨过场并即时刷新专属地图与恶客。 */
@@ -292,6 +299,7 @@ export function useGameClient() {
       stopTimers();
       clearWalkPath();
       socketRef.current.close();
+      resetAttackAuthority();
       runModeRef.current = 'preview';
       setRunMode('preview');
       zoneIdRef.current = 'linchuan';
@@ -331,7 +339,7 @@ export function useGameClient() {
 
       pushLog('system', `已进入【大世界漫游】：临川府东门外，过桥即是桃花坞`);
     },
-    [clearWalkPath, defaultAccount, pushLog, setGroundLoot, stopTimers]
+    [clearWalkPath, defaultAccount, pushLog, resetAttackAuthority, setGroundLoot, stopTimers]
   );
 
   // 离线预览巡逻、BOSS 红圈预警与反击主循环（独立 useEffect 兼容 React 19 StrictMode 双挂载）
@@ -482,6 +490,7 @@ export function useGameClient() {
     stopTimers();
     clearWalkPath();
     socketRef.current.close();
+    clearAttackAuthority();
     sceneEnteredRef.current = false;
     setPhase('idle');
     setErrorText('');
@@ -492,7 +501,7 @@ export function useGameClient() {
     monstersRef.current = {};
     setGroundLoot([]);
     pushLog('system', '已主动退隐江湖');
-  }, [clearWalkPath, pushLog, stopTimers]);
+  }, [clearAttackAuthority, clearWalkPath, pushLog, stopTimers]);
 
   const autoPreviewTriggeredRef = useRef<boolean>(false);
 

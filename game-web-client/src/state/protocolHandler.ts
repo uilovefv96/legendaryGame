@@ -71,6 +71,11 @@ interface ProtocolCallbacks {
   playKill: () => void;
   spawnPreviewLoot: (x: number, y: number) => void;
   grantExpAndGold: (exp: number, gold: number) => void;
+  cancelAttackPresentation: () => void;
+  settleAttackResponse: (response: AttackResponseMsg) =>
+    | { status: 'accepted'; skillId: number }
+    | { status: 'rejected'; skillId: number }
+    | { status: 'unknown' };
 }
 
 // 分发器只通过回调接入状态、连接和表现层，不持有 React 或 WebSocket 对象。
@@ -183,7 +188,11 @@ export function handleProtocolMessage(msg: DecodedGameMessage, callbacks: Protoc
     }
     case MessageType.ATTACK_RESPONSE: {
       const res = msg.body as AttackResponseMsg;
+      const settlement = callbacks.settleAttackResponse(res);
+      // 旧连接或本地重置后到达的回包不能改变当前战斗状态。
+      if (settlement.status === 'unknown') return;
       if (res.errorCode !== ErrorCode.OK) {
+        callbacks.cancelAttackPresentation();
         const tip = formatErrorCode(res.errorCode);
         callbacks.pushLog('error', `出招未中：${tip}`);
         const self = callbacks.getPlayers()[callbacks.getLocalPlayerId()];
@@ -192,6 +201,14 @@ export function handleProtocolMessage(msg: DecodedGameMessage, callbacks: Protoc
         }
         return;
       }
+      // 先用服务端回包校正生命值；MonsterDamagedEvent 随后负责统一的命中特效和
+      // 移除事件。保留死亡实体到事件到达，避免回包与事件乱序时丢失击杀表现。
+      callbacks.updateMonsters((prev) => {
+        const target = prev[res.targetId];
+        if (!target || res.targetDead) return prev;
+        if (target.health === res.targetHealth) return prev;
+        return { ...prev, [res.targetId]: { ...target, health: res.targetHealth } };
+      });
       const skillName =
         res.skillId === SKILLS_CONFIG.swordsRain.skillId
           ? SKILLS_CONFIG.swordsRain.name

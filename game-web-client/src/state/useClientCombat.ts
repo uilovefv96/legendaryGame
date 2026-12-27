@@ -7,6 +7,7 @@ import { Direction, type DirectionCode } from '../protocol/protoMessages';
 import { pushFeelSignal, spawnFloatingText, spawnHitSparks } from './effectsHelper';
 import type { ClientRunMode, CombatLogEntry, MonsterEntity, PlayerEntity, VisualEffectsState } from './gameTypes';
 import { createZoneMonsters, findAttackTarget, resolvePreviewAttack } from './previewSandbox';
+import { WorldCombatAuthority } from './worldCombatAuthority';
 
 const BASIC_ATTACK_CD_MS = SKILLS_CONFIG.basicAttack.cooldownMs;
 const SWORDS_RAIN_CD_MS = SKILLS_CONFIG.swordsRain.cooldownMs;
@@ -41,7 +42,7 @@ export function useClientCombat({
   const [swordsRainReadyAt, setSwordsRainReadyAt] = useState<number>(0);
   const [dashReadyAt, setDashReadyAt] = useState<number>(0);
   const [flightReadyAt, setFlightReadyAt] = useState<number>(0);
-  const attackSeqRef = useRef<number>(0);
+  const authorityRef = useRef<WorldCombatAuthority>(new WorldCombatAuthority());
 
   const attackInPreview = useCallback(
     (rangeTiles: number, damage: number) => {
@@ -136,7 +137,6 @@ export function useClientCombat({
       }
 
       facingRef.current = direction;
-      attackSeqRef.current += 1;
       setAttackReadyAt(now + BASIC_ATTACK_CD_MS);
       wuxiaAudio.playSlash();
 
@@ -161,7 +161,7 @@ export function useClientCombat({
       socketRef.current.send(MessageType.ATTACK_REQUEST, {
         skillId: SKILLS_CONFIG.basicAttack.skillId,
         direction,
-        inputSequence: attackSeqRef.current,
+        inputSequence: authorityRef.current.issue(SKILLS_CONFIG.basicAttack.skillId),
       });
     },
     [attackInPreview, attackReadyAt, effectIdRef, effectsRef, facingRef, localPlayerIdRef, monstersRef, playersRef, runModeRef, socketRef]
@@ -175,7 +175,6 @@ export function useClientCombat({
     if (!self) return;
 
     setSwordsRainReadyAt(now + SWORDS_RAIN_CD_MS);
-    attackSeqRef.current += 1;
     wuxiaAudio.playSwordsRain();
     pushFeelSignal(effectsRef.current, 'small');
     effectsRef.current.attackLungeByPlayer[self.playerId] = { startedAt: now, direction: facingRef.current };
@@ -206,7 +205,7 @@ export function useClientCombat({
     socketRef.current.send(MessageType.ATTACK_REQUEST, {
       skillId: SKILLS_CONFIG.swordsRain.skillId,
       direction: facingRef.current,
-      inputSequence: attackSeqRef.current,
+      inputSequence: authorityRef.current.issue(SKILLS_CONFIG.swordsRain.skillId),
     });
   }, [attackInPreview, effectIdRef, effectsRef, facingRef, localPlayerIdRef, monstersRef, playersRef, runModeRef, socketRef, swordsRainReadyAt]);
 
@@ -254,5 +253,8 @@ export function useClientCombat({
     dashReadyAt, dashCooldownMs: DASH_CD_MS,
     flightReadyAt, flightCooldownMs: FLIGHT_CD_MS,
     sendAttack, castSwordsRain, castDash, castSwordFlight,
+    settleAttackResponse: authorityRef.current.settle.bind(authorityRef.current),
+    resetAttackAuthority: authorityRef.current.reset.bind(authorityRef.current),
+    clearAttackAuthority: authorityRef.current.clearPending.bind(authorityRef.current),
   };
 }
