@@ -52,6 +52,7 @@ import {
 import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
+import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
 import { buildTrailRibbon, sampleGripTip, type MotionTrailPoint } from './motionTrail';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
@@ -420,9 +421,9 @@ export function WorldStreamStage() {
     const shadowTex = createSlantedShadowTexture();
     const shadowGeo = new THREE.PlaneGeometry(46, 32);
 
-    const createActorNode = (theme: ActorRigTheme) => {
+    const createActorNode = (theme: ActorRigTheme, recipe?: RoleAppearanceRecipe) => {
       const anchor = new THREE.Group();
-      const rig = createWuxiaRig(theme);
+      const rig = createWuxiaRig(recipe?.theme ?? theme, recipe?.appearance);
       rig.root.scale.setScalar(72 / 1.85);
       const shadowMat = new THREE.MeshBasicMaterial({
         map: shadowTex,
@@ -438,7 +439,7 @@ export function WorldStreamStage() {
       return { anchor, rig, shadow };
     };
 
-    const hero = createActorNode('hero');
+    const hero = createActorNode('hero', ROLE_APPEARANCE_RECIPES.qingshanHero);
     // 开发态动态接入青衫剑客 V5 写实模型（生产包死代码消除，失败时自动保留默认剑客模型）。
     let qingshanHero: Swordsman | null = null;
     let qingshanDisposed = false;
@@ -496,8 +497,9 @@ export function WorldStreamStage() {
     // 野外山贼/刀客战斗演练引擎与 3D 视觉载体（攻击前摇红圈 + 剑气刀光 + 掉落光柱）
     const combat = createWorldCombatEngine();
     let lastSkillName = '';
-    const enemyVisuals = combat.enemies.map(() => {
-      const node = createActorNode('enemy');
+    const enemyVisuals = combat.enemies.map((enemy) => {
+      const recipe = getEnemyAppearanceRecipe(enemy.template.id);
+      const node = createActorNode(recipe.theme, recipe);
       const warnGeo = new THREE.RingGeometry(24, 32, 24);
       const warnMat = new THREE.MeshBasicMaterial({
         color: 0xff4b3a,
@@ -640,7 +642,7 @@ export function WorldStreamStage() {
     };
     const npcs: RoamingNpc[] = [
       {
-        ...createActorNode('enemy'),
+        ...createActorNode('enemy', ROLE_APPEARANCE_RECIPES.bridgeBandit),
         pos: { x: 860, y: 480 },
         waypoints: [
           { x: 860, y: 480 },
@@ -655,7 +657,7 @@ export function WorldStreamStage() {
         speed: 140,
       },
       {
-        ...createActorNode('ally'),
+        ...createActorNode('ally', ROLE_APPEARANCE_RECIPES.cityGuard),
         pos: { x: 1535, y: 1320 },
         waypoints: [
           { x: 1535, y: 1320 },
