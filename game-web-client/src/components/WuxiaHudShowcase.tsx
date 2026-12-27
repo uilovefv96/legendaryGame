@@ -493,19 +493,126 @@ function AmbientFadeIcon({ active }: { active: boolean }) {
   );
 }
 
-/** 圆形古风罗盘外环极细刻度（仅默认玄墨旧铜圆形罗盘模式渲染） */
-function CompassDialOverlay() {
+/** 左上角色门派圆镜：古铜双环 + 顶部如意云头小冠 + 四向暗金菱扣 */
+function BronzeMirrorFrameSvg() {
   return (
-    <svg viewBox="0 0 144 144" className="wh-compass-dial" aria-hidden="true">
-      <circle cx="72" cy="72" r="70" fill="none" stroke="rgba(196, 165, 108, 0.28)" strokeWidth="0.8" strokeDasharray="2 4" />
-      <circle cx="72" cy="72" r="65" fill="none" stroke="rgba(196, 165, 108, 0.54)" strokeWidth="1" />
-      {/* 经纬微刻度线 */}
+    <svg viewBox="0 0 60 60" className="wh-mirror-ornament" aria-hidden="true">
+      <defs>
+        <linearGradient id="whBronzeRingGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#e6c47a" />
+          <stop offset="50%" stopColor="#9d763c" />
+          <stop offset="100%" stopColor="#5e431f" />
+        </linearGradient>
+      </defs>
+      {/* 外氧化古铜虚刻环 */}
+      <circle cx="30" cy="30" r="27.5" fill="none" stroke="rgba(181, 140, 62, 0.36)" strokeWidth="0.9" strokeDasharray="3 2.5" />
+      {/* 主古铜暗金环 */}
+      <circle cx="30" cy="30" r="24.5" fill="none" stroke="url(#whBronzeRingGrad)" strokeWidth="1.6" />
+      {/* 内暗金丝边 */}
+      <circle cx="30" cy="30" r="21.5" fill="none" stroke="rgba(232, 200, 128, 0.34)" strokeWidth="0.8" />
+      {/* 顶部如意云头冠饰 */}
       <path
-        d="M72 3 V9 M72 135 V141 M3 72 H9 M135 72 H141 M24 24 L28 28 M120 24 L116 28 M24 120 L28 116 M120 120 L116 116"
-        stroke="rgba(217, 178, 99, 0.56)"
-        strokeWidth="1"
+        d="M23 6.2 C25.2 3.2 27.6 2.4 30 2.4 C32.4 2.4 34.8 3.2 37 6.2 M26.8 5.2 L30 2.6 L33.2 5.2"
+        fill="none"
+        stroke="#e6c47a"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* 左右两颗暗金菱形卡扣 */}
+      <polygon points="5.5,30 8,27.5 10.5,30 8,32.5" fill="#d9b263" stroke="#4a3417" strokeWidth="0.7" />
+      <polygon points="49.5,30 52,27.5 54.5,30 52,32.5" fill="#d9b263" stroke="#4a3417" strokeWidth="0.7" />
+    </svg>
+  );
+}
+
+/** 底部技能栏两侧扁平古铜暗金如意云头托翼（不增加高度，仅优雅延展两端） */
+function DockCloudBracketSvg({ side }: { side: 'left' | 'right' }) {
+  return (
+    <svg
+      viewBox="0 0 54 44"
+      className={`wh-dock-wing wh-dock-wing--${side}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`whWingGrad-${side}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="rgba(140, 104, 52, 0.08)" />
+          <stop offset="55%" stopColor="rgba(184, 142, 72, 0.72)" />
+          <stop offset="100%" stopColor="#e4c278" />
+        </linearGradient>
+      </defs>
+      {/* 主托脊线与古铜回纹卷云 */}
+      <path
+        d="M52 22 H24 C17 22 14 17 17 13 C19.5 10 24 12.2 22.8 15.8 C22 18.2 19 18 18.5 16.2"
+        fill="none"
+        stroke={`url(#whWingGrad-${side})`}
+        strokeWidth="1.35"
         strokeLinecap="round"
       />
+      <path
+        d="M52 34 H12 L4 28 L12 22"
+        fill="none"
+        stroke="rgba(181, 140, 62, 0.56)"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* 上沿暗金回纹折线 */}
+      <path
+        d="M52 10 H36 L31 15 H25"
+        fill="none"
+        stroke="rgba(224, 190, 118, 0.48)"
+        strokeWidth="1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* 衔接处暗金菱形扣 */}
+      <polygon points="48,22 51,18.8 54,22 51,25.2" fill="#e0bd74" stroke="#453016" strokeWidth="0.7" />
+      <circle cx="14" cy="28" r="1.4" fill="#d8b062" />
+    </svg>
+  );
+}
+
+/** 圆形古风罗盘外环极细刻度（氧化古铜双环 + 二十四向刻线 + 四方古字 + 云纹卡耳） */
+function CompassDialOverlay() {
+  return (
+    <svg viewBox="0 0 156 156" className="wh-compass-dial" aria-hidden="true">
+      <defs>
+        <linearGradient id="whCompassBronze" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#e5c378" />
+          <stop offset="50%" stopColor="#9c753b" />
+          <stop offset="100%" stopColor="#654922" />
+        </linearGradient>
+      </defs>
+      {/* 外暗金细刻虚环 */}
+      <circle cx="78" cy="78" r="74.5" fill="none" stroke="rgba(196, 160, 92, 0.34)" strokeWidth="0.9" strokeDasharray="2 3.2" />
+      {/* 古铜主环 */}
+      <circle cx="78" cy="78" r="69.5" fill="none" stroke="url(#whCompassBronze)" strokeWidth="1.8" />
+      {/* 内暗金丝线环 */}
+      <circle cx="78" cy="78" r="65.5" fill="none" stroke="rgba(232, 200, 130, 0.36)" strokeWidth="0.8" />
+      {/* 八方主刻度与斜角云纹菱扣 */}
+      <path
+        d="M78 4 V11 M78 145 V152 M4 78 H11 M145 78 H152 M26 26 L31 31 M130 26 L125 31 M26 130 L31 125 M130 130 L125 125"
+        stroke="#e2bf73"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      {/* 十六次刻度 */}
+      <path
+        d="M52 13 L54 17 M104 13 L102 17 M143 52 L139 54 M143 104 L139 102 M104 143 L102 139 M52 143 L54 139 M13 104 L17 102 M13 52 L17 54"
+        stroke="rgba(210, 174, 102, 0.55)"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+      {/* 东西南三向极细古字（北字独立置顶高亮） */}
+      <text x="142" y="81" textAnchor="middle" fill="rgba(216, 184, 118, 0.72)" fontSize="8" fontFamily="STKaiti, KaiTi, serif">东</text>
+      <text x="78" y="148" textAnchor="middle" fill="rgba(216, 184, 118, 0.72)" fontSize="8" fontFamily="STKaiti, KaiTi, serif">南</text>
+      <text x="14" y="81" textAnchor="middle" fill="rgba(216, 184, 118, 0.72)" fontSize="8" fontFamily="STKaiti, KaiTi, serif">西</text>
+      {/* 四角微小古铜卡扣 */}
+      <polygon points="28,28 31.5,25.5 32.5,29.5 29,31.5" fill="#d9b263" />
+      <polygon points="128,28 124.5,25.5 123.5,29.5 127,31.5" fill="#d9b263" />
+      <polygon points="28,128 31.5,130.5 32.5,126.5 29,124.5" fill="#d9b263" />
+      <polygon points="128,128 124.5,130.5 123.5,126.5 127,124.5" fill="#d9b263" />
     </svg>
   );
 }
@@ -683,6 +790,7 @@ export function WuxiaHudShowcase({
       <section className="wh-hero-anchor" aria-label="角色状态" data-testid="wh-hero-frame">
         <div className="wh-hero-cluster">
           <div className="wh-emblem-wrap" aria-label={`门派徽记 ${heroSect}，等级 ${heroLevel}`}>
+            <BronzeMirrorFrameSvg />
             <div className="wh-emblem-ring">
               <SectSwordEmblemSvg />
             </div>
@@ -998,7 +1106,7 @@ export function WuxiaHudShowcase({
         </ul>
       </section>
 
-      {/* 6. 正下方居中：极致扁平无外框切角技能栏（3 颗琥珀小菱点 + 6 枚 38×38 八角微透槽，总高 ~50px） */}
+      {/* 6. 正下方居中：扁平复古古铜暗金切角技能栏（剑脊菱点 + 两侧暗金如意云头托翼 + 6 枚 42×42 八角古铜槽） */}
       <section className="wh-dock-anchor" aria-label="武学快捷栏" data-testid="wh-action-dock">
         <div
           className="wh-stance-diamonds"
@@ -1007,13 +1115,17 @@ export function WuxiaHudShowcase({
           <span className="wh-sr-only" data-testid="wh-active-stance">
             {stance.activeLabel}
           </span>
+          <span className="wh-stance-spine wh-stance-spine--left" aria-hidden="true" />
           {([1, 2, 3] as const).map((idx) => (
             <i key={idx} className={`wh-stance-gem ${stance.step >= idx ? 'is-lit' : ''}`} aria-hidden="true" />
           ))}
+          <span className="wh-stance-spine wh-stance-spine--right" aria-hidden="true" />
           {comboCount > 0 ? <span className="wh-combo-mini">×{comboCount}</span> : null}
         </div>
 
-        <div className="wh-slots-row" role="toolbar" aria-label="武学招式快捷栏">
+        <div className="wh-dock-tray">
+          <DockCloudBracketSvg side="left" />
+          <div className="wh-slots-row" role="toolbar" aria-label="武学招式快捷栏">
           {/* J：流云三式（长剑劈斩） */}
           <button
             type="button"
@@ -1149,6 +1261,8 @@ export function WuxiaHudShowcase({
               ) : null}
             </span>
           </button>
+          </div>
+          <DockCloudBracketSvg side="right" />
         </div>
       </section>
 

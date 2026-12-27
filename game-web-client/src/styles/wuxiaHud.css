@@ -147,16 +147,53 @@
 }
 
 .wh-hero-cluster {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  padding: 6px 18px 6px 6px;
+  background: linear-gradient(90deg, rgba(16, 12, 8, 0.74) 0%, rgba(18, 14, 10, 0.42) 68%, rgba(16, 12, 8, 0) 100%);
+}
+
+/* 左上轻盈古铜暗金丝线上下收边（右端自然渐隐，无厚重黑框） */
+.wh-hero-cluster::before,
+.wh-hero-cluster::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  right: 8px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.wh-hero-cluster::before {
+  top: 0;
+  background: linear-gradient(90deg, rgba(226, 190, 114, 0.72) 0%, rgba(154, 114, 54, 0.44) 52%, transparent 100%);
+}
+
+.wh-hero-cluster::after {
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(176, 134, 66, 0.56) 0%, rgba(132, 98, 46, 0.24) 48%, transparent 100%);
 }
 
 .wh-emblem-wrap {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wh-mirror-ornament {
+  position: absolute;
+  inset: -4px;
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
 }
 
 .wh-emblem-ring {
@@ -166,17 +203,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 38% 32%, rgba(42, 34, 24, 0.72) 0%, rgba(12, 11, 10, 0.78) 76%);
-  border: 1px solid rgba(196, 165, 108, 0.64);
+  background: radial-gradient(circle at 36% 30%, rgba(56, 42, 26, 0.88) 0%, rgba(20, 15, 10, 0.92) 72%, rgba(10, 8, 6, 0.96) 100%);
+  border: 1px solid rgba(214, 174, 98, 0.72);
   box-shadow:
-    inset 0 0 0 2px rgba(196, 165, 108, 0.14),
-    0 2px 8px rgba(0, 0, 0, 0.55);
-  color: var(--wh-text);
+    inset 0 0 10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(242, 212, 142, 0.3),
+    0 2px 10px rgba(0, 0, 0, 0.65);
+  color: #f0d79d;
 }
 
 .wuxia-hud[data-hud-theme='ink-vellum'] .wh-emblem-ring {
-  background: radial-gradient(circle at 40% 35%, rgba(36, 40, 36, 0.56) 0%, rgba(12, 14, 13, 0.66) 78%);
-  border-color: rgba(218, 198, 158, 0.58);
+  background: radial-gradient(circle at 40% 35%, rgba(42, 42, 34, 0.72) 0%, rgba(14, 14, 12, 0.82) 78%);
+  border-color: rgba(218, 198, 158, 0.68);
 }
 
 .wh-emblem-svg {
@@ -188,22 +226,23 @@
 .wh-level-badge {
   position: absolute;
   left: 50%;
-  bottom: -5px;
+  bottom: -4px;
   transform: translateX(-50%);
-  min-width: 18px;
-  height: 14px;
-  padding: 0 4px;
+  min-width: 22px;
+  height: 15px;
+  padding: 0 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(13, 11, 10, 0.9);
-  border: 1px solid rgba(196, 165, 108, 0.62);
-  border-radius: 7px;
+  background: linear-gradient(180deg, #3c2c18 0%, #1d150c 100%);
+  border: 1px solid #d4ae62;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
-  color: var(--wh-exp-to);
+  color: #f6e0a8;
   font-variant-numeric: tabular-nums;
+  z-index: 3;
 }
 
 .wh-hero-info {
@@ -286,28 +325,31 @@
 
 .wh-blade-track {
   position: relative;
-  background: var(--wh-track-bg);
-  border-bottom: 1px solid rgba(196, 165, 108, 0.28);
+  background: rgba(12, 9, 7, 0.82);
+  border-top: 1px solid rgba(214, 174, 98, 0.44);
+  border-bottom: 1px solid rgba(154, 114, 54, 0.58);
+  border-left: 1.5px solid rgba(226, 190, 114, 0.72);
   overflow: hidden;
   flex-shrink: 0;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.72);
 }
 
 .wh-blade-track--hp {
-  width: 146px;
-  height: 7px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  width: 152px;
+  height: 8px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
 .wh-blade-track--mp {
-  width: 132px;
-  height: 5px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  width: 136px;
+  height: 6px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
 
 .wh-blade-track--stamina {
-  width: 116px;
-  height: 3px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  width: 118px;
+  height: 4px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
 }
 
 .wh-blade-fill {
@@ -623,10 +665,11 @@
 
 .wh-minimap-caption {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  max-width: 180px;
+  gap: 1px;
+  max-width: 224px;
   text-shadow: var(--wh-text-shadow);
 }
 
@@ -638,6 +681,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 224px;
 }
 
 .wh-minimap-coord {
@@ -645,6 +689,7 @@
   font-size: 10px;
   color: var(--wh-text-sub);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
 /* 联调工具悬浮抽屉（悬浮于右上小地图下方，绝不遮挡画面中央） */
@@ -919,11 +964,29 @@
   position: fixed;
   left: 16px;
   bottom: 16px;
-  width: min(308px, 26vw);
-  min-width: 220px;
+  width: min(314px, 26vw);
+  min-width: 224px;
+  padding: 5px 10px 5px 11px;
+  background: linear-gradient(90deg, rgba(16, 12, 8, 0.62) 0%, rgba(14, 11, 8, 0.26) 72%, transparent 100%);
+  border-left: 1.5px solid rgba(196, 152, 78, 0.68);
   pointer-events: none;
   z-index: 31;
 }
+
+.wh-log-anchor::before,
+.wh-log-anchor::after {
+  content: "";
+  position: absolute;
+  left: -3.5px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: #d9b263;
+  border: 1px solid #453016;
+}
+
+.wh-log-anchor::before { top: -2px; }
+.wh-log-anchor::after { bottom: -2px; }
 
 .wh-log-list {
   list-style: none;
@@ -974,28 +1037,42 @@
   gap: 5px;
 }
 
-/* 3 颗发光琥珀小菱点浮在技能槽上方（零大横幅） */
+/* 3 颗发光琥珀小菱点嵌于暗金剑脊横线中央（零大横幅） */
 .wh-stance-diamonds {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 8px;
+  gap: 8px;
+  height: 10px;
+}
+
+.wh-stance-spine {
+  width: 54px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.wh-stance-spine--left {
+  background: linear-gradient(90deg, transparent 0%, rgba(196, 154, 78, 0.72) 100%);
+}
+
+.wh-stance-spine--right {
+  background: linear-gradient(90deg, rgba(196, 154, 78, 0.72) 0%, transparent 100%);
 }
 
 .wh-stance-gem {
-  width: 6px;
-  height: 6px;
+  width: 6.5px;
+  height: 6.5px;
   transform: rotate(45deg);
-  border: 1px solid rgba(196, 165, 108, 0.52);
-  background: rgba(13, 12, 11, 0.55);
+  border: 1px solid rgba(214, 174, 98, 0.76);
+  background: rgba(18, 14, 10, 0.78);
   transition: background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .wh-stance-gem.is-lit {
-  border-color: #f7df9d;
-  background: #e5b85c;
-  box-shadow: 0 0 7px rgba(229, 184, 92, 0.85);
+  border-color: #f8e3a8;
+  background: linear-gradient(135deg, #f3d282 0%, #c69236 100%);
+  box-shadow: 0 0 8px rgba(235, 190, 96, 0.9);
 }
 
 .wh-combo-mini {
@@ -1008,32 +1085,73 @@
   line-height: 1;
 }
 
+/* 扁平古铜暗金托盘：仅两侧如意云头托翼 + 底部极细古铜承脊（不包成高大厚盒子） */
+.wh-dock-tray {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-bottom: 3px;
+}
+
+.wh-dock-tray::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(164, 122, 56, 0.72) 16%,
+    rgba(232, 198, 122, 0.88) 50%,
+    rgba(164, 122, 56, 0.72) 84%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.wh-dock-wing {
+  width: 52px;
+  height: 42px;
+  flex-shrink: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.82));
+}
+
+.wh-dock-wing--right {
+  transform: scaleX(-1);
+}
+
 .wh-slots-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   pointer-events: auto;
 }
 
-/* 独立 38×38px 八角切角扁平微透槽（双层 clip-path 实现精准 1px 斜边旧铜描边） */
+/* 独立 42×42px 八角切角古铜暗金槽（双层 clip-path 实现氧化古铜暗金渐变斜边描边） */
 .wh-slot {
   position: relative;
-  width: 38px;
-  height: 38px;
-  padding: 1px;
-  background: var(--wh-copper);
+  width: 42px;
+  height: 42px;
+  padding: 1.5px;
+  background: linear-gradient(180deg, #e5c378 0%, #9b7338 52%, #5c401c 100%);
   clip-path: polygon(
-    6px 0,
-    calc(100% - 6px) 0,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    0 calc(100% - 6px),
-    0 6px
+    6.5px 0,
+    calc(100% - 6.5px) 0,
+    100% 6.5px,
+    100% calc(100% - 6.5px),
+    calc(100% - 6.5px) 100%,
+    6.5px 100%,
+    0 calc(100% - 6.5px),
+    0 6.5px
   );
-  transition: background 0.14s ease, transform 0.08s ease;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+  transition: background 0.14s ease, transform 0.08s ease, filter 0.14s ease;
 }
 
 .wh-slot-inner {
@@ -1043,7 +1161,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--wh-slot-fill);
+  background: radial-gradient(circle at 50% 30%, rgba(36, 28, 20, 0.9) 0%, rgba(14, 11, 8, 0.94) 84%);
   clip-path: polygon(
     5.5px 0,
     calc(100% - 5.5px) 0,
@@ -1054,6 +1172,7 @@
     0 calc(100% - 5.5px),
     0 5.5px
   );
+  box-shadow: inset 0 0 0 1px rgba(226, 190, 114, 0.22);
   overflow: hidden;
   transition: background 0.14s ease;
 }
@@ -1181,45 +1300,63 @@
 
 .wh-sys-btn {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(217, 193, 142, 0.68);
-  transition: color 0.16s ease, transform 0.12s ease, filter 0.16s ease;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.88));
+  background: linear-gradient(180deg, rgba(34, 26, 17, 0.84) 0%, rgba(15, 12, 9, 0.9) 100%);
+  border: 1px solid rgba(206, 166, 92, 0.72);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(235, 198, 120, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.78);
+  color: #e4c686;
+  transition: color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.wh-sys-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(194, 152, 78, 0.24);
+  border-radius: 1.5px;
+  pointer-events: none;
 }
 
 .wh-sys-btn:hover,
 .wh-sys-btn.is-active {
-  color: #f3d792;
+  color: #fce5aa;
+  border-color: rgba(242, 208, 134, 0.96);
   transform: translateY(-1px);
-  filter: drop-shadow(0 0 6px rgba(226, 190, 112, 0.52));
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 208, 134, 0.34),
+    0 0 10px rgba(226, 190, 112, 0.45);
 }
 
 .wh-sys-icon {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: translateY(-1px);
 }
 
 .wh-sys-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   display: block;
 }
 
 .wh-sys-key {
   position: absolute;
-  right: 0;
-  bottom: -1px;
+  right: 2px;
+  bottom: 1px;
   font-size: 8px;
   font-weight: 700;
   line-height: 1;
-  color: rgba(237, 227, 207, 0.72);
+  color: rgba(242, 224, 184, 0.88);
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }
@@ -1248,15 +1385,25 @@
 .wh-exp-line {
   position: relative;
   width: 100%;
-  height: 2.5px;
-  background: rgba(10, 8, 6, 0.64);
+  height: 4px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1px),
+      rgba(226, 190, 114, 0.34) calc(10% - 1px),
+      rgba(226, 190, 114, 0.34) 10%
+    ),
+    rgba(12, 9, 7, 0.78);
+  border-top: 1px solid rgba(186, 144, 74, 0.56);
   overflow: hidden;
 }
 
 .wh-exp-fill {
+  position: relative;
   height: 100%;
-  background: linear-gradient(90deg, var(--wh-exp-from) 0%, var(--wh-exp-mid) 72%, var(--wh-exp-to) 100%);
-  box-shadow: 0 0 6px rgba(226, 190, 112, 0.55);
+  background: linear-gradient(90deg, #74521c 0%, #b88936 68%, #f1d084 100%);
+  box-shadow: 0 0 8px rgba(235, 194, 108, 0.72);
   transition: width 0.22s ease-out;
 }
 
