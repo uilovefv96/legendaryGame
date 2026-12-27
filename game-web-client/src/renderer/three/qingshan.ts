@@ -2,6 +2,8 @@ import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { heroActions, swordsman as spec, type HeroAction, type Revision } from '../../data/qingshan';
 import { createQingfeng } from './qingfeng';
+import { createSeries, type SeriesData, type SeriesModel } from './swordSeries';
+import type { PartId } from '../../data/swordSeries';
 
 export function disposeModel(root:T.Object3D) {
   const textures = new Set<T.Texture>();
@@ -147,9 +149,44 @@ export function assemble(model:GLTF, revision:Revision='v1') {
   const bladeFrame=new T.Quaternion(),gripToSword=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
   sample('Idle',0);
   const attackClip=actions.find(a=>a.name==='Attack')!.action.getClip();
-  return {root,sample,duration,sword,sheath,grip,offset,attackClip,clips:model.animations,syncGear,holdSword(phase:number,pitch=0){ syncGear('Attack',phase,1,1,pitch); },destroy(){
+  const api={root,sample,duration,sword,sheath,grip,offset,attackClip,clips:model.animations,syncGear,holdSword(phase:number,pitch=0){ syncGear('Attack',phase,1,1,pitch); },destroy(){
     mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); disposeModel(root);
   }};
+  // 工作台与大世界共用这一套 AnimationMixer。外置片段只绑定当前 V5 骨架，
+  // 不复制角色或混合器；根位移仍仅作为动作参考，不写回世界坐标。
+  const seriesBind=(clip:T.AnimationClip)=>{
+    const action=mixer.clipAction(clip).play();
+    action.paused=true;
+    action.setEffectiveWeight(0);
+    return action;
+  };
+  // 只有带独立剑鞘和 V5 外置动作的角色才装配流云系列；V1 旧角色继续走原有内置动作。
+  const series=qingfeng ? createSeries(api satisfies SeriesModel,mixer,seriesBind,(pitch)=>syncGear('Attack',0,1,1,pitch)) : null;
+  function installSeriesPart(part:PartId,data:SeriesData){
+    if (!series) throw new Error('当前角色修订不支持流云动作');
+    const count=data.tracks.translation.length/3;
+    if(!Number.isInteger(count)||count<2||data.reference.length!==count*3||data.pitch.length!==count)
+      throw new Error(`流云片段帧数或握姿无效: ${part}`);
+    const times=Array.from({length:count},(_,i)=>i*data.duration/(count-1));
+    const values=(name:string,width:number)=>{
+      const source=data.tracks[name];
+      if(!source||source.length!==count*width||!source.every(Number.isFinite))throw new Error(`流云片段轨道无效: ${part}/${name}`);
+      return source;
+    };
+    const tracks:T.KeyframeTrack[]=[new T.VectorKeyframeTrack('Hips.position',times,values('translation',3))];
+    for(const name of Object.keys(data.tracks)){
+      if(name==='translation')continue;
+      if(!root.getObjectByName(name))throw new Error(`V5 缺少流云骨骼: ${name}`);
+      const rotations=values(name,4);
+      for(let i=0;i<rotations.length;i+=4){
+        if(Math.abs(Math.hypot(rotations[i],rotations[i+1],rotations[i+2],rotations[i+3])-1)>.001)
+          throw new Error(`流云旋转未归一化: ${part}/${name}`);
+      }
+      tracks.push(new T.QuaternionKeyframeTrack(`${name}.quaternion`,times,rotations));
+    }
+    series.install(part,data,new T.AnimationClip(`liuyun-${part}`,data.duration,tracks));
+  }
+  return {...api,series,installSeriesPart,mixer};
 }
 export type Swordsman = ReturnType<typeof assemble>;
 export function fitHead(body:T.Object3D,head:T.Object3D){

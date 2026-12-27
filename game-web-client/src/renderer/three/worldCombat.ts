@@ -152,17 +152,21 @@ export interface WorldCombatEngine {
   comboStep: number;
   dashCooldownLeft: number;
   hitstopLeft: number;
-  /** 执行普通三段连击（J）或突进斩（K），返回命中与刀光结果。 */
+  blocked: number;
+  blockFlash: number;
+  /** 执行普通三段连击（J）或突进斩（1），返回命中与刀光结果。 */
   performHeroStrike(
     kind: 'combo' | 'dash',
     heroPos: StreetPoint,
-    heroYaw: number
+    heroYaw: number,
+    options?: {step?: number; clear:(from:StreetPoint,to:StreetPoint)=>boolean; blade:boolean}
   ): HeroStrikeResult | null;
   /** 推进敌人 AI、受击闪白、掉落自动拾取与特效生命周期。 */
   step(
     dt: number,
     heroPos: StreetPoint,
-    canMoveTo: (from: StreetPoint, to: StreetPoint) => boolean
+    canMoveTo: (from: StreetPoint, to: StreetPoint) => boolean,
+    guarding?: boolean
   ): { effectiveDt: number; lootPicked: WorldLootDrop[] };
 }
 
@@ -198,8 +202,10 @@ export function createWorldCombatEngine(
     comboStep: 0,
     dashCooldownLeft: 0,
     hitstopLeft: 0,
+    blocked: 0,
+    blockFlash: 0,
 
-    performHeroStrike(kind, heroPos, heroYaw) {
+    performHeroStrike(kind, heroPos, heroYaw, options) {
       if (kind === 'dash' && engine.dashCooldownLeft > 0) return null;
 
       let step = 1;
@@ -218,7 +224,8 @@ export function createWorldCombatEngine(
         knockback = 42;
         color = 0x7ef3e8;
       } else {
-        step = comboResetTimer > 0 ? (engine.comboStep % 3) + 1 : 1;
+        // 动画已经选定的招式优先，不能在蓄力途中因旧连击过期又从一式开始结算。
+        step = options?.step ?? (comboResetTimer > 0 ? (engine.comboStep % 3) + 1 : 1);
         engine.comboStep = step;
         comboResetTimer = config.comboWindowSec;
         skillName = COMBO_STAGE_LABELS[step - 1];
@@ -238,7 +245,7 @@ export function createWorldCombatEngine(
         age: 0,
         life: kind === 'dash' ? 0.34 : 0.24,
       };
-      engine.slashes.push(slashArc);
+      if (!options?.blade) engine.slashes.push(slashArc);
 
       let hits = 0;
       let kills = 0;
@@ -248,6 +255,8 @@ export function createWorldCombatEngine(
         const dy = enemy.pos.y - heroPos.y;
         const dist = Math.hypot(dx, dy);
         if (dist > range) continue;
+        if (options && (!options.clear(heroPos,enemy.pos) ||
+          dx*Math.sin(heroYaw)+dy*Math.SQRT2*Math.cos(heroYaw)<0)) continue;
 
         hits++;
         const crit = kind === 'dash' || step === 3;
@@ -258,8 +267,8 @@ export function createWorldCombatEngine(
 
         // 受击小幅击退
         if (dist > 1) {
-          enemy.pos.x += (dx / dist) * knockback;
-          enemy.pos.y += (dy / dist) * knockback;
+          const next = {x:enemy.pos.x+(dx/dist)*knockback,y:enemy.pos.y+(dy/dist)*knockback};
+          if (!options || options.clear(enemy.pos,next)) enemy.pos=next;
         }
 
         engine.floaters.push({
@@ -300,7 +309,8 @@ export function createWorldCombatEngine(
       return { skillName, comboStep: step, hits, kills, hitstopSec, slashArc };
     },
 
-    step(dt, heroPos, canMoveTo) {
+    step(dt, heroPos, canMoveTo, guarding=false) {
+      engine.blockFlash=Math.max(0,engine.blockFlash-dt);
       if (engine.dashCooldownLeft > 0) engine.dashCooldownLeft = Math.max(0, engine.dashCooldownLeft - dt);
       if (comboResetTimer > 0) {
         comboResetTimer = Math.max(0, comboResetTimer - dt);
@@ -406,11 +416,13 @@ export function createWorldCombatEngine(
         } else if (enemy.state === 'windup') {
           enemy.stateTimer -= effectiveDt;
           if (enemy.stateTimer <= 0) {
-            if (distHero <= enemy.template.attackRadius + 24) {
-              engine.heroHp = Math.max(20, engine.heroHp - enemy.template.damage);
+            if (distHero <= enemy.template.attackRadius + 24 && canMoveTo(enemy.pos,heroPos)) {
+              if(guarding){
+                engine.blocked++;engine.blockFlash=.24;engine.hitstopLeft=Math.max(.045,engine.hitstopLeft);
+              }else engine.heroHp = Math.max(20, engine.heroHp - enemy.template.damage);
               engine.floaters.push({
                 id: `hero-hit-${seq++}`,
-                text: `-${enemy.template.damage}`,
+                text: guarding?'格挡':`-${enemy.template.damage}`,
                 x: heroPos.x,
                 y: heroPos.y - 44,
                 crit: false,

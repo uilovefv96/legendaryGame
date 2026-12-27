@@ -312,7 +312,7 @@ export function WorldHudOverlay({
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', opacity: 0.82 }}>
-              <span>{combatSummary.lastSkill || 'J 连击 · K 突进'}</span>
+              <span>{combatSummary.lastSkill || 'J 连击 · K 格挡 · 1 突进'}</span>
               <span>
                 {combatSummary.dashCooldown > 0 ? `突进 ${combatSummary.dashCooldown.toFixed(1)}s` : '突进就绪'}
               </span>

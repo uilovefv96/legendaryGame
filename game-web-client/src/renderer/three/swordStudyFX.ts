@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {accents,practicePost as post,type CloudId,type Effect} from '../../data/liuyun';
+import {buildTrailRibbon, type MotionTrailPoint} from './motionTrail';
 
 export type Stroke={tip:T.Vector3;grip:T.Vector3};
 const point=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
@@ -30,13 +31,13 @@ export function createSwordStudyFX(scene:T.Scene){
   const count=22,geometry=new T.BufferGeometry(),index:number[]=[];
   const position=new T.Float32BufferAttribute(new Float32Array(count*4*3),3);
   const color=new T.Float32BufferAttribute(new Float32Array(count*4*4),4);
-  for(let i=0;i<count-1;i++)for(let j=0;j<3;j++){
-    const a=i*4+j;index.push(a,a+1,a+4,a+1,a+5,a+4);
+  for(let i=0;i<count-1;i++){
+    const a=i*4;index.push(a,a+1,a+2,a+1,a+3,a+2);
   }
   geometry.setAttribute('position',position);geometry.setAttribute('color',color);geometry.setIndex(index);
   const ribbon=new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
   ribbon.frustumCulled=false;group.add(ribbon);
-  const edge=new T.Vector3(),base=new T.Vector3(),spot=new T.Vector3();
+  const edge=new T.Vector3(),base=new T.Vector3();
   function prepare(id:CloudId,stroke:Stroke[],duration:number){
     const events=accents(id);
     function at(t:number){
@@ -55,14 +56,18 @@ export function createSwordStudyFX(scene:T.Scene){
       if(time<cue.fade){
         ribbon.visible=true;
         const power=T.MathUtils.smoothstep(time,cue.light,cue.light+.075)*(1-T.MathUtils.smoothstep(time,cue.fade-.11,cue.fade));
+        const trailPoints:MotionTrailPoint[]=[];
         for(let i=0;i<count;i++){
           const weight=i/(count-1);at(Math.max(cue.light,time-.14*(1-weight)));
+          trailPoints.push({grip:base.clone(),tip:edge.clone(),age:1-weight});
           for(let j=0;j<4;j++){
-            const n=i*4+j,f=[.34,.90,.98,1][j];spot.lerpVectors(base,edge,f);
-            position.setXYZ(n,spot.x,spot.y,spot.z);
+            const n=i*4+j;
             color.setXYZW(n,j===2?.86:.18,j===2?1:.75,1,[0,.17,.87,0][j]*power*weight*weight);
           }
         }
+        // 工作台与大世界共用同一套握柄/剑尖带状几何；颜色仍保留工作台的相位渐变。
+        position.array.fill(0);
+        position.array.set(buildTrailRibbon(trailPoints,.055));
         position.needsUpdate=color.needsUpdate=true;
       }
       if(!dummy.visible||age<0||age>=.24)return;

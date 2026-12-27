@@ -50,6 +50,9 @@ import {
   type WorldPropPrefabId,
 } from './worldPropsCatalog';
 import { createWorldCombatEngine } from './worldCombat';
+import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
+import { isSequence } from '../../data/swordSeries';
+import { buildTrailRibbon, sampleGripTip, type MotionTrailPoint } from './motionTrail';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
@@ -163,6 +166,7 @@ export function WorldStreamStage() {
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
   const routeToRef = useRef<(x: number, y: number) => void>(() => {});
   const heroActionRef = useRef<(mode: 'sheathe' | 'combo' | 'dash') => void>(() => {});
+  const guardRef = useRef(false);
 
   qualityRef.current = quality;
   lodRef.current = lod;
@@ -453,11 +457,15 @@ export function WorldStreamStage() {
     let qingshanHero: Swordsman | null = null;
     let qingshanDisposed = false;
     let qingshanDrawn = false;
-    let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | undefined;
-    let qingshanQueued = false;
+    let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | 'Liuyun' | undefined;
+    let liuyunReady = false;
+    const trailPoints: MotionTrailPoint[] = [];
     let qingshanElapsed = 0;
     let qingshanCycle = 0;
     let qingshanSeconds = 0;
+    type StrikeIntent = { mode: 'combo' | 'dash'; yaw: number; targetId?: string; comboStep: number; cue: MotionCue };
+    let pendingStrike: (StrikeIntent & { committed: boolean }) | null = null;
+    const strikeQueue: StrikeIntent[] = [];
     const qingshanGait = rehearsalGait();
     const qingshanHolder = new THREE.Group();
     qingshanHolder.rotation.x = Math.PI / 4;
@@ -477,6 +485,16 @@ export function WorldStreamStage() {
           hero.rig.root.visible = false;
           setHeroModelLabel('青衫剑客 V5');
           canvas.dataset.hero = 'qingshan-v5';
+          // 资产仍由同一角色实例装配；失败时保留通用 Attack，不阻塞大世界启动。
+          void Promise.all((['fuyun', 'chuanlin', 'huifeng'] as const).map(async (part) => {
+            const response = await fetch(`/visual-a01/jian-b1/v5-${part}.json`);
+            if (!response.ok) throw new Error(`流云片段 ${part} 加载失败`);
+            instance.installSeriesPart(part, await response.json());
+          })).then(() => {
+            liuyunReady = Boolean(instance.series?.ready('fuyun') && instance.series.ready('chuanlin') && instance.series.ready('huifeng'));
+          }).catch(() => {
+            liuyunReady = false;
+          });
         })
         .catch(() => {
           if (!qingshanDisposed) {
@@ -526,6 +544,33 @@ export function WorldStreamStage() {
       scene.add(mesh);
       return mesh;
     });
+    const trailGeometry = new THREE.BufferGeometry();
+    const trailMaterial = new THREE.MeshBasicMaterial({
+      color: 0xb9f4ff,
+      transparent: true,
+      opacity: .72,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const trailMesh = new THREE.Mesh(trailGeometry, trailMaterial);
+    trailMesh.visible = false;
+    trailMesh.renderOrder = 955;
+    scene.add(trailMesh);
+    const trailSample = { grip: new THREE.Vector3(), tip: new THREE.Vector3() };
+    const blockGeometry = new THREE.RingGeometry(22, 30, 24);
+    const blockMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffd379,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const blockMesh = new THREE.Mesh(blockGeometry, blockMaterial);
+    blockMesh.rotation.x = Math.PI / 2;
+    blockMesh.renderOrder = 952;
+    scene.add(blockMesh);
 
     // 战利品掉落金色光柱复用池（8 枚）
     const lootGeo = new THREE.CylinderGeometry(4, 10, 56, 8, 1, true);
@@ -548,9 +593,8 @@ export function WorldStreamStage() {
 
     heroActionRef.current = (mode) => {
       if (mode === 'sheathe') {
-        if (!qingshanHero || qingshanAction) return;
+        if (!qingshanHero || qingshanAction || pendingStrike) return;
         heroPath = [];
-        qingshanQueued = false;
         qingshanAction = !qingshanDrawn ? 'Draw' : 'Sheathe';
         qingshanElapsed = 0;
         return;
@@ -571,36 +615,41 @@ export function WorldStreamStage() {
         yaw = mapVelocityToYaw(targetEnemy.pos.x - px, (targetEnemy.pos.y - py) * Math.SQRT2, yaw);
       }
 
-      // 突进斩冲至目标身前 36px 最佳挥剑位（避免穿模冲过头）；普通连击小步踏进 34px 防止挥空
-      if (mode === 'dash' || (targetEnemy && bestDist > 64)) {
-        const dirX = targetEnemy ? targetEnemy.pos.x - px : Math.sin(yaw);
-        const dirY = targetEnemy ? targetEnemy.pos.y - py : Math.cos(yaw);
-        const len = Math.hypot(dirX, dirY) || 1;
-        const stepDist =
-          mode === 'dash'
-            ? targetEnemy
-              ? Math.min(105, Math.max(0, bestDist - 36))
-              : 105
-            : Math.min(34, Math.max(0, bestDist - 48));
-        const cur: StreetPoint = { x: px, y: py };
-        for (const ratio of [1, 0.75, 0.5, 0.25]) {
-          const cand = { x: px + (dirX / len) * stepDist * ratio, y: py + (dirY / len) * stepDist * ratio };
-          if (isWorldPointWalkable(manifest, cand) && isWorldSegmentClear(manifest, cur, cand)) {
-            px = cand.x;
-            py = cand.y;
-            break;
-          }
-        }
+      const queuedComboOffset = (pendingStrike ? 1 : 0) + strikeQueue.length;
+      const comboStep = mode === 'combo'
+        ? ((combat.comboStep + 1 + queuedComboOffset - 1) % 3) + 1
+        : 1;
+      const intent: StrikeIntent = {
+        mode,
+        yaw,
+        targetId: targetEnemy?.template.id,
+        comboStep,
+        cue: getWorldMotionCue(mode, comboStep),
+      };
+      // 动作接触前允许继续按键，按下顺序进入短队列，保证拔剑后的三连不会丢招。
+      if (qingshanAction || pendingStrike) {
+        if (mode === 'combo' && strikeQueue.length < 3) strikeQueue.push(intent);
+        return;
       }
+      // 突进冷却期间不能移动角色，也不能占用动作队列。
+      if (mode === 'dash' && combat.dashCooldownLeft > 0) return;
 
-      const result = combat.performHeroStrike(mode, { x: px, y: py }, yaw);
-      if (!result) return;
-      lastSkillName = result.skillName;
+      pendingStrike = { ...intent, committed: false };
       heroPath = [];
-      if (qingshanHero && !qingshanAction) {
-        qingshanQueued = !qingshanDrawn;
-        qingshanAction = !qingshanDrawn ? 'Draw' : 'Attack';
+      if (qingshanHero) {
+        qingshanAction = !qingshanDrawn
+          ? 'Draw'
+          : liuyunReady && pendingStrike?.mode === 'combo'
+            ? 'Liuyun'
+            : 'Attack';
         qingshanElapsed = 0;
+      } else {
+        const result = combat.performHeroStrike(mode, { x: px, y: py }, yaw, {
+          clear: (from, to) => isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to),
+          blade: false,
+        });
+        pendingStrike = null;
+        if (result) lastSkillName = result.skillName;
       }
     };
     const npcs: RoamingNpc[] = [
@@ -738,7 +787,8 @@ export function WorldStreamStage() {
       if (e.code.startsWith('Shift')) keys.add(e.code);
       if (e.code === 'KeyF' && !e.repeat) heroActionRef.current('sheathe');
       if (e.code === 'KeyJ' && !e.repeat) heroActionRef.current('combo');
-      if (e.code === 'KeyK' && !e.repeat) heroActionRef.current('dash');
+      if (e.code === 'KeyK') { guardRef.current = true; keys.add(e.code); }
+      if (e.code === 'Digit1' && !e.repeat) heroActionRef.current('dash');
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         keys.add(e.code);
         heroPath = [];
@@ -746,7 +796,7 @@ export function WorldStreamStage() {
         if (cruiseRef.current) setCruise(false);
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
+    const onKeyUp = (e: KeyboardEvent) => { keys.delete(e.code); if(e.code==='KeyK')guardRef.current=false; };
     const onClick = (e: MouseEvent) => {
       const wx = camera.position.x + (e.offsetX - viewW / 2) / camera.zoom;
       const wy = -camera.position.y + (e.offsetY - viewH / 2) / camera.zoom;
@@ -772,7 +822,7 @@ export function WorldStreamStage() {
       last = now;
       const combatStep = combat.step(rawDt, { x: px, y: py }, (from, to) =>
         isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to)
-      );
+      , guardRef.current);
       const dt = combatStep.effectiveDt;
       elapsedSec += rawDt;
       if (windModeRef.current === 'gust') windTimeSec += rawDt;
@@ -907,13 +957,67 @@ export function WorldStreamStage() {
           );
         } else if (qingshanAction) {
           qingshanElapsed += dt;
-          const phase = Math.min(1, qingshanElapsed / qingshanHero.duration(qingshanAction));
-          qingshanHero.sample(qingshanAction, phase);
+          const motionId = pendingStrike?.cue.moveId;
+          const actionDuration = qingshanAction === 'Liuyun'
+            ? motionId && isSequence(motionId) ? qingshanHero.series?.duration(motionId) ?? qingshanHero.duration('Attack') : qingshanHero.duration('Attack')
+            : qingshanHero.duration(qingshanAction);
+          const phase = Math.min(1, qingshanElapsed / actionDuration);
+          if (qingshanAction === 'Liuyun' && motionId && isSequence(motionId) && qingshanHero.series?.ready(motionId)) {
+            qingshanHero.series.sample(motionId, phase);
+          } else {
+            qingshanHero.sample(qingshanAction === 'Liuyun' ? 'Attack' : qingshanAction, phase);
+          }
+          // 动画接触前不结算伤害，也不先改世界坐标；突进位移在同一接触窗口执行。
+          if (pendingStrike && !pendingStrike.committed && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun') && isMotionContactPhase(pendingStrike.cue, phase)) {
+            const dirX = Math.sin(pendingStrike.yaw), dirY = Math.cos(pendingStrike.yaw);
+            // 突进只走到目标身前，避免近身目标被冲到身后而落在攻击扇区之外。
+            const target = pendingStrike.targetId
+              ? combat.enemies.find((enemy) => enemy.template.id === pendingStrike?.targetId && enemy.state !== 'dead')
+              : undefined;
+            const targetDistance = target ? Math.hypot(target.pos.x - px, target.pos.y - py) : Infinity;
+            const desired = pendingStrike.mode === 'dash'
+              ? (target ? Math.min(105, Math.max(0, targetDistance - 36)) : 105)
+              : (target && targetDistance > 64 ? Math.min(34, Math.max(0, targetDistance - 48)) : 0);
+            const dist = desired;
+            const cur = { x: px, y: py };
+            const next = { x: px + dirX * dist, y: py + dirY * dist };
+            if (isWorldPointWalkable(manifest, next) && isWorldSegmentClear(manifest, cur, next)) {
+              px = next.x; py = next.y;
+            }
+            const result = combat.performHeroStrike(pendingStrike.mode, { x: px, y: py }, pendingStrike.yaw, {
+              step: pendingStrike.comboStep,
+              clear: (from, to) => isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to),
+              blade: false,
+            });
+            pendingStrike.committed = true;
+            if (result) lastSkillName = result.skillName;
+          }
           if (phase === 1) {
-            qingshanDrawn = qingshanAction !== 'Sheathe';
-            qingshanAction = qingshanQueued ? 'Attack' : undefined;
-            qingshanQueued = false;
+            const finishedAction = qingshanAction;
+            qingshanDrawn = finishedAction !== 'Sheathe';
             qingshanElapsed = 0;
+            if (finishedAction === 'Attack' || finishedAction === 'Liuyun') {
+              const next = strikeQueue.shift();
+              if (next) {
+                pendingStrike = { ...next, committed: false };
+                qingshanAction = liuyunReady && next.mode === 'combo' ? 'Liuyun' : 'Attack';
+              } else {
+                pendingStrike = null;
+                qingshanAction = undefined;
+              }
+            } else {
+              qingshanAction = pendingStrike
+                ? liuyunReady && pendingStrike.mode === 'combo' ? 'Liuyun' : 'Attack'
+                : undefined;
+              if (!qingshanAction && pendingStrike) pendingStrike = null;
+            }
+          }
+          if ((qingshanAction === 'Attack' || qingshanAction === 'Liuyun') && qingshanDrawn) {
+            const sample = sampleGripTip(qingshanHero.sword, qingshanSpec.tip, trailSample);
+            trailPoints.unshift({ grip: sample.grip.clone(), tip: sample.tip.clone(), age: 0 });
+            trailPoints.splice(10);
+          } else {
+            trailPoints.length = 0;
           }
         } else {
           qingshanHero.sample(
@@ -924,13 +1028,29 @@ export function WorldStreamStage() {
             (qingshanSeconds / qingshanHero.duration('Idle')) % 1,
             qingshanGait.runWeight
           );
+          trailPoints.length = 0;
         }
         applyIndependentLightTint(qingshanHero.root, heroLight);
       } else {
         hero.rig.root.rotation.y = yaw;
         applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
         applyIndependentLightTint(hero.rig.root, heroLight);
+        trailPoints.length = 0;
       }
+
+      for (const point of trailPoints) point.age = Math.min(1, point.age + dt * 4.5);
+      if (trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
+        const vertices = buildTrailRibbon(trailPoints, 7);
+        trailGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        trailGeometry.computeBoundingSphere();
+        trailMesh.visible = true;
+        trailMaterial.opacity = qingshanAction === 'Liuyun' ? .84 : .58;
+      } else {
+        trailMesh.visible = false;
+      }
+      blockMesh.position.set(px, -py, 42 + py * .01);
+      blockMesh.scale.setScalar(1 + (1 - combat.blockFlash / .24) * .5);
+      blockMaterial.opacity = Math.max(0, combat.blockFlash / .24) * .82;
       hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
 
       // 更新跨块巡逻 NPC（各自独立受光 + 收集脚点参与 A01 前景遮挡）
@@ -1247,6 +1367,10 @@ export function WorldStreamStage() {
       }
       slashGeo.dispose();
       for (const sm of slashMeshes) sm.material.dispose();
+      trailGeometry.dispose();
+      trailMaterial.dispose();
+      blockGeometry.dispose();
+      blockMaterial.dispose();
       lootGeo.dispose();
       for (const lm of lootMeshes) lm.material.dispose();
       stressBodyGeo.dispose();
@@ -1303,7 +1427,7 @@ export function WorldStreamStage() {
         <div role="status">
           {blockedHint ||
             overrideWarning ||
-            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 演武 · 点击地面或右上舆图跨块寻路`}
+            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 连招 / K 格挡 / 1 突进 · 点击地面或右上舆图跨块寻路`}
         </div>
         <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
@@ -1314,7 +1438,8 @@ export function WorldStreamStage() {
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>}
         <button onClick={() => heroActionRef.current('combo')}>连击 · J</button>
-        <button onClick={() => heroActionRef.current('dash')}>突进 · K</button>
+        <button onMouseDown={() => { guardRef.current = true; }} onMouseUp={() => { guardRef.current = false; }}>格挡 · K</button>
+        <button onClick={() => heroActionRef.current('dash')}>突进 · 1</button>
         <button aria-pressed={crowdStress} onClick={() => setCrowdStress((v) => !v)}>
           {crowdStress ? '退出 50 人压测' : '压测 50 人'}
         </button>

@@ -43,4 +43,34 @@ describe('大世界野外敌人 AI 与武侠连击战斗内核', () => {
     // 冷却期内再次释放返回 null
     expect(engine.performHeroStrike('dash', { x: target.pos.x - 60, y: target.pos.y }, 0)).toBeNull();
   });
+
+  it('动作接触帧可指定招式并受地图视线裁决，阻挡线外目标不掉血', () => {
+    const engine = createWorldCombatEngine([DEFAULT_WORLD_ENEMIES[0]]);
+    const target = engine.enemies[0];
+    const heroPos = { x: target.pos.x - 40, y: target.pos.y };
+    const blocked = engine.performHeroStrike('combo', heroPos, 0, {
+      step: 2,
+      blade: true,
+      clear: () => false,
+    });
+    expect(blocked?.skillName).toBe('二式·穿林');
+    expect(blocked?.hits).toBe(0);
+    expect(target.hp).toBe(target.template.maxHp);
+    expect(engine.slashes).toHaveLength(0);
+  });
+
+  it('敌人攻击命中帧遇到格挡时只产生格挡反馈，不扣除主角生命', () => {
+    const engine = createWorldCombatEngine([DEFAULT_WORLD_ENEMIES[0]]);
+    const target = engine.enemies[0];
+    const heroPos = { x: target.pos.x - 40, y: target.pos.y };
+    engine.step(.1, heroPos, () => true);
+    engine.step(.01, heroPos, () => true);
+    expect(target.state).toBe('windup');
+    const hp = engine.heroHp;
+    engine.step(.6, heroPos, () => true, true);
+    expect(engine.heroHp).toBe(hp);
+    expect(engine.blocked).toBe(1);
+    expect(engine.blockFlash).toBeGreaterThan(0);
+    expect(engine.floaters.at(-1)?.text).toBe('格挡');
+  });
 });
