@@ -104,7 +104,12 @@ export function assemble(model:GLTF, revision:Revision='v1') {
       a.action.setEffectiveWeight(a.free?empty*freeWeight:armed*(1-freeWeight));
     }
     mixer.update(0);
+    syncGear(name,phase,p,stride);
+  }
+  // 外置动作已设置好全身骨骼，只更新持剑挂点，不能再用内置动作覆盖腕骨。
+  function syncGear(name:HeroAction,phase:number,p:number,stride:number,gripPitch=0){
     grip.position.fromArray(spec.grip).add(offset.palm);
+    grip.rotation.x=gripPitch;
     root.updateWorldMatrix(true,true);
     inverse.copy(root.matrixWorld).invert();
     local.multiplyMatrices(inverse,grip.matrixWorld);
@@ -134,7 +139,8 @@ export function assemble(model:GLTF, revision:Revision='v1') {
     qingfeng?.update(name,phase,stride);
   }
   sample('Idle',0);
-  return {root,sample,duration,sword,sheath,grip,offset,destroy(){
+  const attackClip=actions.find(a=>a.name==='Attack')!.action.getClip();
+  return {root,sample,duration,sword,sheath,grip,offset,attackClip,holdSword(phase:number,pitch=0){ syncGear('Attack',phase,1,1,pitch); },destroy(){
     mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); disposeModel(root);
   }};
 }

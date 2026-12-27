@@ -1,0 +1,22 @@
+.motion-lab { position:fixed; inset:0; display:grid; grid-template-rows:auto 1fr auto; background:#121f20; color:#f0e7d2; font:14px var(--wx-sans); accent-color:#e0be83; }
+.motion-lab :is(header,footer,nav,.motion-clock) { display:flex; align-items:center; justify-content:center; gap:6px; }
+.motion-lab :is(header,footer) { position:relative; flex-wrap:wrap; padding:16px 24px; gap:24px; border-block:1px solid #ddbf802e; }
+.motion-lab header {justify-content:flex-start;}
+.motion-lab h1,.motion-lab h2 {margin:0; font:28px var(--wx-serif); letter-spacing:4px;}
+.motion-lab h1 {padding-left:26px; border-left:1px solid #ddbf8055;}
+.motion-lab :is(a,button,select) {color:inherit; font:inherit; cursor:pointer; text-decoration:none;}
+.motion-lab :is(button,select) {background:#243131; padding:8px 15px; border:1px solid #e4d2ae33; border-radius:3px;}
+.motion-lab :is(button:hover,button[aria-pressed=true]) {color:#ffe2ab; background:#5a4029; border-color:#c7a46b;}
+.motion-lab small {color:#b6c5be; letter-spacing:1px;}
+.motion-lab header small {margin-left:auto;}
+.motion-lab section {position:relative; min-height:0; display:flex;}
+.motion-lab canvas {position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;}
+.motion-lab article {flex:1; min-width:0; position:relative; background:radial-gradient(ellipse at 50% 44%,#858779,#44534f 55%,#192829 95%);}
+.motion-lab article+article {border-left:1px solid #cebd9866;}
+.motion-lab .motion-title {position:absolute; top:5%; left:5%; padding-left:16px; border-left:2px solid #d9ae6d; z-index:2; text-shadow:0 2px 5px #112;}
+.motion-lab .motion-title span {display:block; margin:8px 0; color:#f6d79e;}
+.motion-lab .motion-title p {color:#ffd0a6;}
+.motion-lab .motion-clock {position:absolute; z-index:2; width:min(90%,620px); bottom:3%; left:50%; transform:translateX(-50%); padding:6px; background:#122020d6; border:1px solid #d5bf8940; border-radius:5px;}
+.motion-lab input {flex:1; min-width:0; margin:0 12px;}
+@media(max-width:1150px){.motion-lab :is(header,footer){padding:10px;gap:10px}.motion-lab :is(button,select){padding:6px 8px}.motion-lab h2{font-size:20px}}
+@media(max-width:780px){.motion-lab header small{display:none}.motion-lab .motion-clock{flex-wrap:wrap}.motion-lab input{min-width:50px}.motion-lab .motion-title{padding-left:6px;font-size:12px}}

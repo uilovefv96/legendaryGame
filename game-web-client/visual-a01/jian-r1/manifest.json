@@ -1,0 +1,23 @@
+{
+  "revision": "jian-r1",
+  "source": "GameShipKit / Jaehyun Cho · CC0 1.0",
+  "sha256": "193fafe9128df66309b72e6cda1c585876497317f4ba8556f560f27c127eae88",
+  "samples": 60,
+  "three": "188",
+  "targets": {
+    "legacy": {
+      "body": "f77e6fc5bcfbbdd48df3d16e4dfa3a57fdb43be8468f92ea8a32c4fb87c4b122",
+      "clips": {
+        "thrust": "c3b1f2e6e30cc7648dbc65243507c1f2357e94889d0b789bb03bd040b4b79237",
+        "slash": "f859b687ac35d61267140d690f3cb4ca72eb103705ab3a293a39bc3cd2fe66ae"
+      }
+    },
+    "v5": {
+      "body": "f07673ca8c479a058bde46eefee675b9c7546081858b449dd08d09e316422404",
+      "clips": {
+        "thrust": "12f7a1854bc2cc2c7d2188b90aed624026844c47c613b1ba785ed3bebde71b8e",
+        "slash": "f8053978d083d1058c72bf01729b59a26b2ac784573b1fc703e4ea16a28c5be5"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "revision": "jian-r2",
+  "source": "GameShipKit / Jaehyun Cho · CC0 1.0",
+  "sha256": "193fafe9128df66309b72e6cda1c585876497317f4ba8556f560f27c127eae88",
+  "samples": 60,
+  "three": "188",
+  "targets": {
+    "v5": {
+      "body": "f07673ca8c479a058bde46eefee675b9c7546081858b449dd08d09e316422404",
+      "clips": {
+        "thrust": "29c1bff04e9151552f2d20a4b143b1093fa3a2791c7346be3a24b706f1010195"
+      }
+    }
+  },
+  "gripPitch": 0.890117918517108
+}
