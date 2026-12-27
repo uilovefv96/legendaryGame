@@ -1,0 +1,145 @@
+{
+  "schema": "legendary.motion.manifest.v1",
+  "contractSchema": "legendary.motion.contract.v1",
+  "rigPreset": "game_engine",
+  "bodySha256": "ca7aecd2b84f8685ae068e4ba1659a3ef27627592badc776c397679c7e6eff4e",
+  "sampleRateHz": 60,
+  "clips": {
+    "combat.block_parry.v1": {
+      "motionId": "combat.block_parry.v1",
+      "label": "通用 · 举兵格挡卸力",
+      "weaponFamily": "any",
+      "durationSec": 0.68,
+      "frameCount": 42,
+      "loop": false,
+      "file": "combat_block_parry_v1.json",
+      "bytes": 25863,
+      "sha256": "f30bad17f271e6f82ffd27392569e05b10bebcb9db376156e644988a245b29c5",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 1.08
+      }
+    },
+    "liuyun.chuanlin.v2": {
+      "motionId": "liuyun.chuanlin.v2",
+      "label": "流云第二式 · 穿林直刺",
+      "weaponFamily": "one-hand-sword",
+      "durationSec": 0.8,
+      "frameCount": 49,
+      "loop": false,
+      "file": "liuyun_chuanlin_v2.json",
+      "bytes": 30056,
+      "sha256": "04b4d957ce391bad74314d5604fc81f708c2c761a0a85fa7b985e616ac5884cb",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 1.863
+      }
+    },
+    "liuyun.fuyun.v2": {
+      "motionId": "liuyun.fuyun.v2",
+      "label": "流云第一式 · 拂云上撩",
+      "weaponFamily": "one-hand-sword",
+      "durationSec": 0.9,
+      "frameCount": 55,
+      "loop": false,
+      "file": "liuyun_fuyun_v2.json",
+      "bytes": 33375,
+      "sha256": "66382c7c37d9c797b5253618a5192893ac0a308239180a14f0c97e4f0e4922b8",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 1.391
+      }
+    },
+    "liuyun.huifeng.v2": {
+      "motionId": "liuyun.huifeng.v2",
+      "label": "流云第三式 · 回风横扫",
+      "weaponFamily": "one-hand-sword",
+      "durationSec": 1.1,
+      "frameCount": 67,
+      "loop": false,
+      "file": "liuyun_huifeng_v2.json",
+      "bytes": 40628,
+      "sha256": "150126e13d77accdd7827495e7069065df52499f871a81a9aab01071e2d57202",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0.988
+      }
+    },
+    "loco.dash_step.v1": {
+      "motionId": "loco.dash_step.v1",
+      "label": "江湖身法 · 踏雪无痕突进",
+      "weaponFamily": "any",
+      "durationSec": 0.72,
+      "frameCount": 44,
+      "loop": false,
+      "file": "loco_dash_step_v1.json",
+      "bytes": 26543,
+      "sha256": "828e48fd2f34013e57b38a5d117f83a007a4555e520539490953f7adf4abce93",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0.335
+      }
+    },
+    "loco.idle_guard.v1": {
+      "motionId": "loco.idle_guard.v1",
+      "label": "通用 · 江湖戒备呼吸待机",
+      "weaponFamily": "any",
+      "durationSec": 2,
+      "frameCount": 121,
+      "loop": true,
+      "file": "loco_idle_guard_v1.json",
+      "bytes": 72233,
+      "sha256": "ff04edb274105f391c622e6230fa0932c91b1664ade9513f018522e58128f3a3",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0.011
+      }
+    },
+    "yanling.pojun.v1": {
+      "motionId": "yanling.pojun.v1",
+      "label": "雁翎第一式 · 破军重劈",
+      "weaponFamily": "saber",
+      "durationSec": 0.96,
+      "frameCount": 59,
+      "loop": false,
+      "file": "yanling_pojun_v1.json",
+      "bytes": 35640,
+      "sha256": "af99ac73416e58a84c68cd28643c0b3a8bc059d8156d1ae0d242c4fc5d8177c2",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 1.269
+      }
+    },
+    "yanling.zhanlang.v1": {
+      "motionId": "yanling.zhanlang.v1",
+      "label": "雁翎第二式 · 斩浪横拖",
+      "weaponFamily": "saber",
+      "durationSec": 1.02,
+      "frameCount": 62,
+      "loop": false,
+      "file": "yanling_zhanlang_v1.json",
+      "bytes": 37619,
+      "sha256": "2d65f1aed09e09b807b732c628a1f0312929533d7510cbba0d281ec2ce8017ec",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 120,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 1.315
+      }
+    }
+  }
+}

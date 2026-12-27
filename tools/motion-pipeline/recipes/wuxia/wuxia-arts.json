@@ -1,0 +1,138 @@
+{
+  "schema": "legendary.wuxia.arts.v1",
+  "description": "Legendary Online 统一武学与招式配置总表（前端编排台/大世界实时消费，后续接入权威服务端时可直接作为共用规则源）。",
+  "arts": {
+    "art_liuyun_sword": {
+      "id": "art_liuyun_sword",
+      "name": "流云三式",
+      "school": "散人剑诀",
+      "weaponFamily": "one-hand-sword",
+      "description": "轻灵连贯的三段剑法：拂云起手挑开、穿林踏步直刺、回风降重心横扫收势。",
+      "moves": [
+        {
+          "moveId": "liuyun_fuyun",
+          "name": "拂云",
+          "motionId": "liuyun.fuyun.v2",
+          "vfxPresetId": "vfx_liuyun_cyan",
+          "lightPhase": 0.28,
+          "contactPhase": 0.50,
+          "cancelWindowStart": 0.76,
+          "fadePhase": 0.72,
+          "hitstopMs": 50,
+          "cooldownMs": 320,
+          "rangeM": 1.9,
+          "hitArcDeg": 95,
+          "damagePreview": 12
+        },
+        {
+          "moveId": "liuyun_chuanlin",
+          "name": "穿林",
+          "motionId": "liuyun.chuanlin.v2",
+          "vfxPresetId": "vfx_liuyun_cyan",
+          "lightPhase": 0.30,
+          "contactPhase": 0.52,
+          "cancelWindowStart": 0.78,
+          "fadePhase": 0.74,
+          "hitstopMs": 60,
+          "cooldownMs": 360,
+          "rangeM": 2.2,
+          "hitArcDeg": 60,
+          "damagePreview": 15
+        },
+        {
+          "moveId": "liuyun_huifeng",
+          "name": "回风",
+          "motionId": "liuyun.huifeng.v2",
+          "vfxPresetId": "vfx_liuyun_cyan",
+          "lightPhase": 0.26,
+          "contactPhase": 0.46,
+          "cancelWindowStart": 0.80,
+          "fadePhase": 0.70,
+          "hitstopMs": 70,
+          "cooldownMs": 480,
+          "rangeM": 2.1,
+          "hitArcDeg": 150,
+          "damagePreview": 20
+        }
+      ]
+    },
+    "art_yanling_saber": {
+      "id": "art_yanling_saber",
+      "name": "雁翎二式",
+      "school": "官军 / 江湖刀法",
+      "weaponFamily": "saber",
+      "description": "沉稳大开大合的实战刀路：破军力劈压阵、斩浪回腰横拖，适配城门守卫与山贼刀客。",
+      "moves": [
+        {
+          "moveId": "yanling_pojun",
+          "name": "破军",
+          "motionId": "yanling.pojun.v1",
+          "vfxPresetId": "vfx_yanling_crimson",
+          "lightPhase": 0.30,
+          "contactPhase": 0.54,
+          "cancelWindowStart": 0.80,
+          "fadePhase": 0.74,
+          "hitstopMs": 75,
+          "cooldownMs": 420,
+          "rangeM": 2.0,
+          "hitArcDeg": 90,
+          "damagePreview": 18
+        },
+        {
+          "moveId": "yanling_zhanlang",
+          "name": "斩浪",
+          "motionId": "yanling.zhanlang.v1",
+          "vfxPresetId": "vfx_yanling_crimson",
+          "lightPhase": 0.28,
+          "contactPhase": 0.50,
+          "cancelWindowStart": 0.78,
+          "fadePhase": 0.74,
+          "hitstopMs": 80,
+          "cooldownMs": 520,
+          "rangeM": 2.2,
+          "hitArcDeg": 160,
+          "damagePreview": 24
+        }
+      ]
+    },
+    "art_jianghu_bodywork": {
+      "id": "art_jianghu_bodywork",
+      "name": "江湖身法与格挡",
+      "school": "通用基础武学",
+      "weaponFamily": "any",
+      "description": "全武器族与空手通用身法：踏雪突进与举兵格挡卸力。",
+      "moves": [
+        {
+          "moveId": "jianghu_dash",
+          "name": "踏雪无痕",
+          "motionId": "loco.dash_step.v1",
+          "vfxPresetId": "vfx_taxue_shadow",
+          "lightPhase": 0.18,
+          "contactPhase": 0.48,
+          "cancelWindowStart": 0.78,
+          "fadePhase": 0.76,
+          "hitstopMs": 0,
+          "cooldownMs": 1400,
+          "rangeM": 1.8,
+          "hitArcDeg": 45,
+          "damagePreview": 0
+        },
+        {
+          "moveId": "jianghu_parry",
+          "name": "卸力格挡",
+          "motionId": "combat.block_parry.v1",
+          "vfxPresetId": "vfx_iron_parry",
+          "lightPhase": 0.16,
+          "contactPhase": 0.36,
+          "cancelWindowStart": 0.72,
+          "fadePhase": 0.68,
+          "hitstopMs": 45,
+          "cooldownMs": 600,
+          "rangeM": 1.2,
+          "hitArcDeg": 120,
+          "damagePreview": 0
+        }
+      ]
+    }
+  }
+}

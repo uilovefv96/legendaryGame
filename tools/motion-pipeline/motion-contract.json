@@ -1,0 +1,103 @@
+{
+  "schema": "legendary.motion.contract.v1",
+  "description": "Legendary Online 通用动作重定向、商业许可门禁、定量质检与外置轨道格式硬契约（对齐 character-contract.json 的 53 骨 game_engine 标准骨架）。",
+  "characterContractRef": "../asset-pipeline/character-contract.json",
+  "targetRigPreset": "game_engine",
+  "sampleRateHz": 60,
+  "rootMotionPolicy": "in-place-with-reference-curve",
+  "trackEncoding": "local-quaternion-euler-free",
+  "licensePolicy": {
+    "commercialAllowed": [
+      "Original",
+      "CC0-1.0",
+      "Apache-2.0",
+      "MIT",
+      "NVIDIA-Open-Model-License"
+    ],
+    "commercialBlockedKeywords": [
+      "SMPL",
+      "SMPL-X",
+      "SMPL-H",
+      "GVHMR",
+      "WHAM",
+      "TRAM",
+      "4DHumans",
+      "CC-BY-NC",
+      "NonCommercial"
+    ]
+  },
+  "qaGates": {
+    "maxFootSkateCmPerSec": 18.0,
+    "maxSolePenetrationM": 0.025,
+    "maxSeamDeltaM": 0.015,
+    "maxWristFlipDegPerFrame": 38.0
+  },
+  "sourceRigMappings": {
+    "game_engine": {
+      "pelvis": "pelvis",
+      "spine_01": "spine_01",
+      "spine_02": "spine_02",
+      "spine_03": "spine_03",
+      "neck_01": "neck_01",
+      "head": "head",
+      "clavicle_l": "clavicle_l",
+      "upperarm_l": "upperarm_l",
+      "lowerarm_l": "lowerarm_l",
+      "hand_l": "hand_l",
+      "clavicle_r": "clavicle_r",
+      "upperarm_r": "upperarm_r",
+      "lowerarm_r": "lowerarm_r",
+      "hand_r": "hand_r",
+      "thigh_l": "thigh_l",
+      "calf_l": "calf_l",
+      "foot_l": "foot_l",
+      "thigh_r": "thigh_r",
+      "calf_r": "calf_r",
+      "foot_r": "foot_r"
+    },
+    "soma_77": {
+      "Hips": "pelvis",
+      "Spine1": "spine_01",
+      "Spine2": "spine_02",
+      "Chest": "spine_03",
+      "Neck1": "neck_01",
+      "Head": "head",
+      "LeftShoulder": "clavicle_l",
+      "LeftArm": "upperarm_l",
+      "LeftForeArm": "lowerarm_l",
+      "LeftHand": "hand_l",
+      "RightShoulder": "clavicle_r",
+      "RightArm": "upperarm_r",
+      "RightForeArm": "lowerarm_r",
+      "RightHand": "hand_r",
+      "LeftLeg": "thigh_l",
+      "LeftShin": "calf_l",
+      "LeftFoot": "foot_l",
+      "RightLeg": "thigh_r",
+      "RightShin": "calf_r",
+      "RightFoot": "foot_r"
+    },
+    "mixamo": {
+      "mixamorig:Hips": "pelvis",
+      "mixamorig:Spine": "spine_01",
+      "mixamorig:Spine1": "spine_02",
+      "mixamorig:Spine2": "spine_03",
+      "mixamorig:Neck": "neck_01",
+      "mixamorig:Head": "head",
+      "mixamorig:LeftShoulder": "clavicle_l",
+      "mixamorig:LeftArm": "upperarm_l",
+      "mixamorig:LeftForeArm": "lowerarm_l",
+      "mixamorig:LeftHand": "hand_l",
+      "mixamorig:RightShoulder": "clavicle_r",
+      "mixamorig:RightArm": "upperarm_r",
+      "mixamorig:RightForeArm": "lowerarm_r",
+      "mixamorig:RightHand": "hand_r",
+      "mixamorig:LeftUpLeg": "thigh_l",
+      "mixamorig:LeftLeg": "calf_l",
+      "mixamorig:LeftFoot": "foot_l",
+      "mixamorig:RightUpLeg": "thigh_r",
+      "mixamorig:RightLeg": "calf_r",
+      "mixamorig:RightFoot": "foot_r"
+    }
+  }
+}

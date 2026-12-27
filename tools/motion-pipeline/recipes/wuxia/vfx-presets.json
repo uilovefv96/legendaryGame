@@ -1,0 +1,178 @@
+{
+  "schema": "legendary.vfx.presets.v1",
+  "description": "Legendary Online 五段式数据驱动武学 VFX 预设总表（蓄力起光 -> 剑光刀罡 -> 接触爆闪与顿帧 -> 格挡火星 -> 余韵消散），内置四档画质自动降级策略。",
+  "presets": {
+    "vfx_liuyun_cyan": {
+      "id": "vfx_liuyun_cyan",
+      "name": "流云青霜剑气",
+      "weaponFamily": "one-hand-sword",
+      "anticipation": {
+        "color": "#a8e6ff",
+        "intensity": 1.1,
+        "radiusM": 0.08
+      },
+      "trail": {
+        "coreColor": "#e4f9ff",
+        "edgeColor": "#3ca9d4",
+        "opacity": 0.78,
+        "maxSamples": 24,
+        "widthScale": 1.0,
+        "crescentWave": true,
+        "waveRadiusM": 1.05
+      },
+      "impact": {
+        "flashColor": "#d7f6ff",
+        "sparkColor": "#ffe4a8",
+        "sparkCount": 14,
+        "hitstopMs": 55,
+        "shockwaveRadiusM": 0.58
+      },
+      "block": {
+        "ringColor": "#ffd98a",
+        "sparkColor": "#fff3cf",
+        "sparkCount": 16,
+        "ringRadiusM": 0.44
+      },
+      "aftermath": {
+        "afterimageColor": "#4fb8dc",
+        "afterimageCount": 2,
+        "fadeMs": 260
+      },
+      "qualityPolicy": {
+        "low": { "trail": false, "wave": false, "afterimage": false, "sparkScale": 0.5 },
+        "medium": { "trail": true, "wave": false, "afterimage": false, "sparkScale": 0.75 },
+        "high": { "trail": true, "wave": true, "afterimage": true, "sparkScale": 1.0 },
+        "ultra": { "trail": true, "wave": true, "afterimage": true, "sparkScale": 1.25 }
+      }
+    },
+    "vfx_yanling_crimson": {
+      "id": "vfx_yanling_crimson",
+      "name": "雁翎赤铜刀罡",
+      "weaponFamily": "saber",
+      "anticipation": {
+        "color": "#ffb980",
+        "intensity": 1.25,
+        "radiusM": 0.10
+      },
+      "trail": {
+        "coreColor": "#fff0d6",
+        "edgeColor": "#c94c2f",
+        "opacity": 0.84,
+        "maxSamples": 22,
+        "widthScale": 1.28,
+        "crescentWave": true,
+        "waveRadiusM": 1.18
+      },
+      "impact": {
+        "flashColor": "#ffe2b8",
+        "sparkColor": "#ff8d4d",
+        "sparkCount": 18,
+        "hitstopMs": 75,
+        "shockwaveRadiusM": 0.72
+      },
+      "block": {
+        "ringColor": "#ffcb72",
+        "sparkColor": "#fff0c2",
+        "sparkCount": 18,
+        "ringRadiusM": 0.48
+      },
+      "aftermath": {
+        "afterimageColor": "#ba4b32",
+        "afterimageCount": 2,
+        "fadeMs": 300
+      },
+      "qualityPolicy": {
+        "low": { "trail": false, "wave": false, "afterimage": false, "sparkScale": 0.5 },
+        "medium": { "trail": true, "wave": false, "afterimage": false, "sparkScale": 0.75 },
+        "high": { "trail": true, "wave": true, "afterimage": true, "sparkScale": 1.0 },
+        "ultra": { "trail": true, "wave": true, "afterimage": true, "sparkScale": 1.25 }
+      }
+    },
+    "vfx_taxue_shadow": {
+      "id": "vfx_taxue_shadow",
+      "name": "踏雪青影轻功",
+      "weaponFamily": "any",
+      "anticipation": {
+        "color": "#94d9cc",
+        "intensity": 0.9,
+        "radiusM": 0.14
+      },
+      "trail": {
+        "coreColor": "#d7fff5",
+        "edgeColor": "#459c8f",
+        "opacity": 0.62,
+        "maxSamples": 18,
+        "widthScale": 0.85,
+        "crescentWave": false,
+        "waveRadiusM": 0.85
+      },
+      "impact": {
+        "flashColor": "#c8fff0",
+        "sparkColor": "#9ae5d6",
+        "sparkCount": 10,
+        "hitstopMs": 0,
+        "shockwaveRadiusM": 0.52
+      },
+      "block": {
+        "ringColor": "#a8e8dc",
+        "sparkColor": "#e2fff8",
+        "sparkCount": 10,
+        "ringRadiusM": 0.40
+      },
+      "aftermath": {
+        "afterimageColor": "#3e9e90",
+        "afterimageCount": 3,
+        "fadeMs": 340
+      },
+      "qualityPolicy": {
+        "low": { "trail": false, "wave": false, "afterimage": false, "sparkScale": 0.4 },
+        "medium": { "trail": true, "wave": false, "afterimage": false, "sparkScale": 0.7 },
+        "high": { "trail": true, "wave": false, "afterimage": true, "sparkScale": 1.0 },
+        "ultra": { "trail": true, "wave": false, "afterimage": true, "sparkScale": 1.2 }
+      }
+    },
+    "vfx_iron_parry": {
+      "id": "vfx_iron_parry",
+      "name": "精铁卸力格挡",
+      "weaponFamily": "any",
+      "anticipation": {
+        "color": "#ffe1a6",
+        "intensity": 1.0,
+        "radiusM": 0.09
+      },
+      "trail": {
+        "coreColor": "#fff3d1",
+        "edgeColor": "#c89b4b",
+        "opacity": 0.66,
+        "maxSamples": 14,
+        "widthScale": 0.8,
+        "crescentWave": false,
+        "waveRadiusM": 0.72
+      },
+      "impact": {
+        "flashColor": "#fff0c4",
+        "sparkColor": "#ffcf66",
+        "sparkCount": 16,
+        "hitstopMs": 45,
+        "shockwaveRadiusM": 0.48
+      },
+      "block": {
+        "ringColor": "#ffd578",
+        "sparkColor": "#fff6dc",
+        "sparkCount": 20,
+        "ringRadiusM": 0.50
+      },
+      "aftermath": {
+        "afterimageColor": "#c79a4a",
+        "afterimageCount": 1,
+        "fadeMs": 220
+      },
+      "qualityPolicy": {
+        "low": { "trail": false, "wave": false, "afterimage": false, "sparkScale": 0.5 },
+        "medium": { "trail": true, "wave": false, "afterimage": false, "sparkScale": 0.75 },
+        "high": { "trail": true, "wave": false, "afterimage": true, "sparkScale": 1.0 },
+        "ultra": { "trail": true, "wave": false, "afterimage": true, "sparkScale": 1.25 }
+      }
+    }
+  }
+}

@@ -13,6 +13,10 @@ const DevMapEditor =
   import.meta.env.DEV && params.get('editor') === 'map'
     ? lazy(() => import('./editor/MapEditorApp'))
     : null;
+const DevWuxiaEditor =
+  import.meta.env.DEV && params.get('editor') === 'wuxia-lab'
+    ? lazy(() => import('./editor/WuxiaEditorApp').then(m => ({ default: m.WuxiaEditorApp })))
+    : null;
 const DevAssetLab =
   import.meta.env.DEV && preview === 'asset-lab'
     ? lazy(() => import('./renderer/three/AssetLab').then(m => ({ default: m.AssetLab })))
@@ -33,6 +37,10 @@ createRoot(document.getElementById('root')!).render(
     {DevMapEditor ? (
       <Suspense fallback={null}>
         <DevMapEditor />
+      </Suspense>
+    ) : DevWuxiaEditor ? (
+      <Suspense fallback={null}>
+        <DevWuxiaEditor />
       </Suspense>
     ) : DevAssetLab ? (
       <Suspense fallback={null}>

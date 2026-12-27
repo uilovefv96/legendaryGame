@@ -20,6 +20,10 @@ export interface AssembledModularCharacter {
   validation: ModularValidationResult;
   /** 仅用于工作台姿态联检：在角色世界坐标系驱动共享 53 骨，验证蒙皮衣装与刚性挂件跟随。 */
   applyPose: (mode: WorkbenchPoseMode, elapsedSec: number) => void;
+  /** 应用外置烘焙轨道的世界增量四元数姿态（供动作播放器、武学编排台与大世界共用同一骨架）。 */
+  applyWorldDeltaFrame: (deltas: Record<string, THREE.Quaternion>, hipOffsetY?: number) => void;
+  /** 先刷新世界矩阵，再采样主手握柄与剑尖/刀尖世界坐标，供五段式剑光/刀罡轨迹使用。 */
+  sampleWeaponSegment: (outGrip: THREE.Vector3, outTip: THREE.Vector3, bladeLengthM?: number) => boolean;
   setDisplayMode: (opts: { clay: boolean; wireframe: boolean; showSockets: boolean }) => void;
   dispose: () => void;
 }
@@ -413,6 +417,63 @@ export async function assembleModularCharacter(
     }
   }
 
+  const TRACK_ORDER = [
+    'pelvis',
+    'spine_01',
+    'spine_02',
+    'spine_03',
+    'neck_01',
+    'head',
+    'upperarm_l',
+    'lowerarm_l',
+    'hand_l',
+    'upperarm_r',
+    'lowerarm_r',
+    'hand_r',
+    'thigh_l',
+    'calf_l',
+    'foot_l',
+    'thigh_r',
+    'calf_r',
+    'foot_r',
+  ];
+
+  function applyWorldDeltaFrame(deltas: Record<string, THREE.Quaternion>, hipOffsetY = 0): void {
+    resetAllBones();
+    bodyGltf.scene.position.y = hipOffsetY;
+    root.updateMatrixWorld(true);
+    for (const boneName of TRACK_ORDER) {
+      const bone = boneMap.get(boneName);
+      const delta = deltas[boneName];
+      const baseW = restWorldQuat.get(boneName);
+      if (!bone || !delta || !baseW || !bone.parent) continue;
+      bone.parent.updateWorldMatrix(true, false);
+      bone.parent.getWorldQuaternion(tmpParentWorld);
+      tmpTargetWorld.copy(delta).multiply(baseW);
+      bone.quaternion.copy(tmpParentWorld).invert().multiply(tmpTargetWorld).normalize();
+    }
+    root.updateMatrixWorld(true);
+  }
+
+  const localBladeTip = new THREE.Vector3();
+
+  function sampleWeaponSegment(outGrip: THREE.Vector3, outTip: THREE.Vector3, bladeLengthM = 0.78): boolean {
+    root.updateMatrixWorld(true);
+    const handSocket = sockets.get('Socket_RightHandGrip');
+    if (!handSocket) return false;
+    handSocket.getWorldPosition(outGrip);
+    // 查找已挂载的武器子组（按武器自身局部 +Y 剑锋轴采样），空手时沿手掌延伸采样
+    const weaponGroup = handSocket.children.find((c) => c.name.startsWith('Part_weapon_'));
+    if (weaponGroup) {
+      localBladeTip.set(0, bladeLengthM, 0);
+      outTip.copy(localBladeTip).applyMatrix4(weaponGroup.matrixWorld);
+    } else {
+      localBladeTip.set(0, 0.25, 0.35);
+      outTip.copy(localBladeTip).applyMatrix4(handSocket.matrixWorld);
+    }
+    return true;
+  }
+
   return {
     root,
     skeleton: sharedSkeleton,
@@ -420,6 +481,8 @@ export async function assembleModularCharacter(
     sockets,
     validation,
     applyPose,
+    applyWorldDeltaFrame,
+    sampleWeaponSegment,
     setDisplayMode,
     dispose: () => {
       clayMaterial.dispose();
