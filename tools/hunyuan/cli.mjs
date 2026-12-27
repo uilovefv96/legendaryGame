@@ -19,7 +19,7 @@ function show(record) {
   const { id, state, params, estimate, actualCredits, glb, preview, startedAt, archivedAt } = record;
   if (params.model === 'Studio') console.log({ id, state, source: record.source, archivedAt });
   else console.log({ id, state, model: params.model, estimate, actualCredits: actualCredits ?? '未回报', startedAt, archivedAt });
-  if (glb) console.log('模型：', glb);
+  if (glb || record.fbx) console.log('模型：', glb ?? record.fbx);
   if (state === 'archived') console.log(`归档：${resolve(root, id)}，预览：${preview?.name ?? '未提供'}`);
   if (state === 'failed') process.exitCode = 1;
 }
@@ -41,7 +41,7 @@ async function main([command, ...args]) {
   if (command === 'plan') {
     const { tasks, totals, budget } = loadPlan(target);
     for (const task of tasks) {
-      console.log(`${task.id} | ${task.params.model} | ${task.input.image ?? '文字'} | ${task.estimate} 积分`);
+      console.log(`${task.id} | ${task.params.model} | ${task.input.image ?? task.input.parent ?? '文字'} | ${task.estimate} 积分`);
     }
     for (const [model, amount] of Object.entries(totals)) console.log(`${model} 预估 ${amount} / 清单上限 ${budget[model]}`);
     return console.log('离线估算，未查询余额、未提交。');

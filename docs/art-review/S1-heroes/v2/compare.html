@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>江湖录 · 青衫剑客与古城门</title>
+<style>
+*{box-sizing:border-box}body{background:#171c1b;color:#ece1ca;margin:0;font:15px/1.6 'Microsoft YaHei',sans-serif}
+main{max-width:1620px;margin:auto;padding:2vw 3vw}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer{justify-content:space-between}small,a{color:#c8af85}h1{font:32px KaiTi,serif;letter-spacing:.12em;margin:8px 0 16px}
+button,a{cursor:pointer;color:#e6d7bb;border:1px solid #6f604a;background:#232925;text-decoration:none;padding:7px 15px;font:inherit}
+button[aria-pressed=true],button:hover,a:hover{background:#713827;border-color:#cc9357}
+figure{position:relative;margin:12px 0;border:1px solid #857052;aspect-ratio:16/9;background:#101513}
+img,input{width:100%;height:100%;position:absolute;inset:0}input{margin:0;cursor:ew-resize;opacity:0}
+figure:focus-within{outline:2px solid #e0b57a}#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure::after{content:'◂　▸';position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:#f5deb0;pointer-events:none;color:white;display:grid;place-content:center;white-space:nowrap;text-shadow:0 1px 4px black}
+footer{color:#c7bca6}strong{color:#f2d39d}p{margin:.5em 0}
+</style>
+<main>
+<header><div><small>江湖录　/　S1.4　·　同机位实拍</small><h1>青衫剑客与古城门</h1></div>
+<nav><a href="http://127.0.0.1:5173/?preview=asset-lab&rev=v2">角色工作台 ↗</a><a href="http://127.0.0.1:5173/?preview=a01&art=props&hero=qingshan&rev=v2">古城门试走 ↗</a></nav></header>
+<nav id="views"><button data-id="court" aria-pressed="true">古城全景</button><button data-id="lab">人物正面</button><button data-id="hand">右手握剑</button><button data-id="slash">横斩近景</button></nav>
+<figure id="scene" style="--split:50%"><img id="after" src="court-v2.jpg" alt="V2"><img id="before" src="court-v1.jpg" alt="V1"><input id="split" type="range" aria-label="左侧原版比例" value="50" min="0" max="100"></figure>
+<footer><strong>左 · V1</strong><span>拖动画面或使用方向键对比　/　双击居中</span><strong>右 · V2</strong></footer>
+<p id="note"></p>
+</main>
+<script>
+const notes={court:'比较树影、瓦脊、石板、墙根苔痕和告示栏。人物位置与地图尺度相同。',lab:'比较衣料、长衫、马尾、垂剑与剑穗。两版均停在持剑待机第 0 帧。',hand:'比较掌心包裹、剑格、缠柄和悬挂带。两版均停在持剑待机第 1 帧。',slash:'比较横斩中段的握点、姿态、衣摆和脚底接触影。'};
+const scene=document.querySelector('#scene'),split=document.querySelector('#split');
+function change(id){
+  document.querySelector('#before').src=id+'-v1.jpg';document.querySelector('#after').src=id+'-v2.jpg';
+  document.querySelector('#note').textContent=notes[id];
+  for(const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.id===id));
+}
+for(const b of document.querySelectorAll('button')) b.onclick=()=>change(b.dataset.id);
+split.oninput=()=>scene.style.setProperty('--split',split.value+'%');
+split.ondblclick=()=>{split.value='50';split.oninput()};change('court');
+</script>
+</html>

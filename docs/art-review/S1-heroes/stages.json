@@ -1,0 +1,10 @@
+{
+  "budget": {"hy-3d-rigging":20,"hy-3d-motion":10,"hy-3d-retopology":50,"hy-3d-uv":10},
+  "tasks": [
+    {"id":"qingshan-rig-v1","model":"hy-3d-rigging","parent":"hero-qingshan-v1","source":"空手 A 姿势绑定及行走"},
+    {"id":"qingshan-gait-v1","model":"hy-3d-rigging","parent":"hero-qingshan-v1","gait":"run","source":"同一底模的预置跑步动作"},
+    {"id":"qingshan-run-v1","model":"hy-3d-motion","parent":"qingshan-rig-v1","source":"绑定结果重定向","prompt":"男子直立向前自然慢跑，原地循环跑步，两臂自然交替摆动，保持朝向不变。"},
+    {"id":"qingshan-topo-v1","model":"hy-3d-retopology","parent":"hero-qingshan-v1","source":"独立拓扑评估"},
+    {"id":"qingshan-uv-v1","model":"hy-3d-uv","parent":"hero-qingshan-v1","source":"独立 UV 评估"}
+  ]
+}

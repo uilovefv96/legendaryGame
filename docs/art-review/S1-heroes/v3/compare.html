@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青衫剑客 · 右手与面部复审</title>
+<style>
+*{box-sizing:border-box}body{background:#141c1b;color:#eee4ce;font:15px/1.6 'Microsoft YaHei',sans-serif;margin:0}
+main{max-width:1500px;margin:auto;padding:22px 3vw}header,nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header{justify-content:space-between;border-bottom:1px solid #64543d;padding-bottom:12px}
+h1{font:30px KaiTi,serif;letter-spacing:.1em;margin:6px 0}small,figcaption{color:#d7bb8c;letter-spacing:.14em}p{margin:.7em 0;color:#c0c3b9}
+button,a{font:inherit;background:#222d2a;border:1px solid #756a55;color:#ede2ca;padding:6px 14px;text-decoration:none;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{background:#773e2d;border-color:#daae74}
+#tabs{margin:16px 0}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}figure{margin:0;background:#1c2724;border:1px solid #454a3f}figcaption{padding:7px 14px}figure a{display:block;padding:0;border:0;background:none}img{display:block;width:100%;max-height:69vh;object-fit:contain;background:#101816}
+@media(max-width:720px){section{grid-template-columns:1fr}button{padding:6px 9px}img{max-height:55vh}}
+</style>
+<main>
+<header><div><small>江湖录　/　S1.4　·　实机复审</small><h1>青衫剑客 · 右手与面部</h1></div>
+<nav><a href="http://127.0.0.1:5173/?preview=asset-lab&rev=v3&focus=hand">跟手播放 ↗</a><a href="http://127.0.0.1:5173/?preview=asset-lab&rev=v3&focus=face">查看头模 ↗</a><a href="court-1920.jpg">古城门实拍</a></nav></header>
+<nav id="tabs" aria-label="对照视图"></nav>
+<section><figure><figcaption></figcaption><a><img></a></figure><figure><figcaption></figcaption><a><img></a></figure></section>
+<p id="note" aria-live="polite"></p><small>Chrome · 1920 × 1080 局部实拍　/　点击图片查看原尺寸　/　交互预览需本地开发服务</small>
+</main>
+<script>
+const items=[
+ ['正脸','face','比较眉眼、鼻梁、嘴唇和下颌的轮廓。两边都使用游戏档。'],
+ ['握剑','grip','待机第 0 帧。跟手镜头以各自掌心为中心，保持相同角度和缩放。'],
+ ['空手','relax','待机第 0 帧，收剑后手指放松。观察拇指张开程度和腕口。'],
+ ['奔跑','run','持剑奔跑第 0 帧。比较前臂到掌背的走向。'],
+ ['横斩','cut','动作进度 58%。两版剑锋轨迹已改变，可从工作台拖动时间轴复核。'],
+ ['头部两档',['face-v3','face-detail'],'独立头部：游戏档 10,117 面，近景档 25,672 面。','V3 · 游戏档','V3 · 减面前'],
+ ['侧面造型',['turn','profile'],'近景档。观察眼眶、鼻尖、下巴和颈口衔接。','V3 · 斜侧','V3 · 侧面'],
+ ['结构检查',['clay','wire'],'近景档，关掉材质检查几何。','V3 · 灰模','V3 · 线框'],
+ ['斜视 45°','angle','斜视全身，检查头身比例、剑与身体的间距。'],
+ ['游戏视距','distance','纵向视野 12 米，画布中央局部。点击查看原尺寸。']
+];
+const tabs=document.querySelector('#tabs');
+for(const [title,id,note,left='V2 · 原样',right='V3 · 返修'] of items){
+ const button=document.createElement('button');button.textContent=title;tabs.append(button);
+ button.onclick=()=>{
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===button));
+  document.querySelectorAll('figure').forEach((figure,i)=>{
+   const key=Array.isArray(id)?id[i]:id+(i?'-v3':'-v2');
+   const label=i?right:left;figure.querySelector('figcaption').textContent=label;
+   const img=figure.querySelector('img');img.alt=label+' '+title;img.src=key+'.jpg';figure.querySelector('a').href=img.src;
+  });
+  document.querySelector('#note').textContent=note;
+ };
+}
+tabs.firstElementChild.click();
+</script>
+</html>

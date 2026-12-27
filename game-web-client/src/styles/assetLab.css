@@ -1,0 +1,27 @@
+.asset-lab { position:fixed; inset:0; display:grid; grid-template-columns:minmax(0,1fr) 318px; background:#181e20; color:#ede2ce; font:14px var(--wx-sans); accent-color:#d3b078; }
+.asset-lab section { position:relative; min-height:0; background:radial-gradient(ellipse at 50% 43%,#86877c,#505a56 48%,#172324 95%); }
+.asset-lab canvas { width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+.asset-lab header { position:absolute; top:36px; left:36px; padding-left:18px; border-left:2px solid #ba9454; pointer-events:none; text-shadow:0 2px 8px #171d1b; }
+.asset-lab small { color:#e4c995; letter-spacing:3px; }
+.asset-lab h1 { margin:10px 0; font:38px var(--wx-serif); letter-spacing:6px; }
+.asset-lab .versions,.asset-lab .poses {display:grid; grid-template-columns:repeat(2,1fr)}
+.asset-lab .poses {grid-template-columns:repeat(3,1fr)}
+.asset-lab aside button {padding-inline:3px;}
+.asset-lab aside { padding:30px 20px; overflow:auto; border-left:1px solid #b6a28055; }
+.asset-lab h2 { font:18px var(--wx-serif); border-top:1px solid #a7987e42; margin:22px 0 10px; padding-top:18px; letter-spacing:2px; }
+.asset-lab p,.asset-lab span { font-size:12px; color:#bcbdb4; line-height:1.9; }
+.asset-lab button,.asset-lab select,.asset-lab a { background:#242e30; font:13px var(--wx-sans); color:inherit; padding:8px 10px; border:1px solid #b8b39844; border-radius:3px; margin:3px; cursor:pointer; }
+.asset-lab button:hover,.asset-lab button[aria-pressed=true] { background:#584330; color:#ffe3ac; border-color:#d1af75; }
+.asset-lab a { display:block; background:#864330; padding:12px; text-align:center; text-decoration:none; }
+.asset-lab label,.asset-lab footer div { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.asset-lab input { min-width:38px; flex:1; }
+.asset-lab footer { position:absolute; bottom:18px; width:min(92%,880px); left:50%; transform:translateX(-50%); }
+.asset-lab footer div { justify-content:center; gap:2px; margin-top:4px; }
+.asset-lab footer div:last-child { padding:4px; background:#172020d9; border:1px solid #b6a28055; border-radius:4px; }
+.asset-lab footer div:first-child button {background:#1a2221aa;}
+.asset-lab footer div:first-child button:hover {background:#584330;}
+.asset-lab footer input {margin:0 12px;}
+.asset-lab button:focus-visible,.asset-lab a:focus-visible {outline:2px solid #ffe3ac;}
+@media(max-height:920px){.asset-lab aside{padding:14px 18px}.asset-lab h2{margin:12px 0 6px;padding-top:10px}.asset-lab label{margin-top:8px}.asset-lab aside button{padding-block:6px}.asset-lab footer{bottom:8px}}
+.asset-lab output { min-width:84px; text-align:center; font-variant-numeric:tabular-nums; }
+@media(max-width:850px){.asset-lab{grid-template-columns:1fr; grid-template-rows:65% 35%}.asset-lab footer div{flex-wrap:wrap}.asset-lab header{top:12px;left:12px}.asset-lab h1{font-size:18px}}

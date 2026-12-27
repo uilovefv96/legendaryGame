@@ -1,0 +1,20 @@
+{
+  "hero": {
+    "bytes": 1406612,
+    "sha256": "c1b7d33b8d02f7f9179bed080239c2c079034b238d029deefb69758708547104",
+    "triangles": 15924,
+    "vertices": 14154,
+    "meshes": 1,
+    "materials": 1,
+    "images": 2
+  },
+  "detail": {
+    "bytes": 1571136,
+    "sha256": "11d764796f8d2458a202d6a9a4b229b5e06ad40ffb29c683e9fff52cb6a60c84",
+    "triangles": 18960,
+    "vertices": 16079,
+    "meshes": 1,
+    "materials": 1,
+    "images": 2
+  }
+}

@@ -7,13 +7,18 @@ import './styles/hud.css';
 import './styles/modals.css';
 
 const params = new URLSearchParams(location.search);
-// 独立地图编辑器仅在开发环境按需加载，生产构建时通过 import.meta.env.DEV 死代码消除彻底剔除。
+const preview = params.get('preview');
+// 独立地图编辑器与角色工作台仅在开发环境按需加载，生产构建时通过 import.meta.env.DEV 死代码消除彻底剔除。
 const DevMapEditor =
   import.meta.env.DEV && params.get('editor') === 'map'
     ? lazy(() => import('./editor/MapEditorApp'))
     : null;
+const DevAssetLab =
+  import.meta.env.DEV && preview === 'asset-lab'
+    ? lazy(() => import('./renderer/three/AssetLab').then(m => ({ default: m.AssetLab })))
+    : null;
 const WorldStreamPreview =
-  params.get('preview') === 'world' ? lazy(() => import('./renderer/three/WorldStreamStage')) : null;
+  preview === 'world' ? lazy(() => import('./renderer/three/WorldStreamStage')) : null;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -21,11 +26,15 @@ createRoot(document.getElementById('root')!).render(
       <Suspense fallback={null}>
         <DevMapEditor />
       </Suspense>
+    ) : DevAssetLab ? (
+      <Suspense fallback={null}>
+        <DevAssetLab />
+      </Suspense>
     ) : WorldStreamPreview ? (
       <Suspense fallback={null}>
         <WorldStreamPreview />
       </Suspense>
-    ) : params.get('preview') === 'a01' ? (
+    ) : preview === 'a01' ? (
       <CourtStage />
     ) : (
       <App />
