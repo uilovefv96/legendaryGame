@@ -19,5 +19,9 @@
 .motion-lab .motion-title p {color:#ffd0a6;}
 .motion-lab .motion-clock {position:absolute; z-index:2; width:min(90%,620px); bottom:3%; left:50%; transform:translateX(-50%); padding:6px; background:#122020d6; border:1px solid #d5bf8940; border-radius:5px;}
 .motion-lab input {flex:1; min-width:0; margin:0 12px;}
+.motion-effect {position:absolute;z-index:2;right:4%;top:5%;display:grid;justify-items:end;gap:9px;}
+.motion-effect small {text-shadow:0 1px 4px #142b26;}
+@media(max-width:1530px){.motion-lab header{gap:12px;padding:12px}.motion-lab header button{padding:7px 9px}.motion-lab header small{display:none}}
+@media(max-width:780px){.motion-effect nav{display:grid;grid-template-columns:1fr 1fr}.motion-effect small{display:none}.motion-lab header nav{flex-wrap:wrap}}
 @media(max-width:1150px){.motion-lab :is(header,footer){padding:10px;gap:10px}.motion-lab :is(button,select){padding:6px 8px}.motion-lab h2{font-size:20px}}
 @media(max-width:780px){.motion-lab header small{display:none}.motion-lab .motion-clock{flex-wrap:wrap}.motion-lab input{min-width:50px}.motion-lab .motion-title{padding-left:6px;font-size:12px}}

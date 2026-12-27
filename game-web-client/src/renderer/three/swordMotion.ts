@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {moves,rigs,clipRevision,gripProfiles,jianGrip,type MoveId,type RigId} from '../../data/swordMotions';
-import {parts,seriesRevision,isSequence,type PartId,type SequenceId} from '../../data/swordSeries';
+import {parts,partRevision,partSource,isSequence,type PartId,type SequenceId} from '../../data/swordSeries';
+import {forms,isForm,sampleRate} from '../../data/liuyun';
 import {createSeries,type SeriesData,type ExitCue} from './swordSeries';
 import {fitSwordGrip} from './thrustGrip';
 import {checkRig} from './motionRig';
@@ -10,10 +11,11 @@ import {disposeModel,loadSwordsman,type Swordsman} from './qingshan';
 type MotionData={revision:string;rig:string;weapon:string;source:string;duration:number;tracks:Record<string,number[]>};
 export type StudyId=MoveId|SequenceId;
 export function parseMotion(data:MotionData,id:RigId,move:MoveId|PartId,bones:Map<string,T.Object3D>){
-  const [revision,source]=move==='thrust'||move==='slash'?[clipRevision(id,move),moves[move].clip]:[seriesRevision,parts[move]];
+  const [revision,source]=move==='thrust'||move==='slash'?[clipRevision(id,move),moves[move].clip]:[partRevision(move),partSource(move)];
   if(data.revision!==revision || data.rig!==id || data.weapon!=='jian' || data.source!==source)
     throw Error('动作修订、骨架或武器不匹配');
   const {duration,tracks}=data,count=tracks.translation?.length/3;
+  if(isForm(move)&&(duration!==forms[move].frames/sampleRate||count!==forms[move].frames+1))throw Error('招式与事件时钟不匹配');
   if(!Number.isFinite(duration)||duration<=0 || !Number.isInteger(count)||count<2||count>600) throw Error('动作时长或帧数错误');
   const times=Array.from({length:count},(_,i)=>i*duration/(count-1));
   function values(name:string,width:number){
@@ -98,9 +100,9 @@ export async function loadPlayer(id:RigId,signal:AbortSignal){
       player.install(move,await response.json());
     }catch(error){if(!signal.aborted)console.warn(`${id} ${move} 回退原片`,error)}
   }));
-  if(player.series&&!signal.aborted)await Promise.all((Object.keys(parts) as PartId[]).map(async part=>{
+  if(player.series&&!signal.aborted)await Promise.all((Object.keys({...parts,...forms}) as PartId[]).map(async part=>{
     try{
-      const response=await fetch(`/visual-a01/${seriesRevision}/v5-${part}.json`,{signal});
+      const response=await fetch(`/visual-a01/${partRevision(part)}/v5-${part}.json`,{signal});
       if(!response.ok)throw Error(`HTTP ${response.status}`);
       player.installPart(part,await response.json());
     }catch(error){if(!signal.aborted)console.warn(`${part} 不可用`,error)}

@@ -1,0 +1,12 @@
+{
+  "revision": "jian-b1",
+  "body": "f07673ca8c479a058bde46eefee675b9c7546081858b449dd08d09e316422404",
+  "source": "流云三式 · 原创姿态",
+  "three": "188",
+  "sampleRate": 60,
+  "clips": {
+    "fuyun": "e738be17cb2458a0a9cc993f73a4d198fd08214a20365de8e7aa1bbf5b1b7d83",
+    "chuanlin": "29cbc9e28cde01a98bd0ebcfa427738bef16439fc4b04f5fc19f36054c46b7ee",
+    "huifeng": "c55d918c4f0f4c31fb9766b5687c1f85aceafe24500e4ff1f81032b41ac9e96a"
+  }
+}
