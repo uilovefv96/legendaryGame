@@ -164,11 +164,17 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   await page.waitForTimeout(700);
   await page.screenshot({path:info.outputPath('world-night-lanterns.jpg'),quality:92});
 
-  // 验证四档画质切换（流畅 -> 高清）
+  // 验证四档画质切换（流畅 -> 高清）与风动模式切换（阵风 -> 暂停风 -> 无风 -> 阵风）
   await page.getByRole('button', {name:'流畅'}).click();
   await expect(canvas).toHaveAttribute('data-quality', 'low');
   await page.getByRole('button', {name:'高清'}).click();
   await expect(canvas).toHaveAttribute('data-quality', 'high');
+  await page.getByRole('button', {name:'暂停风'}).click();
+  await expect(canvas).toHaveAttribute('data-wind-mode', 'paused');
+  await page.getByRole('button', {name:'无风'}).click();
+  await expect(canvas).toHaveAttribute('data-wind-mode', 'off');
+  await page.getByRole('button', {name:'阵风'}).click();
+  await expect(canvas).toHaveAttribute('data-wind-mode', 'gust');
 
   // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
   await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();

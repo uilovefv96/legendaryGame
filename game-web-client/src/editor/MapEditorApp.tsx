@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_WIND_CONFIG, sampleWindField, type LocalWindZone } from '../renderer/three/windField';
 import type { StreetPoint } from '../state/streetNavigation';
 import {
   createA01EditorDocument,
@@ -69,6 +70,10 @@ export function MapEditorApp() {
     atmosphere: true,
   });
   const [wideFrame, setWideFrame] = useState(true);
+  const [windPreviewState, setWindPreviewState] = useState<'playing' | 'paused' | 'off'>('playing');
+  const [windAngleDeg, setWindAngleDeg] = useState(20);
+  const [windStrength, setWindStrength] = useState(0.72);
+  const [windClock, setWindClock] = useState(0);
   const [dragVertex, setDragVertex] = useState<{ blockId: string; index: number; before: MapEditorDocument } | null>(
     null
   );
@@ -356,6 +361,55 @@ export function MapEditorApp() {
     });
     e.target.value = '';
   };
+
+  useEffect(() => {
+    if (windPreviewState !== 'playing') return;
+    let raf = 0;
+    let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      setWindClock((t) => t + dt);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [windPreviewState]);
+
+  const editorWindZones = useMemo<LocalWindZone[]>(() => {
+    const ppm = doc.projection.width / doc.projection.worldWidth;
+    return (doc.atmosphereZones ?? [])
+      .filter((az) => az.kind === 'wind')
+      .map((az) => {
+        const p = projectWorldToPixel(doc.projection, az);
+        return { id: az.id, x: p.x + xOffset, y: p.y, radiusPx: az.radius * ppm, intensity: az.intensity };
+      });
+  }, [doc.atmosphereZones, doc.projection, xOffset]);
+
+  const windVectors = useMemo(() => {
+    if (!layers.atmosphere || windPreviewState === 'off') return [];
+    const cfg = {
+      ...DEFAULT_WIND_CONFIG,
+      enabled: true,
+      directionRad: (windAngleDeg * Math.PI) / 180,
+      strength: windStrength,
+    };
+    const out: Array<{ x1: number; y1: number; x2: number; y2: number; gust: number }> = [];
+    for (let gy = 140; gy < imgHeight - 80; gy += 130) {
+      for (let gx = 160; gx < imgWidth - 120; gx += 180) {
+        const s = sampleWindField(gx, gy, windClock, cfg, editorWindZones);
+        const len = 14 + s.gust * 26;
+        out.push({
+          x1: gx,
+          y1: gy,
+          x2: gx + Math.cos(cfg.directionRad) * len,
+          y2: gy + Math.sin(cfg.directionRad) * len,
+          gust: s.gust,
+        });
+      }
+    }
+    return out;
+  }, [editorWindZones, imgHeight, imgWidth, layers.atmosphere, windAngleDeg, windClock, windPreviewState, windStrength]);
 
   const boundsPolySvg = useMemo(() => {
     const [minX, minY, maxX, maxY] = doc.bounds;
@@ -652,6 +706,24 @@ export function MapEditorApp() {
                     </g>
                   );
                 })}
+
+              {windVectors.length > 0 && (
+                <g pointerEvents="none" opacity={0.75}>
+                  {windVectors.map((v, idx) => (
+                    <g key={`wv-${idx}`}>
+                      <line
+                        x1={v.x1}
+                        y1={v.y1}
+                        x2={v.x2}
+                        y2={v.y2}
+                        stroke={v.gust > 0.65 ? '#aef5d2' : '#65b89a'}
+                        strokeWidth={1.5 + v.gust * 1.4}
+                      />
+                      <circle cx={v.x2} cy={v.y2} r={2.2} fill="#d6ffea" />
+                    </g>
+                  ))}
+                </g>
+              )}
 
               {draftPoly.length > 0 && (
                 <polyline
@@ -1092,6 +1164,41 @@ export function MapEditorApp() {
                 `宽画幅 1720 漂移：${collabCheck.maxWideDriftMeters}m\n` +
                 `门洞双向通过：${collabCheck.gatePassable ? '通过' : '失败'} · 墙体拒绝：${collabCheck.wallRejected ? '通过' : '失败'}\n` +
                 `A01 往返闭环：${collabCheck.roundTripPassed ? '通过' : `失败 (${collabCheck.failedLegs.join(', ')})`}`}
+            </div>
+          </section>
+
+          <section className="map-editor-section">
+            <h2>行波风场预览 (P1)</h2>
+            <div className="map-editor-row">
+              <button aria-pressed={windPreviewState === 'playing'} onClick={() => setWindPreviewState('playing')}>
+                播放阵风
+              </button>
+              <button aria-pressed={windPreviewState === 'paused'} onClick={() => setWindPreviewState('paused')}>
+                暂停
+              </button>
+              <button aria-pressed={windPreviewState === 'off'} onClick={() => setWindPreviewState('off')}>
+                关闭
+              </button>
+            </div>
+            <div className="map-editor-field">
+              <label>基础风向：{windAngleDeg}°</label>
+              <input
+                type="range"
+                min={0}
+                max={359}
+                value={windAngleDeg}
+                onChange={(e) => setWindAngleDeg(Number(e.target.value))}
+              />
+            </div>
+            <div className="map-editor-field">
+              <label>基础风力：{Math.round(windStrength * 100)}%</label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(windStrength * 100)}
+                onChange={(e) => setWindStrength(Number(e.target.value) / 100)}
+              />
             </div>
           </section>
 

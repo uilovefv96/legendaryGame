@@ -15,6 +15,11 @@ import { mapVelocityToYaw } from './ThreeActorLayer';
 import { createSlantedShadowTexture } from './ThreeWorldActors';
 import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
 import {
+  DEFAULT_WIND_CONFIG,
+  type WindFieldConfig,
+  type WindQualityMode,
+} from './windField';
+import {
   computeTimeOfDayLighting,
   createWorldAtmosphereLayer,
   sampleLanternWarmth,
@@ -166,6 +171,7 @@ export function WorldStreamStage() {
   const [lod, setLod] = useState<ChunkLod>('standard');
   const [showGrid, setShowGrid] = useState(true);
   const [timeOfDay, setTimeOfDay] = useState<WorldTimeOfDay>('day');
+  const [windMode, setWindMode] = useState<'gust' | 'paused' | 'off'>('gust');
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
@@ -186,6 +192,7 @@ export function WorldStreamStage() {
   const lodRef = useRef<ChunkLod>(lod);
   const showGridRef = useRef(showGrid);
   const timeOfDayRef = useRef<WorldTimeOfDay>(timeOfDay);
+  const windModeRef = useRef<'gust' | 'paused' | 'off'>(windMode);
   const cruiseRef = useRef(cruise);
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
@@ -196,6 +203,7 @@ export function WorldStreamStage() {
   lodRef.current = lod;
   showGridRef.current = showGrid;
   timeOfDayRef.current = timeOfDay;
+  windModeRef.current = windMode;
   cruiseRef.current = cruise;
   zoomRef.current = zoomPreset;
 
@@ -226,8 +234,8 @@ export function WorldStreamStage() {
     const chunkGroup = new THREE.Group();
     scene.add(chunkGroup);
 
-    // 阶段 2 古风动态氛围层（竹溪流动水波 Shader + 竹林风动摇曳 + 夜间灯笼暖光晕）
-    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns);
+    // 阶段 2 古风动态氛围层（竹溪流动水波 Shader + A01 酒旗/B01 竹木芦苇行波风动 + 夜间灯笼暖光晕）
+    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones);
     scene.add(atmosphere.group);
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
@@ -520,6 +528,7 @@ export function WorldStreamStage() {
     let heroLight = 1;
     let timePhase = TIME_OF_DAY_TARGETS[timeOfDayRef.current];
     let elapsedSec = 0;
+    let windTimeSec = 0;
     let frameCount = 0;
     let perfWindowStart = performance.now();
     const keys = new Set<string>();
@@ -581,6 +590,7 @@ export function WorldStreamStage() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsedSec += dt;
+      if (windModeRef.current === 'gust') windTimeSec += dt;
       frameCount++;
 
       const activeProfile = getGraphicsQualityProfile(qualityRef.current);
@@ -801,10 +811,21 @@ export function WorldStreamStage() {
       if (a01BackMat) {
         a01BackMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
       }
-      atmosphere.update(elapsedSec, todLighting, {
+      const windQuality: WindQualityMode =
+        windModeRef.current === 'off' || !activeProfile.enableWindSway
+          ? 'off'
+          : qualityRef.current === 'medium'
+            ? 'reduced'
+            : 'full';
+      const windConfig: WindFieldConfig = {
+        ...DEFAULT_WIND_CONFIG,
+        enabled: windModeRef.current !== 'off',
+        quality: windQuality,
+      };
+      atmosphere.update(elapsedSec, windTimeSec, todLighting, {
         water: activeProfile.enableWaterShader,
-        wind: activeProfile.enableWindSway,
         lantern: activeProfile.enableLanternGlow,
+        windConfig,
       });
 
       motes.position.set(camX, -camY, 0);
@@ -844,6 +865,7 @@ export function WorldStreamStage() {
         canvas.dataset.navVersion = a01NavVersion;
         canvas.dataset.quality = qualityRef.current;
         canvas.dataset.timeOfDay = timeOfDayRef.current;
+        canvas.dataset.windMode = windModeRef.current;
       }
 
       raf = requestAnimationFrame(frame);
@@ -920,6 +942,9 @@ export function WorldStreamStage() {
         <button aria-pressed={timeOfDay === 'day'} onClick={() => setTimeOfDay('day')}>白昼</button>
         <button aria-pressed={timeOfDay === 'dusk'} onClick={() => setTimeOfDay('dusk')}>暮色</button>
         <button aria-pressed={timeOfDay === 'night'} onClick={() => setTimeOfDay('night')}>夜灯</button>
+        <button aria-pressed={windMode === 'gust'} onClick={() => setWindMode('gust')}>阵风</button>
+        <button aria-pressed={windMode === 'paused'} onClick={() => setWindMode('paused')}>暂停风</button>
+        <button aria-pressed={windMode === 'off'} onClick={() => setWindMode('off')}>无风</button>
       </nav>
     </main>
   );

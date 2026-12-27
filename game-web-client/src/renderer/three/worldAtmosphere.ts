@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import {
+  DEFAULT_WIND_CONFIG,
+  sampleWindField,
+  type LocalWindZone,
+  type WindFieldConfig,
+} from './windField';
 
 export type WorldTimeOfDay = 'day' | 'dusk' | 'night';
 
@@ -117,17 +123,25 @@ function createLanternGlowTexture(): THREE.CanvasTexture {
 
 export interface WorldAtmosphereController {
   group: THREE.Group;
-  update(elapsedSec: number, lighting: TimeOfDayLighting, flags: { water: boolean; wind: boolean; lantern: boolean }): void;
+  update(
+    elapsedSec: number,
+    windTimeSec: number,
+    lighting: TimeOfDayLighting,
+    flags: { water: boolean; lantern: boolean; windConfig: WindFieldConfig }
+  ): void;
   dispose(): void;
 }
 
 /**
  * 构建古风城郊大世界动态氛围层：
  * 1. B01 竹溪流动水波 Shader（严格拆分为东西两段水域，绝不覆盖/扰动青石桥体 x ∈ [1410, 1660]）；
- * 2. B01 竹溪两岸与寒林微风摇曳竹丛剪影；
+ * 2. A01 固定根部酒旗（旗杆固定、旗面分段按行波相位差飘动）与 B01 竹木/芦苇叶簇分组行波风动；
  * 3. A01 古城门与 B01 桥头夜间灯笼暖光发光晕（随暮色/夜间平滑亮起并轻柔闪烁）。
  */
-export function createWorldAtmosphereLayer(lanterns: ReadonlyArray<WorldLanternSource>): WorldAtmosphereController {
+export function createWorldAtmosphereLayer(
+  lanterns: ReadonlyArray<WorldLanternSource>,
+  windZones: ReadonlyArray<LocalWindZone> = []
+): WorldAtmosphereController {
   const group = new THREE.Group();
   const disposables: Array<{ dispose(): void }> = [];
 
@@ -180,38 +194,87 @@ export function createWorldAtmosphereLayer(lanterns: ReadonlyArray<WorldLanternS
   }
   group.add(waterGroup);
 
-  // 2. 竹溪两岸与寒林微风摇曳竹叶剪影
+  // 2A. A01 古城门院门酒旗（固定旗杆根部与挂点，旗面按列权重与行波相位差波浪飘动）
   const windGroup = new THREE.Group();
-  const bambooMat = new THREE.MeshBasicMaterial({ color: 0x2f4d3b, transparent: true, opacity: 0.78, depthWrite: false });
-  const leafGeo = new THREE.ConeGeometry(16, 68, 4);
-  leafGeo.translate(0, 34, 0);
-  disposables.push(bambooMat, leafGeo);
+  const poleMat = new THREE.MeshBasicMaterial({ color: 0x3b2a1e });
+  const poleGeo = new THREE.BoxGeometry(5, 86, 5);
+  const armGeo = new THREE.BoxGeometry(34, 4, 4);
+  const bannerGeo = new THREE.PlaneGeometry(30, 56, 4, 4);
+  const bannerRestPos = new Float32Array((bannerGeo.getAttribute('position') as THREE.BufferAttribute).array);
+  const bannerMat = new THREE.MeshBasicMaterial({
+    color: 0xa63326,
+    side: THREE.DoubleSide,
+  });
+  disposables.push(poleMat, poleGeo, armGeo, bannerGeo, bannerMat);
 
-  const bambooClusters: Array<{ pivot: THREE.Group; phase: number; amp: number }> = [];
-  const clusterCoords: Array<[number, number, number]> = [
-    [1140, 1420, 0.1],
-    [1280, 1430, 0.8],
-    [1365, 1760, 1.5],
-    [1740, 1410, 2.2],
-    [1920, 1730, 2.9],
-    [2240, 1395, 3.6],
-    [2560, 1735, 4.3],
-    [2820, 1405, 5.0],
-    [2380, 2060, 1.1],
-    [3320, 2460, 2.5],
+  const bannerRoot = new THREE.Group();
+  const bannerWorldX = 635;
+  const bannerWorldY = 395;
+  bannerRoot.position.set(bannerWorldX, -bannerWorldY, 140);
+  const poleMesh = new THREE.Mesh(poleGeo, poleMat);
+  poleMesh.position.set(0, 43, 0);
+  const armMesh = new THREE.Mesh(armGeo, poleMat);
+  armMesh.position.set(17, 82, 0);
+  const bannerMesh = new THREE.Mesh(bannerGeo, bannerMat);
+  bannerMesh.position.set(17, 52, 2);
+  bannerRoot.add(poleMesh, armMesh, bannerMesh);
+  windGroup.add(bannerRoot);
+
+  // 2B. B01 竹木与溪边芦苇叶簇分组（根部锚定地面不漂移，组内不同叶簇带相位差与权重）
+  const bambooMat = new THREE.MeshBasicMaterial({ color: 0x2f4d3b, transparent: true, opacity: 0.82, depthWrite: false });
+  const reedMat = new THREE.MeshBasicMaterial({ color: 0x6c6e46, transparent: true, opacity: 0.78, depthWrite: false });
+  const leafGeo = new THREE.ConeGeometry(14, 66, 4);
+  leafGeo.translate(0, 33, 0);
+  const reedGeo = new THREE.ConeGeometry(7, 44, 3);
+  reedGeo.translate(0, 22, 0);
+  disposables.push(bambooMat, reedMat, leafGeo, reedGeo);
+
+  interface WindFoliageLeaf {
+    mesh: THREE.Mesh;
+    wx: number;
+    wy: number;
+    groupIndex: number;
+    baseRotZ: number;
+    phaseOffset: number;
+    swayWeight: number;
+    maxAngle: number;
+  }
+  const foliageLeaves: WindFoliageLeaf[] = [];
+  const clusterCoords: Array<[number, number, 'bamboo' | 'reed']> = [
+    [1140, 1420, 'bamboo'],
+    [1260, 1455, 'reed'],
+    [1355, 1745, 'reed'],
+    [1740, 1410, 'bamboo'],
+    [1880, 1715, 'reed'],
+    [2240, 1395, 'bamboo'],
+    [2560, 1735, 'bamboo'],
+    [2820, 1405, 'reed'],
+    [2380, 2060, 'bamboo'],
+    [3320, 2460, 'bamboo'],
   ];
-  for (const [bx, by, phase] of clusterCoords) {
-    const pivot = new THREE.Group();
-    pivot.position.set(bx, -by, 60);
-    for (let j = -1; j <= 1; j++) {
-      const stalk = new THREE.Mesh(leafGeo, bambooMat);
-      stalk.position.set(j * 18, 0, 0);
-      stalk.rotation.z = j * 0.14;
-      stalk.scale.setScalar(0.85 + (j + 1) * 0.12);
-      pivot.add(stalk);
+  for (const [bx, by, kind] of clusterCoords) {
+    const root = new THREE.Group();
+    root.position.set(bx, -by, 60);
+    for (let g = 0; g < 3; g++) {
+      const offsetX = (g - 1) * (kind === 'bamboo' ? 18 : 11);
+      const mesh = new THREE.Mesh(kind === 'bamboo' ? leafGeo : reedGeo, kind === 'bamboo' ? bambooMat : reedMat);
+      mesh.position.set(offsetX, 0, 0);
+      mesh.scale.setScalar(0.84 + g * 0.13);
+      const baseRotZ = (g - 1) * 0.12;
+      mesh.rotation.z = baseRotZ;
+      root.add(mesh);
+      foliageLeaves.push({
+        mesh,
+        wx: bx + offsetX,
+        wy: by,
+        groupIndex: g,
+        baseRotZ,
+        phaseOffset: g * 1.35 + (bx % 7) * 0.25,
+        swayWeight: 0.72 + g * 0.18,
+        maxAngle: kind === 'reed' ? 0.24 : 0.14,
+      });
     }
-    windGroup.add(pivot);
-    bambooClusters.push({ pivot, phase, amp: 0.08 + (phase % 0.04) });
+    windGroup.add(root);
   }
   group.add(windGroup);
 
@@ -247,7 +310,7 @@ export function createWorldAtmosphereLayer(lanterns: ReadonlyArray<WorldLanternS
 
   return {
     group,
-    update(elapsedSec, lighting, flags) {
+    update(elapsedSec, windTimeSec, lighting, flags) {
       waterGroup.visible = flags.water;
       if (flags.water) {
         waterUniforms.uTime.value = elapsedSec;
@@ -258,11 +321,45 @@ export function createWorldAtmosphereLayer(lanterns: ReadonlyArray<WorldLanternS
         );
       }
 
-      windGroup.visible = flags.wind;
-      if (flags.wind) {
-        for (const item of bambooClusters) {
-          item.pivot.rotation.z = Math.sin(elapsedSec * 1.85 + item.phase) * item.amp;
-        }
+      const windCfg = flags.windConfig ?? DEFAULT_WIND_CONFIG;
+      // 更新 A01 酒旗：旗杆根部与顶端挂点固定，旗面按底部/边缘权重沿行波摆动
+      const posAttr = bannerGeo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < posAttr.count; i++) {
+        const restX = bannerRestPos[i * 3];
+        const restY = bannerRestPos[i * 3 + 1];
+        const restZ = bannerRestPos[i * 3 + 2];
+        // 顶部靠近横杆 y=+28 权重 0（固定不漂），旗底 y=-28 权重 1
+        const hangWeight = THREE.MathUtils.clamp((28 - restY) / 56, 0, 1);
+        const edgeWeight = THREE.MathUtils.clamp((restX + 15) / 30, 0, 1);
+        const weight = hangWeight * (0.45 + 0.55 * edgeWeight);
+        const sample = sampleWindField(
+          bannerWorldX + restX,
+          bannerWorldY - restY,
+          windTimeSec,
+          windCfg,
+          windZones,
+          hangWeight * 2.4,
+          weight
+        );
+        posAttr.setXYZ(i, restX + sample.fx * 11, restY + sample.fy * 3, restZ + sample.sway * 6);
+      }
+      posAttr.needsUpdate = true;
+
+      // 更新 B01 竹木与芦苇叶簇分组（reduced 降档隐藏次级叶簇，off 时精确回正静止）
+      const reduced = windCfg.quality === 'reduced';
+      for (const leaf of foliageLeaves) {
+        leaf.mesh.visible = !reduced || leaf.groupIndex === 1;
+        if (!leaf.mesh.visible) continue;
+        const sample = sampleWindField(
+          leaf.wx,
+          leaf.wy,
+          windTimeSec,
+          windCfg,
+          windZones,
+          leaf.phaseOffset,
+          leaf.swayWeight
+        );
+        leaf.mesh.rotation.z = leaf.baseRotZ - sample.sway * leaf.maxAngle;
       }
 
       lanternGroup.visible = flags.lantern && lighting.lanternFactor > 0.01;

@@ -8,6 +8,7 @@ import {
   type ClientMapExport,
 } from '../../editor/mapEditorModel';
 import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
+import type { LocalWindZone } from './windField';
 import type { WorldLanternSource } from './worldAtmosphere';
 import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
 
@@ -61,6 +62,8 @@ export interface WorldStreamManifest {
   landmarks: WorldLandmarkPoint[];
   /** 来自编辑器氛围区与桥头预置的夜间灯笼暖光光源。 */
   lanterns: WorldLanternSource[];
+  /** 来自编辑器氛围区与竹溪预置的局部风区（行波风场增强）。 */
+  windZones: LocalWindZone[];
 }
 
 /**
@@ -76,6 +79,7 @@ export function mountClientMapIntoWorld(
   junctions: StreetPoint[];
   landmarks: Array<{ id: string; name: string; x: number; y: number }>;
   lanterns: WorldLanternSource[];
+  windZones: LocalWindZone[];
 } {
   const reviewPadX = ((clientMap.projection.reviewWidth || clientMap.projection.width) - clientMap.projection.width) / 2;
   const toWorldPx = (x: number, y: number): [number, number] => {
@@ -114,7 +118,20 @@ export function mountClientMapIntoWorld(
       };
     });
 
-  return { blocks, junctions, landmarks, lanterns };
+  const windZones: LocalWindZone[] = (clientMap.atmosphereZones ?? [])
+    .filter((az) => az.kind === 'wind')
+    .map((az) => {
+      const [wx, wy] = toWorldPx(az.x, az.y);
+      return {
+        id: `${clientMap.sceneId}:${az.id}`,
+        x: wx,
+        y: wy,
+        radiusPx: Math.round(az.radius * ppm),
+        intensity: az.intensity,
+      };
+    });
+
+  return { blocks, junctions, landmarks, lanterns, windZones };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */
@@ -252,6 +269,9 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     { id: 'B01:bridge-lantern-north', x: 1455, y: 1425, radiusPx: 185, intensity: 0.92 },
     { id: 'B01:bridge-lantern-south', x: 1615, y: 1735, radiusPx: 185, intensity: 0.92 },
   ];
+  const b01WindZones: LocalWindZone[] = [
+    { id: 'B01:stream-breeze', x: 1535, y: 1580, radiusPx: 520, intensity: 0.78 },
+  ];
 
   return {
     worldId: 'jianghu-suburb-01',
@@ -265,5 +285,6 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     junctions: [...a01Mounted.junctions, ...crossChunkJunctions],
     landmarks,
     lanterns: [...a01Mounted.lanterns, ...b01Lanterns],
+    windZones: [...a01Mounted.windZones, ...b01WindZones],
   };
 }
