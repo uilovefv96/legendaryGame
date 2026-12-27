@@ -182,7 +182,25 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   await expect(canvas).toHaveAttribute('data-actor-count', '50');
   await page.screenshot({path:info.outputPath('world-50-actors.jpg'),quality:90});
   await page.getByRole('button', {name:'退出 50 人压测'}).click();
-  await expect(canvas).toHaveAttribute('data-actor-count', '3');
+  await expect(canvas).toHaveAttribute('data-actor-count', '7');
+
+  // 切至 B01 竹溪石桥（切回白昼）实拍复核桥栏只遮下身、桥面不泛水与水墨地名浮层
+  await page.getByRole('button', {name:'白昼'}).click();
+  await page.getByRole('button', {name:'竹溪石桥 (c1_r1)'}).click();
+  await expect(canvas).toHaveAttribute('data-active-chunk', 'c1_r1');
+  await page.waitForTimeout(350);
+  await page.screenshot({path:info.outputPath('world-b01-bridge.jpg'),quality:92});
+
+  // 切至 B01 南桥遇敌点，释放突进斩 + 连击击退山贼并验证击杀计数递增
+  await page.getByRole('button', {name:'南桥遇敌 (B01)'}).click();
+  await page.waitForTimeout(250);
+  await page.getByRole('button', {name:'突进 · K'}).click();
+  await page.waitForTimeout(150);
+  await page.getByRole('button', {name:'连击 · J'}).click();
+  await page.waitForTimeout(150);
+  await page.getByRole('button', {name:'连击 · J'}).click();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-kills'))).toBeGreaterThanOrEqual(1);
+  await page.screenshot({path:info.outputPath('world-b01-combat.jpg'),quality:92});
 
   // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
   await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();

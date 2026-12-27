@@ -45,7 +45,8 @@ import {
   type WorldChunkManifestEntry,
   type WorldZoneBiome,
 } from './worldManifest';
-import { WorldHudOverlay, type ProjectedNameplate } from './WorldHudOverlay';
+import { createWorldCombatEngine } from './worldCombat';
+import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
 /**
@@ -192,12 +193,34 @@ export function WorldStreamStage() {
     heroPos: StreetPoint;
     heroPath: StreetPoint[];
     npcPositions: Array<{ id: string; x: number; y: number }>;
+    enemyPositions: Array<{ id: string; x: number; y: number }>;
     nameplates: ProjectedNameplate[];
+    floaters: ProjectedFloater[];
+    zoneBanner: string;
+    combatSummary: {
+      comboCount: number;
+      killCount: number;
+      silver: number;
+      lootCount: number;
+      dashCooldown: number;
+      lastSkill: string;
+    };
   }>({
     heroPos: { x: 860, y: 480 },
     heroPath: [],
     npcPositions: [],
+    enemyPositions: [],
     nameplates: [],
+    floaters: [],
+    zoneBanner: '',
+    combatSummary: {
+      comboCount: 0,
+      killCount: 0,
+      silver: 0,
+      lootCount: 0,
+      dashCooldown: 0,
+      lastSkill: '',
+    },
   });
   const [stats, setStats] = useState<ChunkStreamStats>({
     lod: 'standard',
@@ -220,7 +243,7 @@ export function WorldStreamStage() {
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
   const routeToRef = useRef<(x: number, y: number) => void>(() => {});
-  const heroActionRef = useRef<(attack: boolean) => void>(() => {});
+  const heroActionRef = useRef<(mode: 'sheathe' | 'combo' | 'dash') => void>(() => {});
 
   qualityRef.current = quality;
   lodRef.current = lod;
@@ -493,12 +516,119 @@ export function WorldStreamStage() {
     }
     canvas.dataset.a01Art = a01Art;
 
-    heroActionRef.current = (attack: boolean) => {
-      if (!qingshanHero || qingshanAction) return;
+    // 野外山贼/刀客战斗演练引擎与 3D 视觉载体（攻击前摇红圈 + 剑气刀光 + 掉落光柱）
+    const combat = createWorldCombatEngine();
+    let lastSkillName = '';
+    const enemyVisuals = combat.enemies.map(() => {
+      const node = createActorNode('enemy');
+      const warnGeo = new THREE.RingGeometry(24, 32, 24);
+      const warnMat = new THREE.MeshBasicMaterial({
+        color: 0xff4b3a,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false,
+      });
+      const warnRing = new THREE.Mesh(warnGeo, warnMat);
+      warnRing.position.set(0, 0, -4);
+      warnRing.scale.set(1, 0.58, 1);
+      warnRing.visible = false;
+      node.anchor.add(warnRing);
+      return { ...node, warnRing, warnGeo, warnMat };
+    });
+
+    // 剑气刀光弧面复用池（6 枚）
+    const slashGeo = new THREE.RingGeometry(48, 92, 20, 1, -Math.PI * 0.42, Math.PI * 0.84);
+    const slashMeshes = Array.from({ length: 6 }, () => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xa8f0ff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(slashGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 950;
+      scene.add(mesh);
+      return mesh;
+    });
+
+    // 战利品掉落金色光柱复用池（8 枚）
+    const lootGeo = new THREE.CylinderGeometry(4, 10, 56, 8, 1, true);
+    lootGeo.translate(0, 28, 0);
+    const lootMeshes = Array.from({ length: 8 }, () => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd66b,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(lootGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 920;
+      scene.add(mesh);
+      return mesh;
+    });
+
+    heroActionRef.current = (mode) => {
+      if (mode === 'sheathe') {
+        if (!qingshanHero || qingshanAction) return;
+        heroPath = [];
+        qingshanQueued = false;
+        qingshanAction = !qingshanDrawn ? 'Draw' : 'Sheathe';
+        qingshanElapsed = 0;
+        return;
+      }
+
+      // 寻找附近最近敌目标自动转向，提升武侠出招爽快感
+      let targetEnemy = null as (typeof combat.enemies)[number] | null;
+      let bestDist = 260;
+      for (const en of combat.enemies) {
+        if (en.state === 'dead') continue;
+        const d = Math.hypot(en.pos.x - px, en.pos.y - py);
+        if (d < bestDist) {
+          bestDist = d;
+          targetEnemy = en;
+        }
+      }
+      if (targetEnemy) {
+        yaw = mapVelocityToYaw(targetEnemy.pos.x - px, (targetEnemy.pos.y - py) * Math.SQRT2, yaw);
+      }
+
+      // 突进斩冲至目标身前 36px 最佳挥剑位（避免穿模冲过头）；普通连击小步踏进 34px 防止挥空
+      if (mode === 'dash' || (targetEnemy && bestDist > 64)) {
+        const dirX = targetEnemy ? targetEnemy.pos.x - px : Math.sin(yaw);
+        const dirY = targetEnemy ? targetEnemy.pos.y - py : Math.cos(yaw);
+        const len = Math.hypot(dirX, dirY) || 1;
+        const stepDist =
+          mode === 'dash'
+            ? targetEnemy
+              ? Math.min(105, Math.max(0, bestDist - 36))
+              : 105
+            : Math.min(34, Math.max(0, bestDist - 48));
+        const cur: StreetPoint = { x: px, y: py };
+        for (const ratio of [1, 0.75, 0.5, 0.25]) {
+          const cand = { x: px + (dirX / len) * stepDist * ratio, y: py + (dirY / len) * stepDist * ratio };
+          if (isWorldPointWalkable(manifest, cand) && isWorldSegmentClear(manifest, cur, cand)) {
+            px = cand.x;
+            py = cand.y;
+            break;
+          }
+        }
+      }
+
+      const result = combat.performHeroStrike(mode, { x: px, y: py }, yaw);
+      if (!result) return;
+      lastSkillName = result.skillName;
       heroPath = [];
-      qingshanQueued = attack && !qingshanDrawn;
-      qingshanAction = !qingshanDrawn ? 'Draw' : attack ? 'Attack' : 'Sheathe';
-      qingshanElapsed = 0;
+      if (qingshanHero && !qingshanAction) {
+        qingshanQueued = !qingshanDrawn;
+        qingshanAction = !qingshanDrawn ? 'Draw' : 'Attack';
+        qingshanElapsed = 0;
+      }
     };
     const npcs: RoamingNpc[] = [
       {
@@ -614,6 +744,7 @@ export function WorldStreamStage() {
       if (nextPath.length > 0) {
         heroPath = nextPath;
         setBlockedHint('');
+        atmosphere.triggerMoveMarker(clamped.x, clamped.y);
       } else {
         setBlockedHint('目标点落在阻挡区/深水区或不可达');
       }
@@ -632,8 +763,9 @@ export function WorldStreamStage() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code.startsWith('Shift')) keys.add(e.code);
-      if (e.code === 'KeyF' && !e.repeat) heroActionRef.current(false);
-      if (e.code === 'KeyJ' && !e.repeat) heroActionRef.current(true);
+      if (e.code === 'KeyF' && !e.repeat) heroActionRef.current('sheathe');
+      if (e.code === 'KeyJ' && !e.repeat) heroActionRef.current('combo');
+      if (e.code === 'KeyK' && !e.repeat) heroActionRef.current('dash');
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         keys.add(e.code);
         heroPath = [];
@@ -657,12 +789,24 @@ export function WorldStreamStage() {
     let raf = 0;
     let last = performance.now();
     let lastStatsReport = 0;
+    let footstepAccum = 0;
+    let lastZoneTitle = manifest.chunks['c0_r0']?.title ?? '';
+    let zoneBannerText = '';
+    let zoneBannerTimer = 0;
 
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const rawDt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      elapsedSec += dt;
-      if (windModeRef.current === 'gust') windTimeSec += dt;
+      const combatStep = combat.step(rawDt, { x: px, y: py }, (from, to) =>
+        isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to)
+      );
+      const dt = combatStep.effectiveDt;
+      elapsedSec += rawDt;
+      if (windModeRef.current === 'gust') windTimeSec += rawDt;
+      if (zoneBannerTimer > 0) {
+        zoneBannerTimer = Math.max(0, zoneBannerTimer - rawDt);
+        if (zoneBannerTimer === 0) zoneBannerText = '';
+      }
       frameCount++;
 
       const activeProfile = getGraphicsQualityProfile(qualityRef.current);
@@ -739,6 +883,12 @@ export function WorldStreamStage() {
       if (moving) {
         yaw = mapVelocityToYaw(px - prevX, (py - prevY) * Math.SQRT2, yaw);
         walkPhase += dt * (running ? 10.5 : 8.4);
+        footstepAccum += moveDistPx;
+        const stepThreshold = running ? 42 : 56;
+        if (footstepAccum >= stepThreshold && qualityRef.current !== 'low') {
+          footstepAccum = 0;
+          atmosphere.emitFootstepDust(px, py, running);
+        }
       } else {
         idlePhase += dt * 2.2;
       }
@@ -851,6 +1001,42 @@ export function WorldStreamStage() {
         activeFeet.push({ x: npc.pos.x, y: npc.pos.y });
       }
 
+      // 更新野外山贼 3D 载体、受击闪白、前摇红圈、剑气刀光与掉落光柱
+      combat.enemies.forEach((enemy, idx) => {
+        const vis = enemyVisuals[idx];
+        vis.anchor.visible = enemy.state !== 'dead';
+        if (!vis.anchor.visible) return;
+        vis.anchor.position.set(enemy.pos.x, -enemy.pos.y, 20 + enemy.pos.y * 0.01);
+        vis.rig.root.rotation.y = enemy.yaw;
+        const action = enemy.state === 'chase' ? 'walk' : enemy.state === 'windup' ? 'attack' : 'idle';
+        applyWuxiaPose(vis.rig, action, action === 'walk' ? enemy.walkPhase : enemy.idlePhase);
+        vis.warnRing.visible = enemy.state === 'windup';
+        const enemyLight = enemy.hitFlashTimer > 0 ? 1.55 : sampleWorldLight(enemy.pos.x, enemy.pos.y);
+        applyIndependentLightTint(vis.rig.root, Math.min(1, enemyLight));
+        activeFeet.push({ x: enemy.pos.x, y: enemy.pos.y });
+      });
+
+      slashMeshes.forEach((mesh, idx) => {
+        const s = combat.slashes[idx];
+        mesh.visible = Boolean(s);
+        if (!s) return;
+        const p = s.age / s.life;
+        mesh.position.set(s.x, -s.y, 38 + s.y * 0.01);
+        mesh.rotation.set(0, 0, -s.yaw + Math.PI / 2 - p * 0.65);
+        mesh.scale.setScalar((s.radius / 92) * (0.85 + p * 0.35));
+        mesh.material.color.setHex(s.color);
+        mesh.material.opacity = (1 - p) * 0.85;
+      });
+
+      lootMeshes.forEach((mesh, idx) => {
+        const drop = combat.drops[idx];
+        mesh.visible = Boolean(drop);
+        if (!drop) return;
+        mesh.position.set(drop.pos.x, -drop.pos.y, 24);
+        mesh.material.color.setHex(drop.kind === 'gear' ? 0x9ef5ff : 0xffd66b);
+        mesh.material.opacity = 0.55 + Math.sin(elapsedSec * 5 + idx) * 0.2;
+      });
+
       // 将所有角色脚点喂给每个已挂载真实分层区域的多角色前景遮挡 Shader
       for (const r of mountedRegions) {
         if (!r.frontUniforms) continue;
@@ -950,7 +1136,13 @@ export function WorldStreamStage() {
         lastStatsReport = now;
         const cur = worldPointToChunk(px, py, manifest.grid.chunkSize);
         const entry = manifest.chunks[cur.key];
-        setCurrentZone(`${entry?.title ?? cur.key} (${cur.key})`);
+        const nextTitle = entry?.title ?? cur.key;
+        if (nextTitle !== lastZoneTitle) {
+          lastZoneTitle = nextTitle;
+          zoneBannerText = nextTitle;
+          zoneBannerTimer = 2.6;
+        }
+        setCurrentZone(`${nextTitle} (${cur.key})`);
         setStats(nextStats);
         setPerf({
           fps,
@@ -958,9 +1150,9 @@ export function WorldStreamStage() {
           drawCalls: renderer.info.render.calls,
           triangles: renderer.info.render.triangles,
         });
-        const projectToScreen = (wx: number, wy: number) => ({
+        const projectToScreen = (wx: number, wy: number, lift = 84) => ({
           sx: viewW / 2 + (wx - camX) * camera.zoom,
-          sy: viewH / 2 + (wy - camY) * camera.zoom - 84 * camera.zoom,
+          sy: viewH / 2 + (wy - camY) * camera.zoom - lift * camera.zoom,
         });
         const heroScreen = projectToScreen(px, py);
         const plates: ProjectedNameplate[] = [
@@ -971,7 +1163,7 @@ export function WorldStreamStage() {
             kind: 'hero' as const,
             screenX: heroScreen.sx,
             screenY: heroScreen.sy,
-            hpRatio: 1,
+            hpRatio: combat.heroHp / combat.heroMaxHp,
           },
           ...npcs.map((n, idx) => {
             const p = projectToScreen(n.pos.x, n.pos.y);
@@ -984,12 +1176,54 @@ export function WorldStreamStage() {
               hpRatio: idx === 0 ? 0.92 : 1,
             };
           }),
+          ...combat.enemies
+            .filter((en) => en.state !== 'dead')
+            .map((en) => {
+              const p = projectToScreen(en.pos.x, en.pos.y);
+              return {
+                id: en.template.id,
+                label: en.template.name,
+                title: en.template.title,
+                kind: 'enemy' as const,
+                screenX: p.sx,
+                screenY: p.sy,
+                hpRatio: en.hp / en.template.maxHp,
+              };
+            }),
         ].filter((p) => p.screenX > -40 && p.screenX < viewW + 40 && p.screenY > 40 && p.screenY < viewH - 40);
+
+        const floaters: ProjectedFloater[] = combat.floaters.map((fl) => {
+          const prog = fl.age / fl.life;
+          const p = projectToScreen(fl.x, fl.y, 48 + prog * 42);
+          return {
+            id: fl.id,
+            text: fl.text,
+            screenX: p.sx,
+            screenY: p.sy,
+            crit: fl.crit,
+            kind: fl.kind,
+            opacity: Math.max(0, 1 - prog * prog),
+          };
+        });
+
         setHudState({
           heroPos: { x: px, y: py },
           heroPath: heroPath.slice(),
           npcPositions: npcs.map((n, idx) => ({ id: `npc-${idx}`, x: n.pos.x, y: n.pos.y })),
+          enemyPositions: combat.enemies
+            .filter((en) => en.state !== 'dead')
+            .map((en) => ({ id: en.template.id, x: en.pos.x, y: en.pos.y })),
           nameplates: plates,
+          floaters,
+          zoneBanner: zoneBannerText,
+          combatSummary: {
+            comboCount: combat.comboCount,
+            killCount: combat.killCount,
+            silver: combat.silver,
+            lootCount: combat.lootCount,
+            dashCooldown: combat.dashCooldownLeft,
+            lastSkill: lastSkillName,
+          },
         });
         canvas.dataset.visibleChunks = String(nextStats.visibleCount);
         canvas.dataset.cachedChunks = String(nextStats.cachedCount);
@@ -999,7 +1233,8 @@ export function WorldStreamStage() {
         canvas.dataset.quality = qualityRef.current;
         canvas.dataset.timeOfDay = timeOfDayRef.current;
         canvas.dataset.windMode = windModeRef.current;
-        canvas.dataset.actorCount = String(crowdStressRef.current ? 50 : 3);
+        canvas.dataset.actorCount = String(crowdStressRef.current ? 50 : 3 + combat.enemies.filter((e) => e.state !== 'dead').length);
+        canvas.dataset.kills = String(combat.killCount);
         canvas.dataset.source = manifest.sourceLabel;
       }
 
@@ -1019,6 +1254,14 @@ export function WorldStreamStage() {
       cache.clear(disposeChunk);
       atmosphere.dispose();
       for (const r of mountedRegions) r.dispose();
+      for (const ev of enemyVisuals) {
+        ev.warnGeo.dispose();
+        ev.warnMat.dispose();
+      }
+      slashGeo.dispose();
+      for (const sm of slashMeshes) sm.material.dispose();
+      lootGeo.dispose();
+      for (const lm of lootMeshes) lm.material.dispose();
       stressBodyGeo.dispose();
       stressHeadGeo.dispose();
       stressBodyMat.dispose();
@@ -1040,7 +1283,11 @@ export function WorldStreamStage() {
         heroPos={hudState.heroPos}
         heroPath={hudState.heroPath}
         npcPositions={hudState.npcPositions}
+        enemyPositions={hudState.enemyPositions}
         nameplates={hudState.nameplates}
+        floaters={hudState.floaters}
+        zoneBanner={hudState.zoneBanner}
+        combatSummary={hudState.combatSummary}
         onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
       />
       <header>
@@ -1075,10 +1322,12 @@ export function WorldStreamStage() {
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
         </button>
         <button onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
-        <button onClick={() => routeToRef.current(1535, 1580)}>寻路至石桥 (c1_r1)</button>
+        <button onClick={() => teleportRef.current(1535, 1580)}>竹溪石桥 (c1_r1)</button>
+        <button onClick={() => teleportRef.current(1555, 1930)}>南桥遇敌 (B01)</button>
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
-        {import.meta.env.DEV && <button onClick={() => heroActionRef.current(false)}>拔收 · F</button>}
-        {import.meta.env.DEV && <button onClick={() => heroActionRef.current(true)}>演武 · J</button>}
+        {import.meta.env.DEV && <button onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>}
+        <button onClick={() => heroActionRef.current('combo')}>连击 · J</button>
+        <button onClick={() => heroActionRef.current('dash')}>突进 · K</button>
         <button aria-pressed={crowdStress} onClick={() => setCrowdStress((v) => !v)}>
           {crowdStress ? '退出 50 人压测' : '压测 50 人'}
         </button>

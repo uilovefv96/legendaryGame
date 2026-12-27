@@ -202,6 +202,10 @@ function createBannerClothTexture(): THREE.CanvasTexture {
 
 export interface WorldAtmosphereController {
   group: THREE.Group;
+  /** 点击地面或小地图寻路时在目标落脚点触发古风涟漪反馈（对应 Alderford 00:47）。 */
+  triggerMoveMarker(wx: number, wy: number): void;
+  /** 角色行走或疾跑时按步频在脚底释放轻量步尘。 */
+  emitFootstepDust(wx: number, wy: number, running: boolean): void;
   update(
     elapsedSec: number,
     windTimeSec: number,
@@ -420,11 +424,106 @@ export function createWorldAtmosphereLayer(
     lanternGroup.add(groundMesh, lampMesh);
     lanternSprites.push({ groundMesh, lampMesh, baseIntensity: l.intensity, phase: idx * 1.7 });
   });
+
+  // 3B. A01 院门夜间窗纸/门缝微光（对应 Night Service 店铺/窗纸克制照明，仅暮色与夜灯亮起）
+  const windowGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffc978,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const windowGlowGeo = new THREE.PlaneGeometry(34, 18);
+  disposables.push(windowGlowMat, windowGlowGeo);
+  const windowSpots: Array<[number, number, number]> = [
+    [432, 345, -0.58], // 西院门左侧窗棂
+    [545, 258, -0.58], // 西院门右侧门缝窗纸
+  ];
+  for (const [wx, wy, rot] of windowSpots) {
+    const wMesh = new THREE.Mesh(windowGlowGeo, windowGlowMat);
+    wMesh.position.set(wx, -wy, 620);
+    wMesh.rotation.z = rot;
+    wMesh.renderOrder = 1045;
+    lanternGroup.add(wMesh);
+  }
   group.add(lanternGroup);
+
+  // 4. 地面点击目标涟漪（双环古风淡金波纹，到达目标或超时平滑消散）
+  const ringOuterGeo = new THREE.RingGeometry(12, 16, 28);
+  const ringInnerGeo = new THREE.RingGeometry(4, 7, 24);
+  const ringOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xf4d284,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const ringInnerMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0c2,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  disposables.push(ringOuterGeo, ringInnerGeo, ringOuterMat, ringInnerMat);
+  const markerGroup = new THREE.Group();
+  const ringOuter = new THREE.Mesh(ringOuterGeo, ringOuterMat);
+  const ringInner = new THREE.Mesh(ringInnerGeo, ringInnerMat);
+  markerGroup.add(ringOuter, ringInner);
+  markerGroup.visible = false;
+  markerGroup.renderOrder = 8;
+  group.add(markerGroup);
+  let markerAge = 99;
+
+  // 5. 角色踩地步尘轻量粒子池（16 枚复用网格，零 GC 分配）
+  const dustGeo = new THREE.CircleGeometry(7, 8);
+  const dustPool: Array<{
+    mesh: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+    vx: number;
+    vy: number;
+    age: number;
+    life: number;
+  }> = [];
+  disposables.push(dustGeo);
+  const dustGroup = new THREE.Group();
+  for (let i = 0; i < 16; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xcfc2a8,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    disposables.push(mat);
+    const mesh = new THREE.Mesh(dustGeo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 6;
+    dustGroup.add(mesh);
+    dustPool.push({ mesh, vx: 0, vy: 0, age: 99, life: 0.45 });
+  }
+  group.add(dustGroup);
+  let dustCursor = 0;
+  let lastUpdateTime = 0;
 
   return {
     group,
+    triggerMoveMarker(wx, wy) {
+      markerGroup.position.set(wx, -wy, -110);
+      markerGroup.scale.set(1, 0.58, 1);
+      markerGroup.visible = true;
+      markerAge = 0;
+    },
+    emitFootstepDust(wx, wy, running) {
+      const slot = dustPool[dustCursor];
+      dustCursor = (dustCursor + 1) % dustPool.length;
+      slot.age = 0;
+      slot.life = running ? 0.46 : 0.34;
+      slot.vx = (Math.random() - 0.5) * (running ? 36 : 18);
+      slot.vy = -(running ? 16 : 9) - Math.random() * 10;
+      slot.mesh.position.set(wx + (Math.random() - 0.5) * 10, -wy + 4, -108);
+      slot.mesh.scale.setScalar(running ? 0.95 : 0.68);
+      slot.mesh.visible = true;
+    },
     update(elapsedSec, windTimeSec, lighting, flags) {
+      const dt = Math.min(0.05, Math.max(0, elapsedSec - lastUpdateTime));
+      lastUpdateTime = elapsedSec;
       waterGroup.visible = flags.water;
       if (flags.water) {
         waterUniforms.uTime.value = elapsedSec;
@@ -489,6 +588,37 @@ export function createWorldAtmosphereLayer(
           const flicker = 0.93 + Math.sin(elapsedSec * 4.2 + item.phase) * 0.07;
           item.groundMesh.material.opacity = Math.min(0.68, lighting.lanternFactor * item.baseIntensity * flicker * 0.65);
           item.lampMesh.material.opacity = Math.min(0.96, lighting.lanternFactor * item.baseIntensity * flicker);
+        }
+        windowGlowMat.opacity = Math.min(0.42, lighting.lanternFactor * 0.38);
+      }
+
+      // 更新地面点击目标涟漪
+      if (markerGroup.visible) {
+        markerAge += dt;
+        const p = markerAge / 0.72;
+        if (p >= 1) {
+          markerGroup.visible = false;
+        } else {
+          const s = 0.65 + p * 1.35;
+          ringOuter.scale.setScalar(s);
+          ringInner.scale.setScalar(0.5 + p * 0.9);
+          ringOuterMat.opacity = (1 - p) * 0.85;
+          ringInnerMat.opacity = (1 - p) * 0.65;
+        }
+      }
+
+      // 更新脚底步尘粒子
+      for (const slot of dustPool) {
+        if (!slot.mesh.visible) continue;
+        slot.age += dt;
+        const p = slot.age / slot.life;
+        if (p >= 1) {
+          slot.mesh.visible = false;
+        } else {
+          slot.mesh.position.x += slot.vx * dt;
+          slot.mesh.position.y -= slot.vy * dt;
+          slot.mesh.scale.setScalar(0.7 + p * 0.9);
+          slot.mesh.material.opacity = (1 - p) * 0.36;
         }
       }
     },

@@ -5,10 +5,20 @@ export interface ProjectedNameplate {
   id: string;
   label: string;
   title?: string;
-  kind: 'hero' | 'guard' | 'ally';
+  kind: 'hero' | 'guard' | 'ally' | 'enemy';
   screenX: number;
   screenY: number;
   hpRatio: number;
+}
+
+export interface ProjectedFloater {
+  id: string;
+  text: string;
+  screenX: number;
+  screenY: number;
+  crit: boolean;
+  kind: 'damage' | 'loot' | 'heal';
+  opacity: number;
 }
 
 export interface WorldHudOverlayProps {
@@ -16,7 +26,18 @@ export interface WorldHudOverlayProps {
   heroPos: StreetPoint;
   heroPath: ReadonlyArray<StreetPoint>;
   npcPositions: ReadonlyArray<{ id: string; x: number; y: number }>;
+  enemyPositions?: ReadonlyArray<{ id: string; x: number; y: number }>;
   nameplates: ReadonlyArray<ProjectedNameplate>;
+  floaters?: ReadonlyArray<ProjectedFloater>;
+  zoneBanner?: string;
+  combatSummary?: {
+    comboCount: number;
+    killCount: number;
+    silver: number;
+    lootCount: number;
+    dashCooldown: number;
+    lastSkill: string;
+  };
   onRouteTo: (wx: number, wy: number) => void;
 }
 
@@ -33,7 +54,11 @@ export function WorldHudOverlay({
   heroPos,
   heroPath,
   npcPositions,
+  enemyPositions = [],
   nameplates,
+  floaters = [],
+  zoneBanner = '',
+  combatSummary,
   onRouteTo,
 }: WorldHudOverlayProps) {
   const worldW = manifest.grid.cols * manifest.grid.chunkSize;
@@ -68,7 +93,14 @@ export function WorldHudOverlay({
             style={{
               fontSize: 12,
               fontWeight: 600,
-              color: np.kind === 'hero' ? '#fff8e6' : np.kind === 'guard' ? '#ffd5c2' : '#d6f0ff',
+              color:
+                np.kind === 'hero'
+                  ? '#fff8e6'
+                  : np.kind === 'enemy'
+                    ? '#ff9d8a'
+                    : np.kind === 'guard'
+                      ? '#ffd5c2'
+                      : '#d6f0ff',
               lineHeight: 1.2,
             }}
           >
@@ -89,12 +121,64 @@ export function WorldHudOverlay({
               style={{
                 width: `${Math.round(np.hpRatio * 100)}%`,
                 height: '100%',
-                background: np.kind === 'hero' ? '#58d68d' : np.kind === 'guard' ? '#e5735c' : '#5dade2',
+                background:
+                  np.kind === 'hero'
+                    ? '#58d68d'
+                    : np.kind === 'enemy'
+                      ? '#e74c3c'
+                      : np.kind === 'guard'
+                        ? '#e5735c'
+                        : '#5dade2',
               }}
             />
           </div>
         </div>
       ))}
+
+      {/* 伤害与拾取飘字层 */}
+      {floaters.map((fl) => (
+        <div
+          key={fl.id}
+          style={{
+            position: 'absolute',
+            left: fl.screenX,
+            top: fl.screenY,
+            transform: 'translate(-50%, -100%)',
+            opacity: fl.opacity,
+            fontSize: fl.crit ? 17 : fl.kind === 'loot' ? 13 : 14,
+            fontWeight: 700,
+            color: fl.kind === 'loot' ? '#7ef5b4' : fl.crit ? '#ffd452' : '#fff3db',
+            textShadow: '0 2px 4px rgba(0, 0, 0, 0.92)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {fl.text}
+        </div>
+      ))}
+
+      {/* 古风区域切换水墨浮层 */}
+      {zoneBanner && (
+        <div
+          data-testid="zone-banner"
+          style={{
+            position: 'fixed',
+            top: 96,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '8px 28px',
+            background: 'linear-gradient(90deg, rgba(16,14,12,0), rgba(16,14,12,0.82) 22%, rgba(16,14,12,0.82) 78%, rgba(16,14,12,0))',
+            borderTop: '1px solid rgba(224, 192, 124, 0.45)',
+            borderBottom: '1px solid rgba(224, 192, 124, 0.45)',
+            color: '#f5e2ba',
+            fontSize: 20,
+            letterSpacing: 6,
+            fontFamily: '"STKaiti", "KaiTi", "SimSun", serif',
+            textShadow: '0 2px 6px rgba(0, 0, 0, 0.9)',
+          }}
+        >
+          {zoneBanner}
+        </div>
+      )}
 
       {/* 古风可点击小地图 */}
       <div
@@ -192,6 +276,11 @@ export function WorldHudOverlay({
             <circle key={npc.id} cx={toMiniX(npc.x)} cy={toMiniY(npc.y)} r={2.4} fill="#6ec6ff" />
           ))}
 
+          {/* 野外山贼红点 */}
+          {enemyPositions.map((en) => (
+            <circle key={en.id} cx={toMiniX(en.x)} cy={toMiniY(en.y)} r={2.6} fill="#ff6655" />
+          ))}
+
           {/* 主角实时位置 */}
           <circle
             cx={toMiniX(heroPos.x)}
@@ -202,6 +291,34 @@ export function WorldHudOverlay({
             strokeWidth={1.2}
           />
         </svg>
+
+        {combatSummary && (
+          <div
+            style={{
+              marginTop: 6,
+              paddingTop: 5,
+              borderTop: '1px solid rgba(212, 176, 106, 0.25)',
+              fontSize: 11,
+              color: '#e6d6b5',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>击退 {combatSummary.killCount} · 银两 {combatSummary.silver}</span>
+              <span style={{ color: '#ffd466' }}>
+                {combatSummary.comboCount > 0 ? `${combatSummary.comboCount} 连击` : '待机'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', opacity: 0.82 }}>
+              <span>{combatSummary.lastSkill || 'J 连击 · K 突进'}</span>
+              <span>
+                {combatSummary.dashCooldown > 0 ? `突进 ${combatSummary.dashCooldown.toFixed(1)}s` : '突进就绪'}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
