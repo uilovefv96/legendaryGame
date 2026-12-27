@@ -1,9 +1,11 @@
 import * as T from 'three';
-import {type MoveId,type RigId} from '../../data/swordMotions';
-import {loadPlayer,type MotionPlayer} from './swordMotion';
+import {type RigId} from '../../data/swordMotions';
+import {isSequence} from '../../data/swordSeries';
+import {type ExitCue} from './swordSeries';
+import {loadPlayer,type MotionPlayer,type StudyId} from './swordMotion';
 
 export const cameras={'斜视 45°':[-3,5,4],'侧面':[-5,.28,0],'正面':[0,.28,5],'游戏视距':[-3,5,4]} as const;
-export type MotionView={move:MoveId;view:keyof typeof cameras;trace:boolean;feet:boolean;solo:RigId|'both'};
+export type MotionView={move:StudyId;view:keyof typeof cameras;trace:boolean;feet:boolean;axes:boolean;solo:RigId|'both'};
 export const slots=['legacy','v5'] as const;
 
 function panel(player:MotionPlayer){
@@ -18,29 +20,43 @@ function panel(player:MotionPlayer){
     const ring=new T.Mesh(new T.RingGeometry(.078,.094,36),new T.MeshBasicMaterial({depthTest:false}));
     ring.rotation.x=-Math.PI/2;ring.renderOrder=3;return ring;
   });
-  scene.add(player.root,sun,rim,floor,new T.HemisphereLight(0xfff7ea,0x999d9c,1.7),track,...markers);
-  let traced:MoveId|undefined;
+  const axes=new T.AxesHelper(18),guide=new T.GridHelper(16,32,0xdec89f,0xa1aea0);
+  guide.material.transparent=true;guide.material.opacity=.19;guide.material.depthWrite=false;
+  if(player.series)player.grip.add(axes);
+  const preview=new T.Group();preview.add(player.root);
+  scene.add(preview,guide,sun,rim,floor,new T.HemisphereLight(0xfff7ea,0x999d9c,1.7),track,...markers);
+  let traced:StudyId|undefined;
   const heights=[0,0];
   return {scene,player,
-    pose(opts:MotionView,p:number){
+    pose(opts:MotionView,p:number,cue?:ExitCue){
+      const isCombo=isSequence(opts.move);
+      preview.position.set(0,0,0);guide.visible=isCombo;axes.visible=opts.axes;
       if(traced!==opts.move){
         const points=Array.from({length:121},(_,i)=>{
           player.sample(opts.move,i/120);
           if(i===0)player.feet.forEach((foot,j)=>{heights[j]=foot.getWorldPosition(new T.Vector3()).y});
-          return player.tip(new T.Vector3());
+          const point=player.tip(new T.Vector3());
+          if(isCombo&&player.series)point.add(player.series.displacement);
+          return point;
         });
         track.geometry.setFromPoints(points);track.geometry.computeBoundingSphere();traced=opts.move;
       }
-      player.sample(opts.move,p);track.visible=opts.trace;
+      const label=player.sample(opts.move,p,cue);track.visible=opts.trace&&!cue;
+      if(isCombo&&player.series)preview.position.copy(player.series.displacement);
+      if(cue?.kind==='run'){
+        const anchor=Math.floor(preview.position.z);
+        guide.position.z=anchor;floor.position.z=anchor;
+      }else guide.position.z=floor.position.z=0;
       markers.forEach((ring,i)=>{
         ring.visible=opts.feet;player.feet[i].getWorldPosition(ring.position);
         // 标记踝点相对起势的高度，不把预览接触推断反馈给导航。
         ring.material.color.setHex(ring.position.y-heights[i]>.012?0xffb966:0x7de4c1);ring.position.y=.003;
       });
+      return {label,offset:preview.position};
     },
     dispose(){
       for(const object of [floor,track,...markers]){object.geometry.dispose();object.material.dispose()}
-      sun.shadow.dispose();player.destroy();
+      axes.removeFromParent();axes.dispose();guide.dispose();sun.shadow.dispose();player.destroy();
     },
   };
 }
@@ -57,20 +73,30 @@ export function motionStage(el:HTMLCanvasElement,ready:(id:RigId,result:MotionPl
   const resize=()=>renderer.setSize(el.clientWidth||1,el.clientHeight||1,false);
   const observer=new ResizeObserver(resize);observer.observe(el);resize();
   return {
-    draw(opts:MotionView,phase:Record<RigId,number>){
+    draw(opts:MotionView,phase:Record<RigId,number>,cue?:ExitCue){
       const w=el.clientWidth/(opts.solo==='both'?2:1),h=el.clientHeight||1;
-      const extent=opts.view==='游戏视距'?6:Math.max(1.36,1.48*h/w);
+      const extent=opts.view==='游戏视距'?6:Math.max(isSequence(opts.move)?1.68:1.36,1.48*h/w);
       camera.top=extent;camera.bottom=-extent;camera.right=extent*w/h;camera.left=-camera.right;
-      center.set(0,1,opts.view==='侧面'?.46:.18);
-      camera.position.fromArray(cameras[opts.view]).add(center);camera.lookAt(center);camera.updateProjectionMatrix();
+      camera.updateProjectionMatrix();
+      let label='';
       renderer.setScissorTest(true);
       slots.forEach((id,i)=>{
         if(opts.solo!=='both'&&opts.solo!==id)return;
         const x=opts.solo==='both'?i*w:0,side=panels.get(id);
         renderer.setViewport(x,0,w,h);renderer.setScissor(x,0,w,h);
-        if(!side){renderer.clear();return}
-        side.pose(opts,phase[id]);renderer.render(side.scene,camera);
+        // 缺片的组合没有等价回退，清空当前视口，避免把上一招的姿势和轨迹当成本招。
+        if(!side||(isSequence(opts.move)&&!side.player.available(opts.move))){renderer.clear();return}
+        const pose=side.pose(opts,phase[id],cue);label=pose.label??'';
+        center.set(0,1,opts.view==='侧面'?.46:.18).add(pose.offset);
+        camera.position.fromArray(cameras[opts.view]).add(center);camera.lookAt(center);
+        side.scene.children.forEach(o=>{
+          if(o instanceof T.DirectionalLight&&o.castShadow){
+            o.position.set(-2,4,3).add(pose.offset);o.target.position.copy(pose.offset);o.target.updateMatrixWorld();
+          }
+        });
+        renderer.render(side.scene,camera);
       });
+      return label;
     },
     dispose(){cancel.abort();observer.disconnect();panels.forEach(p=>p.dispose());renderer.dispose()},
   };

@@ -14,7 +14,10 @@ export const moves={
 export type MoveId=keyof typeof moves;
 export const motionRevision='jian-r1';
 // 本次只改独立青锋的直刺。旧版的剑与手在同一蒙皮里，不能套独立剑的握姿。
-export const thrustGrip={revision:'jian-r2',pitch:51*Math.PI/180};
+// 斜握以横握为零，柄在手掌局部 X 轴上转动。掌型和挂点统一按同一个角度采样。
+export const jianGrip={regular:0,oblique:51*Math.PI/180};
+export const thrustGrip={revision:'jian-r2',pitch:jianGrip.oblique};
+export const gripProfiles={legacy:{thrust:'regular',slash:'regular'},v5:{thrust:'oblique',slash:'regular'}} as const;
 export function clipRevision(id:RigId,move:MoveId){
   return id==='v5' && move==='thrust'?thrustGrip.revision:motionRevision;
 }

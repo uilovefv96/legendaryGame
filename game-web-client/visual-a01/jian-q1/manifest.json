@@ -1,0 +1,16 @@
+{
+  "revision": "jian-q1",
+  "source": "Quaternius · Universal Animation Library 2 Standard · CC0 1.0",
+  "sha256": "814eee878f82934992d3ea746c539df25e981487109c591f5efbb8dd03286f99",
+  "body": "f07673ca8c479a058bde46eefee675b9c7546081858b449dd08d09e316422404",
+  "three": "188",
+  "clips": {
+    "combo": "a20614da470ce10574e020d77cabed496fde6a26326b7d6db389086fa4b444ac",
+    "dash": "8c5ce4c8ff60859a939b75768665ff5259868977ee8b2d548e3fbd9fc390d3c5",
+    "a": "ecda2001dd4279611f6d8da579f592b0c3e743163e8060fcd532a2d6cbeebf92",
+    "b": "4511313d2d03532ba5b530fbceebd630122c7ed3d95c9302590f186897236983",
+    "c": "b2cd519b9c52b43ca11eae8746e9d012a99755bcba25c7e105669ad690cdc4f9",
+    "recoverA": "8ca99fcb25beed873f341536a8d710cc55bd46e9e9ee2fb8bbfd84414008b4ee",
+    "recoverB": "9d949e25c460c2dd7388c4e6d9d4ebff5770efd6040893a637abd1e3daac4b61"
+  }
+}

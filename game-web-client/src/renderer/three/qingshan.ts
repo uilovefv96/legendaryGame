@@ -134,13 +134,20 @@ export function assemble(model:GLTF, revision:Revision='v1') {
       rest.lerp(toward,1-smoothstep(p,spec.clear,.83)).normalize();
     }
     sword.quaternion.setFromUnitVectors(forward,axis);
+    // 出鞘后用完整的握柄坐标系保留刃面滚转，收剑时平滑交还给鞘口。
+    if(qingfeng && p>spec.clear){
+      local.multiplyMatrices(inverse,grip.matrixWorld);
+      bladeFrame.setFromRotationMatrix(local.extractRotation(local)).multiply(gripToSword);
+      sword.quaternion.slerp(bladeFrame,smoothstep(p,spec.clear,.94));
+    }
     sheath.position.copy(mouth);
     sheath.quaternion.setFromUnitVectors(forward,rest);
     qingfeng?.update(name,phase,stride);
   }
+  const bladeFrame=new T.Quaternion(),gripToSword=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
   sample('Idle',0);
   const attackClip=actions.find(a=>a.name==='Attack')!.action.getClip();
-  return {root,sample,duration,sword,sheath,grip,offset,attackClip,holdSword(phase:number,pitch=0){ syncGear('Attack',phase,1,1,pitch); },destroy(){
+  return {root,sample,duration,sword,sheath,grip,offset,attackClip,clips:model.animations,syncGear,holdSword(phase:number,pitch=0){ syncGear('Attack',phase,1,1,pitch); },destroy(){
     mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); disposeModel(root);
   }};
 }

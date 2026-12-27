@@ -35,9 +35,48 @@ test('双骨架同相位换人、单独暂停、换招与轨迹',async({page},in
 
 test('单侧适配片段损坏，只回退该角色该招',async({page})=>{
   await page.route('**/jian-r1/legacy-thrust.json',r=>r.fulfill({json:{}}));
+  await page.route('**/jian-q1/v5-recoverB.json',r=>r.fulfill({json:{}}));
   await page.goto('/?preview=asset-lab&focus=motion');
   await expect(page.getByRole('alert')).toContainText('已回退内置横斩');
   await expect(page.getByText(/thrust-loop/)).toHaveCount(1);
   await page.getByRole('button',{name:'转髋斩击'}).click();
   await expect(page.getByText(/slash-loop/)).toHaveCount(2);
+  await page.getByRole('button',{name:'Q2 · 突进二式'}).click();
+  await expect(page.getByRole('alert')).toContainText('组合缺片');
+  await expect(page.locator('canvas')).toHaveAttribute('data-action','dashB');
+  await page.getByRole('button',{name:'Q2 · 突进一式'}).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('Sword_Dash')).toBeVisible();
+});
+
+test('青衫连击原片、分段、突进收势、停手与接跑',async({page},info)=>{
+  const record=process.env.UAL_FRAMES==='1';
+  if(record)test.setTimeout(240000);
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/?preview=asset-lab&focus=motion&study=whole');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const bar=page.getByLabel('青衫剑客相位');
+  await expect(page.getByText('Sword_Regular_Combo')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(1);
+  for(const [id,label,frames,view] of [
+    ['whole','Q1 · 原片连击',90,'斜视 45°'],['chain','Q1 · 分段连击',89,'侧面'],
+    ['dashA','Q2 · 突进一式',136,'侧面'],['dashB','Q2 · 突进二式',154,'斜视 45°'],
+  ] as const){
+    await click(label);await click(view);
+    await expect(page.locator('canvas')).toHaveAttribute('data-action',id);
+    for(const i of record?Array.from({length:frames},(_,i)=>i):[0,7,15,31,50,frames-1]){
+      const p=String(+(i/frames).toFixed(4));await bar.fill(p);
+      await expect(page.getByRole('button',{name:'播放',exact:true})).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await page.screenshot({path:info.outputPath(`${id}-${String(i).padStart(3,'0')}.jpg`),quality:94,
+        style:'.motion-clock{visibility:hidden}'});
+    }
+    if(id.startsWith('dash'))await expect(page.getByText('剑随鞘')).toBeVisible();
+  }
+  await bar.fill('0.35');await click('停手');await expect(page.locator('.motion-title small span')).toHaveText('停手');
+  await click('重新起势');await click('接垂剑跑');await expect(page.locator('.motion-title small span')).toHaveText('接垂剑跑');
+  await click('握柄轴');await click('游戏视距');await click('踏步直刺');await expect(page.getByText(/thrust-loop/)).toHaveCount(2);
+  expect(errors).toEqual([]);
 });

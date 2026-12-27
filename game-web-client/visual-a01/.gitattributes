@@ -1,2 +1,3 @@
 # 剑法片段按原始字节校验 SHA-256，Windows 检出时也保留烘焙器写入的 LF。
 jian-r*/*.json text eol=lf
+jian-q*/*.json text eol=lf

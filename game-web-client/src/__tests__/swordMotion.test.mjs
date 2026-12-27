@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {expect,test} from 'vitest';
-import {Vector3} from 'three';
+import {Quaternion,Vector3} from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {assemble} from '../renderer/three/qingshan';
 import {makePlayer} from '../renderer/three/swordMotion';
@@ -119,4 +119,77 @@ test('不兼容武器、反向骨架、错误单位和缺腕骨均拒绝',async(
   root.rotation.y=0;root.scale.setScalar(100);expect(()=>checkRig(root,'v5','jian')).toThrow(/单位/);
   root.scale.setScalar(1);root.getObjectByName('RightHand').name='missing';
   expect(()=>checkRig(root,'v5','jian')).toThrow(/RightHand/);actor.destroy();
+});
+
+test('V5 批量迁移：根曲线隔离、组合衔接、归鞘与随机拖动复位',async()=>{
+  const {parts,sequences,seriesRevision}=await import('../data/swordSeries');
+  const dir=`visual-a01/${seriesRevision}/`,m=JSON.parse(readFileSync(dir+'manifest.json'));
+  const body=await model('v5'),actor=makePlayer(body,'v5');
+  expect(m.body).toBe(manifest.targets.v5.body);
+  for(const k of Object.keys(parts)){
+    const bytes=readFileSync(`${dir}v5-${k}.json`),data=JSON.parse(bytes);
+    expect(hash(bytes)).toBe(m.clips[k]);
+    for(const joint of ['LeftArm','LeftForeArm','RightArm','RightForeArm','RightHand']){
+      const track=data.tracks[joint];let max=0;
+      for(let i=4;i<track.length;i+=4){
+        const a=new Quaternion().fromArray(track,i-4),b=new Quaternion().fromArray(track,i);
+        max=Math.max(max,a.angleTo(b));
+      }
+      expect(max,`${k} ${joint} 单帧翻转`).toBeLessThan(Math.PI/3);
+    }
+    expect(()=>actor.installPart(k,{...data,pitch:[]})).toThrow(/握姿/);
+    actor.installPart(k,data);
+  }
+  const wrist=body.root.getObjectByName('RightHand'),elbow=body.root.getObjectByName('RightForeArm');
+  const mesh=body.root.getObjectByName('Qingshan');
+  for(const [key,s] of Object.entries(sequences)){
+    const len=actor.duration(key),frames=Math.ceil(len*120);
+    const stats={minTip:10,jump:0,hand:0,maxWrist:0,sole:0,high:0,foot:0};let last,oldHand,prevFeet;
+    for(let i=0;i<=frames;i++){
+      const p=i/frames,stage=actor.sample(key,p);
+      const displacement=actor.series.displacement,point=actor.tip(new Vector3()).add(displacement),palm=pos(body.grip),hand=palm.clone().add(displacement);
+      const feet=actor.feet.map(f=>pos(f).add(displacement));
+      if(last){
+        stats.jump=Math.max(stats.jump,last.distanceTo(point));stats.hand=Math.max(stats.hand,oldHand.distanceTo(hand));
+        stats.foot=Math.max(stats.foot,...feet.map((f,j)=>f.distanceTo(prevFeet[j])));
+      }
+      last=point;oldHand=hand;prevFeet=feet;
+      stats.minTip=Math.min(stats.minTip,point.y);
+      if(stage!=='剑随鞘')expect(pos(body.sword).distanceTo(palm)).toBeLessThan(.002);
+      if(stage.startsWith('Sword_')){
+        const angle=pos(wrist).sub(pos(elbow)).angleTo(palm.sub(pos(wrist)))*180/Math.PI;
+        stats.maxWrist=Math.max(stats.maxWrist,angle);
+      }
+      if(i%12===0){
+        let floor=Infinity;
+        for(let n=0;n<mesh.geometry.attributes.position.count;n++)floor=Math.min(floor,mesh.localToWorld(mesh.getVertexPosition(n,new Vector3())).y);
+        stats.sole=Math.min(stats.sole,floor);stats.high=Math.max(stats.high,floor);
+      }
+    }
+    console.log(key,stats,actor.series.displacement.z);
+    expect(stats.minTip).toBeGreaterThan(.02);expect(stats.sole).toBeGreaterThan(-.02);
+    expect(stats.maxWrist).toBeLessThan(25);
+    // 原片本身有高速突进和转身，逐个接缝在同一亚毫秒窗口检查位置，不拿挥剑速度冒充接缝跳变。
+    let at=0;
+    for(const k of s.order){
+      at+=JSON.parse(readFileSync(`${dir}v5-${k}.json`)).duration;
+      if(at>=len)continue;
+      const snapshot=t=>{
+        actor.sample(key,t/len);
+        return [actor.tip(new Vector3()),pos(body.grip),...actor.feet.map(pos)].map(x=>x.add(actor.series.displacement));
+      };
+      const before=snapshot(at-.0001),after=snapshot(at+.0001);
+      after.forEach((p,i)=>expect(p.distanceTo(before[i])).toBeLessThan(.01));
+    }
+    actor.sample(key,1);
+    expect(body.root.position.length()).toBe(0);
+    expect(actor.series.displacement.z).toBeGreaterThan(s.exit==='guard'?2:4);
+    if(s.exit==='sheathe')expect(body.sword.localToWorld(new Vector3(0,0,.112)).distanceTo(pos(body.sheath))).toBeLessThan(.001);
+    actor.sample(key,.31);const saved=actor.tip(new Vector3());
+    actor.sample(key,.31,{kind:'run',seconds:.48,phase:.31});
+    expect(mesh.morphTargetInfluences.slice(0,2)).toEqual([0,0]);
+    expect(pos(body.grip).distanceTo(pos(body.sword))).toBeLessThan(.002);
+    actor.sample(key,.31);expect(saved.distanceTo(actor.tip(new Vector3()))).toBeLessThan(.0001);
+  }
+  actor.destroy();
 });

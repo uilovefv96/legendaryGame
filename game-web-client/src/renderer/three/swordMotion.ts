@@ -1,13 +1,17 @@
 import * as T from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {moves,rigs,clipRevision,thrustGrip,type MoveId,type RigId} from '../../data/swordMotions';
-import {fitThrustGrip} from './thrustGrip';
+import {moves,rigs,clipRevision,gripProfiles,jianGrip,type MoveId,type RigId} from '../../data/swordMotions';
+import {parts,seriesRevision,isSequence,type PartId,type SequenceId} from '../../data/swordSeries';
+import {createSeries,type SeriesData,type ExitCue} from './swordSeries';
+import {fitSwordGrip} from './thrustGrip';
 import {checkRig} from './motionRig';
 import {disposeModel,loadSwordsman,type Swordsman} from './qingshan';
 
 type MotionData={revision:string;rig:string;weapon:string;source:string;duration:number;tracks:Record<string,number[]>};
-export function parseMotion(data:MotionData,id:RigId,move:MoveId,bones:Map<string,T.Object3D>){
-  if(data.revision!==clipRevision(id,move) || data.rig!==id || data.weapon!=='jian' || data.source!==moves[move].clip)
+export type StudyId=MoveId|SequenceId;
+export function parseMotion(data:MotionData,id:RigId,move:MoveId|PartId,bones:Map<string,T.Object3D>){
+  const [revision,source]=move==='thrust'||move==='slash'?[clipRevision(id,move),moves[move].clip]:[seriesRevision,parts[move]];
+  if(data.revision!==revision || data.rig!==id || data.weapon!=='jian' || data.source!==source)
     throw Error('动作修订、骨架或武器不匹配');
   const {duration,tracks}=data,count=tracks.translation?.length/3;
   if(!Number.isFinite(duration)||duration<=0 || !Number.isInteger(count)||count<2||count>600) throw Error('动作时长或帧数错误');
@@ -38,25 +42,36 @@ export function makePlayer(model:GLTF|Swordsman,id:RigId){
     rest.clipAction(legacy.animations.find(a=>a.name==='Idle')!).play();rest.setTime(0);
   }
   const bones=checkRig(root,id,'jian');
-  const poseGrip=modern?fitThrustGrip(root):null;
+  const poseGrip=modern?fitSwordGrip(root):null;
+  const series=modern&&poseGrip?createSeries(modern,mixer,bind,poseGrip):null;
   const fallback=bind(legacy?legacy.animations.find(a=>a.name==='Attack')!:modern!.attackClip);
   const actions=new Map<MoveId,T.AnimationAction>();
   const grip=root.getObjectByName('SwordGrip')!;
   const feet=[bones.get('LeftFoot')!,bones.get('RightFoot')!];
   const tip=modern?new T.Vector3(0,0,rigs[id].tip):new T.Vector3(0,rigs[id].tip,0);
   const base=modern?.sword??grip;
-  return {id,root,feet,grip,
+  return {id,root,feet,grip,series,
+    installPart(part:PartId,data:SeriesData){
+      if(!series)throw Error('需要独立直剑与剑鞘');
+      series.install(part,data,parseMotion(data,id,part,bones));
+    },
     install(move:MoveId,data:MotionData){actions.set(move,bind(parseMotion(data,id,move,bones)))},
-    available(move:MoveId){return actions.has(move)},
-    duration(move:MoveId){return (actions.get(move)??fallback).getClip().duration},
-    sample(move:MoveId,phase:number){
+    available(move:StudyId){return isSequence(move)?!!series?.ready(move):actions.has(move)},
+    duration(move:StudyId){return isSequence(move)?series?.duration(move)??1:(actions.get(move)??fallback).getClip().duration},
+    sample(move:StudyId,phase:number,cue?:ExitCue){
+      if(isSequence(move)){
+        if(!series?.ready(move))return;
+        for(const a of actions.values())a.setEffectiveWeight(0);
+        fallback.setEffectiveWeight(0);return series.sample(move,phase,cue);
+      }
+      series?.reset();
       const selected=actions.get(move);
       for(const action of actions.values()){
         action.setEffectiveWeight(Number(action===selected));action.time=phase*action.getClip().duration;
       }
       fallback.setEffectiveWeight(Number(!selected));fallback.time=phase*fallback.getClip().duration;
-      const extended=!!selected && clipRevision(id,move)===thrustGrip.revision;
-      mixer.update(0);poseGrip?.(extended);modern?.holdSword(phase,extended?thrustGrip.pitch:0);
+      const angle=selected?jianGrip[gripProfiles[id][move]]:0;
+      mixer.update(0);poseGrip?.(angle);modern?.holdSword(phase,angle);
       root.updateMatrixWorld(true);
     },
     tip(out:T.Vector3){return base.localToWorld(out.copy(tip))},
@@ -82,6 +97,13 @@ export async function loadPlayer(id:RigId,signal:AbortSignal){
       if(!response.ok)throw Error(`HTTP ${response.status}`);
       player.install(move,await response.json());
     }catch(error){if(!signal.aborted)console.warn(`${id} ${move} 回退原片`,error)}
+  }));
+  if(player.series&&!signal.aborted)await Promise.all((Object.keys(parts) as PartId[]).map(async part=>{
+    try{
+      const response=await fetch(`/visual-a01/${seriesRevision}/v5-${part}.json`,{signal});
+      if(!response.ok)throw Error(`HTTP ${response.status}`);
+      player.installPart(part,await response.json());
+    }catch(error){if(!signal.aborted)console.warn(`${part} 不可用`,error)}
   }));
   return player;
 }
