@@ -1,0 +1,294 @@
+{
+  "schema": "legendary.modular.manifest.v1",
+  "contractSchema": "legendary.character.contract.v1",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "boneCount": 53,
+  "sockets": [
+    "Socket_BackWeapon",
+    "Socket_HeadGear",
+    "Socket_LeftHandGrip",
+    "Socket_LeftWaistScabbard",
+    "Socket_RightHandGrip"
+  ],
+  "parts": {
+    "body_male_01": {
+      "id": "body_male_01",
+      "slot": "body",
+      "kind": "base",
+      "file": "body_male_01.glb",
+      "bytes": 617224,
+      "triangles": 17390,
+      "sha256": "ca7aecd2b84f8685ae068e4ba1659a3ef27627592badc776c397679c7e6eff4e"
+    },
+    "hair_topknot_bun": {
+      "id": "hair_topknot_bun",
+      "slot": "hair",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hair_topknot_bun.glb",
+      "bytes": 11436,
+      "triangles": 520,
+      "sha256": "07433fb1103beada4cd90f902f12f70fdf2f495f4179b45d78562ea9a3ab1322"
+    },
+    "hair_short_tied": {
+      "id": "hair_short_tied",
+      "slot": "hair",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hair_short_tied.glb",
+      "bytes": 9092,
+      "triangles": 392,
+      "sha256": "1703ba948f8c550405b0b76cf9b38bcd5b75b1698772c7b0421882be9bfe7532"
+    },
+    "hat_bamboo_douli": {
+      "id": "hat_bamboo_douli",
+      "slot": "hat",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hat_bamboo_douli.glb",
+      "bytes": 7184,
+      "triangles": 284,
+      "sha256": "60ef3c082963e7094e86cbf6bb4fb8dfa6de73e7dda461f42d418549218c8f5e"
+    },
+    "hat_guard_helm": {
+      "id": "hat_guard_helm",
+      "slot": "hat",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hat_guard_helm.glb",
+      "bytes": 5896,
+      "triangles": 212,
+      "sha256": "8fbb093a8eb147ff1e00c706ed8e33b135f89a2345b75a28d527a4dd2461eb6d"
+    },
+    "hat_cloth_cap": {
+      "id": "hat_cloth_cap",
+      "slot": "hat",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hat_cloth_cap.glb",
+      "bytes": 2232,
+      "triangles": 24,
+      "sha256": "db4055e3970de951c26906f84c2f6d61568eb18de948dc16d0019dfbdfb98b99"
+    },
+    "robe_qingshan_long": {
+      "id": "robe_qingshan_long",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_qingshan_long.glb",
+      "bytes": 134412,
+      "triangles": 3032,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "fe11ec13048aa2c16b10417604297a9b1f13a2ad5619e4f235e9fa704a7cab71"
+    },
+    "robe_guard_armor": {
+      "id": "robe_guard_armor",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_guard_armor.glb",
+      "bytes": 139292,
+      "triangles": 3164,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "cceb3d0991cf5947bbfb314f8d5ccf50f81c35fef0f79372e8b09a955384fe3c"
+    },
+    "robe_villager_tunic": {
+      "id": "robe_villager_tunic",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_villager_tunic.glb",
+      "bytes": 126780,
+      "triangles": 2816,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "24b6a3a4d84ed649f16b24f0793f280fddd24686b2f7235cac5989dda89391c8"
+    },
+    "robe_keeper_gown": {
+      "id": "robe_keeper_gown",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_keeper_gown.glb",
+      "bytes": 136228,
+      "triangles": 3108,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "63024fa0c353c8efb7d9d71f671b385bda6b2ef6bc63189ef9b8435fdbac5ca7"
+    },
+    "robe_bandit_vest": {
+      "id": "robe_bandit_vest",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_bandit_vest.glb",
+      "bytes": 127548,
+      "triangles": 2840,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "6dcc2848d12522f40519deb6296131212a17c473be4315beb084edcde753741b"
+    },
+    "pants_cloth_wide": {
+      "id": "pants_cloth_wide",
+      "slot": "pants",
+      "kind": "skinned",
+      "file": "parts/pants_cloth_wide.glb",
+      "bytes": 71456,
+      "triangles": 1584,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "089350889e5ea44ba6671c18300401971a6ee4b0729af7db7c54f90b6a28a113"
+    },
+    "boots_leather_tall": {
+      "id": "boots_leather_tall",
+      "slot": "boots",
+      "kind": "skinned",
+      "file": "parts/boots_leather_tall.glb",
+      "bytes": 114700,
+      "triangles": 2392,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "91a7a19e8ff41ccfa6c0c0cee192ea975341bc45dfd83ae17c71b9c9ea32fa69"
+    },
+    "boots_cloth_shoes": {
+      "id": "boots_cloth_shoes",
+      "slot": "boots",
+      "kind": "skinned",
+      "file": "parts/boots_cloth_shoes.glb",
+      "bytes": 105564,
+      "triangles": 2192,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "8eb762017dc03eeda8f9f25bc76482a476083ee5a5411fccbed1c8ecfee672fb"
+    },
+    "cape_jianghu_cloak": {
+      "id": "cape_jianghu_cloak",
+      "slot": "cape",
+      "kind": "skinned",
+      "file": "parts/cape_jianghu_cloak.glb",
+      "bytes": 35536,
+      "triangles": 476,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "6a5ba80070b6ee10e25aa635b2115ce395645e61307359ca808fe80e40d0c405"
+    },
+    "weapon_straight_sword": {
+      "id": "weapon_straight_sword",
+      "slot": "weapon",
+      "kind": "socket",
+      "socket": "Socket_RightHandGrip",
+      "file": "parts/weapon_straight_sword.glb",
+      "bytes": 5024,
+      "triangles": 160,
+      "sha256": "aa2bded0f2fb069be01f456f36c81ec987929cdde9d532b20d8e9a4a39fe20d9"
+    },
+    "weapon_guard_saber": {
+      "id": "weapon_guard_saber",
+      "slot": "weapon",
+      "kind": "socket",
+      "socket": "Socket_RightHandGrip",
+      "file": "parts/weapon_guard_saber.glb",
+      "bytes": 4028,
+      "triangles": 108,
+      "sha256": "51af3e8b2282ea294efb2034b4383f1d3997d5487b132103ed57961679fbf501"
+    },
+    "weapon_bandit_blade": {
+      "id": "weapon_bandit_blade",
+      "slot": "weapon",
+      "kind": "socket",
+      "socket": "Socket_RightHandGrip",
+      "file": "parts/weapon_bandit_blade.glb",
+      "bytes": 4032,
+      "triangles": 108,
+      "sha256": "547a77e393537e86dba9b5d41eda6aa62074822bfcbd0c8b81cf7c0c0776600a"
+    },
+    "sheath_straight_sword": {
+      "id": "sheath_straight_sword",
+      "slot": "sheath",
+      "kind": "socket",
+      "socket": "Socket_LeftWaistScabbard",
+      "file": "parts/sheath_straight_sword.glb",
+      "bytes": 4468,
+      "triangles": 132,
+      "sha256": "527aa09e480e63fb6614dcd7959223853719d581806c5afcabedfa272989ec22"
+    },
+    "sheath_saber": {
+      "id": "sheath_saber",
+      "slot": "sheath",
+      "kind": "socket",
+      "socket": "Socket_LeftWaistScabbard",
+      "file": "parts/sheath_saber.glb",
+      "bytes": 4452,
+      "triangles": 132,
+      "sha256": "48d38e4688649dc61ccf4ec7e593f5ac54b8ec287b42a42773311ebfcd45374b"
+    }
+  },
+  "roles": {
+    "city_guard": {
+      "name": "临川城门守卫",
+      "archetype": "ally",
+      "weaponFamily": "saber",
+      "occludedSlots": [
+        "hair"
+      ],
+      "budget": {
+        "totalBytes": 957048,
+        "maxBytes": 1800000,
+        "totalTriangles": 24982,
+        "maxTriangles": 32000
+      }
+    },
+    "qingshan_swordsman": {
+      "name": "青衫剑客",
+      "archetype": "player",
+      "weaponFamily": "one-hand-sword",
+      "occludedSlots": [],
+      "budget": {
+        "totalBytes": 994256,
+        "maxBytes": 1800000,
+        "totalTriangles": 25686,
+        "maxTriangles": 32000
+      }
+    },
+    "road_bandit": {
+      "name": "黑风寨拦路山贼",
+      "archetype": "enemy",
+      "weaponFamily": "saber",
+      "occludedSlots": [
+        "hair"
+      ],
+      "budget": {
+        "totalBytes": 946596,
+        "maxBytes": 1800000,
+        "totalTriangles": 24730,
+        "maxTriangles": 32000
+      }
+    },
+    "shop_keeper": {
+      "name": "东市商铺掌柜",
+      "archetype": "npc",
+      "weaponFamily": "unarmed",
+      "occludedSlots": [
+        "hair"
+      ],
+      "budget": {
+        "totalBytes": 932704,
+        "maxBytes": 1800000,
+        "totalTriangles": 24298,
+        "maxTriangles": 32000
+      }
+    },
+    "town_villager": {
+      "name": "临川普通百姓",
+      "archetype": "npc",
+      "weaponFamily": "unarmed",
+      "occludedSlots": [
+        "hair"
+      ],
+      "budget": {
+        "totalBytes": 928208,
+        "maxBytes": 1800000,
+        "totalTriangles": 24266,
+        "maxTriangles": 32000
+      }
+    }
+  }
+}

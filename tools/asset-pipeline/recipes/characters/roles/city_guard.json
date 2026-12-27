@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "city_guard",
+  "name": "临川城门守卫",
+  "archetype": "ally",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "saber",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_short_tied",
+    "hat": "hat_guard_helm",
+    "robe": "robe_guard_armor",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_leather_tall",
+    "cape": null,
+    "weapon": "weapon_guard_saber",
+    "sheath": "sheath_saber"
+  },
+  "dye": {
+    "skin": "#cfa585",
+    "primary": "#384652",
+    "secondary": "#6d2f2b",
+    "trim": "#9f875c"
+  }
+}

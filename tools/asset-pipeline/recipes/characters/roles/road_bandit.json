@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "road_bandit",
+  "name": "黑风寨拦路山贼",
+  "archetype": "enemy",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "saber",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_short_tied",
+    "hat": "hat_bamboo_douli",
+    "robe": "robe_bandit_vest",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_leather_tall",
+    "cape": null,
+    "weapon": "weapon_bandit_blade",
+    "sheath": "sheath_saber"
+  },
+  "dye": {
+    "skin": "#c29270",
+    "primary": "#4f272d",
+    "secondary": "#3b3532",
+    "trim": "#8c6940"
+  }
+}

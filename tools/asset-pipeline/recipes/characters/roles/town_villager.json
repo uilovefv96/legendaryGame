@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "town_villager",
+  "name": "临川普通百姓",
+  "archetype": "npc",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "unarmed",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_short_tied",
+    "hat": "hat_bamboo_douli",
+    "robe": "robe_villager_tunic",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_cloth_shoes",
+    "cape": null,
+    "weapon": null,
+    "sheath": null
+  },
+  "dye": {
+    "skin": "#cca282",
+    "primary": "#7a6d5c",
+    "secondary": "#bfb3a0",
+    "trim": "#54473b"
+  }
+}

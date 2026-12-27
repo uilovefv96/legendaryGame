@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "qingshan_swordsman",
+  "name": "青衫剑客",
+  "archetype": "player",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "one-hand-sword",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_topknot_bun",
+    "hat": null,
+    "robe": "robe_qingshan_long",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_leather_tall",
+    "cape": "cape_jianghu_cloak",
+    "weapon": "weapon_straight_sword",
+    "sheath": "sheath_straight_sword"
+  },
+  "dye": {
+    "skin": "#d6b092",
+    "primary": "#2d4f63",
+    "secondary": "#dce5ea",
+    "trim": "#bfa062"
+  }
+}

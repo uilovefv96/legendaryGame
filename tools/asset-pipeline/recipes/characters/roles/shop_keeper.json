@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "shop_keeper",
+  "name": "东市商铺掌柜",
+  "archetype": "npc",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "unarmed",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_short_tied",
+    "hat": "hat_cloth_cap",
+    "robe": "robe_keeper_gown",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_cloth_shoes",
+    "cape": null,
+    "weapon": null,
+    "sheath": null
+  },
+  "dye": {
+    "skin": "#d9b597",
+    "primary": "#5a4332",
+    "secondary": "#cbb898",
+    "trim": "#b38d4a"
+  }
+}

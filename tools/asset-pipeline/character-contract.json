@@ -1,0 +1,113 @@
+{
+  "schema": "legendary.character.contract.v1",
+  "description": "Legendary Online 3D 角色素体、标准骨架、挂点、模块化换装槽位与发布瘦身唯一机读硬契约（Blender 构建脚本、动作重定向管线与 Three.js 装配器必须统一读取此文件）。",
+  "units": {
+    "space": "meters",
+    "gltfUpAxis": "+Y",
+    "gltfForwardAxis": "+Z",
+    "blenderUpAxis": "+Z",
+    "groundZ": 0.0,
+    "groundToleranceM": 0.015,
+    "heightErrorMaxRatio": 0.01
+  },
+  "bodyPresets": {
+    "male_01": {
+      "label": "江湖成年男性标准素体 Male_01",
+      "targetHeightM": 1.75,
+      "rigPreset": "game_engine"
+    },
+    "female_01": {
+      "label": "江湖成年女性标准素体 Female_01",
+      "targetHeightM": 1.66,
+      "rigPreset": "game_engine"
+    }
+  },
+  "skeleton": {
+    "rigPreset": "game_engine",
+    "expectedBoneCount": 53,
+    "requiredBones": [
+      "Root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "neck_01",
+      "head",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r"
+    ],
+    "maxSkinInfluences": 4,
+    "allowUnweightedVertices": false
+  },
+  "sockets": {
+    "Socket_RightHandGrip": {
+      "parentBone": "hand_r",
+      "localOffsetM": [0.0, 0.08, 0.0],
+      "purpose": "主手武器握柄原点"
+    },
+    "Socket_LeftHandGrip": {
+      "parentBone": "hand_l",
+      "localOffsetM": [0.0, 0.08, 0.0],
+      "purpose": "副手武器/道具握点"
+    },
+    "Socket_LeftWaistScabbard": {
+      "parentBone": "pelvis",
+      "localOffsetM": [-0.18, 0.0, -0.02],
+      "purpose": "左腰剑鞘/刀鞘挂点"
+    },
+    "Socket_BackWeapon": {
+      "parentBone": "spine_03",
+      "localOffsetM": [0.0, 0.0, 0.14],
+      "purpose": "背部武器/披风挂点"
+    },
+    "Socket_HeadGear": {
+      "parentBone": "head",
+      "localOffsetM": [0.0, 0.06, 0.0],
+      "purpose": "斗笠/铁盔/布帽/发冠挂点"
+    }
+  },
+  "slots": {
+    "order": [
+      "body",
+      "hair",
+      "hat",
+      "robe",
+      "pants",
+      "boots",
+      "cape",
+      "weapon",
+      "sheath"
+    ],
+    "required": ["body"],
+    "skinnedSlots": ["body", "robe", "pants", "boots", "cape"],
+    "socketSlots": ["hair", "hat", "weapon", "sheath"]
+  },
+  "weaponFamilies": [
+    "unarmed",
+    "one-hand-sword",
+    "saber",
+    "spear"
+  ],
+  "budgets": {
+    "maxCombinedGameBytes": 1800000,
+    "maxPartBytes": 600000,
+    "maxCombinedTriangles": 32000,
+    "defaultTextureSize": 512,
+    "allowedTextureMimeTypes": ["image/webp"],
+    "allowMeshCompression": false
+  }
+}

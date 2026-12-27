@@ -1,0 +1,433 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  CHARACTER_CONTRACT,
+  EQUIPMENT_CATALOG,
+  MODULAR_ASSETS_BASE_URL,
+  validateCharacterRecipe,
+  type CharacterRecipeV1,
+  type ModularSlotId,
+  type ModularValidationResult,
+} from '../../data/characterModular';
+
+export type WorkbenchPoseMode = 'idle' | 'walk' | 'ready';
+
+export interface AssembledModularCharacter {
+  root: THREE.Group;
+  skeleton: THREE.Skeleton;
+  boneMap: Map<string, THREE.Bone>;
+  sockets: Map<string, THREE.Object3D>;
+  validation: ModularValidationResult;
+  /** 仅用于工作台姿态联检：在角色世界坐标系驱动共享 53 骨，验证蒙皮衣装与刚性挂件跟随。 */
+  applyPose: (mode: WorkbenchPoseMode, elapsedSec: number) => void;
+  setDisplayMode: (opts: { clay: boolean; wireframe: boolean; showSockets: boolean }) => void;
+  dispose: () => void;
+}
+
+const loader = new GLTFLoader();
+const gltfCache = new Map<string, Promise<GLTF>>();
+
+function loadCachedGltf(relativeFile: string): Promise<GLTF> {
+  const url = `${MODULAR_ASSETS_BASE_URL}${relativeFile}`;
+  let pending = gltfCache.get(url);
+  if (!pending) {
+    pending = loader.loadAsync(url);
+    gltfCache.set(url, pending);
+  }
+  return pending;
+}
+
+function disposeObject3DResources(root: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m) materials.add(m);
+      }
+    }
+  });
+  for (const g of geometries) g.dispose();
+  for (const m of materials) m.dispose();
+}
+
+/** 克隆单个蒙皮网格并将其绑定到素体唯一的共享 Skeleton（按骨名一一重映射）。 */
+function bindSkinnedMeshToSharedSkeleton(
+  sourceMesh: THREE.SkinnedMesh,
+  sharedBoneMap: Map<string, THREE.Bone>,
+  materialFactory: (orig: THREE.Material) => THREE.Material
+): THREE.SkinnedMesh {
+  const geom = sourceMesh.geometry.clone();
+  const origMats = Array.isArray(sourceMesh.material) ? sourceMesh.material : [sourceMesh.material];
+  const clonedMats = origMats.map((m) => materialFactory(m));
+  const skinned = new THREE.SkinnedMesh(geom, clonedMats.length === 1 ? clonedMats[0] : clonedMats);
+  skinned.name = sourceMesh.name;
+  skinned.castShadow = true;
+  skinned.receiveShadow = true;
+  skinned.frustumCulled = false;
+
+  const srcSkeleton = sourceMesh.skeleton;
+  const remappedBones: THREE.Bone[] = [];
+  const remappedInverses: THREE.Matrix4[] = [];
+  for (let i = 0; i < srcSkeleton.bones.length; i++) {
+    const srcBone = srcSkeleton.bones[i];
+    const targetBone = sharedBoneMap.get(srcBone.name);
+    if (!targetBone) {
+      throw new Error(`共享骨架缺失蒙皮部件所需骨骼: ${srcBone.name}`);
+    }
+    remappedBones.push(targetBone);
+    remappedInverses.push(srcSkeleton.boneInverses[i].clone());
+  }
+
+  const sharedSliceSkeleton = new THREE.Skeleton(remappedBones, remappedInverses);
+  skinned.bind(sharedSliceSkeleton, sourceMesh.bindMatrix.clone());
+  return skinned;
+}
+
+function createDyeMaterial(
+  orig: THREE.Material,
+  dye: CharacterRecipeV1['dye'],
+  partDefaults?: Record<string, string>,
+  isBody = false
+): THREE.MeshStandardMaterial {
+  const base =
+    orig instanceof THREE.MeshStandardMaterial
+      ? orig.clone()
+      : new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05 });
+
+  if (isBody) {
+    base.color.set(dye.skin);
+    base.roughness = 0.78;
+    base.metalness = 0.0;
+    return base;
+  }
+
+  const matName = orig.name || '';
+  if (matName.startsWith('Mat_Primary')) {
+    base.color.set(dye.primary || partDefaults?.primary || '#3c4a56');
+  } else if (matName.startsWith('Mat_Secondary')) {
+    base.color.set(dye.secondary || partDefaults?.secondary || '#d8e0e5');
+  } else if (matName.startsWith('Mat_Trim') || matName.startsWith('Mat_Accent')) {
+    base.color.set(dye.trim || partDefaults?.trim || partDefaults?.accent || '#b5975c');
+  }
+  return base;
+}
+
+/**
+ * 在角色静止姿态（+Y 向上、+Z 朝前、+X 为角色左侧）下，
+ * 将标准挂点挂载到契约骨骼，并将其初始旋转对齐到角色世界坐标轴，
+ * 避免 gltf-transform prune 裁掉空节点或各骨骼局部滚转导致挂件歪斜。
+ */
+function ensureContractSockets(
+  root: THREE.Group,
+  boneMap: Map<string, THREE.Bone>,
+  sockets: Map<string, THREE.Object3D>,
+  socketAxesHelpers: THREE.AxesHelper[]
+): void {
+  root.updateMatrixWorld(true);
+  const socketSpecs = CHARACTER_CONTRACT.sockets as Record<
+    string,
+    { parentBone: string; localOffsetM: number[]; purpose: string }
+  >;
+
+  // 角色世界空间中相对父骨原点的精确挂点偏移（米，+X 角色左，+Y 向上，+Z 朝前）
+  const worldOffsetsBySocket: Record<string, [number, number, number]> = {
+    Socket_HeadGear: [0.0, 0.095, 0.005],
+    Socket_RightHandGrip: [-0.045, -0.055, 0.015],
+    Socket_LeftHandGrip: [0.045, -0.055, 0.015],
+    Socket_LeftWaistScabbard: [0.185, -0.02, 0.01],
+    Socket_BackWeapon: [0.0, 0.05, -0.14],
+  };
+
+  for (const [socketName, spec] of Object.entries(socketSpecs)) {
+    const parentBone = boneMap.get(spec.parentBone);
+    if (!parentBone) continue;
+    let node = sockets.get(socketName);
+    if (!node) {
+      node = new THREE.Group();
+      node.name = socketName;
+      parentBone.add(node);
+      sockets.set(socketName, node);
+    }
+
+    // 令挂点在静止姿态下与角色世界坐标轴（+Y 上，+Z 前）严格对齐
+    const parentWorldPos = new THREE.Vector3();
+    const parentWorldQuat = new THREE.Quaternion();
+    parentBone.getWorldPosition(parentWorldPos);
+    parentBone.getWorldQuaternion(parentWorldQuat);
+
+    const off = worldOffsetsBySocket[socketName] ?? [
+      spec.localOffsetM[0] ?? 0,
+      spec.localOffsetM[2] ?? 0,
+      spec.localOffsetM[1] ?? 0,
+    ];
+    const desiredWorldPos = parentWorldPos.clone().add(new THREE.Vector3(off[0], off[1], off[2]));
+    parentBone.worldToLocal(desiredWorldPos);
+    node.position.copy(desiredWorldPos);
+    node.quaternion.copy(parentWorldQuat).invert();
+
+    const axes = new THREE.AxesHelper(0.14);
+    axes.visible = false;
+    node.add(axes);
+    socketAxesHelpers.push(axes);
+  }
+}
+
+/**
+ * 按 JSON 外观配方动态拼装写实模块化角色：
+ * - 1 份 MPFB2 53 骨基础素体 + 唯一共享骨架；
+ * - 全部蒙皮衣装（长袍/甲胄/裤子/靴子/披风）重绑定到同一套骨骼；
+ * - 全部刚性挂件（束发/斗笠/铁盔/直剑/佩刀/剑鞘）挂接到标准 Socket_* 节点。
+ */
+export async function assembleModularCharacter(
+  recipe: CharacterRecipeV1
+): Promise<AssembledModularCharacter> {
+  const validation = validateCharacterRecipe(recipe);
+  const bodyPartId = recipe.slots.body || 'body_male_01';
+  const bodyMeta = EQUIPMENT_CATALOG.parts[bodyPartId];
+  if (!bodyMeta) {
+    throw new Error(`无法加载基础素体: ${bodyPartId}`);
+  }
+
+  const bodyGltf = await loader.loadAsync(`${MODULAR_ASSETS_BASE_URL}${bodyMeta.file}`);
+  const root = new THREE.Group();
+  root.name = `ModularRole_${recipe.id}`;
+  root.add(bodyGltf.scene);
+
+  let baseSkinned: THREE.SkinnedMesh | null = null;
+  const boneMap = new Map<string, THREE.Bone>();
+  const sockets = new Map<string, THREE.Object3D>();
+  const restLocalQuat = new Map<string, THREE.Quaternion>();
+  const restLocalPos = new Map<string, THREE.Vector3>();
+  const restWorldQuat = new Map<string, THREE.Quaternion>();
+  const socketAxesHelpers: THREE.AxesHelper[] = [];
+
+  const originalMaterialMap = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  const clayMaterial = new THREE.MeshStandardMaterial({ color: 0xb7b0a5, roughness: 0.88, metalness: 0.0 });
+
+  root.updateMatrixWorld(true);
+  bodyGltf.scene.traverse((obj) => {
+    if (obj instanceof THREE.Bone) {
+      boneMap.set(obj.name, obj);
+      restLocalQuat.set(obj.name, obj.quaternion.clone());
+      restLocalPos.set(obj.name, obj.position.clone());
+      restWorldQuat.set(obj.name, obj.getWorldQuaternion(new THREE.Quaternion()));
+    }
+    if (obj.name.startsWith('Socket_')) {
+      sockets.set(obj.name, obj);
+    }
+    if (obj instanceof THREE.SkinnedMesh && !baseSkinned) {
+      baseSkinned = obj;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      obj.frustumCulled = false;
+      const bodyMat = createDyeMaterial(
+        Array.isArray(obj.material) ? obj.material[0] : obj.material,
+        recipe.dye,
+        bodyMeta.dyeDefaults,
+        true
+      );
+      obj.material = bodyMat;
+      originalMaterialMap.set(obj, bodyMat);
+    }
+  });
+
+  if (!baseSkinned) {
+    disposeObject3DResources(root);
+    throw new Error('基础素体 GLB 缺少 SkinnedMesh');
+  }
+  const baseMesh = baseSkinned as THREE.SkinnedMesh;
+  const sharedSkeleton = baseMesh.skeleton;
+
+  // 确保全部 5 个契约挂点均挂载且对齐角色世界轴（不受 gltf-transform prune 影响）
+  ensureContractSockets(root, boneMap, sockets, socketAxesHelpers);
+
+  const occludedSet = new Set<ModularSlotId>(validation.occludedSlots);
+  const attachPromises: Array<Promise<void>> = [];
+
+  for (const slot of ['hair', 'hat', 'robe', 'pants', 'boots', 'cape', 'weapon', 'sheath'] as ModularSlotId[]) {
+    const partId = recipe.slots[slot];
+    if (!partId || occludedSet.has(slot)) continue;
+    const partMeta = EQUIPMENT_CATALOG.parts[partId];
+    if (!partMeta) continue;
+
+    attachPromises.push(
+      (async () => {
+        const gltf = await loadCachedGltf(partMeta.file);
+        if (partMeta.kind === 'skinned') {
+          const skinnedSources: THREE.SkinnedMesh[] = [];
+          gltf.scene.traverse((obj) => {
+            if (obj instanceof THREE.SkinnedMesh) skinnedSources.push(obj);
+          });
+          for (const src of skinnedSources) {
+            const bound = bindSkinnedMeshToSharedSkeleton(src, boneMap, (orig) =>
+              createDyeMaterial(orig, recipe.dye, partMeta.dyeDefaults, false)
+            );
+            bound.name = `Part_${slot}_${partId}`;
+            baseMesh.parent?.add(bound);
+            originalMaterialMap.set(bound, bound.material);
+          }
+        } else if (partMeta.kind === 'socket' && partMeta.socket) {
+          const socketNode = sockets.get(partMeta.socket);
+          if (!socketNode) return;
+          const group = new THREE.Group();
+          group.name = `Part_${slot}_${partId}`;
+          // 挂件均在 Blender +Z 向上导出（glTF 自动转为 +Y 向上）；按挂点语义旋转到真实持握/佩剑姿态
+          if (slot === 'weapon') {
+            // 垂手握持：剑锋沿前下方自然伸出（绕 X 前倾 108°、略微外摆）
+            group.rotation.set(Math.PI * 0.60, 0.08, -0.08);
+          } else if (slot === 'sheath') {
+            // 左腰佩鞘：鞘口在前上方、鞘尾斜向后下方
+            group.rotation.set(-Math.PI * 0.64, 0.14, 0.12);
+          }
+          gltf.scene.traverse((obj) => {
+            if (obj instanceof THREE.Mesh) {
+              const geom = obj.geometry.clone();
+              const srcMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              const mats = srcMats.map((m) => {
+                const effectiveDye =
+                  slot === 'hair' || slot === 'hat' || slot === 'weapon' || slot === 'sheath'
+                    ? {
+                        ...recipe.dye,
+                        primary: partMeta.dyeDefaults?.primary ?? recipe.dye.primary,
+                        trim: partMeta.dyeDefaults?.accent ?? recipe.dye.trim,
+                      }
+                    : recipe.dye;
+                return createDyeMaterial(m, effectiveDye, partMeta.dyeDefaults, false);
+              });
+              const cloned = new THREE.Mesh(geom, mats.length === 1 ? mats[0] : mats);
+              cloned.castShadow = true;
+              cloned.receiveShadow = true;
+              group.add(cloned);
+              originalMaterialMap.set(cloned, cloned.material);
+            }
+          });
+          socketNode.add(group);
+        }
+      })()
+    );
+  }
+
+  await Promise.all(attachPromises);
+  root.updateMatrixWorld(true);
+
+  const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
+  const tmpDelta = new THREE.Quaternion();
+  const tmpParentWorld = new THREE.Quaternion();
+  const tmpTargetWorld = new THREE.Quaternion();
+
+  /**
+   * 在角色世界坐标系（+X 角色左，+Y 向上，+Z 朝前）对指定骨骼施加增量旋转，
+   * 彻底屏蔽 MPFB2/UE game_engine 骨架各节骨自身的局部滚转差异。
+   * 须按父骨 → 子骨顺序调用。
+   */
+  function applyWorldDelta(boneName: string, pitchX: number, yawY: number, rollZ: number): void {
+    const bone = boneMap.get(boneName);
+    const baseW = restWorldQuat.get(boneName);
+    if (!bone || !baseW || !bone.parent) return;
+    bone.parent.updateWorldMatrix(true, false);
+    bone.parent.getWorldQuaternion(tmpParentWorld);
+    tmpEuler.set(pitchX, yawY, rollZ, 'XYZ');
+    tmpDelta.setFromEuler(tmpEuler);
+    tmpTargetWorld.copy(tmpDelta).multiply(baseW);
+    bone.quaternion.copy(tmpParentWorld).invert().multiply(tmpTargetWorld).normalize();
+  }
+
+  function resetAllBones(): void {
+    for (const [name, bone] of boneMap.entries()) {
+      const rq = restLocalQuat.get(name);
+      const rp = restLocalPos.get(name);
+      if (rq) bone.quaternion.copy(rq);
+      if (rp) bone.position.copy(rp);
+    }
+    root.updateMatrixWorld(true);
+  }
+
+  function applyPose(mode: WorkbenchPoseMode, elapsedSec: number): void {
+    resetAllBones();
+    const breath = Math.sin(elapsedSec * 2.2);
+    if (mode === 'idle') {
+      // 从 A-Pose 自然垂落双臂到江湖放松站姿（绕世界 Z：左臂负转向下，右臂正转向下）
+      applyWorldDelta('spine_01', breath * 0.018, 0, 0);
+      applyWorldDelta('spine_02', breath * 0.022, 0, 0);
+      applyWorldDelta('head', -breath * 0.015, Math.sin(elapsedSec * 0.65) * 0.07, 0);
+      applyWorldDelta('upperarm_l', 0.06, 0, -0.52 + breath * 0.015);
+      applyWorldDelta('lowerarm_l', -0.14, 0, -0.56);
+      applyWorldDelta('upperarm_r', 0.08, 0, 0.52 - breath * 0.015);
+      applyWorldDelta('lowerarm_r', -0.18, 0, 0.56);
+    } else if (mode === 'walk') {
+      const w = elapsedSec * 4.8;
+      const swing = Math.sin(w);
+      const kneeL = Math.max(0, -Math.cos(w)) * 0.55;
+      const kneeR = Math.max(0, Math.cos(w)) * 0.55;
+      applyWorldDelta('pelvis', 0.03, swing * 0.07, 0);
+      applyWorldDelta('spine_02', 0.04, -swing * 0.09, 0);
+      applyWorldDelta('head', -0.03, 0, 0);
+      // 腿部前后摆（角色朝 +Z，绕世界 +X 负转为抬大腿向前，正转为小腿向后屈膝）
+      applyWorldDelta('thigh_l', -swing * 0.42, 0, 0);
+      applyWorldDelta('calf_l', -swing * 0.25 + kneeL, 0, 0);
+      applyWorldDelta('thigh_r', swing * 0.42, 0, 0);
+      applyWorldDelta('calf_r', swing * 0.25 + kneeR, 0, 0);
+      // 手臂反相自然摆动
+      applyWorldDelta('upperarm_l', swing * 0.34, 0, -0.50);
+      applyWorldDelta('lowerarm_l', swing * 0.34 - 0.22 - Math.max(0, swing) * 0.18, 0, -0.52);
+      applyWorldDelta('upperarm_r', -swing * 0.32, 0, 0.50);
+      applyWorldDelta('lowerarm_r', -swing * 0.32 - 0.22 - Math.max(0, -swing) * 0.18, 0, 0.52);
+    } else if (mode === 'ready') {
+      // 江湖持械微弓步警戒架势：左脚略前、右手持兵前探、左手护腰
+      applyWorldDelta('pelvis', 0.06, -0.24, 0);
+      applyWorldDelta('spine_01', 0.08, -0.14, 0);
+      applyWorldDelta('spine_02', 0.10 + breath * 0.02, -0.06, 0);
+      applyWorldDelta('head', -0.02, 0.02, 0);
+      applyWorldDelta('thigh_l', -0.32, -0.18, 0.05);
+      applyWorldDelta('calf_l', 0.12, -0.18, 0.02);
+      applyWorldDelta('thigh_r', 0.16, -0.26, -0.06);
+      applyWorldDelta('calf_r', 0.38, -0.26, -0.04);
+      applyWorldDelta('upperarm_l', -0.28, -0.10, -0.44);
+      applyWorldDelta('lowerarm_l', -0.78, 0.35, -0.36);
+      applyWorldDelta('upperarm_r', -0.46 + breath * 0.02, -0.18, 0.42);
+      applyWorldDelta('lowerarm_r', -0.88 + breath * 0.02, -0.22, 0.34);
+    }
+    root.updateMatrixWorld(true);
+  }
+
+  function setDisplayMode(opts: { clay: boolean; wireframe: boolean; showSockets: boolean }): void {
+    clayMaterial.wireframe = opts.wireframe;
+    for (const [mesh, origMat] of originalMaterialMap.entries()) {
+      if (opts.clay) {
+        mesh.material = clayMaterial;
+      } else {
+        mesh.material = origMat;
+        const list = Array.isArray(origMat) ? origMat : [origMat];
+        for (const m of list) {
+          if ('wireframe' in m) {
+            (m as THREE.MeshStandardMaterial).wireframe = opts.wireframe;
+          }
+        }
+      }
+    }
+    for (const helper of socketAxesHelpers) {
+      helper.visible = opts.showSockets;
+    }
+  }
+
+  return {
+    root,
+    skeleton: sharedSkeleton,
+    boneMap,
+    sockets,
+    validation,
+    applyPose,
+    setDisplayMode,
+    dispose: () => {
+      clayMaterial.dispose();
+      for (const h of socketAxesHelpers) {
+        h.geometry.dispose();
+        (h.material as THREE.Material).dispose();
+      }
+      disposeObject3DResources(root);
+    },
+  };
+}

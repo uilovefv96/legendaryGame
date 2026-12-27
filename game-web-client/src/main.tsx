@@ -21,6 +21,10 @@ const DevCandidateLab =
   import.meta.env.DEV && preview === 'candidate-lab'
     ? lazy(() => import('./renderer/three/CandidateLab').then(m => ({ default: m.CandidateLab })))
     : null;
+const DevCharacterWorkbench =
+  import.meta.env.DEV && preview === 'character-workbench'
+    ? lazy(() => import('./renderer/three/CharacterWorkbench').then(m => ({ default: m.CharacterWorkbench })))
+    : null;
 const WorldStreamPreview =
   preview === 'world' ? lazy(() => import('./renderer/three/WorldStreamStage')) : null;
 
@@ -37,6 +41,10 @@ createRoot(document.getElementById('root')!).render(
     ) : DevCandidateLab ? (
       <Suspense fallback={null}>
         <DevCandidateLab />
+      </Suspense>
+    ) : DevCharacterWorkbench ? (
+      <Suspense fallback={null}>
+        <DevCharacterWorkbench />
       </Suspense>
     ) : WorldStreamPreview ? (
       <Suspense fallback={null}>

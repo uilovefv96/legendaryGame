@@ -26,10 +26,16 @@ function run(bin, argv, cwd = repo) {
 }
 
 function transform(...argv) {
-  const cli = process.env.GLTF_TRANSFORM_CLI || process.env.PATH.split(delimiter)
-    .map(dir => resolve(dir, '../node_modules/@gltf-transform/cli/bin/cli.js')).find(existsSync);
-  check(cli, '请将 GLTF_TRANSFORM_CLI 指向 @gltf-transform/cli/bin/cli.js');
-  run(process.execPath, [cli, ...argv]);
+  const dirs = (process.env.PATH || '').split(delimiter).filter(Boolean);
+  const cli = process.env.GLTF_TRANSFORM_CLI
+    || dirs.flatMap(dir => [
+      resolve(dir, '../node_modules/@gltf-transform/cli/bin/cli.js'),
+      join(dir, 'node_modules/@gltf-transform/cli/bin/cli.js'),
+    ]).find(existsSync);
+  if (cli) return run(process.execPath, [cli, ...argv]);
+  const cmd = dirs.flatMap(dir => [join(dir, 'gltf-transform.cmd'), join(dir, 'gltf-transform')]).find(existsSync);
+  check(cmd, '请将 GLTF_TRANSFORM_CLI 指向 @gltf-transform/cli/bin/cli.js 或确保 gltf-transform 在 PATH 中');
+  run(cmd, argv);
 }
 
 function validate(file) {
@@ -102,7 +108,86 @@ function optimize() {
   writeFileSync(join(lab, 'manifest.json'), JSON.stringify(manifest, null, 2)+'\n');
 }
 
+function findBlender() {
+  const candidates = [
+    process.env.BLENDER_BIN,
+    'C:\\Program Files\\Blender Foundation\\Blender 4.5\\blender.exe',
+    'blender',
+  ].filter(Boolean);
+  for (const bin of candidates) {
+    if (bin === 'blender' || existsSync(bin)) return bin;
+  }
+  return 'blender';
+}
+
+function buildBaseBody(cliArgs) {
+  let preset = 'male_01';
+  let heightM = null;
+  let rig = 'game_engine';
+  let simplifyRatio = '0.65';
+  let saveBlend = false;
+  let customOutDir = null;
+  for (let i = 0; i < cliArgs.length; i++) {
+    const a = cliArgs[i];
+    if (a === '--preset') preset = cliArgs[++i];
+    else if (a === '--height-m') heightM = cliArgs[++i];
+    else if (a === '--rig') rig = cliArgs[++i];
+    else if (a === '--simplify-ratio') simplifyRatio = cliArgs[++i];
+    else if (a === '--out-dir') customOutDir = cliArgs[++i];
+    else if (a === '--save-blend') saveBlend = true;
+    else throw new Error(`base-body 不支持参数: ${a}`);
+  }
+  const outDir = customOutDir ? resolve(repo, customOutDir) : resolve(repo, '../legendaryGame-assets/work', `mpfb-${preset}`);
+  mkdirSync(outDir, { recursive: true });
+  const pyArgs = ['--preset', preset, '--rig', rig, '--out-dir', outDir];
+  if (heightM !== null) pyArgs.push('--height-m', String(heightM));
+  if (saveBlend) pyArgs.push('--save-blend');
+
+  run(findBlender(), [
+    '-b', '--python-exit-code', '1',
+    '--python', join(import.meta.dirname, 'mpfb_base.py'),
+    '--', ...pyArgs,
+  ]);
+
+  const rawGlb = join(outDir, 'base_raw.glb');
+  const gameGlb = join(outDir, 'game.glb');
+  transform(
+    'optimize', rawGlb, gameGlb,
+    '--simplify', 'true', '--simplify-ratio', String(simplifyRatio), '--simplify-error', '0.005',
+    '--compress', 'false',
+  );
+  transform('validate', gameGlb);
+  const gameStats = inspectGlb(readBounded(gameGlb, 2 * MiB));
+  check(gameStats.bytes <= 1800000, `游戏档基础素体超过 1.8 MB 红线: ${gameStats.bytes}`);
+  const roundtrip = JSON.parse(readFileSync(join(outDir, 'roundtrip.json'), 'utf8'));
+  const summary = {
+    schema: 'legendary.mpfb.base.v1',
+    preset,
+    rig,
+    outDir,
+    roundtrip,
+    game: gameStats,
+  };
+  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(summary, null, 2) + '\n');
+  console.log('[asset-pipeline] base-body 校验通过:', { preset, height: roundtrip.measured_height_m, bones: roundtrip.bone_count, gameBytes: gameStats.bytes, gameTris: gameStats.triangles });
+}
+
+function buildModular(cliArgs) {
+  run(findBlender(), [
+    '-b', '--python-exit-code', '1',
+    '--python', join(import.meta.dirname, 'build_modular_parts.py'),
+    '--', ...cliArgs,
+  ]);
+}
+
+function validateCharacter() {
+  run('python', ['-m', 'unittest', join(import.meta.dirname, 'test_character_pipeline.py')]);
+}
+
 function main() {
+  if (command === 'base-body') return buildBaseBody(args);
+  if (command === 'build-modular') return buildModular(args);
+  if (command === 'validate-character') return validateCharacter();
   if (refined) check(['bake','optimize','validate','preview'].includes(command),'评审样例只开放本地重建、校验和预览');
   if (['bake','optimize','validate','preview'].includes(command)) check(!args.length,'本地操作仅支持可选参数 --v2 至 --v5');
   if (['generate','rig','animate','inspect','resume','status','plan'].includes(command)) {
@@ -134,6 +219,6 @@ function main() {
     mkdirSync(dest, { recursive:true });
     return copyFileSync(file,join(dest,`${revision}.glb`),constants.COPYFILE_EXCL);
   }
-  throw new Error('用法：node tools/asset-pipeline/cli.mjs plan|generate|rig|animate|resume|status|inspect|bake|optimize|validate|preview|publish');
+  throw new Error('用法：node tools/asset-pipeline/cli.mjs plan|generate|rig|animate|resume|status|inspect|bake|optimize|validate|preview|publish|base-body|build-modular|validate-character');
 }
 try { main(); } catch (err) { console.error(err.message); process.exitCode = 1; }
