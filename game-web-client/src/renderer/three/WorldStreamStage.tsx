@@ -54,8 +54,21 @@ import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../d
 import { isSequence } from '../../data/swordSeries';
 import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
 import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
-import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
+import {
+  WorldHudOverlay,
+  WorldMinimapSvg,
+  type ProjectedFloater,
+  type ProjectedNameplate,
+} from './WorldHudOverlay';
+import {
+  WuxiaHudShowcase,
+  type WuxiaHudLogEntry,
+  type WuxiaHudShowcaseProps,
+  type WuxiaHudTheme,
+} from '../../components/WuxiaHudShowcase';
 import '../../styles/court.css';
+
+type WuxiaHudTarget = NonNullable<WuxiaHudShowcaseProps['target']>;
 
 interface ChunkMeshResource {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -112,6 +125,11 @@ export function WorldStreamStage() {
   const [blockedHint, setBlockedHint] = useState('');
   const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
   const [perf, setPerf] = useState({ fps: 60, frameMs: 16.7, drawCalls: 0, triangles: 0 });
+  const initialHudTheme: WuxiaHudTheme = useMemo(() => {
+    const p = new URLSearchParams(location.search).get('hud');
+    return p === 'ink-vellum' ? 'ink-vellum' : 'ebony-bronze';
+  }, []);
+  const [hudTheme, setHudTheme] = useState<WuxiaHudTheme>(initialHudTheme);
   const [hudState, setHudState] = useState<{
     heroPos: StreetPoint;
     heroPath: StreetPoint[];
@@ -120,6 +138,11 @@ export function WorldStreamStage() {
     nameplates: ProjectedNameplate[];
     floaters: ProjectedFloater[];
     zoneBanner: string;
+    heroHp: number;
+    heroMaxHp: number;
+    isGuarding: boolean;
+    activeTarget: WuxiaHudTarget | null;
+    logs: WuxiaHudLogEntry[];
     combatSummary: {
       comboCount: number;
       killCount: number;
@@ -136,6 +159,13 @@ export function WorldStreamStage() {
     nameplates: [],
     floaters: [],
     zoneBanner: '',
+    heroHp: 180,
+    heroMaxHp: 180,
+    isGuarding: false,
+    activeTarget: null,
+    logs: [
+      { id: 'init-1', kind: 'system', text: '踏入临川古城东门，可沿官道南赴竹溪石桥。' },
+    ],
     combatSummary: {
       comboCount: 0,
       killCount: 0,
@@ -384,13 +414,17 @@ export function WorldStreamStage() {
     const windSwayProps: Array<{ mesh: THREE.Mesh; wx: number; wy: number; phase: number }> = [];
 
     const b01HasRealArt = Boolean(manifest.chunks['c1_r1']?.sceneUrl);
+    const b00HasRealArt = Boolean(manifest.chunks['c2_r0']?.sceneUrl);
     for (const item of manifest.props) {
-      // 当 B01 已挂载真实三层写实底图时，隐藏 B01 区域及紧贴边缘的旧程序化占位摆件（避免探入 B01 镜头）
+      // 当 B00 / B01 已挂载真实三层写实底图时，隐藏对应区域及紧贴边缘的旧默认摆件（保留编辑器手摆与寒林/山寨摆件）
       if (
         b01HasRealArt &&
         (item.id.startsWith('wp-b01-') ||
           (item.id.startsWith('wp-') && item.x >= 960 && item.x <= 3140 && item.y >= 980 && item.y <= 2260))
       ) {
+        continue;
+      }
+      if (b00HasRealArt && item.id.startsWith('wp-') && item.x >= 1980 && item.x <= 4096 && item.y <= 1040) {
         continue;
       }
       const def = getPropPrefab(item.prefabId);
@@ -402,7 +436,7 @@ export function WorldStreamStage() {
         mat = new THREE.MeshBasicMaterial({
           map: tex,
           transparent: true,
-          alphaTest: 0.08,
+          alphaTest: 0.01,
           depthWrite: false,
           side: THREE.DoubleSide,
         });
@@ -1312,6 +1346,38 @@ export function WorldStreamStage() {
           };
         });
 
+        let nearestTarget: WuxiaHudTarget | null = null;
+        let nearestDist = 420;
+        for (const en of combat.enemies) {
+          if (en.state === 'dead') continue;
+          const d = Math.hypot(en.pos.x - px, en.pos.y - py);
+          if (d < nearestDist) {
+            nearestDist = d;
+            nearestTarget = {
+              id: en.template.id,
+              name: en.template.name,
+              title: en.template.title,
+              level: en.template.maxHp > 200 ? 15 : 10,
+              hp: Math.round(en.hp),
+              maxHp: en.template.maxHp,
+              status: en.state,
+            };
+          }
+        }
+
+        const nextLogs: WuxiaHudLogEntry[] = [
+          { id: 'log-zone', kind: 'system', text: `当前身处【${nextTitle}】，可点击地面或右上舆图寻路。` },
+        ];
+        if (lastSkillName) {
+          nextLogs.push({ id: 'log-skill', kind: 'combat', text: `施展「${lastSkillName}」，当前连击 ${combat.comboCount}。` });
+        }
+        if (combat.killCount > 0) {
+          nextLogs.push({ id: 'log-kill', kind: 'combat', text: `已击退野外敌手 ${combat.killCount} 名。` });
+        }
+        if (combat.silver > 0) {
+          nextLogs.push({ id: 'log-loot', kind: 'loot', text: `累计拾获碎银 ${combat.silver} 两。` });
+        }
+
         setHudState({
           heroPos: { x: px, y: py },
           heroPath: heroPath.slice(),
@@ -1322,6 +1388,11 @@ export function WorldStreamStage() {
           nameplates: plates,
           floaters,
           zoneBanner: zoneBannerText,
+          heroHp: Math.round(combat.heroHp),
+          heroMaxHp: combat.heroMaxHp,
+          isGuarding: guardRef.current,
+          activeTarget: nearestTarget,
+          logs: nextLogs,
           combatSummary: {
             comboCount: combat.comboCount,
             killCount: combat.killCount,
@@ -1393,6 +1464,8 @@ export function WorldStreamStage() {
     };
   }, [a01Art, a01NavVersion, manifest, router]);
 
+  const comboStep = Math.min(3, Math.max(0, hudState.combatSummary.comboCount % 4)) as 0 | 1 | 2 | 3;
+
   return (
     <main className="court">
       <canvas ref={canvasRef} aria-label="大世界分块流式漫游" />
@@ -1407,67 +1480,134 @@ export function WorldStreamStage() {
         zoneBanner={hudState.zoneBanner}
         combatSummary={hudState.combatSummary}
         onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
+        hideMinimap
       />
-      <header>
-        大世界 1024 分块流式引擎
-        <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
-        {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
-        {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
-        {hasEditorOverride && (
-          <button
-            onClick={() => {
-              clearEditorExportForWorldPreview();
-              setOverrideNonce((n) => n + 1);
-            }}
-          >
-            恢复内置 A01
-          </button>
-        )}
-        <small>
-          {' '}
-          · {heroModelLabel} · {currentZone} · 来源 {manifest.sourceLabel} · 同屏 {crowdStress ? 50 : 3} 人 · 可见{' '}
-          {stats.visibleCount} / 缓存 {stats.cachedCount} / 淘汰 {stats.totalEvicted}
-          {import.meta.env.DEV && ` · ${perf.fps} FPS (${perf.frameMs}ms) · DC ${perf.drawCalls} · Tri ${perf.triangles}`}
-        </small>
-      </header>
-      <nav aria-label="大世界流式控制">
-        <div role="status">
-          {blockedHint ||
-            overrideWarning ||
-            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 连招 / K 格挡 / 1 突进 · 点击地面或右上舆图跨块寻路`}
-        </div>
-        <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
-          {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
-        </button>
-        <button onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
-        <button onClick={() => teleportRef.current(1595, 1695)}>竹溪石桥 (c1_r1)</button>
-        <button onClick={() => teleportRef.current(2065, 1525)}>南桥遇敌 (B01)</button>
-        <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
-        {import.meta.env.DEV && <button onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>}
-        <button onClick={() => heroActionRef.current('combo')}>连击 · J</button>
-        <button onMouseDown={() => { guardRef.current = true; }} onMouseUp={() => { guardRef.current = false; }}>格挡 · K</button>
-        <button onClick={() => heroActionRef.current('dash')}>突进 · 1</button>
-        <button aria-pressed={crowdStress} onClick={() => setCrowdStress((v) => !v)}>
-          {crowdStress ? '退出 50 人压测' : '压测 50 人'}
-        </button>
-        {GRAPHICS_QUALITY_ORDER.map((q) => (
-          <button key={q} aria-pressed={quality === q} onClick={() => applyQualityPreset(q)}>
-            {getGraphicsQualityProfile(q).label}
-          </button>
-        ))}
-        <button aria-pressed={zoomPreset === 0.8} onClick={() => setZoomPreset(0.8)}>0.8×</button>
-        <button aria-pressed={zoomPreset === 1} onClick={() => setZoomPreset(1)}>1.0×</button>
-        <button aria-pressed={zoomPreset === 1.3} onClick={() => setZoomPreset(1.3)}>1.3×</button>
-        <button aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
-          {showGrid ? '隐藏块边界' : '显示块边界'}
-        </button>
-        <button aria-pressed={timeOfDay === 'day'} onClick={() => setTimeOfDay('day')}>白昼</button>
-        <button aria-pressed={timeOfDay === 'dusk'} onClick={() => setTimeOfDay('dusk')}>暮色</button>
-        <button aria-pressed={timeOfDay === 'night'} onClick={() => setTimeOfDay('night')}>夜灯</button>
-        <button aria-pressed={windMode === 'gust'} onClick={() => setWindMode('gust')}>阵风</button>
-        <button aria-pressed={windMode === 'paused'} onClick={() => setWindMode('paused')}>暂停风</button>
-        <button aria-pressed={windMode === 'off'} onClick={() => setWindMode('off')}>无风</button>
-      </nav>
+      <WuxiaHudShowcase
+        theme={hudTheme}
+        onThemeChange={setHudTheme}
+        hero={{
+          name: '青衫剑客',
+          title: '临川游侠',
+          sectEmblem: '剑',
+          level: 12,
+          hp: hudState.heroHp,
+          maxHp: hudState.heroMaxHp,
+          mp: 120,
+          maxMp: 120,
+          stamina: 100,
+          maxStamina: 100,
+          exp: 420 + hudState.combatSummary.killCount * 140,
+          maxExp: 1000,
+          silver: hudState.combatSummary.silver,
+          weaponDrawn: true,
+        }}
+        target={hudState.activeTarget}
+        combat={{
+          comboStep,
+          comboCount: hudState.combatSummary.comboCount,
+          lastSkill: hudState.combatSummary.lastSkill,
+          isGuarding: hudState.isGuarding,
+          dashCooldownSec: hudState.combatSummary.dashCooldown,
+          dashMaxCooldownSec: 3.5,
+          potionCount: 5,
+          killCount: hudState.combatSummary.killCount,
+          lootCount: hudState.combatSummary.lootCount,
+        }}
+        zoneName={currentZone}
+        heroPos={hudState.heroPos}
+        statusHint={
+          blockedHint ||
+          overrideWarning ||
+          `${heroModelLabel} · ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px)${
+            import.meta.env.DEV ? ` · ${perf.fps} FPS (${perf.frameMs}ms) · DC ${perf.drawCalls}` : ''
+          }`
+        }
+        logs={hudState.logs}
+        minimapSlot={
+          <WorldMinimapSvg
+            manifest={manifest}
+            heroPos={hudState.heroPos}
+            heroPath={hudState.heroPath}
+            npcPositions={hudState.npcPositions}
+            enemyPositions={hudState.enemyPositions}
+            onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
+          />
+        }
+        onAction={(action) => {
+          if (action === 'combo' || action === 'dash' || action === 'sheathe') {
+            heroActionRef.current(action);
+          }
+        }}
+        onGuardChange={(guarding) => {
+          guardRef.current = guarding;
+        }}
+        devDrawerSlot={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 12 }}>
+              <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
+              {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
+              {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
+              {hasEditorOverride && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearEditorExportForWorldPreview();
+                    setOverrideNonce((n) => n + 1);
+                  }}
+                >
+                  恢复内置 A01
+                </button>
+              )}
+              <span style={{ opacity: 0.78 }}>
+                来源 {manifest.sourceLabel} · 同屏 {crowdStress ? 50 : 3} 人 · 可见 {stats.visibleCount} / 缓存{' '}
+                {stats.cachedCount} / 淘汰 {stats.totalEvicted} · Tri {perf.triangles}
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} aria-label="大世界流式控制">
+              <button type="button" aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
+                {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
+              </button>
+              <button type="button" onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
+              <button type="button" onClick={() => teleportRef.current(2923, 680)}>城外官道 (c2_r0)</button>
+              <button type="button" onClick={() => teleportRef.current(1595, 1695)}>竹溪石桥 (c1_r1)</button>
+              <button type="button" onClick={() => teleportRef.current(2065, 1525)}>南桥遇敌 (B01)</button>
+              <button type="button" onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
+              {import.meta.env.DEV && (
+                <button type="button" onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>
+              )}
+              <button type="button" onClick={() => heroActionRef.current('combo')}>连击 · J</button>
+              <button
+                type="button"
+                onMouseDown={() => { guardRef.current = true; }}
+                onMouseUp={() => { guardRef.current = false; }}
+              >
+                格挡 · K
+              </button>
+              <button type="button" onClick={() => heroActionRef.current('dash')}>突进 · 1</button>
+              <button type="button" aria-pressed={crowdStress} onClick={() => setCrowdStress((v) => !v)}>
+                {crowdStress ? '退出 50 人压测' : '压测 50 人'}
+              </button>
+              {GRAPHICS_QUALITY_ORDER.map((q) => (
+                <button type="button" key={q} aria-pressed={quality === q} onClick={() => applyQualityPreset(q)}>
+                  {getGraphicsQualityProfile(q).label}
+                </button>
+              ))}
+              <button type="button" aria-pressed={zoomPreset === 0.8} onClick={() => setZoomPreset(0.8)}>0.8×</button>
+              <button type="button" aria-pressed={zoomPreset === 1} onClick={() => setZoomPreset(1)}>1.0×</button>
+              <button type="button" aria-pressed={zoomPreset === 1.3} onClick={() => setZoomPreset(1.3)}>1.3×</button>
+              <button type="button" aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
+                {showGrid ? '隐藏块边界' : '显示块边界'}
+              </button>
+              <button type="button" aria-pressed={timeOfDay === 'day'} onClick={() => setTimeOfDay('day')}>白昼</button>
+              <button type="button" aria-pressed={timeOfDay === 'dusk'} onClick={() => setTimeOfDay('dusk')}>暮色</button>
+              <button type="button" aria-pressed={timeOfDay === 'night'} onClick={() => setTimeOfDay('night')}>夜灯</button>
+              <button type="button" aria-pressed={windMode === 'gust'} onClick={() => setWindMode('gust')}>阵风</button>
+              <button type="button" aria-pressed={windMode === 'paused'} onClick={() => setWindMode('paused')}>暂停风</button>
+              <button type="button" aria-pressed={windMode === 'off'} onClick={() => setWindMode('off')}>无风</button>
+            </div>
+          </div>
+        }
+      />
     </main>
   );
 }

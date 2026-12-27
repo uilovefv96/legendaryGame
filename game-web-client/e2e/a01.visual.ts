@@ -152,11 +152,23 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   await expect(canvas).toHaveAttribute('data-a01-art', 'v2');
   await expect(canvas).toHaveAttribute('data-hero', 'qingshan-v5', {timeout: 15000});
 
-  // 初始只按视口流式缓存，不一次性加载全部 12 块
+  // 初始只按视口流式缓存，不一次性加载全部 12 块，并验证两套正式武侠端游 HUD 样例切换
   const initialCached = Number(await canvas.getAttribute('data-cached-chunks'));
   expect(initialCached).toBeGreaterThan(0);
   expect(initialCached).toBeLessThan(12);
+  await expect(page.getByTestId('wuxia-hud-root')).toHaveAttribute('data-hud-theme', 'ebony-bronze');
   await page.screenshot({path:info.outputPath('world-a01-integrated.jpg'),quality:92});
+
+  // 切换至方案 B「素笺墨铜」并截图对照
+  await page.getByTestId('wh-theme-switch').click();
+  await expect(page.getByTestId('wuxia-hud-root')).toHaveAttribute('data-hud-theme', 'ink-vellum');
+  await page.waitForTimeout(180);
+  await page.screenshot({path:info.outputPath('world-hud-ink-vellum.jpg'),quality:92});
+  await page.getByTestId('wh-theme-switch').click();
+  await expect(page.getByTestId('wuxia-hud-root')).toHaveAttribute('data-hud-theme', 'ebony-bronze');
+
+  // 展开顶部「联调工具」折叠抽屉执行时辰、四档画质、风场与 50 人压测验收
+  await page.getByTestId('wh-dev-drawer-toggle').click();
 
   // 切换至夜灯时辰，验证城门灯笼暖光与时辰属性切换
   await page.getByRole('button', {name:'夜灯'}).click();
@@ -184,26 +196,39 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   await page.getByRole('button', {name:'退出 50 人压测'}).click();
   await expect(canvas).toHaveAttribute('data-actor-count', '7');
 
-  // 切至 B01 竹溪石桥（切回白昼）实拍复核桥栏只遮下身、桥面不泛水与水墨地名浮层
+  // 切至 B00 城外官道实拍茶棚、古道石碑、车辙官道与正式端游 HUD
   await page.getByRole('button', {name:'白昼'}).click();
+  await page.getByRole('button', {name:'城外官道 (c2_r0)'}).click();
+  await expect(canvas).toHaveAttribute('data-active-chunk', 'c2_r0');
+  await page.getByTestId('wh-dev-drawer-toggle').click();
+  await page.waitForTimeout(300);
+  await page.screenshot({path:info.outputPath('world-b00-road.jpg'),quality:92});
+
+  // 切至 B01 竹溪石桥，实拍正式端游 HUD 下的 B01 写实石桥
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await page.getByRole('button', {name:'竹溪石桥 (c1_r1)'}).click();
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c1_r1');
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await page.waitForTimeout(350);
   await page.screenshot({path:info.outputPath('world-b01-bridge.jpg'),quality:92});
 
-  // 切至 B01 南桥遇敌点，释放突进斩 + 连击击退山贼并验证击杀计数递增
+  // 切至 B01 南桥遇敌点，收起抽屉并用正式底部武学快捷栏释放突进斩 + 流云三式击退山贼
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await page.getByRole('button', {name:'南桥遇敌 (B01)'}).click();
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await page.waitForTimeout(250);
-  await page.getByRole('button', {name:'突进 · 1'}).click();
+  await page.getByTestId('wh-slot-dash').click();
   await page.waitForTimeout(150);
-  await page.getByRole('button', {name:'连击 · J'}).click();
+  await page.getByTestId('wh-slot-combo').click();
   await page.waitForTimeout(150);
-  await page.getByRole('button', {name:'连击 · J'}).click();
+  await page.getByTestId('wh-slot-combo').click();
   await expect.poll(async () => Number(await canvas.getAttribute('data-kills'))).toBeGreaterThanOrEqual(1);
   await page.screenshot({path:info.outputPath('world-b01-combat.jpg'),quality:92});
 
   // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();
+  await page.getByTestId('wh-dev-drawer-toggle').click();
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c3_r2');
   await expect.poll(async () => Number(await canvas.getAttribute('data-evicted-chunks'))).toBeGreaterThan(0);
   await page.screenshot({path:info.outputPath('world-chunk-streaming.jpg'),quality:92});
