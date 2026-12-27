@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildTrailRibbon, sampleGripTip, type MotionTrailPoint } from './motionTrail';
+import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
 
 describe('共享剑刃轨迹采样', () => {
   it('从剑挂点读取握柄与剑尖，不写回角色根节点', () => {
@@ -22,5 +22,12 @@ describe('共享剑刃轨迹采样', () => {
     });
     expect(buildTrailRibbon([point(0, 0)], .2)).toHaveLength(0);
     expect(buildTrailRibbon([point(0, 0), point(1, .2), point(2, .6)], .2)).toHaveLength(24);
+  });
+
+  it('低档关闭连续轨迹，中档及以上保留轨迹表现', () => {
+    expect(shouldRenderMotionTrail('low')).toBe(false);
+    expect(shouldRenderMotionTrail('medium')).toBe(true);
+    expect(shouldRenderMotionTrail('high')).toBe(true);
+    expect(shouldRenderMotionTrail('ultra')).toBe(true);
   });
 });
