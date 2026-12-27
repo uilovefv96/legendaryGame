@@ -7,13 +7,21 @@ import { mapVelocityToYaw } from './ThreeActorLayer';
 import { ThreeWorldActors } from './ThreeWorldActors';
 import { courtLayers } from './courtLayers';
 import { courtHero } from './courtHero';
+import {
+  applyIndependentLightTint,
+  createCourtCrowd,
+  V02_SHADE_SPOT,
+  V02_SUN_SPOT,
+} from './courtCrowd';
 import '../../styles/court.css';
 
 const {width,height,landmarks}=map;
 const stops=landmarks.map(l=>point(l.at));
 const itinerary=[...stops.keys(), ...stops.slice(1,-1).map((_,i)=>stops.length-2-i)];
 const query=new URLSearchParams(location.search);
-const props=import.meta.env.DEV && query.get('art')==='props';
+const v02=import.meta.env.DEV && query.get('v02')==='1';
+const crowdMode=import.meta.env.DEV && (query.get('crowd')==='1' || v02);
+const props=import.meta.env.DEV && (query.get('art')==='props' || v02);
 const wide=props || (import.meta.env.DEV && query.get('lens')==='wide');
 const capture=import.meta.env.DEV && query.has('capture');
 const closeUp=props && capture && query.has('pose');
@@ -24,25 +32,29 @@ export function CourtStage(){
   const go=useRef<(index:number)=>void>(()=>{});
   const practice=useRef(()=>{});
   const inspect=useRef(()=>{});
+  const swapV02=useRef(()=>{});
   const [detail,setDetail]=useState(false);
   const [heroFailed,setHeroFailed]=useState(false);
   const [active,setActive]=useState(0);
   const [tour,setTour]=useState(false);
   const [failed,setFailed]=useState(false);
   const [blocked,setBlocked]=useState(false);
+  const [lightReadout,setLightReadout]=useState('');
   useEffect(()=>{
     const el=canvas.current!;
     const renderer=new THREE.WebGLRenderer({canvas:el,antialias:true});
     renderer.shadowMap.enabled=props;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-    const scene=new THREE.Scene(), group=new THREE.Group();
+    const scene=new THREE.Scene(), group=new THREE.Group(), heroGroup=new THREE.Group();
+    group.add(heroGroup);
     const sun=new THREE.DirectionalLight(0xffebca,1.7);
     sun.position.set(-300,540,400);
     const sky=new THREE.HemisphereLight(0xfff6ec,0x726553,1.55);
     const layers=courtLayers(props?'props':wide?'wide':'base',()=>setFailed(true));
     scene.add(group,layers.back,layers.front,sun,sky);
-    const actors=props?null:new ThreeWorldActors(group,width,height,capture?0:undefined);
-    const hero=props?courtHero(group,sun,()=>setHeroFailed(true)):null;
+    const actors=props?null:new ThreeWorldActors(heroGroup,width,height,capture?0:undefined);
+    const hero=props?courtHero(heroGroup,sun,()=>setHeroFailed(true)):null;
+    const crowd=crowdMode?createCourtCrowd(group,{enableV02:v02,enablePatrol:crowdMode,capture}):null;
     const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,3000);
     camera.position.z=1600;
     let w=1,h=1,zoom=closeUp?4:1,cx=width/2,cy=height/2;
@@ -54,6 +66,19 @@ export function CourtStage(){
     };
     resize();
     let pos=stops[capture?Number(query.get('capture')):0] ?? stops[0], path:StreetPoint[]=[], next=-1, pause=0;
+    if(v02 && !capture) {
+      // V02 默认将甲置于门洞暗处、乙留在青石街日照区，一进入即可对照独立受光与高墙遮挡。
+      pos={...V02_SHADE_SPOT};
+      crowd?.setPartnerPosition(V02_SUN_SPOT);
+    }
+    swapV02.current=()=>{
+      if(!crowd) return;
+      const partnerPos=crowd.getPartnerPosition();
+      if(!partnerPos) return;
+      stop();
+      crowd.setPartnerPosition(pos);
+      pos=partnerPos;
+    };
     const keys=new Set<string>();
     function stop(){next=-1; path=[]; setTour(false); setActive(-1); setBlocked(false)}
     practice.current=()=>{
@@ -107,8 +132,15 @@ export function CourtStage(){
       pos=advance(pos,path,held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),dt);
       const {x,y}=project(pos);
       const blend=capture?1:1-Math.exp(-dt*9);
-      light+=(layers.update(x,y)-light)*blend;
-      sun.intensity=.22+light*1.65; sky.intensity=.9+light*.7;
+      const crowdFrame=crowd?crowd.update(dt,layers.sampleLight):null;
+      layers.updateActors(crowdFrame?[{x,y},...crowdFrame.feet]:[{x,y}]);
+      light+=(layers.sampleLight(x,y)-light)*blend;
+      if(crowdMode){
+        // 多角色模式下全局主光保持稳定白昼，避免甲进阴影把日照区的乙一并拉暗。
+        sun.intensity=1.7; sky.intensity=1.55;
+      }else{
+        sun.intensity=.22+light*1.65; sky.intensity=.9+light*.7;
+      }
       // V01 对照固定竖向可见范围，不改骨骼缩放。超出补画宽度后才按边界收紧。
       camera.zoom=Math.max(w/(width+2*margin),h/height,(wide?h/height:Math.min(w/1060,h/550))*zoom);
       camera.updateProjectionMatrix();
@@ -123,8 +155,17 @@ export function CourtStage(){
         if(slash) slash=distance || slash+dt>=1 ? 0 : slash+dt;
         const swing=pose==='slash' ? .51 : slash;
         hero.update(x,y,yaw,dt,distance,swing,light,pose==='walk');
+        if(crowdMode && hero.ready) applyIndependentLightTint(heroGroup,light);
         const state=swing?'attack':distance || pose==='walk'?'walk':'idle';
         if(hero.ready && el.dataset.action!==state) el.dataset.action=state;
+      }
+      if(v02 && crowdFrame && crowdFrame.partnerLight!==null && layers.ready){
+        const la=light.toFixed(2), lb=crowdFrame.partnerLight.toFixed(2);
+        if(el.dataset.lightA!==la || el.dataset.lightB!==lb){
+          el.dataset.lightA=la;
+          el.dataset.lightB=lb;
+          setLightReadout(`甲受光 ${Math.round(light*100)}% · 乙受光 ${Math.round(crowdFrame.partnerLight*100)}%`);
+        }
       }
       actors?.update(dt,capture?0:now/1000,[{key:'self',theme:'hero',mx:x,my:y,heightPx:map.heroHeight,
         targetYaw:yaw,action:x===old.x && y===old.y?'idle':'walk',attackProgress:0,
@@ -146,20 +187,22 @@ export function CourtStage(){
       window.removeEventListener('blur',blur);
       el.removeEventListener('click',click);
       el.removeEventListener('wheel',wheel);
-      hero?.destroy(); actors?.destroy(); layers.dispose(); renderer.dispose();
+      hero?.destroy(); actors?.destroy(); crowd?.destroy(); layers.dispose(); renderer.dispose();
     };
   },[]);
   return <main className="court">
     <canvas ref={canvas} aria-label="古城门漫游"/>
     {!capture && <><header>古城门 <a href="?preview=1">返回临川</a>
       {import.meta.env.DEV && !props && <a href={wide?'?preview=a01':'?preview=a01&lens=wide'}>{wide?'切回原镜头':'试用宽镜头'}</a>}
-      {import.meta.env.DEV && <a href={props?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props?'对照旧版':'石狮与灯笼'}</a>}
-      {props && <small> · 含 AI 生成道具</small>}
+      {import.meta.env.DEV && <a href={props && !v02?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props && !v02?'对照旧版':'石狮与灯笼'}</a>}
+      {import.meta.env.DEV && <a href={v02?'?preview=a01&art=props':'?preview=a01&art=props&v02=1'}>{v02?'退出 V02':'V02 双人明暗'}</a>}
+      {props && <small> · 含 AI 生成道具{v02?' · 双人独立受光与守卫动态':''}</small>}
     </header>
     <nav aria-label="漫游路线">
-      <div role="status">{failed?'地图加载失败，请刷新重试':heroFailed?'剑客加载失败，请刷新重试':blocked?'此处无法通行，请另选落脚点':'点击地面或 WASD 行走 · 滚轮缩放'}</div>
+      <div role="status">{failed?'地图加载失败，请刷新重试':heroFailed?'剑客加载失败，请刷新重试':blocked?'此处无法通行，请另选落脚点':lightReadout || '点击地面或 WASD 行走 · 滚轮缩放'}</div>
       {landmarks.map((l,i)=><button key={l.name} aria-pressed={i===active} onClick={()=>go.current(i)}>{l.name}</button>)}
       <button onClick={()=>go.current(-1)}>{tour?'停止演示':'往返演示'}</button>
+      {v02 && <button onClick={()=>swapV02.current()}>交换甲乙</button>}
       {props && <><button aria-pressed={detail} onClick={()=>inspect.current()}>{detail?'恢复全景':'人物近景'}</button>
         <button onClick={()=>practice.current()}>演武 · J</button></>}
     </nav></>}

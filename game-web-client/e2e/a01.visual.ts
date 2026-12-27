@@ -95,3 +95,29 @@ test('宽镜头离线往返启动与短时帧间隔采样', async ({page}) => {
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button',{name:'往返演示'})).toBeVisible();
 });
+
+test('V02 双人分处明暗独立受光，交换站位后互不串扰', async ({page}, info) => {
+  await page.setViewportSize({width:1920, height:1080});
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+
+  // 1. 静态定点截一张 V02 对照图（甲在门洞暗处 capture=4，乙在青石街日照区）
+  await page.goto('/?preview=a01&art=props&v02=1&capture=4', {waitUntil:'networkidle'});
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-art','props');
+  await expect(canvas).toHaveAttribute('data-light-a', /.+/);
+  const capLightA = Number(await canvas.getAttribute('data-light-a'));
+  const capLightB = Number(await canvas.getAttribute('data-light-b'));
+  expect(capLightB).toBeGreaterThan(capLightA + 0.15);
+  await page.screenshot({path:info.outputPath('v02-shade-vs-sun.jpg'),quality:94});
+
+  // 2. 交互模式：确认初始甲暗乙亮，点击「交换甲乙」后甲变亮、乙变暗
+  await page.goto('/?preview=a01&art=props&v02=1', {waitUntil:'networkidle'});
+  await expect.poll(async () => Number(await canvas.getAttribute('data-light-b')) - Number(await canvas.getAttribute('data-light-a'))).toBeGreaterThan(0.15);
+  await page.getByRole('button',{name:'交换甲乙'}).click();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-light-a')) - Number(await canvas.getAttribute('data-light-b'))).toBeGreaterThan(0.15);
+  await page.screenshot({path:info.outputPath('v02-swapped.jpg'),quality:94});
+
+  expect(errors).toEqual([]);
+});
