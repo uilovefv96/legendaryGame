@@ -1,0 +1,196 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a05_east_market",
+  "regionId": "city_a05_east_market",
+  "revision": "r1",
+  "name": "A05 · 东市商坊",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a05"
+  },
+  "description": "临川东市药铺与钱庄商坊区：回春老字号药铺与双层高台临川钱庄并立北侧，南侧设药草与布匹摆摊预留位，北缘青砖坊墙收边，药师与钱庄掌柜常驻。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261205,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 2,
+    "baseRow": 0,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.4, -2.4],
+        "size": [44.0, 6.4],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [3.4, -3.4],
+        "size": [24.0, 5.8],
+        "rotDeg": 135.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [2.0, -1.6],
+        "size": [14.0, 7.6],
+        "rotDeg": 45.0,
+        "z": 0.012,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_a05_yaopu",
+      "recipe": "yaopu_shop",
+      "pos": [-5.8, -1.6, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a05_qianzhuang",
+      "recipe": "qianzhuang_bank",
+      "pos": [4.8, 5.0, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a05_stall_herbs",
+      "kind": "market_stall",
+      "name": "东市草药摊位",
+      "pos": [0.2, -6.8, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "herbs",
+        "withLantern": true
+      }
+    },
+    {
+      "instanceId": "feat_a05_stall_cloth",
+      "kind": "market_stall",
+      "name": "东市丝绸布庄摊位",
+      "pos": [6.8, -1.4, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "cloth",
+        "withLantern": true
+      }
+    },
+    {
+      "instanceId": "feat_a05_wall_n",
+      "kind": "courtyard_wall",
+      "name": "东市北界青砖坊墙",
+      "pos": [-4.0, 6.8, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "lengthM": 7.6,
+        "thicknessM": 0.48,
+        "heightM": 2.8,
+        "gateWidthM": 0.0
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a05_sw_tree",
+      "center": [-10.2, -9.4],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a05_se_tree",
+      "center": [10.6, -6.8],
+      "radius": 4.2
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-5.2, -5.6, 0.0]},
+    {"pos": [1.4, -1.6, 0.0]},
+    {"pos": [4.8, 0.6, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a05_border_south", "x": 7.8, "y": -7.8, "layer": 0},
+    {"id": "jnc_a05_border_west", "x": -11.2, "y": -11.2, "layer": 0},
+    {"id": "jnc_a05_yaopu_front", "x": -5.2, "y": -5.6, "layer": 0},
+    {"id": "jnc_a05_market_center", "x": 1.4, "y": -1.6, "layer": 0},
+    {"id": "jnc_a05_bank_front", "x": 4.8, "y": 0.6, "layer": 0},
+    {"id": "jnc_a05_south_avenue", "x": 4.2, "y": -5.2, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a05_apothecary",
+      "name": "济世堂老药师",
+      "kind": "npc",
+      "templateId": "npc_apothecary",
+      "x": -5.0,
+      "y": -5.4,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a05_banker",
+      "name": "临川钱庄大掌柜",
+      "kind": "npc",
+      "templateId": "npc_banker",
+      "x": 4.8,
+      "y": 0.8,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a05_east_market_spawn",
+      "name": "东市商坊中街",
+      "kind": "spawn",
+      "x": 1.4,
+      "y": -1.6,
+      "layer": 0
+    },
+    {
+      "id": "lm_a05_bank_plaza",
+      "name": "临川钱庄石阶前",
+      "kind": "landmark",
+      "x": 4.8,
+      "y": 0.6,
+      "layer": 0
+    }
+  ]
+}

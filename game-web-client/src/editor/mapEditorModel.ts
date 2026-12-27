@@ -807,3 +807,18 @@ export function createA01EditorDocument(): MapEditorDocument {
     ],
   };
 }
+
+export {
+  WORLD_CONTRACT_CONSTRAINTS,
+  importRegionMetaToEditorDocument,
+  resolveRegionAssetUrl,
+  validateRegionMetaAgainstContract,
+  type RegionMetaBiome,
+  type RegionMetaCalibrationAnchor,
+  type RegionMetaChunkEntry,
+  type RegionMetaDependencies,
+  type RegionMetaImportResult,
+  type RegionMetaV1,
+  type RegionMetaValidationCode,
+  type RegionMetaValidationIssue,
+} from './regionMeta';

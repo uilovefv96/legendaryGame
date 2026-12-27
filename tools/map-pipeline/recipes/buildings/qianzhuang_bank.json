@@ -1,0 +1,72 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "qianzhuang_bank",
+  "name": "东市临川钱庄",
+  "category": "landmark_bank",
+  "rev": 1,
+  "description": "4开间双层重檐东市临川钱庄，青石高台基、沉稳青石朱漆暗金材质、底层双扇朱漆铜钉大门与防盗木铁格栅高窗、二层回廊与雕花推窗、歇山重檐飞檐顶（总高约8.9m）、横匾竖匾与双红灯笼。",
+  "materialPreset": "bank_noble_stone",
+  "dimensions": {
+    "bays": 4,
+    "bayWidthM": 2.8,
+    "depthM": 5.2,
+    "stories": 2,
+    "groundFloorHeightM": 3.25,
+    "upperFloorHeightM": 2.75,
+    "frontPorchM": 1.0,
+    "clearDoorWidthM": 1.9
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_high",
+    "bayFrame": "frame_timber_inn_grand",
+    "roof": "roof_xieshan_double_eave",
+    "upperStory": "upper_corridor_gallery",
+    "signage": ["sign_plaque_horizontal", "sign_plaque_vertical"],
+    "lanterns": ["lantern_silk_red"],
+    "wallProps": []
+  },
+  "groundFacadeSlots": ["bank_barred_window", "bank_grand_gate", "bank_grand_gate", "bank_barred_window"],
+  "upperFacadeSlots": ["upper_lattice_window", "upper_lattice_window", "upper_lattice_window", "upper_lattice_window"],
+  "upperBalcony": {
+    "depthM": 0.98,
+    "railingHeightM": 0.94,
+    "doubleEave": true,
+    "waistEaveProjectionM": 0.92
+  },
+  "roofOptions": {
+    "style": "xieshan",
+    "ridgeRiseM": 2.18,
+    "eaveOverhangXM": 0.86,
+    "eaveOverhangYM": 0.90,
+    "doubleEave": true
+  },
+  "signageConfig": {
+    "plaque": {
+      "partId": "sign_plaque_horizontal",
+      "text": "临川钱庄",
+      "slotIndex": 1,
+      "spanSlots": 2
+    },
+    "verticalPlaque": {
+      "partId": "sign_plaque_vertical",
+      "text": "汇通天下",
+      "side": "right",
+      "columnIndex": 3
+    },
+    "banner": null
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_red",
+    "count": 2,
+    "colorTone": "crimson_warm",
+    "radiusM": 5.8,
+    "intensity": 1.0,
+    "slotIndices": [1, 2]
+  },
+  "propPlacements": [],
+  "weathering": {
+    "moss": 0.08,
+    "dampHeightM": 0.68,
+    "ageSeed": 606
+  }
+}

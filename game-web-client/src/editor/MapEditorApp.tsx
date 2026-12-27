@@ -11,6 +11,7 @@ import {
   createA01EditorDocument,
   exportDualPayloads,
   findEditorRoute,
+  importRegionMetaToEditorDocument,
   projectWorldToPixel,
   quantizeMeter,
   reviewWidthOffsetX,
@@ -19,6 +20,8 @@ import {
   type DualExportResult,
   type EditorLayerId,
   type MapEditorDocument,
+  type RegionMetaV1,
+  type RegionMetaValidationIssue,
 } from './mapEditorModel';
 import './mapEditor.css';
 
@@ -92,6 +95,19 @@ export function MapEditorApp() {
   const panStartRef = useRef<{ mx: number; my: number; vx: number; vy: number } | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const regionMetaInputRef = useRef<HTMLInputElement | null>(null);
+
+  // region.meta.json 导入状态与契约校验错误（绝不静默吞错）
+  const [regionMetaInfo, setRegionMetaInfo] = useState<{
+    source: string;
+    regionId: string;
+    regionName: string;
+    revision: string;
+    chunkCount: number;
+    blockCount: number;
+  } | null>(null);
+  const [regionMetaErrors, setRegionMetaErrors] = useState<RegionMetaValidationIssue[]>([]);
+  const [regionMetaFetchError, setRegionMetaFetchError] = useState('');
 
   // 正在绘制的阻挡多边形顶点（世界坐标）
   const [draftPoly, setDraftPoly] = useState<Array<[number, number]>>([]);
@@ -372,22 +388,127 @@ export function MapEditorApp() {
     setExportResult(exportDualPayloads(doc));
   };
 
+  const applyRegionMetaPayload = useCallback(
+    (raw: unknown, sourceLabel: string): boolean => {
+      const res = importRegionMetaToEditorDocument(raw as RegionMetaV1);
+      if (!res.ok || !res.doc) {
+        setRegionMetaErrors(res.issues);
+        setRegionMetaFetchError('');
+        return false;
+      }
+      const meta = raw as RegionMetaV1;
+      setRegionMetaErrors([]);
+      setRegionMetaFetchError('');
+      commitDoc(() => res.doc!);
+      setSelected(null);
+      setDraftPoly([]);
+      setRouteStart(null);
+      setRouteEnd(null);
+      setRoutePath([]);
+      setRouteStatus('');
+      setPreviewSyncMsg('');
+      setWideFrame((res.doc.projection.reviewWidth || res.doc.projection.width) > res.doc.projection.width);
+      setRegionMetaInfo({
+        source: sourceLabel,
+        regionId: meta.regionId,
+        regionName: meta.name || meta.regionId,
+        revision: meta.revision,
+        chunkCount: meta.chunks.length,
+        blockCount: res.doc.blocks.length,
+      });
+      return true;
+    },
+    [commitDoc]
+  );
+
+  const handleResetToA01 = useCallback(() => {
+    commitDoc(() => createA01EditorDocument());
+    setSelected(null);
+    setDraftPoly([]);
+    setRouteStart(null);
+    setRouteEnd(null);
+    setRoutePath([]);
+    setRouteStatus('');
+    setPreviewSyncMsg('');
+    setWideFrame(true);
+    setRegionMetaInfo(null);
+    setRegionMetaErrors([]);
+    setRegionMetaFetchError('');
+  }, [commitDoc]);
+
+  const handleImportRegionMetaFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    void file.text().then((text) => {
+      try {
+        const parsed: unknown = JSON.parse(text);
+        applyRegionMetaPayload(parsed, file.name);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setRegionMetaErrors([]);
+        setRegionMetaFetchError(`解析 region.meta.json 文件失败 (${file.name})：${msg}`);
+      }
+    });
+    e.target.value = '';
+  };
+
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     void file.text().then((text) => {
       try {
-        const parsed = JSON.parse(text) as MapEditorDocument;
-        if (parsed.sceneId && parsed.projection && Array.isArray(parsed.blocks)) {
-          commitDoc(() => parsed);
-          setSelected(null);
+        const parsed = JSON.parse(text) as Record<string, unknown>;
+        if (parsed && parsed.schema === 'legendary.region.meta.v1') {
+          applyRegionMetaPayload(parsed, file.name);
+          return;
         }
-      } catch {
-        // 忽略非法 JSON
+        const candidate = parsed as unknown as MapEditorDocument;
+        if (candidate && candidate.sceneId && candidate.projection && Array.isArray(candidate.blocks)) {
+          commitDoc(() => candidate);
+          setSelected(null);
+          setRegionMetaInfo(null);
+          setRegionMetaErrors([]);
+          setRegionMetaFetchError('');
+        } else {
+          setRegionMetaErrors([]);
+          setRegionMetaFetchError(`导入源 JSON 失败 (${file.name})：缺少必需字段 sceneId / projection / blocks`);
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setRegionMetaErrors([]);
+        setRegionMetaFetchError(`解析 JSON 文件失败 (${file.name})：${msg}`);
       }
     });
     e.target.value = '';
   };
+
+  // 支持通过 URL 参数 ?editor=map&meta=/visual-a01/regions/.../region.meta.json 自动拉取并加载
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const metaUrl = params.get('meta')?.trim();
+    if (!metaUrl) return;
+    let cancelled = false;
+    void fetch(metaUrl)
+      .then(async (resp) => {
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} ${resp.statusText || '请求失败'}`);
+        }
+        return (await resp.json()) as unknown;
+      })
+      .then((json) => {
+        if (cancelled) return;
+        applyRegionMetaPayload(json, metaUrl);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setRegionMetaErrors([]);
+        setRegionMetaFetchError(`自动加载 region.meta.json 失败 (${metaUrl})：${msg}`);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [applyRegionMetaPayload]);
 
   useEffect(() => {
     if (windPreviewState !== 'playing') return;
@@ -482,7 +603,11 @@ export function MapEditorApp() {
     <div className="map-editor">
       <header className="map-editor-topbar">
         <h1>地图编辑器 P1</h1>
-        <span>{doc.sceneId} · {doc.revision}</span>
+        <span data-testid="editor-region-status">
+          {regionMetaInfo
+            ? `${regionMetaInfo.regionName} · ${regionMetaInfo.revision} · ${regionMetaInfo.chunkCount}块/${doc.blocks.length}阻挡`
+            : `${doc.sceneId} · ${doc.revision}`}
+        </span>
         <span className="sep" />
         <button aria-pressed={tool === 'select'} onClick={() => setTool('select')}>选择 / 拖顶点</button>
         <button aria-pressed={tool === 'block'} onClick={() => setTool('block')}>画阻挡多边形</button>
@@ -497,14 +622,24 @@ export function MapEditorApp() {
         )}
         <span className="sep" />
         <button aria-pressed={wideFrame} onClick={() => setWideFrame((v) => !v)}>
-          {wideFrame ? '宽画幅 1720' : '基准画幅 1440'}
+          {wideFrame
+            ? `宽画幅 ${doc.projection.reviewWidth || doc.projection.width}`
+            : `基准画幅 ${doc.projection.width}`}
         </button>
         <button disabled={undoStack.length === 0} onClick={handleUndo}>撤销</button>
         <button disabled={redoStack.length === 0} onClick={handleRedo}>重做</button>
         <span className="spacer" />
+        <input
+          ref={regionMetaInputRef}
+          type="file"
+          accept=".json"
+          style={{ display: 'none' }}
+          onChange={handleImportRegionMetaFile}
+        />
+        <button onClick={() => regionMetaInputRef.current?.click()}>导入 region.meta.json</button>
         <input ref={fileInputRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportJson} />
         <button onClick={() => fileInputRef.current?.click()}>导入源 JSON</button>
-        <button onClick={() => commitDoc(() => createA01EditorDocument())}>重置 A01</button>
+        <button onClick={handleResetToA01}>{regionMetaInfo ? '切回内置 A01' : '重置 A01'}</button>
         <a className="btn-link" href="?preview=a01&art=props&hero=qingshan&rev=v5">V5 实走预览</a>
         <a className="btn-link" href="?preview=world">大世界预览</a>
       </header>
@@ -623,6 +758,48 @@ export function MapEditorApp() {
           onMouseLeave={handleViewportMouseUp}
           onDoubleClick={() => { if (tool === 'block') finishDraftPolygon(); }}
         >
+          {(regionMetaFetchError || regionMetaErrors.length > 0) && (
+            <div
+              role="alert"
+              data-testid="region-meta-error-banner"
+              className="map-editor-issues"
+              style={{
+                position: 'absolute',
+                top: 10,
+                left: 10,
+                right: 10,
+                zIndex: 20,
+                maxHeight: 220,
+                overflowY: 'auto',
+                marginTop: 0,
+                padding: 8,
+                background: 'rgba(30, 14, 12, 0.94)',
+                border: '1px solid #b84a39',
+                borderRadius: 4,
+              }}
+              onMouseDown={(ev) => ev.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong style={{ color: '#ffb8a8' }}>
+                  region.meta.json 契约校验未通过（已拒绝加载）
+                </strong>
+                <button
+                  onClick={() => {
+                    setRegionMetaErrors([]);
+                    setRegionMetaFetchError('');
+                  }}
+                >
+                  关闭提示
+                </button>
+              </div>
+              {regionMetaFetchError && <div className="map-editor-issue">{regionMetaFetchError}</div>}
+              {regionMetaErrors.map((issue, idx) => (
+                <div key={`${issue.code}-${issue.field}-${idx}`} className="map-editor-issue">
+                  [{issue.code}] ({issue.field}) {issue.message}
+                </div>
+              ))}
+            </div>
+          )}
           <div
             className="map-editor-stage"
             style={{
@@ -1299,13 +1476,41 @@ export function MapEditorApp() {
             )}
           </section>
 
+          {(regionMetaInfo || regionMetaFetchError || regionMetaErrors.length > 0) && (
+            <section className="map-editor-section">
+              <h2>RegionMeta 导流状态</h2>
+              {regionMetaInfo && (
+                <div className="map-editor-ok" data-testid="region-meta-loaded">
+                  {`已加载：${regionMetaInfo.regionName} (${regionMetaInfo.regionId}) · ${regionMetaInfo.revision}\n` +
+                    `分块：${regionMetaInfo.chunkCount} 个 1024×1024 · 阻挡：${doc.blocks.length} · 路点：${doc.junctions.length} · 地标：${doc.landmarks.length}\n` +
+                    `来源：${regionMetaInfo.source}`}
+                </div>
+              )}
+              {regionMetaFetchError && <div className="map-editor-issue">{regionMetaFetchError}</div>}
+              {regionMetaErrors.length > 0 && (
+                <div className="map-editor-issues">
+                  {regionMetaErrors.map((issue, idx) => (
+                    <div key={`panel-${issue.code}-${issue.field}-${idx}`} className="map-editor-issue">
+                      [{issue.code}] {issue.message}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="map-editor-section">
-            <h2>协作约定对表复核</h2>
+            <h2>{doc.sceneId === 'A01' ? '协作约定对表复核' : '世界契约对表复核'}</h2>
             <div className="map-editor-summary" data-testid="collab-summary">
-              {`6 点标定最大误差：${collabCheck.maxPixelError}px\n` +
-                `宽画幅 1720 漂移：${collabCheck.maxWideDriftMeters}m\n` +
-                `门洞双向通过：${collabCheck.gatePassable ? '通过' : '失败'} · 墙体拒绝：${collabCheck.wallRejected ? '通过' : '失败'}\n` +
-                `A01 往返闭环：${collabCheck.roundTripPassed ? '通过' : `失败 (${collabCheck.failedLegs.join(', ')})`}`}
+              {doc.sceneId === 'A01'
+                ? `6 点标定最大误差：${collabCheck.maxPixelError}px\n` +
+                  `宽画幅 1720 漂移：${collabCheck.maxWideDriftMeters}m\n` +
+                  `门洞双向通过：${collabCheck.gatePassable ? '通过' : '失败'} · 墙体拒绝：${collabCheck.wallRejected ? '通过' : '失败'}\n` +
+                  `A01 往返闭环：${collabCheck.roundTripPassed ? '通过' : `失败 (${collabCheck.failedLegs.join(', ')})`}`
+                : `区域：${doc.name} (${doc.sceneId} · ${doc.revision})\n` +
+                  `契约尺度：${(doc.projection.width / doc.projection.worldWidth).toFixed(1)} px/m · 高度 0~${doc.projection.heightRange}m\n` +
+                  `画幅切块：${doc.projection.width}×${doc.projection.height} (1024 整数倍)\n` +
+                  `导流对象：阻挡 ${doc.blocks.length} · 路点 ${doc.junctions.length} · 地标 ${doc.landmarks.length} · 氛围 ${doc.atmosphereZones?.length ?? 0}`}
             </div>
           </section>
 

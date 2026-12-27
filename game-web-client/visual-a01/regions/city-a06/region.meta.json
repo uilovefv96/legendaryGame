@@ -1,0 +1,833 @@
+{
+  "schema": "legendary.region.meta.v1",
+  "contractSchema": "legendary.world.contract.v1",
+  "regionId": "city_a06_inn_quarter",
+  "revision": "r1",
+  "name": "A06 · 客栈与民居坊",
+  "biome": "city-gate",
+  "generatedAt": "2026-12-27T10:32:30.807491Z",
+  "seed": 20261206,
+  "withMannequin": false,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
+  "bounds": [
+    -16.0,
+    -16.0,
+    16.0,
+    16.0
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [
+      45.0,
+      0.0,
+      45.0
+    ],
+    "pxPerMeter": 57.6
+  },
+  "projection": {
+    "width": 2048,
+    "height": 1024,
+    "reviewWidth": 2048,
+    "worldWidth": 35.555556,
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "aimHeight": 0.8,
+    "heightMinM": 0.0,
+    "heightMaxM": 12.0,
+    "heightRange": 12.0,
+    "heroHeight": 1.75,
+    "speed": 3.2
+  },
+  "chunkGrid": {
+    "chunkSize": 1024,
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 0,
+    "overlapPx": 64,
+    "renderWidthPx": 2176,
+    "renderHeightPx": 1152
+  },
+  "calibrationAnchors": [
+    {
+      "label": "原点",
+      "world": [
+        0.0,
+        0.0
+      ],
+      "pixel": [
+        1024.0,
+        544.583
+      ],
+      "purpose": "区域世界原点，含相机瞄准高度"
+    },
+    {
+      "label": "X 轴基准",
+      "world": [
+        1.0,
+        0.0
+      ],
+      "pixel": [
+        1064.729,
+        573.383
+      ],
+      "purpose": "世界 +X 方向 1m 标定点"
+    },
+    {
+      "label": "Y 轴基准",
+      "world": [
+        0.0,
+        1.0
+      ],
+      "pixel": [
+        1064.729,
+        515.783
+      ],
+      "purpose": "世界 +Y 方向 1m 标定点"
+    },
+    {
+      "label": "独立第四复核点",
+      "world": [
+        -1.5,
+        3.5
+      ],
+      "pixel": [
+        1105.459,
+        400.583
+      ],
+      "purpose": "独立第四点，复核负坐标与仿射零漂移"
+    }
+  ],
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a06",
+    "scene": "scene.webp",
+    "height": "height.png",
+    "light": "light.png",
+    "bakedShadows": true,
+    "files": {
+      "scene": {
+        "path": "scene.webp",
+        "bytes": 641744,
+        "sha256": "4c4bee1ffd76a1afeb6969a0d9bc19e8431744a26b6866a0cd9b5ea037e7b3cd"
+      },
+      "height": {
+        "path": "height.png",
+        "bytes": 140965,
+        "sha256": "067f9641f7f732e9d0f4f2b6c9551f046ba654c6c361cb99cdf1639aac0b14b0"
+      },
+      "light": {
+        "path": "light.png",
+        "bytes": 156818,
+        "sha256": "3591c1ddac1a2d1279a0347c29d9f4b0a013a5fac78ea66e48e070b8677a4e62"
+      }
+    },
+    "webpQuality": 90
+  },
+  "chunks": [
+    {
+      "col": 0,
+      "row": 0,
+      "globalCol": 0,
+      "globalRow": 0,
+      "key": "c0_r0",
+      "scene": "chunks/c0_r0_scene.webp",
+      "height": "chunks/c0_r0_height.png",
+      "light": "chunks/c0_r0_light.png",
+      "sceneBytes": 343236,
+      "sha256": {
+        "scene": "390c69e31ac5671f3587762a7f68a74986ce482a86735bb9809abf91bd20a940",
+        "height": "726d55bbff68e9b2e4f6b61e8c1d269cfafa6bf49c2160392664966f2b4a585c",
+        "light": "7d72835cd098f46fca15cc802e1bb7799e4c26a887bad0809c4ea43720865e3e"
+      }
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "globalCol": 1,
+      "globalRow": 0,
+      "key": "c1_r0",
+      "scene": "chunks/c1_r0_scene.webp",
+      "height": "chunks/c1_r0_height.png",
+      "light": "chunks/c1_r0_light.png",
+      "sceneBytes": 311620,
+      "sha256": {
+        "scene": "851265ee82df004794e43f42224b0b58e82f479c3a98737ee7e66c81e920705c",
+        "height": "76fe6ea0af86180f0267fe99ae7ae099040dcda79a0f6651d62a2c1be915c092",
+        "light": "53f479d95f2c518fefba2dd669789227c521e0f5e6c6ec2b99061096d81d59a7"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "instanceId": "bldg_a06_kezhan",
+      "recipe": "kezhan_inn",
+      "pos": [
+        -6.2,
+        -1.6,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 8.72,
+      "eaveBounds": {
+        "minX": -12.88,
+        "maxX": 0.48,
+        "minY": -5.22,
+        "maxY": 2.02,
+        "minZ": 0.0,
+        "maxZ": 8.72,
+        "corners": [
+          [
+            -12.88,
+            -5.22
+          ],
+          [
+            0.48,
+            -5.22
+          ],
+          [
+            0.48,
+            2.02
+          ],
+          [
+            -12.88,
+            2.02
+          ]
+        ]
+      },
+      "partsUsed": [
+        "frame_timber_inn_grand",
+        "inn_grand_door",
+        "lantern_silk_red",
+        "lattice_window",
+        "plinth_bluestone_high",
+        "prop_ceramic_jar",
+        "prop_wood_crate",
+        "roof_xieshan_double_eave",
+        "sign_banner_wine",
+        "sign_plaque_horizontal",
+        "upper_corridor_gallery"
+      ]
+    },
+    {
+      "instanceId": "bldg_a06_minju_std",
+      "recipe": "minju_courtyard",
+      "pos": [
+        3.2,
+        6.4,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.14,
+      "eaveBounds": {
+        "minX": -1.28,
+        "maxX": 7.68,
+        "minY": 3.58,
+        "maxY": 9.22,
+        "minZ": 0.0,
+        "maxZ": 5.14,
+        "corners": [
+          [
+            -1.28,
+            3.58
+          ],
+          [
+            7.68,
+            3.58
+          ],
+          [
+            7.68,
+            9.22
+          ],
+          [
+            -1.28,
+            9.22
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_courtyard",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_yingshan_tiles",
+        "wall_brick"
+      ]
+    },
+    {
+      "instanceId": "bldg_a06_minju_small",
+      "recipe": "minju_courtyard",
+      "pos": [
+        10.4,
+        5.2,
+        0.0
+      ],
+      "rotDeg": 90.0,
+      "totalHeightM": 5.14,
+      "eaveBounds": {
+        "minX": 7.68,
+        "maxX": 13.12,
+        "minY": 2.02,
+        "maxY": 8.38,
+        "minZ": 0.0,
+        "maxZ": 5.14,
+        "corners": [
+          [
+            13.12,
+            2.02
+          ],
+          [
+            13.12,
+            8.38
+          ],
+          [
+            7.68,
+            8.38
+          ],
+          [
+            7.68,
+            2.02
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_courtyard",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_yingshan_tiles"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a06_courtyard_wall",
+      "kind": "courtyard_wall",
+      "name": "民居里坊带门院墙",
+      "pos": [
+        4.4,
+        0.4,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "lengthM": 6.4,
+        "thicknessM": 0.48,
+        "heightM": 2.8,
+        "gateWidthM": 2.2
+      },
+      "totalHeightM": 4.32,
+      "eaveBounds": {
+        "minX": 0.98,
+        "maxX": 7.82,
+        "minY": -0.72,
+        "maxY": 1.52,
+        "minZ": 0.0,
+        "maxZ": 4.32,
+        "corners": [
+          [
+            0.98,
+            -0.72
+          ],
+          [
+            7.82,
+            -0.72
+          ],
+          [
+            7.82,
+            1.52
+          ],
+          [
+            0.98,
+            1.52
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:courtyard_wall",
+        "lantern_silk_warm",
+        "roof_yingshan_tiles"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bldg_a06_kezhan:body",
+      "label": "双层木廊客栈",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a06_kezhan",
+      "points": [
+        [
+          -12.26,
+          -4.56
+        ],
+        [
+          -0.14,
+          -4.56
+        ],
+        [
+          -0.14,
+          1.36
+        ],
+        [
+          -12.26,
+          1.36
+        ]
+      ]
+    },
+    {
+      "id": "bldg_a06_minju_std:body",
+      "label": "江南青砖民居",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a06_minju_std",
+      "points": [
+        [
+          -0.92,
+          4.08
+        ],
+        [
+          7.32,
+          4.08
+        ],
+        [
+          7.32,
+          8.72
+        ],
+        [
+          -0.92,
+          8.72
+        ]
+      ]
+    },
+    {
+      "id": "bldg_a06_minju_small:body",
+      "label": "里坊二间静谧小院",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a06_minju_small",
+      "points": [
+        [
+          12.62,
+          2.38
+        ],
+        [
+          12.62,
+          8.02
+        ],
+        [
+          8.18,
+          8.02
+        ],
+        [
+          8.18,
+          2.38
+        ]
+      ]
+    },
+    {
+      "id": "feat_a06_courtyard_wall:wall_left",
+      "label": "青砖院墙左段",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a06_courtyard_wall",
+      "points": [
+        [
+          1.2,
+          0.1
+        ],
+        [
+          3.3,
+          0.1
+        ],
+        [
+          3.3,
+          0.7
+        ],
+        [
+          1.2,
+          0.7
+        ]
+      ]
+    },
+    {
+      "id": "feat_a06_courtyard_wall:wall_right",
+      "label": "青砖院墙右段",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a06_courtyard_wall",
+      "points": [
+        [
+          5.5,
+          0.1
+        ],
+        [
+          7.6,
+          0.1
+        ],
+        [
+          7.6,
+          0.7
+        ],
+        [
+          5.5,
+          0.7
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jnc_bldg_a06_kezhan:door_0",
+      "x": -7.65,
+      "y": -5.61,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "jnc_bldg_a06_kezhan:door_1",
+      "x": -4.75,
+      "y": -5.61,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "jnc_bldg_a06_minju_std:door_0",
+      "x": 3.2,
+      "y": 3.03,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_std"
+    },
+    {
+      "id": "jnc_bldg_a06_minju_small:door_0",
+      "x": 13.67,
+      "y": 3.9,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_small"
+    },
+    {
+      "id": "jnc_feat_a06_courtyard_wall:gate_south",
+      "x": 4.4,
+      "y": -1.05,
+      "layer": 0,
+      "sourceInstanceId": "feat_a06_courtyard_wall"
+    },
+    {
+      "id": "jnc_feat_a06_courtyard_wall:gate_north",
+      "x": 4.4,
+      "y": 1.85,
+      "layer": 0,
+      "sourceInstanceId": "feat_a06_courtyard_wall"
+    },
+    {
+      "id": "jnc_a06_border_south",
+      "x": 7.8,
+      "y": -7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_border_east",
+      "x": 11.2,
+      "y": 11.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_inn_front",
+      "x": -5.2,
+      "y": -6.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_lane_center",
+      "x": 4.4,
+      "y": -3.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_wall_gate_center",
+      "x": 4.4,
+      "y": 0.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_inner_courtyard",
+      "x": 4.4,
+      "y": 2.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_east_lane",
+      "x": 13.4,
+      "y": 4.2,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_bldg_a06_kezhan:door_0",
+      "name": "双层木廊客栈入口1",
+      "kind": "landmark",
+      "x": -7.65,
+      "y": -5.61,
+      "doorWorld": [
+        -7.65,
+        -3.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "lm_bldg_a06_kezhan:door_1",
+      "name": "双层木廊客栈入口2",
+      "kind": "landmark",
+      "x": -4.75,
+      "y": -5.61,
+      "doorWorld": [
+        -4.75,
+        -3.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "lm_bldg_a06_minju_std:door_0",
+      "name": "江南青砖民居入口1",
+      "kind": "landmark",
+      "x": 3.2,
+      "y": 3.03,
+      "doorWorld": [
+        3.2,
+        4.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_std"
+    },
+    {
+      "id": "lm_bldg_a06_minju_small:door_0",
+      "name": "里坊二间静谧小院入口1",
+      "kind": "landmark",
+      "x": 13.67,
+      "y": 3.9,
+      "doorWorld": [
+        12.4,
+        3.9
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_small"
+    },
+    {
+      "id": "lm_feat_a06_courtyard_wall:gate_south",
+      "name": "院门南外口",
+      "kind": "landmark",
+      "x": 4.4,
+      "y": -1.05,
+      "doorWorld": [
+        4.4,
+        0.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a06_courtyard_wall"
+    },
+    {
+      "id": "lm_feat_a06_courtyard_wall:gate_north",
+      "name": "院门北内口",
+      "kind": "landmark",
+      "x": 4.4,
+      "y": 1.85,
+      "doorWorld": [
+        4.4,
+        0.7
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a06_courtyard_wall"
+    },
+    {
+      "id": "lm_a06_inn_quarter_spawn",
+      "name": "迎仙客栈门前广场",
+      "kind": "spawn",
+      "x": -5.2,
+      "y": -6.2,
+      "layer": 0
+    },
+    {
+      "id": "lm_a06_courtyard_gate",
+      "name": "民居里坊院门",
+      "kind": "landmark",
+      "x": 4.4,
+      "y": 0.4,
+      "layer": 0
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spn_a06_innkeeper",
+      "name": "迎仙客栈掌柜",
+      "kind": "npc",
+      "templateId": "npc_innkeeper",
+      "x": -6.2,
+      "y": -6.0,
+      "radius": 1.1,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a06_rumor_teller",
+      "name": "里坊江湖说书人",
+      "kind": "npc",
+      "templateId": "npc_rumor_teller",
+      "x": 1.6,
+      "y": -4.6,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "atmosphereZones": [
+    {
+      "id": "atm_bldg_a06_kezhan:lantern_0",
+      "name": "bldg_a06_kezhan 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -8.96,
+      "y": -4.64,
+      "radius": 5.8,
+      "intensity": 1.0,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "atm_bldg_a06_kezhan:lantern_1",
+      "name": "bldg_a06_kezhan 檐下灯笼 2",
+      "kind": "lantern",
+      "x": -3.44,
+      "y": -4.64,
+      "radius": 5.8,
+      "intensity": 1.0,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_kezhan"
+    },
+    {
+      "id": "atm_bldg_a06_minju_std:lantern_0",
+      "name": "bldg_a06_minju_std 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 4.292,
+      "y": 3.96,
+      "radius": 4.8,
+      "intensity": 0.85,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_std"
+    },
+    {
+      "id": "atm_bldg_a06_minju_small:lantern_0",
+      "name": "bldg_a06_minju_small 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 12.74,
+      "y": 4.992,
+      "radius": 4.8,
+      "intensity": 0.85,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a06_minju_small"
+    },
+    {
+      "id": "atm_feat_a06_courtyard_wall:lantern_0",
+      "name": "feat_a06_courtyard_wall 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 5.72,
+      "y": -0.16,
+      "radius": 4.4,
+      "intensity": 0.8,
+      "layer": 0,
+      "sourceInstanceId": "feat_a06_courtyard_wall"
+    }
+  ],
+  "dependencies": {
+    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
+    "buildings": [
+      {
+        "instanceId": "bldg_a06_kezhan",
+        "recipeId": "kezhan_inn",
+        "revision": "v1",
+        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4"
+      },
+      {
+        "instanceId": "bldg_a06_minju_std",
+        "recipeId": "minju_courtyard",
+        "revision": "v1",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+      },
+      {
+        "instanceId": "bldg_a06_minju_small",
+        "recipeId": "minju_courtyard",
+        "revision": "v1",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+      }
+    ],
+    "features": [
+      {
+        "instanceId": "feat_a06_courtyard_wall",
+        "kind": "courtyard_wall",
+        "partsUsed": [
+          "feature:courtyard_wall",
+          "lantern_silk_warm",
+          "roof_yingshan_tiles"
+        ]
+      }
+    ],
+    "partsUsed": [
+      "door_double",
+      "feature:courtyard_wall",
+      "frame_timber_courtyard",
+      "frame_timber_inn_grand",
+      "inn_grand_door",
+      "lantern_silk_red",
+      "lantern_silk_warm",
+      "lattice_window",
+      "plinth_bluestone_high",
+      "plinth_bluestone_std",
+      "prop_ceramic_jar",
+      "prop_wood_crate",
+      "roof_xieshan_double_eave",
+      "roof_yingshan_tiles",
+      "sign_banner_wine",
+      "sign_plaque_horizontal",
+      "upper_corridor_gallery",
+      "wall_brick"
+    ],
+    "regionRecipe": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
+      "sha256": "d99666ebfacaad9219a8323146983d1bebb9afa93b44a2b951d12a919905fb51"
+    },
+    "worldContract": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
+    },
+    "buildingRecipes": [
+      {
+        "recipe": "kezhan_inn",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\kezhan_inn.json",
+        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4",
+        "instances": [
+          "bldg_a06_kezhan"
+        ]
+      },
+      {
+        "recipe": "minju_courtyard",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "instances": [
+          "bldg_a06_minju_std",
+          "bldg_a06_minju_small"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a01_east_gate",
+  "regionId": "city_a01_east_gate",
+  "revision": "r1",
+  "name": "A01 · 古城东门",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a01"
+  },
+  "description": "临川大主城东向防御门户：重檐箭楼城门楼横跨出城通衢（4.6m 畅通门洞 + 双石狮 + 旧木榜 + 双红灯），城内西侧设清风茶肆与宽阔门前广场，两侧青砖坊墙收边，东门守卫驻守。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261201,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 2,
+    "baseRow": 2,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.0, 0.0],
+        "size": [44.0, 6.4],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [4.0, 4.0],
+        "size": [5.2, 26.0],
+        "rotDeg": 0.0,
+        "z": 0.012,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [-3.6, 3.6],
+        "size": [22.0, 5.6],
+        "rotDeg": 135.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [-1.4, -4.6],
+        "size": [10.0, 8.2],
+        "rotDeg": 45.0,
+        "z": 0.011,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_a01_chaguan",
+      "recipe": "chaguan_shop",
+      "pos": [-6.0, -2.2, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a01_east_gate",
+      "kind": "city_gate_fortress",
+      "name": "临川古城东门箭楼",
+      "pos": [4.0, 4.0, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "wallLengthM": 13.6,
+        "wallDepthM": 4.0,
+        "wallHeightM": 4.8,
+        "gateWidthM": 4.6,
+        "gateHeightM": 3.6,
+        "withLions": true,
+        "withNoticeBoard": true
+      }
+    },
+    {
+      "instanceId": "feat_a01_wall_nw",
+      "kind": "courtyard_wall",
+      "name": "东门西北坊墙",
+      "pos": [-7.4, 3.0, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "lengthM": 6.0,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      }
+    },
+    {
+      "instanceId": "feat_a01_wall_se",
+      "kind": "courtyard_wall",
+      "name": "东门南侧护墙",
+      "pos": [1.6, -6.2, 0.0],
+      "rotDeg": 90.0,
+      "params": {
+        "lengthM": 5.6,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a01_west_tree",
+      "center": [-11.5, -7.2],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a01_outer_road",
+      "center": [10.8, 8.6],
+      "radius": 4.6
+    },
+    {
+      "id": "gobo_a01_south_shade",
+      "center": [-1.2, -10.4],
+      "radius": 4.2
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-2.2, -5.6, 0.0]},
+    {"pos": [4.0, 0.4, 0.0]},
+    {"pos": [4.0, 4.0, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a01_border_west", "x": -11.2, "y": -11.2, "layer": 0},
+    {"id": "jnc_a01_border_north", "x": -7.8, "y": 7.8, "layer": 0},
+    {"id": "jnc_a01_west_approach", "x": -7.2, "y": -7.2, "layer": 0},
+    {"id": "jnc_a01_inner_plaza", "x": -2.2, "y": -5.8, "layer": 0},
+    {"id": "jnc_a01_gate_inner", "x": 4.0, "y": 0.2, "layer": 0},
+    {"id": "jnc_a01_gate_arch_center", "x": 4.0, "y": 4.0, "layer": 0},
+    {"id": "jnc_a01_gate_outer", "x": 4.0, "y": 8.2, "layer": 0},
+    {"id": "jnc_a01_north_lane", "x": -2.4, "y": 8.4, "layer": 0},
+    {"id": "jnc_a01_outer_road_east", "x": 9.8, "y": 9.8, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a01_guard_left",
+      "name": "东门左翼守卫",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 2.1,
+      "y": -0.3,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a01_guard_right",
+      "name": "东门右翼守卫",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 5.9,
+      "y": -0.3,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a01_tea_master",
+      "name": "清风茶肆掌柜",
+      "kind": "npc",
+      "templateId": "npc_tea_master",
+      "x": -6.2,
+      "y": -5.8,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a01_east_gate_spawn",
+      "name": "古城东门内广场",
+      "kind": "spawn",
+      "x": -2.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "lm_a01_gate_archway",
+      "name": "东门城门洞",
+      "kind": "landmark",
+      "x": 4.0,
+      "y": 4.0,
+      "layer": 0
+    },
+    {
+      "id": "lm_a01_outer_exit",
+      "name": "东门外官道口",
+      "kind": "portal",
+      "x": 9.8,
+      "y": 9.8,
+      "layer": 0,
+      "targetScene": "B00",
+      "targetEntryId": "b00_west_gate_entry"
+    }
+  ]
+}

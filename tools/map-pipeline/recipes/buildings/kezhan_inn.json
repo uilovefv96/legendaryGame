@@ -1,0 +1,83 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "kezhan_inn",
+  "name": "双层木廊客栈",
+  "category": "landmark_inn",
+  "rev": 1,
+  "description": "4开间双层木构回廊大客栈，1.2m前廊 + 一层重檐筒瓦腰檐 + 二层外挑寻杖栏杆回廊与全格栅雕窗 + 歇山飞檐大顶，总高约8.7m，配门楣横匾、挑杆酒旗与廊下双红灯笼。",
+  "materialPreset": "inn_dark_lacquer",
+  "dimensions": {
+    "bays": 4,
+    "bayWidthM": 2.9,
+    "depthM": 5.4,
+    "stories": 2,
+    "groundFloorHeightM": 3.2,
+    "upperFloorHeightM": 2.65,
+    "frontPorchM": 1.2,
+    "clearDoorWidthM": 2.1
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_high",
+    "bayFrame": "frame_timber_inn_grand",
+    "roof": "roof_xieshan_double_eave",
+    "upperStory": "upper_corridor_gallery",
+    "signage": ["sign_plaque_horizontal", "sign_banner_wine"],
+    "lanterns": ["lantern_silk_red"],
+    "wallProps": ["prop_ceramic_jar", "prop_wood_crate"]
+  },
+  "groundFacadeSlots": ["lattice_window", "inn_grand_door", "inn_grand_door", "lattice_window"],
+  "upperFacadeSlots": ["lattice_window", "lattice_window", "lattice_window", "lattice_window"],
+  "upperBalcony": {
+    "depthM": 1.08,
+    "railingHeightM": 0.92,
+    "doubleEave": true,
+    "waistEaveProjectionM": 0.92
+  },
+  "roofOptions": {
+    "style": "xieshan",
+    "ridgeRiseM": 2.15,
+    "eaveOverhangXM": 0.88,
+    "eaveOverhangYM": 0.92,
+    "doubleEave": true
+  },
+  "signageConfig": {
+    "plaque": {
+      "partId": "sign_plaque_horizontal",
+      "text": "悦来客栈",
+      "slotIndex": 1,
+      "spanSlots": 2
+    },
+    "banner": {
+      "partId": "sign_banner_wine",
+      "side": "right",
+      "columnIndex": 4
+    }
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_red",
+    "count": 2,
+    "colorTone": "crimson_warm",
+    "radiusM": 5.8,
+    "intensity": 1.0,
+    "slotIndices": [1, 2]
+  },
+  "propPlacements": [
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 0,
+      "offsetXM": -0.32,
+      "scale": 1.05
+    },
+    {
+      "partId": "prop_wood_crate",
+      "slotIndex": 3,
+      "offsetXM": 0.22,
+      "scale": 1.0
+    }
+  ],
+  "weathering": {
+    "moss": 0.14,
+    "dampHeightM": 0.72,
+    "ageSeed": 303
+  }
+}

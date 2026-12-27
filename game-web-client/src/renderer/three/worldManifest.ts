@@ -1,15 +1,19 @@
 import {
   createA01EditorDocument,
   exportDualPayloads,
+  importRegionMetaToEditorDocument,
   isPointInPolygon,
   projectWorldToPixel,
+  resolveRegionAssetUrl,
   segmentsIntersect,
   type ClientMapExport,
+  type RegionMetaV1,
+  type ServerMapExport,
 } from '../../editor/mapEditorModel';
 import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
 import type { LocalWindZone } from './windField';
 import type { WorldLanternSource, WorldWaterZone } from './worldAtmosphere';
-import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
+import { chunkKey, worldPointToChunk, type WorldChunkGridConfig } from './worldChunkManager';
 import {
   DEFAULT_WORLD_PROPS,
   type WorldPropPlacement,
@@ -80,6 +84,8 @@ export interface WorldLandmarkPoint {
   x: number;
   y: number;
   chunkKey: string;
+  /** 可选地标类型（来自 RegionMetaV1 / 编辑器导出），用于自动识别出生点与跨区传送点。 */
+  kind?: 'spawn' | 'landmark' | 'portal';
 }
 
 export interface WorldStreamManifest {
@@ -115,7 +121,7 @@ export function mountClientMapIntoWorld(
 ): {
   blocks: WorldPixelBlock[];
   junctions: StreetPoint[];
-  landmarks: Array<{ id: string; name: string; x: number; y: number }>;
+  landmarks: Array<{ id: string; name: string; x: number; y: number; kind?: 'spawn' | 'landmark' | 'portal' }>;
   lanterns: WorldLanternSource[];
   windZones: LocalWindZone[];
   waterZones: WorldWaterZone[];
@@ -141,7 +147,7 @@ export function mountClientMapIntoWorld(
 
   const landmarks = clientMap.landmarks.map((lm) => {
     const [wx, wy] = toWorldPx(lm.x, lm.y);
-    return { id: `${clientMap.sceneId}:${lm.id}`, name: lm.name, x: wx, y: wy };
+    return { id: `${clientMap.sceneId}:${lm.id}`, name: lm.name, x: wx, y: wy, kind: lm.kind };
   });
 
   const ppm = clientMap.projection.width / clientMap.projection.worldWidth;
@@ -200,6 +206,340 @@ export function mountClientMapIntoWorld(
   });
 
   return { blocks, junctions, landmarks, lanterns, windZones, waterZones, props };
+}
+
+export interface MountRegionMetaOptions {
+  baseCol?: number;
+  baseRow?: number;
+}
+
+export interface MountedRegionMetaWorldData {
+  regionId: string;
+  revision: string;
+  navVersion: string;
+  client: ClientMapExport;
+  server: ServerMapExport;
+  chunks: Record<string, WorldChunkManifestEntry>;
+  blocks: WorldPixelBlock[];
+  junctions: StreetPoint[];
+  landmarks: WorldLandmarkPoint[];
+  lanterns: WorldLanternSource[];
+  windZones: LocalWindZone[];
+  waterZones: WorldWaterZone[];
+  props: WorldPropPlacement[];
+}
+
+/**
+ * 通用数据驱动区域挂载函数：
+ * 1. 先经由 importRegionMetaToEditorDocument() 严格校验 world-contract.json 硬契约；
+ * 2. 再经由 exportDualPayloads() 完成文档校验与 FNV-1a 同源 navVersion 计算；
+ * 3. 自动生成 1024×1024 独立分块条目与全局偏移后的碰撞、路点、地标、灯源与风/水氛围区（零手抄像素坐标）。
+ */
+export function mountRegionMetaIntoWorld(
+  meta: RegionMetaV1,
+  options: MountRegionMetaOptions = {}
+): MountedRegionMetaWorldData {
+  const imported = importRegionMetaToEditorDocument(meta);
+  if (!imported.ok || !imported.doc) {
+    const detail = imported.issues.map((i) => `[${i.code}] ${i.message}`).join('；');
+    throw new Error(`RegionMeta 契约校验失败 (${meta?.regionId ?? 'unknown'})：${detail}`);
+  }
+
+  const exported = exportDualPayloads(imported.doc);
+  if (!exported.ok || !exported.client || !exported.server) {
+    const detail = exported.issues.map((i) => `[${i.code}] ${i.message}`).join('；');
+    throw new Error(`RegionMeta 地图文档校验失败 (${meta.regionId})：${detail}`);
+  }
+
+  const chunkSize = meta.chunkGrid.chunkSize;
+  const baseCol = options.baseCol ?? meta.chunkGrid.baseCol;
+  const baseRow = options.baseRow ?? meta.chunkGrid.baseRow;
+  const offsetX = baseCol * chunkSize;
+  const offsetY = baseRow * chunkSize;
+  // 严格按契约 57.6 px/m 与 12m 高度上限计算 45° 斜视像素抬升
+  const heightRisePx = (meta.camera.pxPerMeter * meta.projection.heightRange) / Math.SQRT2;
+
+  const chunks: Record<string, WorldChunkManifestEntry> = {};
+  for (const ch of meta.chunks) {
+    const worldCol = baseCol + ch.col;
+    const worldRow = baseRow + ch.row;
+    const key = chunkKey(worldCol, worldRow);
+    chunks[key] = {
+      col: worldCol,
+      row: worldRow,
+      biome: meta.biome,
+      title: `${meta.name} (${key})`,
+      sceneUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.scene),
+      heightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.height),
+      lightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.light),
+      sourceWidth: chunkSize,
+      sourceHeight: chunkSize,
+      sourceOffsetX: worldCol * chunkSize,
+      sourceOffsetY: worldRow * chunkSize,
+      heightRisePx,
+    };
+  }
+
+  const mounted = mountClientMapIntoWorld(exported.client, offsetX, offsetY);
+  const landmarks: WorldLandmarkPoint[] = mounted.landmarks.map((lm) => ({
+    ...lm,
+    chunkKey: worldPointToChunk(lm.x, lm.y, chunkSize).key,
+  }));
+
+  return {
+    regionId: meta.regionId,
+    revision: meta.revision,
+    navVersion: exported.navVersion,
+    client: exported.client,
+    server: exported.server,
+    chunks,
+    blocks: mounted.blocks,
+    junctions: mounted.junctions,
+    landmarks,
+    lanterns: mounted.lanterns,
+    windZones: mounted.windZones,
+    waterZones: mounted.waterZones,
+    props: mounted.props,
+  };
+}
+
+/**
+ * 将单个新烘焙的 RegionMetaV1 直接包装为独立可实走验收的 WorldStreamManifest
+ *（用于 ?preview=world&regionMeta=<url> 快速验证任意新街段，无需往默认清单手写坐标）。
+ */
+export function createWorldManifestFromRegionMeta(meta: RegionMetaV1): WorldStreamManifest {
+  const mounted = mountRegionMetaIntoWorld(meta, { baseCol: 0, baseRow: 0 });
+  const grid: WorldChunkGridConfig = {
+    chunkSize: meta.chunkGrid.chunkSize,
+    cols: meta.chunkGrid.cols,
+    rows: meta.chunkGrid.rows,
+    preloadMargin: 1,
+    maxCachedChunks: Math.max(8, meta.chunkGrid.cols * meta.chunkGrid.rows),
+  };
+
+  return {
+    worldId: `region-${meta.regionId.toLowerCase()}`,
+    name: meta.name,
+    sourceLabel: `RegionMeta (${meta.regionId} · ${mounted.navVersion})`,
+    grid,
+    navVersions: {
+      [meta.regionId]: mounted.navVersion,
+    },
+    chunks: mounted.chunks,
+    blocks: mounted.blocks,
+    junctions: mounted.junctions,
+    landmarks: mounted.landmarks,
+    lanterns: mounted.lanterns,
+    windZones: mounted.windZones,
+    waterZones: mounted.waterZones,
+    props: mounted.props,
+  };
+}
+
+export interface CreateWorldManifestFromRegionsOptions {
+  worldId?: string;
+  name?: string;
+  maxCachedChunks?: number;
+}
+
+const SEAM_RELAY_FRACTIONS = [0.25, 0.5, 0.75] as const;
+const SEAM_RELAY_CLEARANCE_PX = 32;
+const SEAM_RELAY_DEDUP_DIST_PX = 24;
+
+/**
+ * 多区域数据驱动大世界拼装函数：
+ * 1. 接收 1～N 份严格符合 world-contract.json 的 RegionMetaV1，按各自 baseCol / baseRow 自动拼接为统一大世界；
+ * 2. 100% 复用 mountRegionMetaIntoWorld() 契约校验、FNV-1a 同源 navVersion 与零手抄投影偏移；
+ * 3. 严格拦截块坐标碰撞与重复 regionId；
+ * 4. 对共享 1024 边界的相邻区域，在公共接缝无阻挡处自动生成轻量中继路点，保障全图跨区连续寻路。
+ */
+export function createWorldManifestFromRegionMetas(
+  metas: ReadonlyArray<RegionMetaV1>,
+  options: CreateWorldManifestFromRegionsOptions = {}
+): WorldStreamManifest {
+  if (!Array.isArray(metas) || metas.length === 0) {
+    throw new Error('createWorldManifestFromRegionMetas 至少需要 1 份 RegionMetaV1');
+  }
+
+  const navVersions: Record<string, string> = {};
+  const chunks: Record<string, WorldChunkManifestEntry> = {};
+  const chunkOwner = new Map<string, string>();
+  const blocks: WorldPixelBlock[] = [];
+  const junctions: StreetPoint[] = [];
+  const landmarks: WorldLandmarkPoint[] = [];
+  const lanterns: WorldLanternSource[] = [];
+  const windZones: LocalWindZone[] = [];
+  const waterZones: WorldWaterZone[] = [];
+  const props: WorldPropPlacement[] = [];
+
+  let chunkSize = 1024;
+  let maxCols = 0;
+  let maxRows = 0;
+
+  for (const meta of metas) {
+    const baseCol = meta?.chunkGrid?.baseCol;
+    const baseRow = meta?.chunkGrid?.baseRow;
+    if (!Number.isInteger(baseCol) || baseCol < 0 || !Number.isInteger(baseRow) || baseRow < 0) {
+      throw new Error(
+        `区域 ${meta?.regionId ?? 'unknown'} 的 chunkGrid.baseCol / baseRow 必须为非负整数（当前 [${String(baseCol)}, ${String(baseRow)}]）`
+      );
+    }
+    if (navVersions[meta.regionId]) {
+      throw new Error(`存在重复的区域标识 regionId：${meta.regionId}`);
+    }
+
+    const mounted = mountRegionMetaIntoWorld(meta, { baseCol, baseRow });
+    chunkSize = meta.chunkGrid.chunkSize;
+    maxCols = Math.max(maxCols, baseCol + meta.chunkGrid.cols);
+    maxRows = Math.max(maxRows, baseRow + meta.chunkGrid.rows);
+
+    for (const [key, entry] of Object.entries(mounted.chunks)) {
+      const existingOwner = chunkOwner.get(key);
+      if (existingOwner) {
+        throw new Error(`分块坐标冲突：${key} 同时被区域 ${existingOwner} 与 ${meta.regionId} 声明`);
+      }
+      chunkOwner.set(key, meta.regionId);
+      chunks[key] = entry;
+    }
+
+    navVersions[meta.regionId] = mounted.navVersion;
+    blocks.push(...mounted.blocks);
+    junctions.push(...mounted.junctions);
+    landmarks.push(...mounted.landmarks);
+    lanterns.push(...mounted.lanterns);
+    windZones.push(...mounted.windZones);
+    waterZones.push(...mounted.waterZones);
+    props.push(...mounted.props);
+  }
+
+  const grid: WorldChunkGridConfig = {
+    chunkSize,
+    cols: maxCols,
+    rows: maxRows,
+    preloadMargin: 1,
+    maxCachedChunks: options.maxCachedChunks ?? Math.max(8, Object.keys(chunks).length),
+  };
+
+  const isSingle = metas.length === 1;
+  const manifest: WorldStreamManifest = {
+    worldId: options.worldId ?? (isSingle ? `region-${metas[0].regionId.toLowerCase()}` : 'world-region-atlas'),
+    name: options.name ?? (isSingle ? metas[0].name : `多区联拼大世界 (${metas.length} 区)`),
+    sourceLabel: isSingle
+      ? `RegionMeta (${metas[0].regionId} · ${navVersions[metas[0].regionId]})`
+      : `RegionAtlas (${metas.length} 区 · ${Object.keys(chunks).length} 块)`,
+    grid,
+    navVersions,
+    chunks,
+    blocks,
+    junctions,
+    landmarks,
+    lanterns,
+    windZones,
+    waterZones,
+    props,
+  };
+
+  // 跨区自动连通增强：扫描相邻但分属不同区域的公共 1024 接缝，在无阻挡中段自动注入轻量中继路点
+  if (metas.length > 1) {
+    const tryAddSeamRelay = (mid: StreetPoint, sideA: StreetPoint, sideB: StreetPoint) => {
+      if (
+        !isWorldPointWalkable(manifest, mid) ||
+        !isWorldPointWalkable(manifest, sideA) ||
+        !isWorldPointWalkable(manifest, sideB)
+      ) {
+        return;
+      }
+      if (!isWorldSegmentClear(manifest, sideA, sideB)) return;
+      const tooClose = manifest.junctions.some(
+        (existing) => Math.hypot(existing.x - mid.x, existing.y - mid.y) < SEAM_RELAY_DEDUP_DIST_PX
+      );
+      if (!tooClose) {
+        manifest.junctions.push({ x: Number(mid.x.toFixed(2)), y: Number(mid.y.toFixed(2)) });
+      }
+    };
+
+    for (const entry of Object.values(chunks)) {
+      const owner = chunkOwner.get(chunkKey(entry.col, entry.row));
+      if (!owner) continue;
+
+      // 东侧水平相邻接缝：(col, row) <-> (col + 1, row)
+      const rightOwner = chunkOwner.get(chunkKey(entry.col + 1, entry.row));
+      if (rightOwner && rightOwner !== owner) {
+        const seamX = (entry.col + 1) * chunkSize;
+        const baseY = entry.row * chunkSize;
+        for (const frac of SEAM_RELAY_FRACTIONS) {
+          const seamY = baseY + frac * chunkSize;
+          tryAddSeamRelay(
+            { x: seamX, y: seamY },
+            { x: seamX - SEAM_RELAY_CLEARANCE_PX, y: seamY },
+            { x: seamX + SEAM_RELAY_CLEARANCE_PX, y: seamY }
+          );
+        }
+      }
+
+      // 南侧垂直相邻接缝：(col, row) <-> (col, row + 1)
+      const bottomOwner = chunkOwner.get(chunkKey(entry.col, entry.row + 1));
+      if (bottomOwner && bottomOwner !== owner) {
+        const seamY = (entry.row + 1) * chunkSize;
+        const baseX = entry.col * chunkSize;
+        for (const frac of SEAM_RELAY_FRACTIONS) {
+          const seamX = baseX + frac * chunkSize;
+          tryAddSeamRelay(
+            { x: seamX, y: seamY },
+            { x: seamX, y: seamY - SEAM_RELAY_CLEARANCE_PX },
+            { x: seamX, y: seamY + SEAM_RELAY_CLEARANCE_PX }
+          );
+        }
+        // 若东西两块同属上下两个 2×1 区域，则在两块交界正中（如 x=1024 / 3072）补一个中轴门道中继点
+        if (
+          chunkOwner.get(chunkKey(entry.col + 1, entry.row)) === owner &&
+          chunkOwner.get(chunkKey(entry.col + 1, entry.row + 1)) === bottomOwner
+        ) {
+          const centerX = (entry.col + 1) * chunkSize;
+          tryAddSeamRelay(
+            { x: centerX, y: seamY },
+            { x: centerX, y: seamY - SEAM_RELAY_CLEARANCE_PX },
+            { x: centerX, y: seamY + SEAM_RELAY_CLEARANCE_PX }
+          );
+        }
+      }
+    }
+  }
+
+  return manifest;
+}
+
+/**
+ * 为大世界清单挑选默认主角出生点：
+ * - 默认城郊大世界保持原有 (860, 480) 不变；
+ * - 大主城/多区清单优先落于 A03 中心广场地标，其次首个 spawn 地标，再其次首个可通行地标或路点。
+ */
+export function pickManifestSpawnPoint(manifest: WorldStreamManifest): StreetPoint {
+  if (manifest.worldId === 'jianghu-suburb-01') {
+    return { x: 860, y: 480 };
+  }
+  const walkableLandmarks = manifest.landmarks.filter((lm) => isWorldPointWalkable(manifest, lm));
+  const a03Plaza =
+    walkableLandmarks.find((lm) => /a03/i.test(lm.id) && lm.name.includes('广场')) ??
+    walkableLandmarks.find((lm) => lm.name.includes('临川中心广场')) ??
+    walkableLandmarks.find((lm) => lm.name.includes('广场')) ??
+    walkableLandmarks.find((lm) => /a03/i.test(lm.id));
+  if (a03Plaza) return { x: a03Plaza.x, y: a03Plaza.y };
+
+  const firstSpawn = walkableLandmarks.find((lm) => lm.kind === 'spawn');
+  if (firstSpawn) return { x: firstSpawn.x, y: firstSpawn.y };
+
+  if (walkableLandmarks.length > 0) {
+    return { x: walkableLandmarks[0].x, y: walkableLandmarks[0].y };
+  }
+
+  const firstJunction = manifest.junctions.find((j) => isWorldPointWalkable(manifest, j));
+  if (firstJunction) return { x: firstJunction.x, y: firstJunction.y };
+
+  return {
+    x: (manifest.grid.cols * manifest.grid.chunkSize) / 2,
+    y: (manifest.grid.rows * manifest.grid.chunkSize) / 2,
+  };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */

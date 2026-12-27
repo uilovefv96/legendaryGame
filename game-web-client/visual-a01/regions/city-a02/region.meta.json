@@ -1,0 +1,945 @@
+{
+  "schema": "legendary.region.meta.v1",
+  "contractSchema": "legendary.world.contract.v1",
+  "regionId": "city_a02_east_street",
+  "revision": "r1",
+  "name": "A02 · 东门主街",
+  "biome": "city-gate",
+  "generatedAt": "2026-12-27T10:31:14.622436Z",
+  "seed": 20261202,
+  "withMannequin": false,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
+  "bounds": [
+    -16.0,
+    -16.0,
+    16.0,
+    16.0
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [
+      45.0,
+      0.0,
+      45.0
+    ],
+    "pxPerMeter": 57.6
+  },
+  "projection": {
+    "width": 2048,
+    "height": 1024,
+    "reviewWidth": 2048,
+    "worldWidth": 35.555556,
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "aimHeight": 0.8,
+    "heightMinM": 0.0,
+    "heightMaxM": 12.0,
+    "heightRange": 12.0,
+    "heroHeight": 1.75,
+    "speed": 3.2
+  },
+  "chunkGrid": {
+    "chunkSize": 1024,
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 2,
+    "overlapPx": 64,
+    "renderWidthPx": 2176,
+    "renderHeightPx": 1152
+  },
+  "calibrationAnchors": [
+    {
+      "label": "原点",
+      "world": [
+        0.0,
+        0.0
+      ],
+      "pixel": [
+        1024.0,
+        544.583
+      ],
+      "purpose": "区域世界原点，含相机瞄准高度"
+    },
+    {
+      "label": "X 轴基准",
+      "world": [
+        1.0,
+        0.0
+      ],
+      "pixel": [
+        1064.729,
+        573.383
+      ],
+      "purpose": "世界 +X 方向 1m 标定点"
+    },
+    {
+      "label": "Y 轴基准",
+      "world": [
+        0.0,
+        1.0
+      ],
+      "pixel": [
+        1064.729,
+        515.783
+      ],
+      "purpose": "世界 +Y 方向 1m 标定点"
+    },
+    {
+      "label": "独立第四复核点",
+      "world": [
+        -1.5,
+        3.5
+      ],
+      "pixel": [
+        1105.459,
+        400.583
+      ],
+      "purpose": "独立第四点，复核负坐标与仿射零漂移"
+    }
+  ],
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a02",
+    "scene": "scene.webp",
+    "height": "height.png",
+    "light": "light.png",
+    "bakedShadows": true,
+    "files": {
+      "scene": {
+        "path": "scene.webp",
+        "bytes": 694140,
+        "sha256": "c1fe6e61250053a7cc5c99a88b4c0da24946c3188da59d7342821e478ebb76dd"
+      },
+      "height": {
+        "path": "height.png",
+        "bytes": 131041,
+        "sha256": "8df930ddcedf4be6b7e7ee04778d9684e48907619e89cd535018bd06167a367e"
+      },
+      "light": {
+        "path": "light.png",
+        "bytes": 162077,
+        "sha256": "ba177f89564514701f753e1893ff9a5ad5a0ac3b2bd5f2593415a389bf0a300f"
+      }
+    },
+    "webpQuality": 90
+  },
+  "chunks": [
+    {
+      "col": 0,
+      "row": 0,
+      "globalCol": 0,
+      "globalRow": 2,
+      "key": "c0_r2",
+      "scene": "chunks/c0_r2_scene.webp",
+      "height": "chunks/c0_r2_height.png",
+      "light": "chunks/c0_r2_light.png",
+      "sceneBytes": 351958,
+      "sha256": {
+        "scene": "9a7af30215aa8e262f0454e2a0100340f56d78486187f7c3e493ff2ce6f0fcdb",
+        "height": "510ad9dde5c9d3cc0b19c17ef9049776cd546440a2d307c8f723d7888ae8f91f",
+        "light": "778c6bb0d497a08b0b0e3795422de164d8cd273715728d69f91fd24efe59d934"
+      }
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "globalCol": 1,
+      "globalRow": 2,
+      "key": "c1_r2",
+      "scene": "chunks/c1_r2_scene.webp",
+      "height": "chunks/c1_r2_height.png",
+      "light": "chunks/c1_r2_light.png",
+      "sceneBytes": 328824,
+      "sha256": {
+        "scene": "ed73b8c0bcd9e21217e74a33223da141ca50d2249494d38b5aa0c4f2b0b36c62",
+        "height": "b4c5cd083cb7bebd6ab0959614c239d7b65e7d0b1ecba4b5808724a494596517",
+        "light": "b7a0e981b28ebb123f343e7238ce1f2a0b0744bfcb8fd0c8b05d165bd318b6bf"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "instanceId": "bldg_a02_minju_4bay",
+      "recipe": "minju_courtyard",
+      "pos": [
+        -7.4,
+        -2.2,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.14,
+      "eaveBounds": {
+        "minX": -12.98,
+        "maxX": -1.82,
+        "minY": -5.02,
+        "maxY": 0.62,
+        "minZ": 0.0,
+        "maxZ": 5.14,
+        "corners": [
+          [
+            -12.98,
+            -5.02
+          ],
+          [
+            -1.82,
+            -5.02
+          ],
+          [
+            -1.82,
+            0.62
+          ],
+          [
+            -12.98,
+            0.62
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_courtyard",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_yingshan_tiles",
+        "wall_brick"
+      ]
+    },
+    {
+      "instanceId": "bldg_a02_zahuopu",
+      "recipe": "zahuopu_shop",
+      "pos": [
+        -0.8,
+        3.8,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.34,
+      "eaveBounds": {
+        "minX": -5.47,
+        "maxX": 3.87,
+        "minY": 0.84,
+        "maxY": 6.76,
+        "minZ": 0.0,
+        "maxZ": 5.34,
+        "corners": [
+          [
+            -5.47,
+            0.84
+          ],
+          [
+            3.87,
+            0.84
+          ],
+          [
+            3.87,
+            6.76
+          ],
+          [
+            -5.47,
+            6.76
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "prop_wood_crate",
+        "roof_yingshan_tiles",
+        "shop_counter_open",
+        "sign_banner_herb",
+        "sign_plaque_horizontal"
+      ]
+    },
+    {
+      "instanceId": "bldg_a02_chaguan",
+      "recipe": "chaguan_shop",
+      "pos": [
+        8.6,
+        5.2,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.51,
+      "eaveBounds": {
+        "minX": 3.66,
+        "maxX": 13.54,
+        "minY": 2.08,
+        "maxY": 8.32,
+        "minZ": 0.0,
+        "maxZ": 5.51,
+        "corners": [
+          [
+            3.66,
+            2.08
+          ],
+          [
+            13.54,
+            2.08
+          ],
+          [
+            13.54,
+            8.32
+          ],
+          [
+            3.66,
+            8.32
+          ]
+        ]
+      },
+      "partsUsed": [
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_xuanshan_tiles",
+        "shop_counter_open",
+        "sign_banner_tea",
+        "sign_plaque_horizontal"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a02_stall_cloth",
+      "kind": "market_stall",
+      "name": "东街布匹摊位",
+      "pos": [
+        -0.8,
+        -6.8,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "cloth",
+        "withLantern": true
+      },
+      "totalHeightM": 2.94,
+      "eaveBounds": {
+        "minX": -2.68,
+        "maxX": 1.08,
+        "minY": -8.12,
+        "maxY": -5.48,
+        "minZ": 0.0,
+        "maxZ": 2.94,
+        "corners": [
+          [
+            -2.68,
+            -8.12
+          ],
+          [
+            1.08,
+            -8.12
+          ],
+          [
+            1.08,
+            -5.48
+          ],
+          [
+            -2.68,
+            -5.48
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:market_stall",
+        "lantern_silk_warm",
+        "market_variant:cloth"
+      ]
+    },
+    {
+      "instanceId": "feat_a02_stall_goods",
+      "kind": "market_stall",
+      "name": "东街日用杂货摊",
+      "pos": [
+        6.0,
+        -2.2,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "goods",
+        "withLantern": true
+      },
+      "totalHeightM": 2.94,
+      "eaveBounds": {
+        "minX": 4.12,
+        "maxX": 7.88,
+        "minY": -3.52,
+        "maxY": -0.88,
+        "minZ": 0.0,
+        "maxZ": 2.94,
+        "corners": [
+          [
+            4.12,
+            -3.52
+          ],
+          [
+            7.88,
+            -3.52
+          ],
+          [
+            7.88,
+            -0.88
+          ],
+          [
+            4.12,
+            -0.88
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:market_stall",
+        "lantern_silk_warm",
+        "market_variant:goods"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bldg_a02_minju_4bay:body",
+      "label": "东街四间青砖民居",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a02_minju_4bay",
+      "points": [
+        [
+          -12.62,
+          -4.52
+        ],
+        [
+          -2.18,
+          -4.52
+        ],
+        [
+          -2.18,
+          0.12
+        ],
+        [
+          -12.62,
+          0.12
+        ]
+      ]
+    },
+    {
+      "id": "bldg_a02_zahuopu:body",
+      "label": "西市杂货铺",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a02_zahuopu",
+      "points": [
+        [
+          -5.07,
+          1.38
+        ],
+        [
+          3.47,
+          1.38
+        ],
+        [
+          3.47,
+          6.22
+        ],
+        [
+          -5.07,
+          6.22
+        ]
+      ]
+    },
+    {
+      "id": "bldg_a02_chaguan:body",
+      "label": "东门茶肆",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a02_chaguan",
+      "points": [
+        [
+          4.18,
+          2.68
+        ],
+        [
+          13.02,
+          2.68
+        ],
+        [
+          13.02,
+          7.72
+        ],
+        [
+          4.18,
+          7.72
+        ]
+      ]
+    },
+    {
+      "id": "feat_a02_stall_cloth:stall",
+      "label": "市集摊位(cloth)",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a02_stall_cloth",
+      "points": [
+        [
+          -2.4,
+          -7.7
+        ],
+        [
+          0.8,
+          -7.7
+        ],
+        [
+          0.8,
+          -5.9
+        ],
+        [
+          -2.4,
+          -5.9
+        ]
+      ]
+    },
+    {
+      "id": "feat_a02_stall_goods:stall",
+      "label": "市集摊位(goods)",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a02_stall_goods",
+      "points": [
+        [
+          4.4,
+          -3.1
+        ],
+        [
+          7.6,
+          -3.1
+        ],
+        [
+          7.6,
+          -1.3
+        ],
+        [
+          4.4,
+          -1.3
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jnc_bldg_a02_minju_4bay:door_0",
+      "x": -8.65,
+      "y": -5.57,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_minju_4bay"
+    },
+    {
+      "id": "jnc_bldg_a02_zahuopu:door_0",
+      "x": -3.5,
+      "y": 0.33,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "jnc_bldg_a02_zahuopu:door_1",
+      "x": -0.8,
+      "y": 0.33,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "jnc_bldg_a02_chaguan:door_0",
+      "x": 5.8,
+      "y": 1.63,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "jnc_bldg_a02_chaguan:door_1",
+      "x": 8.6,
+      "y": 1.63,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "jnc_feat_a02_stall_cloth:front",
+      "x": -0.8,
+      "y": -8.65,
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_cloth"
+    },
+    {
+      "id": "jnc_feat_a02_stall_goods:front",
+      "x": 6.0,
+      "y": -4.05,
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_goods"
+    },
+    {
+      "id": "jnc_a02_border_north",
+      "x": -7.8,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_border_east",
+      "x": 11.2,
+      "y": 11.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_north_alley",
+      "x": -7.6,
+      "y": 2.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_street_west",
+      "x": -5.6,
+      "y": -6.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_street_mid",
+      "x": 1.4,
+      "y": -1.6,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_street_east",
+      "x": 7.4,
+      "y": 1.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a02_east_turn",
+      "x": 11.4,
+      "y": 1.2,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_bldg_a02_minju_4bay:door_0",
+      "name": "东街四间青砖民居入口1",
+      "kind": "landmark",
+      "x": -8.65,
+      "y": -5.57,
+      "doorWorld": [
+        -8.65,
+        -4.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_minju_4bay"
+    },
+    {
+      "id": "lm_bldg_a02_zahuopu:door_0",
+      "name": "西市杂货铺入口1",
+      "kind": "landmark",
+      "x": -3.5,
+      "y": 0.33,
+      "doorWorld": [
+        -3.5,
+        2.6
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "lm_bldg_a02_zahuopu:door_1",
+      "name": "西市杂货铺入口2",
+      "kind": "landmark",
+      "x": -0.8,
+      "y": 0.33,
+      "doorWorld": [
+        -0.8,
+        2.6
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "lm_bldg_a02_chaguan:door_0",
+      "name": "东门茶肆入口1",
+      "kind": "landmark",
+      "x": 5.8,
+      "y": 1.63,
+      "doorWorld": [
+        5.8,
+        4.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "lm_bldg_a02_chaguan:door_1",
+      "name": "东门茶肆入口2",
+      "kind": "landmark",
+      "x": 8.6,
+      "y": 1.63,
+      "doorWorld": [
+        8.6,
+        4.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "lm_feat_a02_stall_cloth:front",
+      "name": "市集摊位前侧",
+      "kind": "landmark",
+      "x": -0.8,
+      "y": -8.65,
+      "doorWorld": [
+        -0.8,
+        -7.7
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_cloth"
+    },
+    {
+      "id": "lm_feat_a02_stall_goods:front",
+      "name": "市集摊位前侧",
+      "kind": "landmark",
+      "x": 6.0,
+      "y": -4.05,
+      "doorWorld": [
+        6.0,
+        -3.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_goods"
+    },
+    {
+      "id": "lm_a02_east_street_spawn",
+      "name": "东门主街中段",
+      "kind": "spawn",
+      "x": 1.4,
+      "y": -1.6,
+      "layer": 0
+    },
+    {
+      "id": "lm_a02_teahouse_front",
+      "name": "清风茶肆门前",
+      "kind": "landmark",
+      "x": 7.4,
+      "y": 1.2,
+      "layer": 0
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spn_a02_street_guard",
+      "name": "东门主街巡逻卫士",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 1.4,
+      "y": -1.6,
+      "radius": 1.2,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a02_cloth_vendor",
+      "name": "东街绸缎摊主",
+      "kind": "npc",
+      "templateId": "npc_vendor_cloth",
+      "x": 0.6,
+      "y": -8.2,
+      "radius": 0.9,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "atmosphereZones": [
+    {
+      "id": "atm_bldg_a02_minju_4bay:lantern_0",
+      "name": "bldg_a02_minju_4bay 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -7.6,
+      "y": -4.64,
+      "radius": 4.8,
+      "intensity": 0.85,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_minju_4bay"
+    },
+    {
+      "id": "atm_bldg_a02_zahuopu:lantern_0",
+      "name": "bldg_a02_zahuopu 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -4.71,
+      "y": 1.26,
+      "radius": 5.0,
+      "intensity": 0.88,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "atm_bldg_a02_zahuopu:lantern_1",
+      "name": "bldg_a02_zahuopu 檐下灯笼 2",
+      "kind": "lantern",
+      "x": 0.41,
+      "y": 1.26,
+      "radius": 5.0,
+      "intensity": 0.88,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_zahuopu"
+    },
+    {
+      "id": "atm_bldg_a02_chaguan:lantern_0",
+      "name": "bldg_a02_chaguan 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 4.54,
+      "y": 2.56,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "atm_bldg_a02_chaguan:lantern_1",
+      "name": "bldg_a02_chaguan 檐下灯笼 2",
+      "kind": "lantern",
+      "x": 9.86,
+      "y": 2.56,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a02_chaguan"
+    },
+    {
+      "id": "atm_feat_a02_stall_cloth:lantern_0",
+      "name": "feat_a02_stall_cloth 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 0.66,
+      "y": -7.88,
+      "radius": 4.2,
+      "intensity": 0.78,
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_cloth"
+    },
+    {
+      "id": "atm_feat_a02_stall_goods:lantern_0",
+      "name": "feat_a02_stall_goods 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 7.46,
+      "y": -3.28,
+      "radius": 4.2,
+      "intensity": 0.78,
+      "layer": 0,
+      "sourceInstanceId": "feat_a02_stall_goods"
+    }
+  ],
+  "dependencies": {
+    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
+    "buildings": [
+      {
+        "instanceId": "bldg_a02_minju_4bay",
+        "recipeId": "minju_courtyard",
+        "revision": "v1",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+      },
+      {
+        "instanceId": "bldg_a02_zahuopu",
+        "recipeId": "zahuopu_shop",
+        "revision": "v1",
+        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8"
+      },
+      {
+        "instanceId": "bldg_a02_chaguan",
+        "recipeId": "chaguan_shop",
+        "revision": "v1",
+        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941"
+      }
+    ],
+    "features": [
+      {
+        "instanceId": "feat_a02_stall_cloth",
+        "kind": "market_stall",
+        "partsUsed": [
+          "feature:market_stall",
+          "lantern_silk_warm",
+          "market_variant:cloth"
+        ]
+      },
+      {
+        "instanceId": "feat_a02_stall_goods",
+        "kind": "market_stall",
+        "partsUsed": [
+          "feature:market_stall",
+          "lantern_silk_warm",
+          "market_variant:goods"
+        ]
+      }
+    ],
+    "partsUsed": [
+      "door_double",
+      "feature:market_stall",
+      "frame_timber_courtyard",
+      "frame_timber_shop_porch",
+      "lantern_silk_warm",
+      "lattice_window",
+      "market_variant:cloth",
+      "market_variant:goods",
+      "plinth_bluestone_std",
+      "prop_ceramic_jar",
+      "prop_wood_crate",
+      "roof_xuanshan_tiles",
+      "roof_yingshan_tiles",
+      "shop_counter_open",
+      "sign_banner_herb",
+      "sign_banner_tea",
+      "sign_plaque_horizontal",
+      "wall_brick"
+    ],
+    "regionRecipe": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
+      "sha256": "d44efdb5798c82b461e60e50d07afa02b7c65c612e411f1366d5e70657185806"
+    },
+    "worldContract": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
+    },
+    "buildingRecipes": [
+      {
+        "recipe": "minju_courtyard",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "instances": [
+          "bldg_a02_minju_4bay"
+        ]
+      },
+      {
+        "recipe": "zahuopu_shop",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\zahuopu_shop.json",
+        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8",
+        "instances": [
+          "bldg_a02_zahuopu"
+        ]
+      },
+      {
+        "recipe": "chaguan_shop",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
+        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941",
+        "instances": [
+          "bldg_a02_chaguan"
+        ]
+      }
+    ]
+  }
+}

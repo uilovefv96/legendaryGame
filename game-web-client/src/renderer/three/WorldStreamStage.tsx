@@ -42,8 +42,14 @@ import {
   isWorldPointWalkable,
   isWorldSegmentClear,
   loadEditorExportForWorldPreview,
+  pickManifestSpawnPoint,
   type WorldA01ArtRevision,
+  type WorldStreamManifest,
 } from './worldManifest';
+import {
+  loadCityCoreWorldManifest,
+  loadSingleRegionWorldManifest,
+} from '../../data/cityCoreAtlas';
 import {
   createProceduralPropTexture,
   getPropPrefab,
@@ -101,8 +107,15 @@ export function WorldStreamStage() {
     if (!import.meta.env.DEV) return 'props';
     return new URLSearchParams(location.search).get('a01') === 'props' ? 'props' : 'v2';
   }, []);
+  const initialAtlasRequest = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const regionMeta = params.get('regionMeta')?.trim() || '';
+    if (regionMeta) return { kind: 'region' as const, url: regionMeta };
+    if (params.get('atlas') === 'city') return { kind: 'city' as const, url: '' };
+    return { kind: 'default' as const, url: '' };
+  }, []);
   const [overrideNonce, setOverrideNonce] = useState(0);
-  const { manifest, overrideWarning, hasEditorOverride } = useMemo(() => {
+  const defaultWorld = useMemo(() => {
     const loaded = loadEditorExportForWorldPreview();
     return {
       manifest: createDefaultWorldManifest({ a01Art, clientOverride: loaded.client }),
@@ -110,8 +123,78 @@ export function WorldStreamStage() {
       hasEditorOverride: Boolean(loaded.client),
     };
   }, [a01Art, overrideNonce]);
+  const [customManifest, setCustomManifest] = useState<WorldStreamManifest | null>(null);
+  const [atlasMode, setAtlasMode] = useState<'default' | 'city' | 'region'>('default');
+  const [atlasLoading, setAtlasLoading] = useState(false);
+  const [atlasNotice, setAtlasNotice] = useState('');
+  const manifest = customManifest ?? defaultWorld.manifest;
+  const overrideWarning = atlasNotice || defaultWorld.overrideWarning;
+  const hasEditorOverride = !customManifest && defaultWorld.hasEditorOverride;
   const router = useMemo(() => createWorldRouter(manifest), [manifest]);
-  const a01NavVersion = manifest.navVersions.A01 ?? '';
+  const a01NavVersion = manifest.navVersions.A01 ?? Object.values(manifest.navVersions)[0] ?? '';
+
+  const switchToDefaultSuburb = () => {
+    setCustomManifest(null);
+    setAtlasMode('default');
+    setAtlasNotice('');
+    setBlockedHint('');
+  };
+
+  const switchToCityCoreAtlas = async () => {
+    setAtlasLoading(true);
+    setAtlasNotice('正在加载临川大主城 (A01~A06)…');
+    try {
+      const res = await loadCityCoreWorldManifest();
+      if (res.manifest) {
+        setCustomManifest(res.manifest);
+        setAtlasMode('city');
+        setAtlasNotice('');
+        setBlockedHint('');
+      } else {
+        setAtlasNotice(res.errors[0] || `临川大主城加载失败（已就绪 ${res.loadedCount}/6）`);
+      }
+    } finally {
+      setAtlasLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (initialAtlasRequest.kind === 'default') return;
+    let cancelled = false;
+    setAtlasLoading(true);
+    if (initialAtlasRequest.kind === 'city') {
+      setAtlasNotice('正在加载临川大主城 (A01~A06)…');
+      void loadCityCoreWorldManifest().then((res) => {
+        if (cancelled) return;
+        setAtlasLoading(false);
+        if (res.manifest) {
+          setCustomManifest(res.manifest);
+          setAtlasMode('city');
+          setAtlasNotice('');
+          setBlockedHint('');
+        } else {
+          setAtlasNotice(res.errors[0] || `临川大主城加载失败（已就绪 ${res.loadedCount}/6）`);
+        }
+      });
+    } else if (initialAtlasRequest.kind === 'region') {
+      setAtlasNotice(`正在加载区域 ${initialAtlasRequest.url}…`);
+      void loadSingleRegionWorldManifest(initialAtlasRequest.url).then((res) => {
+        if (cancelled) return;
+        setAtlasLoading(false);
+        if (res.manifest) {
+          setCustomManifest(res.manifest);
+          setAtlasMode('region');
+          setAtlasNotice('');
+          setBlockedHint('');
+        } else {
+          setAtlasNotice(res.error || `区域加载失败：${initialAtlasRequest.url}`);
+        }
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [initialAtlasRequest]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [quality, setQuality] = useState<GraphicsQualityPresetId>('high');
@@ -237,7 +320,7 @@ export function WorldStreamStage() {
 
     // 阶段 2 古风动态氛围层（清单驱动水域波纹 Shader + 酒旗/竹木芦苇行波风动 + 桥栏只遮下身 + 分层夜灯）
     const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones, manifest.waterZones, {
-      hideB01Placeholder: Boolean(manifest.chunks['c1_r1']?.sceneUrl),
+      hideB01Placeholder: Boolean(manifest.chunks['c1_r1']?.sceneUrl) || manifest.worldId !== 'jianghu-suburb-01',
     });
     scene.add(atmosphere.group);
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
@@ -393,7 +476,12 @@ export function WorldStreamStage() {
     };
 
     const loadChunk = (coord: ChunkCoord, targetLod: ChunkLod): ChunkMeshResource => {
-      const entry = manifest.chunks[coord.key];
+      const entry = manifest.chunks[coord.key] ?? {
+        col: coord.col,
+        row: coord.row,
+        biome: 'city-gate' as const,
+        title: coord.key,
+      };
       const texture = createWuxiaChunkTexture(entry, coord, targetLod, showGridRef.current);
       const mat = new THREE.MeshBasicMaterial({ map: texture, depthWrite: true });
       const mesh = new THREE.Mesh(chunkGeo, mat);
@@ -779,8 +867,9 @@ export function WorldStreamStage() {
     };
     resize();
 
-    let px = 860;
-    let py = 480;
+    const spawnPoint = pickManifestSpawnPoint(manifest);
+    let px = spawnPoint.x;
+    let py = spawnPoint.y;
     let heroPath: StreetPoint[] = [];
     let yaw = 0.6;
     let walkPhase = 0;
@@ -849,7 +938,9 @@ export function WorldStreamStage() {
     let last = performance.now();
     let lastStatsReport = 0;
     let footstepAccum = 0;
-    let lastZoneTitle = manifest.chunks['c0_r0']?.title ?? '';
+    const spawnChunk = worldPointToChunk(px, py, manifest.grid.chunkSize);
+    let lastZoneTitle = manifest.chunks[spawnChunk.key]?.title ?? manifest.name;
+    setCurrentZone(`${lastZoneTitle} (${spawnChunk.key})`);
     let zoneBannerText = '';
     let zoneBannerTimer = 0;
 
@@ -915,7 +1006,17 @@ export function WorldStreamStage() {
         }
       } else if (!qingshanAction) {
         if (cruiseRef.current && heroPath.length === 0) {
-          const dest = px < 2200 ? { x: 3520, y: 2580 } : { x: 860, y: 480 };
+          let dest: StreetPoint;
+          if (manifest.worldId === 'jianghu-suburb-01') {
+            dest = px < 2200 ? { x: 3520, y: 2580 } : { x: 860, y: 480 };
+          } else if (manifest.landmarks.length >= 2) {
+            const farthest = manifest.landmarks.reduce((best, lm) =>
+              Math.hypot(lm.x - px, lm.y - py) > Math.hypot(best.x - px, best.y - py) ? lm : best
+            );
+            dest = { x: farthest.x, y: farthest.y };
+          } else {
+            dest = spawnPoint;
+          }
           heroPath = router({ x: px, y: py }, dest);
         }
         if (heroPath.length > 0) {
@@ -1547,6 +1648,22 @@ export function WorldStreamStage() {
               <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
               {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
               {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
+              <button
+                type="button"
+                aria-pressed={atlasMode === 'city'}
+                disabled={atlasLoading}
+                onClick={() => void switchToCityCoreAtlas()}
+              >
+                临川大主城 (A01~A06)
+              </button>
+              <button
+                type="button"
+                aria-pressed={atlasMode === 'default'}
+                disabled={atlasLoading}
+                onClick={switchToDefaultSuburb}
+              >
+                默认城郊
+              </button>
               {hasEditorOverride && (
                 <button
                   type="button"
@@ -1567,11 +1684,21 @@ export function WorldStreamStage() {
               <button type="button" aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
                 {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
               </button>
-              <button type="button" onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
-              <button type="button" onClick={() => teleportRef.current(2923, 680)}>城外官道 (c2_r0)</button>
-              <button type="button" onClick={() => teleportRef.current(1595, 1695)}>竹溪石桥 (c1_r1)</button>
-              <button type="button" onClick={() => teleportRef.current(2065, 1525)}>南桥遇敌 (B01)</button>
-              <button type="button" onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
+              {atlasMode === 'default' ? (
+                <>
+                  <button type="button" onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
+                  <button type="button" onClick={() => teleportRef.current(2923, 680)}>城外官道 (c2_r0)</button>
+                  <button type="button" onClick={() => teleportRef.current(1595, 1695)}>竹溪石桥 (c1_r1)</button>
+                  <button type="button" onClick={() => teleportRef.current(2065, 1525)}>南桥遇敌 (B01)</button>
+                  <button type="button" onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
+                </>
+              ) : (
+                manifest.landmarks.slice(0, 12).map((lm) => (
+                  <button type="button" key={lm.id} onClick={() => teleportRef.current(lm.x, lm.y)}>
+                    {lm.name} ({lm.chunkKey})
+                  </button>
+                ))
+              )}
               {import.meta.env.DEV && (
                 <button type="button" onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>
               )}
