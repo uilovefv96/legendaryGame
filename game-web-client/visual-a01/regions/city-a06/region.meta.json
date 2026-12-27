@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A06 · 客栈与民居坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:29:29.331349Z",
+  "generatedAt": "2026-12-27T16:58:29.952355Z",
   "seed": 20261206,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 515768,
-        "sha256": "3e51806de4d012254a410487c2c9cb4a717f8fe68168041a13103209055ba065"
+        "bytes": 315274,
+        "sha256": "9c11e637c8d17165fa922c426284bf67212156ac2bfda49004eb6a893d53f196"
       },
       "height": {
         "path": "height.png",
-        "bytes": 375546,
-        "sha256": "0b7c10aed3e5731ae0945b2870c438f435bbb45e368517827965602e08a35044"
+        "bytes": 395199,
+        "sha256": "fd3057d5237969c22a21c83f40d6d7718e04c160f26ea8720a67f8f1bfb72f07"
       },
       "light": {
         "path": "light.png",
-        "bytes": 251368,
-        "sha256": "4468a5667d2b68228b469ca4d4b4a2734b69efdb74168a0aff23c87c24dc224c"
+        "bytes": 272230,
+        "sha256": "24bf02d41d1fdc51c986091b5a8476f43ae96f9ce259bc524a2d533a4102d904"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c0_r0_scene.webp",
       "height": "chunks/c0_r0_height.png",
       "light": "chunks/c0_r0_light.png",
-      "sceneBytes": 263378,
+      "sceneBytes": 155470,
       "sha256": {
-        "scene": "aaae5aaca73dd597553403dee75ad33cc816c82c2cf825257c92eb4496280b12",
-        "height": "d35ab81e48d24a582332335a9e09ec824f3736f1a438ea84b51a319c752ffdb1",
-        "light": "54910b55d21cbe2579409c47e97052ac7ec4d90350ab007474dfcfb085f826ac"
-      }
+        "scene": "9ac1745db6e16a03ded499bd3d198e13ab40a8bb3c2f224e412888b2f1eec396",
+        "height": "3e57a5a808cd2e7de1fbdc6cb7f4ab6dbba1f7332c5bfd64291888fc30231f8c",
+        "light": "a2d2d2dffa5b6e65ced469549cfd304107fe9318bdc7a63c1c0c02b5bc8ec90c",
+        "snowScene": "a66068d03cb0d8bb72bd61de3ab0f216eb5746b09efd427b87c5f78887b2d711",
+        "snowMask": "5636c901130a77c349e120b53ed094b255eadc3f77737cb1fe5012319b1279b1"
+      },
+      "snowScene": "chunks/c0_r0_snow_scene.webp",
+      "snowMask": "chunks/c0_r0_snow_mask.png",
+      "snowSceneBytes": 126626
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c1_r0_scene.webp",
       "height": "chunks/c1_r0_height.png",
       "light": "chunks/c1_r0_light.png",
-      "sceneBytes": 258988,
+      "sceneBytes": 157370,
       "sha256": {
-        "scene": "423177223958f3c29b8a6e6f6185520b43e1b2a8066a077dc1ba41f677b91733",
-        "height": "03f04d83d1244ba27a968b7bf96de8766356f105759a6f2f9b609b8c8af458ac",
-        "light": "2d65d18d03315ded83abb9a6126d7a0f430881ab06a209a878d76edb88a19950"
-      }
+        "scene": "2d7589ddc67ca096c2d793c48665586a1bb61e73dea955a5b9f36d4f9e5a9a7e",
+        "height": "55076256783bb23cf215c45964431ccaf1d45c2cf20d603b28c021da3948af16",
+        "light": "c4a58518ea2b708065950b612208157c8aea9bc766a870261f4123246e6345c3",
+        "snowScene": "78cf09b9097a35562ea0a27264c758a336e66399644468be5d2bfab48f01c481",
+        "snowMask": "2980f3ac9a3ce3dd1c933dd9f05f320ca1979a47293b029cfb418e19597e0a53"
+      },
+      "snowScene": "chunks/c1_r0_snow_scene.webp",
+      "snowMask": "chunks/c1_r0_snow_mask.png",
+      "snowSceneBytes": 125816
     }
   ],
   "buildings": [
@@ -1925,5 +1937,17 @@
       2048,
       1024
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/round-01/A01-v1.png",
+      "sha256": "1cca184e46004dcbe739c4a7aeae7d3512509fb78fd2d30c129f9d524226ea8d"
+    },
+    "edgeCorrelation": {
+      "clear": 0.6493,
+      "snow": 0.5933
+    }
   }
 }

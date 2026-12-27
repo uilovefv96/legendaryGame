@@ -717,7 +717,7 @@ CITY_FEATURE_KINDS = (
     "courtyard_wall",
     "plaza_monument",
 )
-ALL_CITY_FEATURE_KINDS = CITY_FEATURE_KINDS + ("ancient_tree",)
+ALL_CITY_FEATURE_KINDS = CITY_FEATURE_KINDS + ("ancient_tree", "stone_well")
 CITY_FEATURE_MAX_HEIGHT_M = 11.4
 
 
@@ -1436,6 +1436,35 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                 "leanDeg": lean_deg,
                 "leanM": lean_m,
                 "seed": tree_seed,
+            }
+        )
+
+    elif kind == "stone_well":
+        # 古镇核心市井古石井（八角青石井台 + 辘轳木架 + 小瓦井亭 + 井旁木桶）
+        well_r = max(0.85, min(1.5, float(params.get("radiusM", 1.15))))
+        with_roof = bool(params.get("withRoof", True))
+        total_h = 3.15 if with_roof else 1.85
+        footprint_blocks.append(
+            {
+                "id": f"{iid}:well_base",
+                "label": "古石井井台",
+                "layer": 0,
+                "paddingMode": "raw",
+                "points": _rect_poly_world(-well_r, well_r, -well_r, well_r, origin, rot_deg),
+            }
+        )
+        parts_used.append("feature_prop:ancient_stone_well")
+        eave_bounds = _make_eave_bounds_world(
+            ex=well_r + (0.45 if with_roof else 0.15),
+            ey=well_r + (0.45 if with_roof else 0.15),
+            total_h=total_h,
+            origin=origin,
+            rot_deg=rot_deg,
+        )
+        geom_ctx.update(
+            {
+                "radiusM": well_r,
+                "withRoof": with_roof,
             }
         )
 
@@ -2214,10 +2243,10 @@ def _build_curved_tile_roof(
                     mat_cap,
                     sides=8,
                 )
-            # 飞檐翼角起翘
+            # 飞檐翼角起翘（加强古风举折翘尖剪影，打破 45° 斜视角下的直线方块感）
             tip = (sx * eave_x, sy * eave_y, roof_z(eave_y, sx * eave_x) + 0.085)
-            curl_len = 0.36 if is_xieshan else 0.24
-            curl_h = 0.32 if is_xieshan else 0.22
+            curl_len = 0.46 if is_xieshan else 0.32
+            curl_h = 0.42 if is_xieshan else 0.29
             for k in range(5):
                 t0, t1 = k / 5.0, (k + 1) / 5.0
                 q0 = (tip[0] + sx * curl_len * t0, tip[1] + sy * (curl_len * 0.85) * t0, tip[2] + curl_h * t0 * t0)
@@ -3298,8 +3327,12 @@ def _add_carved_stone_lion(
     side_x: int,
     scale: float,
     fm: dict[str, Any],
+    *,
+    col: Any = None,
+    xf: Any = None,
+    created_objs: list[Any] | None = None,
 ) -> None:
-    """可复用威严须弥座蹲踞青石狮（供古城门与府邸宅门楼共用，面朝局部 -Y）。"""
+    """可复用威严须弥座蹲踞青石狮（优先实例化本机已归档的混元 3D 青石狮精模，缺失时无缝回退程序雕塑）。"""
     s = float(scale)
     # 三级带线脚须弥青石狮座（底座 + 束腰 + 莲瓣台面）
     stone_p.box((lx, ly, 0.18 * s), (0.96 * s, 1.06 * s, 0.36 * s), fm["plinth"])
@@ -3307,8 +3340,42 @@ def _add_carved_stone_lion(
     stone_p.box((lx, ly, 0.62 * s), (0.74 * s, 0.84 * s, 0.28 * s), fm["plinth"])
     stone_p.box((lx, ly, 0.80 * s), (0.86 * s, 0.96 * s, 0.11 * s), fm["stone"])
 
-    # 蹲踞石狮主体（饱满分段造型：后臀、昂胸、粗壮前肢、阔口狮首、卷曲狮鬃与绣球）
     zb = 0.855 * s
+    if col is not None and xf is not None:
+        try:
+            import bpy
+            from mathutils import Vector
+            from kit.asset_loader import get_or_create_asset_library
+
+            lib = get_or_create_asset_library(bpy.context.scene)
+            hy_key = lib.load_hunyuan_glb(
+                "prop-stone-lion-v1",
+                alias="hy_stone_lion",
+                target_height=1.22,
+                decimate_ratio=0.04,
+                hue=0.50,
+                sat=0.55,
+                val=0.72,
+            )
+            if hy_key:
+                world_pos = xf @ Vector((lx, ly, zb - 0.03 * s))
+                rot_z = xf.to_euler("XYZ").z + math.radians(-12.0 * side_x)
+                spawned = lib.spawn(
+                    hy_key,
+                    col,
+                    (world_pos.x, world_pos.y, world_pos.z),
+                    rot_z=rot_z,
+                    scale=s,
+                )
+                for ob in spawned:
+                    _tag_structure_role(ob)
+                    if created_objs is not None:
+                        created_objs.append(ob)
+                return
+        except Exception:
+            pass
+
+    # 回退程序化蹲踞石狮主体（无本地混元原包时保底）
     # 后臀与蜷腿
     stone_p.box((lx, ly + 0.16 * s, zb + 0.24 * s), (0.48 * s, 0.46 * s, 0.46 * s), fm["lion_stone"])
     for sx_h in (-1, 1):
@@ -3362,26 +3429,59 @@ def _add_hanging_lantern_with_light(
     lan_mat = fm["lantern_red"] if is_red else fm["lantern_warm"]
     if hang_top_z > lz + lan_h * 0.5 + 0.04:
         wood_p.rod((lx, ly, hang_top_z), (lx, ly, lz + lan_h * 0.5), 0.015, fm["brass"], sides=6)
-    _add_turned(
-        detail_p,
-        lx,
-        ly,
-        lz - lan_h * 0.5,
-        [
-            (0.0, lan_r * 0.42),
-            (0.08 * lan_h, lan_r * 0.68),
-            (0.25 * lan_h, lan_r * 0.98),
-            (0.50 * lan_h, lan_r * 1.05),
-            (0.75 * lan_h, lan_r * 0.96),
-            (0.92 * lan_h, lan_r * 0.66),
-            (lan_h, lan_r * 0.42),
-        ],
-        lan_mat,
-        sides=12,
-    )
-    detail_p.box((lx, ly, lz + lan_h * 0.52), (lan_r * 0.94, lan_r * 0.94, 0.05), fm["plaque"])
-    detail_p.box((lx, ly, lz - lan_h * 0.52), (lan_r * 0.90, lan_r * 0.90, 0.05), fm["plaque"])
-    detail_p.rod((lx, ly, lz - lan_h * 0.55), (lx, ly, lz - lan_h * 0.55 - 0.16), 0.024, fm["accent"], end=0.04, sides=6)
+
+    spawned_hunyuan = False
+    if is_red:
+        try:
+            from kit.asset_loader import get_or_create_asset_library
+
+            lib = get_or_create_asset_library(bpy.context.scene)
+            hy_key = lib.load_hunyuan_glb(
+                "prop-silk-lantern-v1",
+                alias="hy_silk_lantern",
+                target_height=lan_h * 1.35,
+                decimate_ratio=0.03,
+                hue=0.50,
+                sat=0.92,
+                val=0.88,
+            )
+            if hy_key:
+                world_pos = xf @ Vector((lx, ly, lz - lan_h * 0.68))
+                spawned = lib.spawn(
+                    hy_key,
+                    col,
+                    (world_pos.x, world_pos.y, world_pos.z),
+                    rot_z=xf.to_euler("XYZ").z,
+                    scale=1.0,
+                )
+                for ob in spawned:
+                    _tag_structure_role(ob)
+                    created_objs.append(ob)
+                spawned_hunyuan = True
+        except Exception:
+            spawned_hunyuan = False
+
+    if not spawned_hunyuan:
+        _add_turned(
+            detail_p,
+            lx,
+            ly,
+            lz - lan_h * 0.5,
+            [
+                (0.0, lan_r * 0.42),
+                (0.08 * lan_h, lan_r * 0.68),
+                (0.25 * lan_h, lan_r * 0.98),
+                (0.50 * lan_h, lan_r * 1.05),
+                (0.75 * lan_h, lan_r * 0.96),
+                (0.92 * lan_h, lan_r * 0.66),
+                (lan_h, lan_r * 0.42),
+            ],
+            lan_mat,
+            sides=12,
+        )
+        detail_p.box((lx, ly, lz + lan_h * 0.52), (lan_r * 0.94, lan_r * 0.94, 0.05), fm["plaque"])
+        detail_p.box((lx, ly, lz - lan_h * 0.52), (lan_r * 0.90, lan_r * 0.90, 0.05), fm["plaque"])
+        detail_p.rod((lx, ly, lz - lan_h * 0.55), (lx, ly, lz - lan_h * 0.55 - 0.16), 0.024, fm["accent"], end=0.04, sides=6)
 
     light_world = xf @ Vector((lx, ly - 0.08, lz - 0.06))
     ldata = bpy.data.lights.new(f"{instance_id}_FeatLight_{l_idx}", type="POINT")
@@ -3687,12 +3787,22 @@ def assemble_city_feature(
             for gi in range(3):
                 detail_p.box(((gi - 1) * 0.62, pq_y - 0.06, pq_z), (0.34, 0.03, 0.38), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
 
-        # 5) 门洞两侧威严青石狮座与精雕蹲踞石狮（复用 _add_carved_stone_lion）
+        # 5) 门洞两侧威严青石狮座与精雕蹲踞石狮（优先混元 3D 精模，复用 _add_carved_stone_lion）
         if with_lions:
             lion_cx = ctx["lionCx"]
             lion_cy = ctx["lionCy"]
             for side_x in (-1, 1):
-                _add_carved_stone_lion(stone_p, side_x * lion_cx, lion_cy, side_x, lion_scale, fm)
+                _add_carved_stone_lion(
+                    stone_p,
+                    side_x * lion_cx,
+                    lion_cy,
+                    side_x,
+                    lion_scale,
+                    fm,
+                    col=col,
+                    xf=xf,
+                    created_objs=created_objs,
+                )
 
         # 6) 城墙旧木官府告示榜
         if with_notice:
@@ -4045,11 +4155,21 @@ def assemble_city_feature(
                         _tag_structure_role(ob)
                         created_objs.append(ob)
 
-                # 宅门楼前一对精致威严府门青石蹲狮
+                # 宅门楼前一对精致威严府门青石蹲狮（优先混元 3D 精模）
                 if with_lions:
                     for side_x in (-1, 1):
                         lx = gate_cx + side_x * ctx["lionCxOff"]
-                        _add_carved_stone_lion(stone_p, lx, ctx["lionCy"], side_x, 0.76, fm)
+                        _add_carved_stone_lion(
+                            stone_p,
+                            lx,
+                            ctx["lionCy"],
+                            side_x,
+                            0.76,
+                            fm,
+                            col=col,
+                            xf=xf,
+                            created_objs=created_objs,
+                        )
 
                 # 檐下双大红灯笼 + 柔和暖点光
                 for l_idx, anchor in enumerate(meta["lanternAnchors"]):
@@ -4220,6 +4340,83 @@ def assemble_city_feature(
             ob_leaf = leaf_p.flush(f"{iid}_AncientTreeCanopy", col, smooth=False)
             _tag_structure_role(ob_leaf)
             created_objs.append(ob_leaf)
+
+        # 4) 树根盘叠加 Poly Haven CC0 写实苔石、蕨类与古树冠层次，彻底柔化硬边
+        try:
+            from kit.asset_loader import get_or_create_asset_library
+
+            lib = get_or_create_asset_library(bpy.context.scene)
+            k_tree = lib.load("island_tree_01", alias="cc0_city_sophora", sat=0.68, val=0.62, target_height=min(height_m * 0.96, 7.6))
+            k_fern = lib.load("fern_02", alias="cc0_city_fern", sat=0.70, val=0.64, target_height=0.48)
+            k_rock = lib.load("boulder_01", alias="cc0_city_boulder", sat=0.58, val=0.68, target_max_dim=0.72)
+            base_w = xf @ Vector((0.0, 0.0, -0.02))
+            for ob in lib.spawn(k_tree, col, (base_w.x, base_w.y, base_w.z), rot_z=lean_rad, scale=0.88):
+                _tag_structure_role(ob)
+                created_objs.append(ob)
+            for bi in range(4):
+                ba = lean_rad + bi * (pi * 0.5) + tree_rng.uniform(-0.35, 0.35)
+                br = trunk_r * 1.15 + tree_rng.uniform(0.18, 0.42)
+                bp = xf @ Vector((cos(ba) * br, sin(ba) * br, -0.02))
+                for ob in lib.spawn(k_rock if bi % 2 == 0 else k_fern, col, (bp.x, bp.y, bp.z), rot_z=tree_rng.uniform(0, 6.28), scale=tree_rng.uniform(0.65, 1.05)):
+                    _tag_structure_role(ob)
+                    created_objs.append(ob)
+        except Exception:
+            pass
+
+    elif kind == "stone_well":
+        well_r = ctx["radiusM"]
+        with_roof = ctx["withRoof"]
+        # 1) 八角风化青石井台 + 井栏 + 幽深水面
+        _add_turned(stone_p, 0.0, 0.0, 0.0, [(0.0, well_r * 1.04), (0.14, well_r * 1.00), (0.18, well_r * 0.94)], fm["plinth"], sides=8)
+        _add_turned(stone_p, 0.0, 0.0, 0.18, [(0.0, well_r * 0.66), (0.68, well_r * 0.62), (0.76, well_r * 0.70), (0.82, well_r * 0.54)], fm["stone"], sides=8)
+        _add_turned(detail_p, 0.0, 0.0, 0.24, [(0.0, well_r * 0.46), (0.36, well_r * 0.46)], fm["gate_interior"], sides=8)
+
+        # 2) 双木立柱 + 摇柄辘轳卷轴 + 井旁旧木水桶
+        post_x = well_r * 0.78
+        post_h = 2.18 if with_roof else 1.72
+        for sx in (-1, 1):
+            wood_p.rod((sx * post_x, 0.0, 0.14), (sx * post_x, 0.0, post_h), 0.068, fm["wood"], sides=8)
+            stone_p.box((sx * post_x, 0.0, 0.22), (0.20, 0.20, 0.18), fm["plinth"])
+        wood_p.rod((-post_x - 0.10, 0.0, 1.42), (post_x + 0.18, 0.0, 1.42), 0.048, fm["accent"], sides=8)
+        _add_turned(detail_p, well_r * 0.82, -well_r * 0.55, 0.16, [(0.0, 0.15), (0.34, 0.19), (0.38, 0.18)], fm["wood"], sides=10)
+        _add_turned(detail_p, well_r * 0.82, -well_r * 0.55, 0.28, [(0.0, 0.185), (0.04, 0.185)], fm["brass"], sides=10)
+
+        # 3) 古朴双坡小瓦井亭顶（带微翘飞檐）
+        if with_roof:
+            wood_p.box((0.0, 0.0, post_h), (post_x * 2.25, 0.16, 0.14), fm["accent"])
+            _build_curved_tile_roof(
+                roof_p,
+                wood_p,
+                z_eave_base=post_h + 0.04,
+                ridge_z=post_h + 0.86,
+                eave_x=well_r + 0.36,
+                eave_y=well_r + 0.28,
+                wall_hx=post_x,
+                wall_hy=0.45,
+                style="xuanshan",
+                corner_lift=0.14,
+                tile_pitch=0.18,
+                mat_tile=fm["tile"],
+                mat_tile_dark=fm["tile_dark"],
+                mat_cap=fm["stone"],
+                mat_wood=fm["wood"],
+                rng=local_rng,
+            )
+
+        # 4) 井台旁点缀写实青苔石与蕨草
+        try:
+            from kit.asset_loader import get_or_create_asset_library
+
+            lib = get_or_create_asset_library(bpy.context.scene)
+            k_fern = lib.load("fern_02", alias="cc0_city_fern", sat=0.70, val=0.64, target_height=0.42)
+            k_grass = lib.load("grass_medium_01", alias="cc0_city_grass", sat=0.66, val=0.66, target_height=0.32)
+            for idx_f, (fx_l, fy_l) in enumerate(((-well_r * 0.92, well_r * 0.52), (well_r * 0.45, well_r * 0.88))):
+                fp = xf @ Vector((fx_l, fy_l, 0.0))
+                for ob in lib.spawn(k_fern if idx_f == 0 else k_grass, col, (fp.x, fp.y, fp.z), rot_z=idx_f * 2.1, scale=0.82):
+                    _tag_structure_role(ob)
+                    created_objs.append(ob)
+        except Exception:
+            pass
 
     else:  # plaza_monument
         base_sz = ctx["baseSizeM"]

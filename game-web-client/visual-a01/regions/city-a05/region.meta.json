@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A05 · 东市商坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:29:25.247733Z",
+  "generatedAt": "2026-12-27T16:58:25.622770Z",
   "seed": 20261205,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 521424,
-        "sha256": "31e250997efbe6ca66675a75c1c1be73ed7bfbee0a4b529eaaa66ee3c4c7b1c0"
+        "bytes": 325204,
+        "sha256": "6fb8c82ff86c2d7fcb4d5100dab3bc4c89e736e37d3ebfdc2033a3261c383bc7"
       },
       "height": {
         "path": "height.png",
-        "bytes": 350032,
-        "sha256": "4c18413aa8c062760a5f4a19209c743fbdc21feda42c823a729bdc55d023e386"
+        "bytes": 391426,
+        "sha256": "b72c35264cf5b54fc51f1ee16a808e2eec52ed2a9cf88bf8eb45f4bbb5bb6d33"
       },
       "light": {
         "path": "light.png",
-        "bytes": 255778,
-        "sha256": "3fe2e7bdbdf7feb2638a7911343fec3987c44ef9765e8087a19c1c744aa1ae49"
+        "bytes": 279942,
+        "sha256": "5896e6feaf394420aedb8c3a7f98bdd4a8721face12b5eda1d76331083794d1d"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c2_r0_scene.webp",
       "height": "chunks/c2_r0_height.png",
       "light": "chunks/c2_r0_light.png",
-      "sceneBytes": 252364,
+      "sceneBytes": 164732,
       "sha256": {
-        "scene": "65fa09c2f1117ffb12a43e8f5c2efb31731e8cf68df1538de20a1c0daeb7e77d",
-        "height": "e8fb8fe391cf7e8c619719ea988bd783b69d5aa49ba552121fbd1949097f10a1",
-        "light": "b792e40985afbfd5648f1ff1c63a9e753482ab75786fb6cf9d1e471b89bd2ee3"
-      }
+        "scene": "471913418f836f536b36129ebcf0fdc987c45a1ec32bbac6057bd6f634f5e76e",
+        "height": "279478dae614b142a66674b767480b25036b5a96a08539d346b010190be4e8f5",
+        "light": "061b1c2763a49f3964bca297cee26bf33ed6b2b51edb4e0eaf0afc8300c12e14",
+        "snowScene": "2e8f2e22631c9025f073e0eb9f7e6b12c9956799caa8caca3188e66f5c4e4c5e",
+        "snowMask": "3d77515ecc06ce4664ff293585228d370dfbfc1f273b3e0f50d8f855b5db7ac7"
+      },
+      "snowScene": "chunks/c2_r0_snow_scene.webp",
+      "snowMask": "chunks/c2_r0_snow_mask.png",
+      "snowSceneBytes": 134422
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c3_r0_scene.webp",
       "height": "chunks/c3_r0_height.png",
       "light": "chunks/c3_r0_light.png",
-      "sceneBytes": 263546,
+      "sceneBytes": 160756,
       "sha256": {
-        "scene": "2d163bfea424c7df3e54ff477b32915834f6c23a7ea1cc406f29fac0db218eda",
-        "height": "37be66b37f74ef7719d44f5405845cdc511f2f0dea729e8c146580e6a946b14f",
-        "light": "a7aadbf8f58e3406b97748642a2c5937486e462b5bf1827efc328e43b3f4028a"
-      }
+        "scene": "c7c9bb01eb3c464fb58a63fa06ffc0c9bebda023e7cd6c7510c0248855a9f319",
+        "height": "57828344614e38da533d8cbdbe3ccb6f9540153ada9a3b8f9c8a7c15b82d6ffe",
+        "light": "9448434758710a9139e72a13792e1a70f49286eec514a80816e4be8d10ff0cdc",
+        "snowScene": "d33fffafaf8e7640c6d7f007e3de3fb73584ccfc335cabdfc7fbdfc05cef3a42",
+        "snowMask": "99f5fa955d9e2eea5ee38ff9acd57b2086cf89a07b83bb7527eacdc955b530fc"
+      },
+      "snowScene": "chunks/c3_r0_snow_scene.webp",
+      "snowMask": "chunks/c3_r0_snow_mask.png",
+      "snowSceneBytes": 130174
     }
   ],
   "buildings": [
@@ -1638,5 +1650,17 @@
       4096,
       1024
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/round-01/A01-v1.png",
+      "sha256": "1cca184e46004dcbe739c4a7aeae7d3512509fb78fd2d30c129f9d524226ea8d"
+    },
+    "edgeCorrelation": {
+      "clear": 0.6493,
+      "snow": 0.5933
+    }
   }
 }

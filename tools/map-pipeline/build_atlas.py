@@ -112,6 +112,245 @@ def _shift_eave_bounds_to_local(eave_bounds: dict[str, Any] | None, ox: float, o
     return eb
 
 
+def _dress_city_organic_scenery(
+    scene: Any,
+    col_ground: Any,
+    col_props: Any,
+    region_meta_inputs: list[dict[str, Any]],
+) -> None:
+    """为主城整图合烘叠加有机生态细节：混元 3D 精模（拴马桩/青石狮）、Poly Haven CC0 苔石/蕨草/古树与穿城水渠。
+
+    所有摆件均做严格安全避让（避开路点、出生点与门洞锚点），仅做视觉柔化，不产生额外幽灵碰撞。
+    """
+    import bpy
+    from mathutils import Vector
+    from kit.asset_loader import get_or_create_asset_library
+    from kit.pbr_materials import build_pbr_material, build_realistic_stream_material
+
+    lib = get_or_create_asset_library(scene)
+    rng = random.Random(20261228)
+
+    # 1) 预加载 Poly Haven CC0 3D 植被/苔石与混元 3D 精模（缺失时单项跳过，不阻塞）
+    cc0_keys: dict[str, str] = {}
+    for aid, alias, kw in (
+        ("fern_02", "city_cc0_fern", {"sat": 0.68, "val": 0.62, "target_height": 0.44}),
+        ("grass_medium_01", "city_cc0_grass", {"sat": 0.65, "val": 0.64, "target_height": 0.34}),
+        ("moss_01", "city_cc0_moss", {"sat": 0.68, "val": 0.58, "target_max_dim": 0.68}),
+        ("boulder_01", "city_cc0_boulder", {"sat": 0.55, "val": 0.66, "target_max_dim": 0.78}),
+        ("coast_rocks_01", "city_cc0_rock", {"sat": 0.54, "val": 0.65, "target_max_dim": 1.15}),
+        ("flower_ursinia", "city_cc0_flower", {"sat": 0.72, "val": 0.74, "target_height": 0.36}),
+        ("island_tree_01", "city_cc0_willow", {"sat": 0.72, "val": 0.64, "target_height": 6.4}),
+    ):
+        try:
+            cc0_keys[aid] = lib.load(aid, alias=alias, **kw)
+        except Exception:
+            pass
+
+    hy_hitching: str | None = None
+    hy_lion: str | None = None
+    try:
+        hy_hitching = lib.load_hunyuan_glb(
+            "prop-hitching-post-v1",
+            alias="hy_city_hitching_post",
+            target_height=1.52,
+            decimate_ratio=0.04,
+            hue=0.50,
+            sat=0.56,
+            val=0.72,
+        )
+    except Exception:
+        hy_hitching = None
+    try:
+        hy_lion = lib.load_hunyuan_glb(
+            "prop-stone-lion-v1",
+            alias="hy_city_guard_lion",
+            target_height=1.18,
+            decimate_ratio=0.04,
+            hue=0.50,
+            sat=0.55,
+            val=0.72,
+        )
+    except Exception:
+        hy_lion = None
+
+    # 收集全城全部可通行关键锚点（门洞、路点、出生点），植被与小品严格避让 >= 1.65m
+    avoid_pts: list[tuple[float, float]] = []
+    for item in region_meta_inputs:
+        ox, oy = float(item["entry"]["atlasCenterWorldM"][0]), float(item["entry"]["atlasCenterWorldM"][1])
+        recipe = item["recipe"]
+        for j in recipe.get("junctions") or []:
+            avoid_pts.append((float(j["x"]) + ox, float(j["y"]) + oy))
+        for sp in recipe.get("spawns") or []:
+            avoid_pts.append((float(sp["x"]) + ox, float(sp["y"]) + oy))
+        for lm in item.get("derived_landmarks") or []:
+            avoid_pts.append((float(lm["x"]) + ox, float(lm["y"]) + oy))
+
+    def is_safe_decor_pt(wx: float, wy: float, min_dist: float = 1.65) -> bool:
+        d2 = min_dist * min_dist
+        for ax, ay in avoid_pts:
+            if (wx - ax) ** 2 + (wy - ay) ** 2 < d2:
+                return False
+        return True
+
+    # 2) 构建可选穿城水渠（青石驳岸 + 动态反光水面 + 沿河垂柳/苔石/蕨草）
+    water_mat = None
+    bank_mat = None
+    for item in region_meta_inputs:
+        ox, oy = float(item["entry"]["atlasCenterWorldM"][0]), float(item["entry"]["atlasCenterWorldM"][1])
+        canals = ((item["recipe"].get("ground") or {}).get("waterCanals")) or []
+        if not canals:
+            continue
+        if water_mat is None:
+            try:
+                water_mat = build_realistic_stream_material()
+                bank_mat = build_pbr_material("City_Canal_MossyBank", "mossy_stone_wall", scale=0.42, sat=0.64, val=0.62, moss_strength=0.35)
+            except Exception:
+                water_mat = None
+        for ci, canal in enumerate(canals):
+            pts = canal.get("points") or []
+            if len(pts) < 2:
+                continue
+            width_m = float(canal.get("widthM", 3.6))
+            p0 = Vector((float(pts[0][0]) + ox, float(pts[0][1]) + oy, 0.0))
+            p1 = Vector((float(pts[1][0]) + ox, float(pts[1][1]) + oy, 0.0))
+            seg = p1 - p0
+            seg_len = seg.length
+            if seg_len < 0.5:
+                continue
+            mid = (p0 + p1) * 0.5
+            ang = math.atan2(seg.y, seg.x)
+            perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
+
+            # 水面条带（标记 ground 角色）
+            bpy.ops.mesh.primitive_plane_add(size=1.0, location=(mid.x, mid.y, 0.045))
+            w_obj = bpy.context.active_object
+            w_obj.name = f"CityCanalWater_{item['entry']['code']}_{ci}"
+            w_obj.scale = (seg_len, width_m, 1.0)
+            w_obj.rotation_euler = (0.0, 0.0, ang)
+            if water_mat is not None:
+                w_obj.data.materials.append(water_mat)
+            for c in list(w_obj.users_collection):
+                c.objects.unlink(w_obj)
+            col_ground.objects.link(w_obj)
+            mark_pass_role(w_obj, "ground")
+
+            # 两侧青石驳岸护堤 + 苔石/蕨草/垂柳
+            for side in (-1.0, 1.0):
+                b_mid = mid + perp * (side * (width_m * 0.5 + 0.28))
+                bpy.ops.mesh.primitive_cube_add(size=1.0, location=(b_mid.x, b_mid.y, 0.24))
+                b_obj = bpy.context.active_object
+                b_obj.name = f"CityCanalBank_{item['entry']['code']}_{ci}_{int(side)}"
+                b_obj.scale = (seg_len + 0.4, 0.56, 0.48)
+                b_obj.rotation_euler = (0.0, 0.0, ang)
+                if bank_mat is not None:
+                    b_obj.data.materials.append(bank_mat)
+                for c in list(b_obj.users_collection):
+                    c.objects.unlink(b_obj)
+                col_props.objects.link(b_obj)
+                mark_pass_role(b_obj, "structure")
+
+                # 沿驳岸点缀苔石与蕨草，彻底打破直岸感
+                n_rocks = max(3, int(seg_len / 2.2))
+                for rk in range(n_rocks):
+                    frac = (rk + 0.5) / n_rocks
+                    rp = p0.lerp(p1, frac) + perp * (side * (width_m * 0.5 + rng.uniform(0.18, 0.62)))
+                    if not is_safe_decor_pt(rp.x, rp.y, min_dist=1.3):
+                        continue
+                    for aid, sc_range in (("coast_rocks_01", (0.55, 0.95)), ("fern_02", (0.7, 1.15)), ("grass_medium_01", (0.65, 1.1))):
+                        if aid in cc0_keys and (aid != "coast_rocks_01" or rk % 2 == 0):
+                            for ob in lib.spawn(
+                                cc0_keys[aid],
+                                col_props,
+                                (rp.x + rng.uniform(-0.28, 0.28), rp.y + rng.uniform(-0.28, 0.28), 0.02),
+                                rot_z=rng.uniform(0.0, 6.28),
+                                scale=rng.uniform(*sc_range),
+                            ):
+                                mark_pass_role(ob, "structure")
+
+            # 岸边点缀 1 株探水垂柳/古树
+            if "island_tree_01" in cc0_keys:
+                tp = p0.lerp(p1, 0.35) + perp * (width_m * 0.5 + 1.15)
+                if is_safe_decor_pt(tp.x, tp.y, min_dist=1.6):
+                    for ob in lib.spawn(cc0_keys["island_tree_01"], col_props, (tp.x, tp.y, 0.0), rot_z=ang + 0.6, scale=0.82):
+                        mark_pass_role(ob, "structure")
+
+    # 3) 全城建筑四角柔化（CC0 苔石/蕨草/野花）+ 客栈/茶肆/城门前混元拴马桩 + 礼制大殿混元青石狮
+    spawned_hitching = 0
+    spawned_lions = 0
+    spawned_foliage = 0
+    for item in region_meta_inputs:
+        ox, oy = float(item["entry"]["atlasCenterWorldM"][0]), float(item["entry"]["atlasCenterWorldM"][1])
+        for bsum in item["building_summaries"]:
+            eb = bsum.get("eaveBounds")
+            if not isinstance(eb, dict):
+                continue
+            corners = eb.get("corners") or []
+            for ci, c_pt in enumerate(corners):
+                wx, wy = float(c_pt[0]) + ox, float(c_pt[1]) + oy
+                if not is_safe_decor_pt(wx, wy, min_dist=1.75):
+                    continue
+                if rng.random() > 0.58:
+                    continue
+                pick = ("fern_02", "grass_medium_01", "moss_01", "boulder_01")[ci % 4]
+                if pick in cc0_keys:
+                    for ob in lib.spawn(
+                        cc0_keys[pick],
+                        col_props,
+                        (wx + rng.uniform(-0.25, 0.25), wy + rng.uniform(-0.25, 0.25), 0.0),
+                        rot_z=rng.uniform(0.0, 6.28),
+                        scale=rng.uniform(0.55, 0.92),
+                    ):
+                        mark_pass_role(ob, "structure")
+                        spawned_foliage += 1
+                if "flower_ursinia" in cc0_keys and rng.random() < 0.25:
+                    for ob in lib.spawn(
+                        cc0_keys["flower_ursinia"],
+                        col_props,
+                        (wx + rng.uniform(-0.35, 0.35), wy + rng.uniform(-0.35, 0.35), 0.0),
+                        rot_z=rng.uniform(0.0, 6.28),
+                        scale=rng.uniform(0.55, 0.85),
+                    ):
+                        mark_pass_role(ob, "structure")
+                        spawned_foliage += 1
+
+            # 客栈/茶肆外侧角放置混元 3D 拴马桩（prop-hitching-post-v1）
+            rec_id = str(bsum.get("recipe") or "")
+            if hy_hitching and rec_id in ("kezhan_inn", "chaguan_shop") and corners:
+                hp_c = corners[0]
+                hx, hy = float(hp_c[0]) + ox, float(hp_c[1]) + oy
+                if is_safe_decor_pt(hx, hy, min_dist=1.55):
+                    for ob in lib.spawn(
+                        hy_hitching,
+                        col_props,
+                        (hx, hy, 0.0),
+                        rot_z=math.radians(float(bsum.get("rotDeg", 0.0))),
+                        scale=0.92,
+                    ):
+                        mark_pass_role(ob, "structure")
+                        spawned_hitching += 1
+
+            # 广场北侧承宣阁与钱庄门阶两侧外角放置混元 3D 青石狮（prop-stone-lion-v1）
+            if hy_lion and rec_id == "qianzhuang_bank" and len(corners) >= 2:
+                for side_idx in (0, 1):
+                    lc = corners[side_idx]
+                    lx, ly = float(lc[0]) + ox, float(lc[1]) + oy
+                    if is_safe_decor_pt(lx, ly, min_dist=1.5):
+                        for ob in lib.spawn(
+                            hy_lion,
+                            col_props,
+                            (lx, ly, 0.0),
+                            rot_z=math.radians(float(bsum.get("rotDeg", 0.0)) + (15.0 if side_idx == 0 else -15.0)),
+                            scale=0.85,
+                        ):
+                            mark_pass_role(ob, "structure")
+                            spawned_lions += 1
+
+    print(
+        f"[build_atlas] 主城有机生态布景完成: CC0 植被苔石={spawned_foliage}, "
+        f"混元拴马桩={spawned_hitching}, 混元青石狮={spawned_lions}"
+    )
+
+
 def build_unified_atlas(
     atlas_path: Path,
     samples: int | None = None,
@@ -464,6 +703,9 @@ def build_unified_atlas(
                 "parts_used": parts_used,
             }
         )
+
+    if not is_nature_atlas:
+        _dress_city_organic_scenery(scene, col_ground, col_props, region_meta_inputs)
 
     if all_gobo_zones:
         gobo_obj = build_canopy_gobo_proxy(col_gobo, sun_dir, all_gobo_zones, mats["bamboo_leaf_dark"], random.Random(202699))
