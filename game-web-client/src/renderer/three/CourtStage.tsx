@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import map from '../../data/a01.json';
+import { previewRevision, rehearsal } from '../../data/qingshan';
 import { point, type StreetPoint } from '../../state/streetNavigation';
 import { advance, project, route, unproject } from '../../state/courtNavigation';
 import { mapVelocityToYaw } from './ThreeActorLayer';
@@ -14,6 +15,10 @@ const stops=landmarks.map(l=>point(l.at));
 const itinerary=[...stops.keys(), ...stops.slice(1,-1).map((_,i)=>stops.length-2-i)];
 const query=new URLSearchParams(location.search);
 const props=import.meta.env.DEV && query.get('art')==='props';
+const candidate=props && query.get('hero')==='qingshan';
+const version=candidate?previewRevision(query.get('rev'),'v1'):'v1';
+const compare={v1:'v2',v2:'v1',v3:'v2',v4:'v3',v5:'v4'}[version];
+const refined=version!=='v1';
 const wide=props || (import.meta.env.DEV && query.get('lens')==='wide');
 const capture=import.meta.env.DEV && query.has('capture');
 const closeUp=props && capture && query.has('pose');
@@ -23,6 +28,7 @@ export function CourtStage(){
   const canvas=useRef<HTMLCanvasElement>(null);
   const go=useRef<(index:number)=>void>(()=>{});
   const practice=useRef(()=>{});
+  const draw=useRef(()=>{});
   const inspect=useRef(()=>{});
   const [detail,setDetail]=useState(false);
   const [heroFailed,setHeroFailed]=useState(false);
@@ -39,10 +45,10 @@ export function CourtStage(){
     const sun=new THREE.DirectionalLight(0xffebca,1.7);
     sun.position.set(-300,540,400);
     const sky=new THREE.HemisphereLight(0xfff6ec,0x726553,1.55);
-    const layers=courtLayers(props?'props':wide?'wide':'base',()=>setFailed(true));
+    const layers=courtLayers(refined?'v2':props?'props':wide?'wide':'base',()=>setFailed(true));
     scene.add(group,layers.back,layers.front,sun,sky);
     const actors=props?null:new ThreeWorldActors(group,width,height,capture?0:undefined);
-    const hero=props?courtHero(group,sun,()=>setHeroFailed(true)):null;
+    const hero=props?courtHero(group,sun,()=>setHeroFailed(true),candidate?version:undefined):null;
     const camera=new THREE.OrthographicCamera(-1,1,1,-1,1,3000);
     camera.position.z=1600;
     let w=1,h=1,zoom=closeUp?4:1,cx=width/2,cy=height/2;
@@ -58,8 +64,10 @@ export function CourtStage(){
     function stop(){next=-1; path=[]; setTour(false); setActive(-1); setBlocked(false)}
     practice.current=()=>{
       if(!hero?.ready || slash || capture) return;
-      stop(); keys.clear(); slash=.001;
+      stop(); keys.clear();
+      if(candidate) hero.perform(true); else slash=.001;
     };
+    draw.current=()=>{if(candidate && !capture && hero?.ready){stop(); keys.clear(); hero.perform(false)}};
     inspect.current=()=>{zoom=zoom>2?1:4; setDetail(zoom>2)};
     function walk(target:StreetPoint,index:number){
       path=route(pos,target);
@@ -82,6 +90,8 @@ export function CourtStage(){
     };
     const down=(e:KeyboardEvent)=>{
       if(props && e.code==='KeyJ' && !e.repeat) practice.current();
+      if(candidate && e.code==='KeyF' && !e.repeat) draw.current();
+      if(candidate && e.code.startsWith('Shift')) keys.add(e.code);
       if(!['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) return;
       e.preventDefault(); if(!e.repeat) stop(); keys.add(e.code);
     };
@@ -104,7 +114,8 @@ export function CourtStage(){
         walk(stops[index],index); pause=.85;
       }
       const previous=pos,old=project(pos);
-      pos=advance(pos,path,held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),dt);
+      const run=candidate && !!held('ShiftLeft','ShiftRight');
+      if(!hero?.action) pos=advance(pos,path,held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),dt,candidate?(run?rehearsal.runSpeed:rehearsal.walkSpeed):map.speed);
       const {x,y}=project(pos);
       const blend=capture?1:1-Math.exp(-dt*9);
       light+=(layers.update(x,y)-light)*blend;
@@ -122,8 +133,8 @@ export function CourtStage(){
         const distance=Math.hypot(pos.x-previous.x,pos.y-previous.y);
         if(slash) slash=distance || slash+dt>=1 ? 0 : slash+dt;
         const swing=pose==='slash' ? .51 : slash;
-        hero.update(x,y,yaw,dt,distance,swing,light,pose==='walk');
-        const state=swing?'attack':distance || pose==='walk'?'walk':'idle';
+        hero.update(x,y,yaw,dt,distance,swing,light,pose==='walk',run);
+        const state=hero.action?.toLowerCase() ?? (swing?'attack':distance || pose==='walk'?(run?'run':'walk'):'idle');
         if(hero.ready && el.dataset.action!==state) el.dataset.action=state;
       }
       actors?.update(dt,capture?0:now/1000,[{key:'self',theme:'hero',mx:x,my:y,heightPx:map.heroHeight,
@@ -150,17 +161,20 @@ export function CourtStage(){
     };
   },[]);
   return <main className="court">
-    <canvas ref={canvas} aria-label="古城门漫游"/>
+    <canvas ref={canvas} aria-label="古城门漫游" data-revision={candidate?version:undefined}/>
     {!capture && <><header>古城门 <a href="?preview=1">返回临川</a>
       {import.meta.env.DEV && !props && <a href={wide?'?preview=a01':'?preview=a01&lens=wide'}>{wide?'切回原镜头':'试用宽镜头'}</a>}
-      {import.meta.env.DEV && <a href={props?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props?'对照旧版':'石狮与灯笼'}</a>}
+      {import.meta.env.DEV && !candidate && <a href={props?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props?'对照旧版':'石狮与灯笼'}</a>}
+      {candidate && <a href={`?preview=a01&art=props&hero=qingshan&rev=${compare}`}>{version.toUpperCase()} · {refined?'对照':'试走'} {compare.toUpperCase()}</a>}
       {props && <small> · 含 AI 生成道具</small>}
+      {props && <a href={candidate?`?preview=asset-lab&rev=${version}`:'?preview=a01&art=props&hero=qingshan&rev=v2'}>{candidate?'角色工作台':'青衫剑客'}</a>}
     </header>
     <nav aria-label="漫游路线">
-      <div role="status">{failed?'地图加载失败，请刷新重试':heroFailed?'剑客加载失败，请刷新重试':blocked?'此处无法通行，请另选落脚点':'点击地面或 WASD 行走 · 滚轮缩放'}</div>
+      <div role="status">{failed?'地图加载失败，请刷新重试':heroFailed?'剑客加载失败，请刷新重试':blocked?'此处无法通行，请另选落脚点':candidate?'点击地面或 WASD 行走 · 按住 Shift 疾跑 · 滚轮缩放':'点击地面或 WASD 行走 · 滚轮缩放'}</div>
       {landmarks.map((l,i)=><button key={l.name} aria-pressed={i===active} onClick={()=>go.current(i)}>{l.name}</button>)}
       <button onClick={()=>go.current(-1)}>{tour?'停止演示':'往返演示'}</button>
       {props && <><button aria-pressed={detail} onClick={()=>inspect.current()}>{detail?'恢复全景':'人物近景'}</button>
+        {candidate && <button onClick={()=>draw.current()}>拔收 · F</button>}
         <button onClick={()=>practice.current()}>演武 · J</button></>}
     </nav></>}
   </main>;

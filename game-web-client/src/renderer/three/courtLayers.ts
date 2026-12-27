@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import map from '../../data/a01.json';
 import { pixels } from '../../state/courtNavigation';
 
-export function courtLayers(revision:'base'|'wide'|'props', fail:()=>void) {
+export function courtLayers(revision:'base'|'wide'|'props'|'v2', fail:()=>void) {
   const width=revision==='base'?map.width:map.reviewWidth;
-  const directory={base:'/assets/maps/a01',wide:'/visual-a01',props:'/visual-a01/props'}[revision];
-  const detailed=revision==='props';
+  const directory=import.meta.env.DEV
+    ? {base:'/assets/maps/a01',wide:'/visual-a01',props:'/visual-a01/props',v2:'/visual-a01/court-v2'}[revision]
+    : '/assets/maps/a01';
+  const detailed=revision==='props'||revision==='v2';
   const loader=new THREE.TextureLoader();
   let light:ImageData | undefined;
   let disposed=false;

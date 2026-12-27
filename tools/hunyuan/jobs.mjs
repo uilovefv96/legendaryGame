@@ -20,9 +20,9 @@ export function status(root, id) {
   catch { throw new Error(`${id}：找不到有效记录，请检查归档目录`); }
   check(record.id === id && record.version === 1, '归档记录与资产 ID 或版本不一致');
   if (record.state === 'archived') {
-    check(record.glb?.name === 'model.glb', '归档记录缺少模型信息');
-    for (const file of [record.glb, record.preview].filter(Boolean)) {
-      check(/^(model\.glb|preview\.(png|jpg|webp))$/.test(file.name) &&
+    check(record.glb?.name === 'model.glb' || record.fbx?.name === 'model.fbx', '归档记录缺少模型信息');
+    for (const file of [record.glb, record.fbx, record.preview].filter(Boolean)) {
+      check(/^(model\.(glb|fbx)|preview\.(png|jpg|webp))$/.test(file.name) &&
         sha256(readBounded(join(dir, file.name), 256 * MiB)) === file.sha256, '归档文件校验失败');
     }
   }
@@ -35,7 +35,22 @@ export async function submit(root, file, id, options, api) {
   check(task, '清单中没有指定任务');
   check(options.postpaidOff === true && Number.isSafeInteger(options.free) && options.free >= task.estimate,
     `须确认已关闭后付费，且该模型可用免费积分不少于 ${task.estimate}`);
-  const body = requestBody(file, task);
+  let body;
+  if (task.input.parent) {
+    const parent = status(root, task.input.parent);
+    const motion = task.params.model === 'hy-3d-motion';
+    const type = motion ? 'fbx' : 'glb';
+    const key = motion ? 'retarget_file' : task.params.model === 'hy-3d-uv' ? 'file' : 'file_3d';
+    check(parent.state === 'archived' && validJob(parent.jobId) && parent[type]?.bytes < 60 * MiB &&
+      (!motion || parent.params.model === 'hy-3d-rigging'), '请先归档匹配的云端上游资产（小于 60 MiB）');
+    if (key === 'file') check(parent.glb.triangles <= 30000, 'UV 输入超过三万面');
+    // 签名链接仅驻留内存。校验下载摘要，防止上游内容被替换或已过期时消耗额度。
+    const result = await api.query(parent.params.model, parent.jobId);
+    const url = result.data?.find(f => f.type?.toLowerCase() === type)?.url;
+    check(result.status === 'completed' && url && sha256(await api.download(url, 60 * MiB)) === parent[type].sha256, '云端原件已过期或与归档不一致');
+    task.input.sha256 = parent[type].sha256;
+    body = { ...task.params, [key]: { url } };
+  } else body = requestBody(file, task);
   const dir = join(root, id);
   mkdirSync(root, { recursive: true });
   // 目录是永久占位：两个工作进程争抢同一修订时只能有一个提交。
@@ -89,9 +104,15 @@ export function importStudio(root, file, id, source) {
 
 async function archive(dir, record, data, api) {
   check(Array.isArray(data), '缺少结果文件列表');
-  const file = data.find(item => String(item?.type).toLowerCase() === 'glb');
-  check(file?.url, '结果没有 GLB，不能用其他格式替代');
-  if (!record.glb) {
+  const fbx = ['hy-3d-rigging', 'hy-3d-motion', 'hy-3d-uv'].includes(record.params.model);
+  const file = data.find(item => String(item?.type).toLowerCase() === (fbx ? 'fbx' : 'glb'));
+  check(file?.url, fbx ? '结果没有 FBX' : '结果没有 GLB，不能用其他格式替代');
+  if (fbx) {
+    const bytes = await api.download(file.url, 256 * MiB);
+    check(/^(Kaydara FBX Binary|; FBX )/.test(bytes.toString('ascii', 0, 24)), '无效 FBX 文件');
+    record.fbx = store(dir, 'model.fbx', bytes);
+    save(dir, record);
+  } else if (!record.glb) {
     const bytes = await api.download(file.url, 256 * MiB);
     const stats = inspectGlb(bytes);
     record.glb = { ...store(dir, 'model.glb', bytes), ...stats };

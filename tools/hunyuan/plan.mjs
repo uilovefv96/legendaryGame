@@ -2,8 +2,9 @@ import { dirname, join } from 'node:path';
 import { lstatSync } from 'node:fs';
 import { check, imageType, MiB, readBounded, sha256 } from './assets.mjs';
 
-// 2026-12-27 公开价格，仅覆盖 Normal 4k，不能据此推断账号余额。
+// 2026-12-27 公开价格，生成仅覆盖 Normal 4k，不能据此推断账号余额。
 const prices = {
+  'hy-3d-rigging': 10, 'hy-3d-motion': 10, 'hy-3d-retopology': 50, 'hy-3d-uv': 10,
   'hy-3d-3.6': { prompt: 50, image: 45 },
   'hy-3d-3.6-flash': { prompt: 30, image: 25 },
 };
@@ -29,15 +30,38 @@ export function loadPlan(file) {
   const totals = {};
   const seen = new Set();
   const tasks = plan.tasks.map(task => {
-    fields(task, ['id', 'model', 'source', 'prompt', 'image']);
+    fields(task, ['id', 'model', 'source', 'prompt', 'image', 'faceCount', 'parent', 'gait']);
     const { id, model, source, prompt, image } = task;
     assetId(id);
     check(!seen.has(id), `重复资产 ID：${id}`);
     seen.add(id);
     check(typeof model === 'string' && Object.hasOwn(prices, model), `${id}：不支持该模型`);
     check(typeof source === 'string' && source.trim() && source.length <= 300, `${id}：请填写输入来源`);
-    check(('prompt' in task) !== ('image' in task), `${id}：prompt 与 image 须二选一`);
+    if (typeof prices[model] === 'number') {
+      const motion = model === 'hy-3d-motion';
+      fields(task, ['id', 'model', 'source', 'parent', ...(motion ? ['prompt'] : []), ...(model === 'hy-3d-rigging' ? ['gait'] : [])]);
+      const input = { parent: assetId(task.parent) };
+      check(input.parent !== id, '不能引用自身');
+      const params = { model };
+      if (motion) {
+        check(typeof prompt === 'string' && prompt.trim() && [...prompt].length <= 128, '动作描述须为 1～128 字符');
+        Object.assign(params, { prompt, duration: 3, enable_mesh: true });
+      }
+      if (model === 'hy-3d-rigging') {
+        check(task.gait === undefined || ['walk', 'run'].includes(task.gait), '步态仅允许 walk 或 run');
+        params.motion_type = task.gait === 'run' ? 34 : 23;
+      }
+      if (model === 'hy-3d-retopology') Object.assign(params, { polygon_type: 'triangle', face_level: 'medium' });
+      const estimate = prices[model];
+      totals[model] = (totals[model] ?? 0) + estimate;
+      return { id, source, params, input, estimate };
+    }
+    check(!('parent' in task) && !('gait' in task) && ('prompt' in task) !== ('image' in task), `${id}：prompt 与 image 须二选一`);
     const params = { model, generate_type: 'Normal', tex_res: '4k', enable_pbr: true, bake_lighting: false };
+    if ('faceCount' in task) {
+      check(model === 'hy-3d-3.6' && Number.isInteger(task.faceCount) && task.faceCount >= 1000 && task.faceCount <= 2000000, '仅标准版允许指定 1000～2000000 目标面数');
+      params.face_count = task.faceCount;
+    }
     let input;
     if ('image' in task) {
       check(typeof image === 'string' && /^[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(image),

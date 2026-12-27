@@ -21,6 +21,31 @@ const done = { status: 'completed', result_credit_consumed: 45, data: [
 ] };
 const quiet = { once: true, log() {} };
 
+test('派生绑定只提交已核验的上游，归档不保留签名链接，拒绝损坏的 FBX', async t => {
+  const {root,file,plan,write}=workspace(t);
+  const child='test-rig-v1';
+  plan.budget['hy-3d-rigging']=10;
+  plan.tasks.push({id:child,model:'hy-3d-rigging',parent:id,source:'检查行走绑定'});
+  write();
+  const api={submit:async()=>({id:job}),query:async()=>done,download:async url=>url===link?glb:png};
+  await submit(root,file,id,options,api);
+  await resume(root,id,api,quiet);
+  await assert.rejects(submit(root,file,child,options,{...api,download:async()=>png}),/与归档不一致/);
+  assert.equal(existsSync(join(root,child)),false);
+  let body;
+  await submit(root,file,child,options,{...api,submit:async value=>{body=value;return {id:job}}});
+  assert.deepEqual(body,{model:'hy-3d-rigging',motion_type:23,file_3d:{url:link}});
+  api.query=async()=>({...done,data:[{type:'FBX',url:link}]});
+  await assert.rejects(resume(root,child,api,quiet),/无效 FBX/);
+  api.download=async()=>Buffer.from('Kaydara FBX Binary  \x00\x1a\x00');
+  await resume(root,child,api,quiet);
+  const record=status(root,child);
+  assert.equal(record.fbx.name,'model.fbx');
+  assert.doesNotMatch(JSON.stringify(record),/private-test|https:/);
+  writeFileSync(join(root,child,'model.fbx'),'损坏');
+  assert.throws(()=>status(root,child),/校验失败/);
+});
+
 function workspace(t) {
   const dir = mkdtempSync(join(tmpdir(), 'legend-hy-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

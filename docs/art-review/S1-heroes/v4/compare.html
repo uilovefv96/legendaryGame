@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青衫剑客 · 交领与行剑</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121b19;color:#eadfc9;font:15px/1.65 'Microsoft YaHei',sans-serif}main{max-width:1410px;padding:22px 3%;margin:auto}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #605339;padding-bottom:10px}small,figcaption{letter-spacing:.13em;color:#d7b67e}h1{font:32px KaiTi,serif;letter-spacing:.13em;margin:6px 0}p{margin:10px 0;color:#c4c9be}button,a{background:#26322d;color:#ede4d2;border:1px solid #695e48;text-decoration:none;font:inherit;cursor:pointer;padding:6px 13px}button:hover,button[aria-pressed=true],a:hover{background:#733b29;border-color:#e1ad6b}#tabs{margin:16px 0}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;background:#1b2521}figcaption{padding:6px 12px}figure a{padding:0;border:0;display:block}img,video{display:block;width:100%;max-height:69vh;object-fit:contain;background:#101715}[hidden]{display:none}@media(max-width:700px){main{padding:12px}section{grid-template-columns:1fr}button,a{padding:4px 8px}img{max-height:53vh}}
+</style>
+<main>
+<header><div><small>江湖录　/　S1.4　·　第四轮</small><h1>青衫剑客 · 交领与行剑</h1></div>
+<nav><a href="http://127.0.0.1:5173/?preview=asset-lab&rev=v4&focus=walk">持剑走动 ↗</a><a href="http://127.0.0.1:5173/?preview=asset-lab&rev=v4&focus=collar">查看衣领 ↗</a><a href="court-v4.jpg">古城门实拍</a></nav></header>
+<nav id="tabs" aria-label="视图"></nav>
+<video muted loop controls playsinline aria-label="V3 与 V4 同相位持剑走路"></video>
+<section hidden><figure><figcaption>V3 · 原样</figcaption><a><img alt="V3"></a></figure><figure><figcaption>V4 · 行剑</figcaption><a><img alt="V4"></a></figure></section>
+<p aria-live="polite"></p><small>Chrome 实机采集　/　图像与录像可离线查看　/　交互预览需本地开发服务</small>
+</main>
+<script>
+const tabs=document.querySelector('#tabs'),video=document.querySelector('video'),pair=document.querySelector('section');
+for(const [label,name,film] of [['正面步态','front',true],['侧面步态','side',true],['斜视 45°','angle',true],['交领与肩线','collar'],['正脸','face'],['斜侧','turn'],['正面定格','front'],['侧面定格','side'],['斜视定格','angle']]){
+ const button=document.createElement('button');button.textContent=label;tabs.append(button);
+ button.onclick=()=>{
+  for(const item of tabs.children)item.setAttribute('aria-pressed',String(item===button));
+  video.pause();video.hidden=!film;pair.hidden=!!film;
+  if(film){video.src=`walk-${name}.mp4`;video.play().catch(()=>{});}
+  else document.querySelectorAll('figure').forEach((figure,i)=>{
+   const suffix=['front','side','angle'].includes(name)?'-14':'';
+   const file=`${name}-v${3+i}${suffix}.jpg`;figure.querySelector('img').src=file;figure.querySelector('a').href=file;
+  });
+  document.querySelector('p').textContent=film?'左 V3，右 V4。前两圈原速，第三圈半速。对照右肘外张、肩部起伏与剑尖轨迹。':(['face','turn'].includes(name)?'减面前头模，同照明与机位。':'游戏档，同照明与机位。')+'点击图片看原尺寸。';
+ };
+}
+tabs.firstElementChild.click();
+</script>
+</html>

@@ -14,6 +14,20 @@ $review = New-Item -ItemType Directory -Path ../legendaryGame-assets/exports/A01
 blender -b ../legendaryGame-assets/maps/city/A01/props-r4/A01-props-v1.blend --python-exit-code 1 -P tools/map-pipeline/export_a01.py -- --cycles-device HIP --wide --detail --out $review.FullName
 ```
 
+## 古城门 V2 · 2026-12-27
+
+[同机位对照](../S1-heroes/v2/compare.html) · [全景](../S1-heroes/v2/court-v2.jpg)。在 `props-r4` 副本上重做瓦脊、檐角、城砖和石板风化，增加旧木榜、陶瓮、竹筐、灌木、枯枝落叶与疏叶投影。保持相机、原可走区、地标位置和 45° 正交投影；目前是静态场景。角色及武器在浏览器实时渲染，未烘进地图。
+
+源工程 `../legendaryGame-assets/maps/city/A01/court-v2-r1/A01-props-v1.blend`，导出 `../legendaryGame-assets/exports/A01/court-v2-r1/`。V2 主文件名沿用导出器约定，以目录区分修订。仓库根重建到新目录的示例（HIP 为本次实测设备）：
+
+```powershell
+blender -b ../legendaryGame-assets/maps/city/A01/props-r4/A01-props-v1.blend --python-exit-code 1 -P tools/map-pipeline/court_v2.py -- --out ../legendaryGame-assets/maps/city/A01/court-v2-review
+$courtReview = New-Item -ItemType Directory -Path ../legendaryGame-assets/exports/A01/court-v2-review -ErrorAction Stop
+blender -b ../legendaryGame-assets/maps/city/A01/court-v2-review/A01-props-v1.blend --python-exit-code 1 -P tools/map-pipeline/export_a01.py -- --cycles-device HIP --wide --detail --out $courtReview.FullName
+```
+
+只交付 `scene.png` 3440×1440、`height.png` 1720×720、`light.png` 430×180 到 `game-web-client/visual-a01/court-v2/`。三件合计 8,818,347 字节。`floor.png` 仅存于素材库。`pnpm test:visual` 在 Web 模块验证双分辨率同站位、狮后和门洞等取景；截图需人工评审。
+
 ## 构图记录
 
 [目标画风](../round-01/A01-v1.png) · [白模渲染](whitebox-v1.png)

@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "bytes": 1394888,
+    "sha256": "f07673ca8c479a058bde46eefee675b9c7546081858b449dd08d09e316422404",
+    "triangles": 14543,
+    "vertices": 13209,
+    "meshes": 1,
+    "materials": 1,
+    "images": 2
+  },
+  "detail": {
+    "bytes": 1775560,
+    "sha256": "4469901295f5eaf72545f33be8c60f7b9cdaf96432145b8f34f2d651b8c93866",
+    "triangles": 21140,
+    "vertices": 17697,
+    "meshes": 1,
+    "materials": 1,
+    "images": 2
+  },
+  "head": {
+    "hero": {
+      "bytes": 324660,
+      "sha256": "c6dc1dfe027378cc0586bb084bb41519c91296c61e4f5604b5a56726f29f1341",
+      "triangles": 10117,
+      "vertices": 5572,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1
+    },
+    "detail": {
+      "bytes": 696716,
+      "sha256": "8723f3ba824948fabbc4f6d00661691f543c8216f81dd8356fea35cc6da283bd",
+      "triangles": 25672,
+      "vertices": 13595,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1
+    }
+  }
+}

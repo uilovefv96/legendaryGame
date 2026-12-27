@@ -1,0 +1,7 @@
+{
+  "budget": {"hy-3d-3.6":45},
+  "tasks":[{
+    "id":"hero-qingshan-v1", "model":"hy-3d-3.6", "faceCount":28000,
+    "image":"A-neutral-v1.png", "source":"S1.4 项目原创青衫剑客 A，负责人选定，ImageGen 单人空手版；仅内部试装"
+  }]
+}

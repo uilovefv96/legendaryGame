@@ -30,7 +30,8 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 
 团队交接先看[四轮设计决策](docs/游戏系统设计决策清单.md)和[S0～S7 进度](plan/实施计划.md)。[A01、B01](docs/art-review/round-01/README.md) 已通过视觉评审，现有临川预览仍为原型。
 
-- [地图资产生产规范](docs/地图资产生产规范.md) · [地图编辑器设计](docs/地图编辑器设计.md) · [美术资产管理规范](docs/美术资产管理规范.md)
+- [地图资产生产规范](docs/地图资产生产规范.md) · [地图编辑器设计](docs/地图编辑器设计.md) · [地图编辑器与角色协作约定](docs/地图编辑器与角色协作约定.md) · [美术资产管理规范](docs/美术资产管理规范.md)
+- [模块化美术资产生产方案](docs/模块化美术资产生产方案.md)：共用人体与捏脸预设、建筑组件、组合配方和复用验收
 - [性能与压测验收标准](docs/性能与压测验收标准.md)：目标、负载与证据要求
 
 - [产品设计](docs/产品设计.md)：产品定位、区域与核心玩法循环
@@ -39,5 +40,7 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 - [协议规划](docs/协议规划.md)：14 字节帧头、Protobuf 消息目录与演进规则
 - [本地运行](docs/本地运行.md)：启动命令、环境变量、Bot 压测与 3D 资产压缩命令
 - [3D角色资产与动画管线方案](docs/3D角色资产与动画管线方案.md)：写实角色、骨骼、换装与压缩红线
+- [角色美术精修规范](docs/角色美术精修规范.md) · [武学动作生产与验收规范](docs/武学动作生产与验收规范.md) · [青衫剑客 V5 垂剑奔跑与古城门实录](docs/art-review/S1-heroes/README.md)
+- [共享动作库与武学系统设计](docs/共享动作库与武学系统设计.md) · [双骨架上身复用试验录像](docs/art-review/S1-heroes/shared-motion.mp4)
 - [实施计划](plan/实施计划.md)：里程碑进度与下一阶段任务清单
 - [ADR-008](docs/adr/ADR-008-客户端主线切换为Web.md) / [ADR-009](docs/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md)：关键架构决策记录

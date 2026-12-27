@@ -6,8 +6,8 @@ import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {new URLSearchParams(location.search).get('preview') === 'a01' ? <CourtStage /> : <App />}
-  </StrictMode>
-);
+const root=createRoot(document.getElementById('root')!);
+const preview=new URLSearchParams(location.search).get('preview');
+if(import.meta.env.DEV && preview==='asset-lab') {
+  void import('./renderer/three/AssetLab').then(({AssetLab})=>root.render(<StrictMode><AssetLab/></StrictMode>));
+} else root.render(<StrictMode>{preview==='a01'?<CourtStage/>:<App/>}</StrictMode>);

@@ -35,8 +35,8 @@ export function clearPath(a: StreetPoint, b: StreetPoint) {
   });
 }
 export const route = buildRoutes(map.junctions.map(point).filter(allowed),allowed,clearPath);
-export function advance(p:StreetPoint, path:StreetPoint[], right:number, up:number, dt:number) {
-  const step = map.speed * Math.min(dt,.05);
+export function advance(p:StreetPoint, path:StreetPoint[], right:number, up:number, dt:number, speed=map.speed) {
+  const step = speed * Math.min(dt,.05);
   if (right || up) {
     path.length=0;
     const k=step/Math.hypot(right,up)/Math.SQRT2;
