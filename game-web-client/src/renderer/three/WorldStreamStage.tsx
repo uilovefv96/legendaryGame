@@ -980,7 +980,7 @@ export function WorldStreamStage() {
             pendingStrike.committed = true;
             if (result) lastSkillName = result.skillName;
           }
-          if (phase === 1) {
+          if (phase >= .999) {
             const finishedAction = qingshanAction;
             qingshanDrawn = finishedAction !== 'Sheathe';
             qingshanElapsed = 0;
@@ -1327,6 +1327,11 @@ export function WorldStreamStage() {
         canvas.dataset.windMode = windModeRef.current;
         canvas.dataset.actorCount = String(crowdStressRef.current ? 50 : 3 + combat.enemies.filter((e) => e.state !== 'dead').length);
         canvas.dataset.kills = String(combat.killCount);
+        canvas.dataset.comboCount = String(combat.comboCount);
+        canvas.dataset.lootCount = String(combat.lootCount);
+        canvas.dataset.lastSkill = lastSkillName;
+        canvas.dataset.heroAction = qingshanAction ?? (moving ? (running ? 'Run' : 'Walk') : 'Idle');
+        canvas.dataset.heroArmed = String(qingshanDrawn);
         canvas.dataset.source = manifest.sourceLabel;
       }
 
