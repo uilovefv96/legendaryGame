@@ -3,14 +3,19 @@ import {sequences,partSource,type PartId,type SequenceId} from '../../data/sword
 import {isCloud} from '../../data/liuyun';
 import {jianGrip} from '../../data/swordMotions';
 import {swordsman} from '../../data/qingshan';
-import type {Swordsman} from './qingshan';
 
 export type SeriesData={revision:string;rig:string;weapon:string;source:string;duration:number;
   tracks:Record<string,number[]>;reference:number[];pitch:number[]};
 export type ExitCue={phase:number;kind:'stop'|'run';seconds:number};
 type Clip={action:T.AnimationAction;data:SeriesData};
+export interface SeriesModel {
+  root: T.Object3D;
+  clips: T.AnimationClip[];
+  duration(name: 'Idle'|'Sheathe'|'Run'): number;
+  syncGear(name: 'Attack'|'Run'|'Sheathe'|'Idle', phase: number, p: number, stride: number, gripPitch?: number): void;
+}
 const gather=.32,exitTime=.24;
-export function createSeries(model:Swordsman,mixer:T.AnimationMixer,bind:(c:T.AnimationClip)=>T.AnimationAction,grip:(pitch:number)=>void){
+export function createSeries(model:SeriesModel,mixer:T.AnimationMixer,bind:(c:T.AnimationClip)=>T.AnimationAction,grip:(pitch:number)=>void){
   const installed=new Map<PartId,Clip>();
   const builtin=(name:string)=>bind(model.clips.find(c=>c.name===name)!);
   const sheathe=builtin('Sheathe'),idle=builtin('Idle'),run=builtin('Run'),free=builtin('FreeIdle');

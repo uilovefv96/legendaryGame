@@ -51,6 +51,7 @@ import {
 } from './worldPropsCatalog';
 import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
+import { isSequence } from '../../data/swordSeries';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
@@ -441,7 +442,8 @@ export function WorldStreamStage() {
     let qingshanHero: Swordsman | null = null;
     let qingshanDisposed = false;
     let qingshanDrawn = false;
-    let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | undefined;
+    let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | 'Liuyun' | undefined;
+    let liuyunReady = false;
     let qingshanElapsed = 0;
     let qingshanCycle = 0;
     let qingshanSeconds = 0;
@@ -467,6 +469,16 @@ export function WorldStreamStage() {
           hero.rig.root.visible = false;
           setHeroModelLabel('青衫剑客 V5');
           canvas.dataset.hero = 'qingshan-v5';
+          // 资产仍由同一角色实例装配；失败时保留通用 Attack，不阻塞大世界启动。
+          void Promise.all((['fuyun', 'chuanlin', 'huifeng'] as const).map(async (part) => {
+            const response = await fetch(`/visual-a01/jian-b1/v5-${part}.json`);
+            if (!response.ok) throw new Error(`流云片段 ${part} 加载失败`);
+            instance.installSeriesPart(part, await response.json());
+          })).then(() => {
+            liuyunReady = Boolean(instance.series?.ready('fuyun') && instance.series.ready('chuanlin') && instance.series.ready('huifeng'));
+          }).catch(() => {
+            liuyunReady = false;
+          });
         })
         .catch(() => {
           if (!qingshanDisposed) {
@@ -582,7 +594,11 @@ export function WorldStreamStage() {
       pendingStrike = { ...intent, committed: false };
       heroPath = [];
       if (qingshanHero) {
-        qingshanAction = !qingshanDrawn ? 'Draw' : 'Attack';
+        qingshanAction = !qingshanDrawn
+          ? 'Draw'
+          : liuyunReady && pendingStrike?.mode === 'combo'
+            ? 'Liuyun'
+            : 'Attack';
         qingshanElapsed = 0;
       } else {
         const result = combat.performHeroStrike(mode, { x: px, y: py }, yaw, {
@@ -898,10 +914,18 @@ export function WorldStreamStage() {
           );
         } else if (qingshanAction) {
           qingshanElapsed += dt;
-          const phase = Math.min(1, qingshanElapsed / qingshanHero.duration(qingshanAction));
-          qingshanHero.sample(qingshanAction, phase);
+          const motionId = pendingStrike?.cue.moveId;
+          const actionDuration = qingshanAction === 'Liuyun'
+            ? motionId && isSequence(motionId) ? qingshanHero.series?.duration(motionId) ?? qingshanHero.duration('Attack') : qingshanHero.duration('Attack')
+            : qingshanHero.duration(qingshanAction);
+          const phase = Math.min(1, qingshanElapsed / actionDuration);
+          if (qingshanAction === 'Liuyun' && motionId && isSequence(motionId) && qingshanHero.series?.ready(motionId)) {
+            qingshanHero.series.sample(motionId, phase);
+          } else {
+            qingshanHero.sample(qingshanAction === 'Liuyun' ? 'Attack' : qingshanAction, phase);
+          }
           // 动画接触前不结算伤害，也不先改世界坐标；突进位移在同一接触窗口执行。
-          if (pendingStrike && !pendingStrike.committed && qingshanAction === 'Attack' && isMotionContactPhase(pendingStrike.cue, phase)) {
+          if (pendingStrike && !pendingStrike.committed && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun') && isMotionContactPhase(pendingStrike.cue, phase)) {
             const dirX = Math.sin(pendingStrike.yaw), dirY = Math.cos(pendingStrike.yaw);
             // 突进只走到目标身前，避免近身目标被冲到身后而落在攻击扇区之外。
             const target = pendingStrike.targetId
@@ -929,17 +953,19 @@ export function WorldStreamStage() {
             const finishedAction = qingshanAction;
             qingshanDrawn = finishedAction !== 'Sheathe';
             qingshanElapsed = 0;
-            if (finishedAction === 'Attack') {
+            if (finishedAction === 'Attack' || finishedAction === 'Liuyun') {
               const next = strikeQueue.shift();
               if (next) {
                 pendingStrike = { ...next, committed: false };
-                qingshanAction = 'Attack';
+                qingshanAction = liuyunReady && next.mode === 'combo' ? 'Liuyun' : 'Attack';
               } else {
                 pendingStrike = null;
                 qingshanAction = undefined;
               }
             } else {
-              qingshanAction = pendingStrike ? 'Attack' : undefined;
+              qingshanAction = pendingStrike
+                ? liuyunReady && pendingStrike.mode === 'combo' ? 'Liuyun' : 'Attack'
+                : undefined;
               if (!qingshanAction && pendingStrike) pendingStrike = null;
             }
           }
