@@ -5,7 +5,7 @@ description: Legendary Online 2.5D 实景视觉 QA、Three.js 性能剖析与持
 
 # visual-qa-loop：实景视觉 QA 与性能返修闭环
 
-本 Skill 融合项目既有验收口径（`docs/03-pipelines/地图资产生产规范.md`、`docs/04-runbooks/性能与压测验收标准.md`、`docs/04-runbooks/本地运行.md`）与 `MengTo/Skills`（`aaa-realism-persistence`、`optimize-threejs-games`）及 `CloudAI-X/threejs-skills`（`three@0.188` 性能剖析）的实证闭环方法。
+本 Skill 融合项目既有验收口径（`docs/03-工业化生产管线/地图资产生产规范.md`、`docs/04-运行与交接手册/性能与压测验收标准.md`、`docs/04-运行与交接手册/本地运行.md`）与 `MengTo/Skills`（`aaa-realism-persistence`、`optimize-threejs-games`）及 `CloudAI-X/threejs-skills`（`three@0.188` 性能剖析）的实证闭环方法。
 
 ## 1. 铁律：停止条件只能是实景证据
 

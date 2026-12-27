@@ -1,13 +1,13 @@
 # Legendary Online 协作规则
 
-一人双机、多 Agent 协作，`origin/main` 是交接入口。开工、切换工作线和推送前按[双机同步](docs/04-runbooks/开发工具与会话交接.md#双机同步)检查远端增量。工具状态以当前机器实测为准。
+一人双机、多 Agent 协作，`origin/main` 是交接入口。开工、切换工作线和推送前按[双机同步](docs/04-运行与交接手册/开发工具与会话交接.md#双机同步)检查远端增量。工具状态以当前机器实测为准。
 
 ## 0. 文档权威层级与开工 3 问（防跑偏红线）
 
 - **唯一权威层级（下级不得覆盖上级排期或参数）**：
-  - **L0 目标与唯一当前主线**：[项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) + [产品设计](docs/01-vision/产品设计.md)（做什么）+ [实施计划](plan/实施计划.md)顶部业务主线与 P0～P5 看板（当前只做什么）。临时演示/录像切片不得反向篡改 L0 排期。
-  - **L1 三大机读硬契约**：[world-contract.json](tools/map-pipeline/world-contract.json)（地图）、[character-contract.json](tools/asset-pipeline/character-contract.json)（角色与换装）、[motion-contract.json](tools/motion-pipeline/motion-contract.json)（动作与商用许可）是唯一数值事实源；配套文字见[地图生产规范](docs/03-pipelines/地图资产生产规范.md)与[模块化生产方案](docs/03-pipelines/模块化美术资产生产方案.md)。
-  - **L2 分层领域文档与归档**：统一按五层目录收口于[文档总索引](docs/README.md)（`01-vision / 02-architecture / 03-pipelines / 04-runbooks / archive`），严禁在 `docs/` 根目录继续平铺新文档。
+  - **L0 目标与唯一当前主线**：[项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) + [产品设计](docs/01-产品与设计/产品设计.md)（做什么）+ [实施计划](plan/实施计划.md)顶部业务主线与 P0～P5 看板（当前只做什么）。临时演示/录像切片不得反向篡改 L0 排期。
+  - **L1 三大机读硬契约**：[world-contract.json](tools/map-pipeline/world-contract.json)（地图）、[character-contract.json](tools/asset-pipeline/character-contract.json)（角色与换装）、[motion-contract.json](tools/motion-pipeline/motion-contract.json)（动作与商用许可）是唯一数值事实源；配套文字见[地图生产规范](docs/03-工业化生产管线/地图资产生产规范.md)与[模块化生产方案](docs/03-工业化生产管线/模块化美术资产生产方案.md)。
+  - **L2 分层领域文档与归档**：统一按五层目录收口于[文档总索引](docs/README.md)（`01-产品与设计 / 02-技术架构与协议 / 03-工业化生产管线 / 04-运行与交接手册 / 05-历史归档`），严禁在 `docs/` 根目录继续平铺新文档。
 - **跨会话开工 3 问**（新建地图、架构或跨模块改动动工前，先简短核对以下三项）：
   1. **阶段核对**：本次任务是否落在[实施计划](plan/实施计划.md)顶部「当前唯一主线聚焦」内？（跨阶段抢跑必须先获确认）
   2. **工业化核对**：是否复用模块化部件与配方管线，而非新建一次性数百/上千行的单图硬编码脚本？
@@ -28,11 +28,11 @@
 - 目录分工：
   - `docs/00-项目全景与工具能力总览.md`：架构、全工具链、工作台、契约、Skill 与 `us-assets:` 资产摆放单一总览；
   - `plan/实施计划.md`：唯一业务主线、P0～P5 任务拆解与 S0～S7 交付台账；
-  - `docs/01-vision/`：[产品设计](docs/01-vision/产品设计.md)、[游戏系统设计决策清单](docs/01-vision/游戏系统设计决策清单.md)、[城镇与郊外美术协作指南](docs/01-vision/城镇与郊外美术协作指南.md)；
-  - `docs/02-architecture/`：[技术架构](docs/02-architecture/技术架构.md)、[协议规划](docs/02-architecture/协议规划.md)、[大世界区块规划与双机总分工](docs/02-architecture/大世界区块规划与双机总分工.md) 与 `adr/`；
-  - `docs/03-pipelines/`：[地图生产](docs/03-pipelines/地图资产生产规范.md)、[编辑器](docs/03-pipelines/地图编辑器设计.md)、[模块化生产](docs/03-pipelines/模块化美术资产生产方案.md)、[角色与动画管线](docs/03-pipelines/3D角色资产与动画管线方案.md)、[共享动作与武学](docs/03-pipelines/共享动作库与武学系统设计.md)、[资产管理与共享服同步](docs/03-pipelines/美术资产管理规范.md)；
-  - `docs/04-runbooks/`：[本地运行](docs/04-runbooks/本地运行.md)、[开发工具与会话交接](docs/04-runbooks/开发工具与会话交接.md)、[性能与压测验收标准](docs/04-runbooks/性能与压测验收标准.md)；
-  - `docs/archive/`：无损历史归档区（仅作追溯，不再指导当前主线）。
+  - `docs/01-产品与设计/`：[产品设计](docs/01-产品与设计/产品设计.md)、[游戏系统设计决策清单](docs/01-产品与设计/游戏系统设计决策清单.md)、[城镇与郊外美术协作指南](docs/01-产品与设计/城镇与郊外美术协作指南.md)；
+  - `docs/02-技术架构与协议/`：[技术架构](docs/02-技术架构与协议/技术架构.md)、[协议规划](docs/02-技术架构与协议/协议规划.md)、[大世界区块规划与双机总分工](docs/02-技术架构与协议/大世界区块规划与双机总分工.md) 与 `adr/`；
+  - `docs/03-工业化生产管线/`：[地图生产](docs/03-工业化生产管线/地图资产生产规范.md)、[编辑器](docs/03-工业化生产管线/地图编辑器设计.md)、[模块化生产](docs/03-工业化生产管线/模块化美术资产生产方案.md)、[角色与动画管线](docs/03-工业化生产管线/3D角色资产与动画管线方案.md)、[共享动作与武学](docs/03-工业化生产管线/共享动作库与武学系统设计.md)、[资产管理与共享服同步](docs/03-工业化生产管线/美术资产管理规范.md)；
+  - `docs/04-运行与交接手册/`：[本地运行](docs/04-运行与交接手册/本地运行.md)、[开发工具与会话交接](docs/04-运行与交接手册/开发工具与会话交接.md)、[性能与压测验收标准](docs/04-运行与交接手册/性能与压测验收标准.md)；
+  - `docs/05-历史归档/`：无损历史归档区（仅作追溯，不再指导当前主线）。
 - 修改架构、协议、配置表格式、运行方式或验收标准时，必须同步更新对应文档。
 
 ## 3. 技术栈基线
@@ -55,7 +55,7 @@
 - `game-protocol/src/main/proto/game_protocol.proto` 是跨端协议唯一事实源。
 - 已发布字段编号不得复用；删除字段使用 `reserved` 保留编号与名称；枚举保留 `*_UNSPECIFIED = 0`。
 - 破坏性协议变更必须升级协议版本并记录迁移说明。
-- 每次协议变更必须同步更新服务端、Web 客户端协议层、双端测试与 `docs/02-architecture/协议规划.md`（执行流程见 `.agents/skills/proto-sync/SKILL.md`）。
+- 每次协议变更必须同步更新服务端、Web 客户端协议层、双端测试与 `docs/02-技术架构与协议/协议规划.md`（执行流程见 `.agents/skills/proto-sync/SKILL.md`）。
 
 ## 6. 实现、注释与测试验证
 

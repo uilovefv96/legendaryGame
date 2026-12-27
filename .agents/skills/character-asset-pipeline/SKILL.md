@@ -5,7 +5,7 @@ description: Legendary Online 3D 角色、头部、衣装与模块化挂件生�
 
 # character-asset-pipeline：3D 角色与模块化资产管线
 
-本 Skill 对齐 `docs/03-pipelines/3D角色资产与动画管线方案.md`、`docs/03-pipelines/角色美术精修规范.md`、`docs/03-pipelines/模块化美术资产生产方案.md`、`tools/asset-pipeline/character-contract.json` 及 `game-web-client/AGENTS.md`，并吸收 `MengTo/Skills`（`build-rigged-game-assets`）、`majidmanzarpour/blender-game-skills`（分阶段测量与空场景回导验真）与 `CloudAI-X/threejs-skills`（`three@0.188` + `@gltf-transform/cli@4.5.1`）的质检纪律。
+本 Skill 对齐 `docs/03-工业化生产管线/3D角色资产与动画管线方案.md`、`docs/03-工业化生产管线/角色美术精修规范.md`、`docs/03-工业化生产管线/模块化美术资产生产方案.md`、`tools/asset-pipeline/character-contract.json` 及 `game-web-client/AGENTS.md`，并吸收 `MengTo/Skills`（`build-rigged-game-assets`）、`majidmanzarpour/blender-game-skills`（分阶段测量与空场景回导验真）与 `CloudAI-X/threejs-skills`（`three@0.188` + `@gltf-transform/cli@4.5.1`）的质检纪律。
 
 ## 1. 资产分类、源件隔离与许可核对
 

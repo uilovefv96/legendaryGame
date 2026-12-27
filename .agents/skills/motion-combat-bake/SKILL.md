@@ -5,7 +5,7 @@ description: Legendary Online 共享动作库、武学招式离线烘焙、视�
 
 # motion-combat-bake：共享动作库与武学烘焙验收流程
 
-本 Skill 对齐 `docs/03-pipelines/共享动作库与武学系统设计.md`、`docs/03-pipelines/武学动作生产与验收规范.md`、`tools/motion-pipeline/motion-contract.json` 与 `game-web-client/src/data/motionRuntime.ts`，并吸收 `MengTo/Skills`（`video-to-animations`、`character-rig`、`game-vfx`）与 `video2mocap` 的定量动作质检指标。
+本 Skill 对齐 `docs/03-工业化生产管线/共享动作库与武学系统设计.md`、`docs/03-工业化生产管线/武学动作生产与验收规范.md`、`tools/motion-pipeline/motion-contract.json` 与 `game-web-client/src/data/motionRuntime.ts`，并吸收 `MengTo/Skills`（`video-to-animations`、`character-rig`、`game-vfx`）与 `video2mocap` 的定量动作质检指标。
 
 ## 1. 权威边界与复用原则（红线）
 

@@ -25,12 +25,12 @@ function relPath(p) {
 const docsRoot = join(repoRoot, 'docs');
 const ALLOWED_DOCS_ROOT_FILES = new Set(['README.md', '00-项目全景与工具能力总览.md']);
 const ALLOWED_DOCS_ROOT_DIRS = new Set([
-  '01-vision',
-  '02-architecture',
-  '03-pipelines',
-  '04-runbooks',
+  '01-产品与设计',
+  '02-技术架构与协议',
+  '03-工业化生产管线',
+  '04-运行与交接手册',
   'art-review',
-  'archive',
+  '05-历史归档',
 ]);
 
 for (const entry of readdirSync(docsRoot, { withFileTypes: true })) {
@@ -39,7 +39,7 @@ for (const entry of readdirSync(docsRoot, { withFileTypes: true })) {
       errors.push(`docs/ 下存在未登记子目录: docs/${entry.name}/`);
     }
   } else if (!ALLOWED_DOCS_ROOT_FILES.has(entry.name)) {
-    errors.push(`docs/ 根目录禁止平铺新文件（请归入 01~04 或 archive 子目录）: docs/${entry.name}`);
+    errors.push(`docs/ 根目录禁止平铺新文件（请归入 01~05 中文子目录）: docs/${entry.name}`);
   }
 }
 
