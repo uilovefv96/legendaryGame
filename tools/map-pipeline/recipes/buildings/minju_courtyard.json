@@ -1,0 +1,69 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "minju_courtyard",
+  "name": "江南青砖民居",
+  "category": "residential",
+  "rev": 1,
+  "description": "3开间江南青砖黛瓦单层民居，正面朝-Y，硬山筒瓦顶、退凹步步锦雕窗、双扇旧木板门、檐下暖灯与墙根酱釉陶瓮。",
+  "materialPreset": "jiangnan_grey_brick",
+  "dimensions": {
+    "bays": 3,
+    "bayWidthM": 2.6,
+    "depthM": 4.2,
+    "stories": 1,
+    "groundFloorHeightM": 2.85,
+    "upperFloorHeightM": 0.0,
+    "frontPorchM": 0.0,
+    "clearDoorWidthM": 1.5
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_std",
+    "bayFrame": "frame_timber_courtyard",
+    "roof": "roof_yingshan_tiles",
+    "upperStory": null,
+    "signage": [],
+    "lanterns": ["lantern_silk_warm"],
+    "wallProps": ["prop_ceramic_jar"]
+  },
+  "groundFacadeSlots": ["lattice_window", "door_double", "wall_brick"],
+  "upperFacadeSlots": [],
+  "upperBalcony": null,
+  "roofOptions": {
+    "style": "yingshan",
+    "ridgeRiseM": 1.75,
+    "eaveOverhangXM": 0.58,
+    "eaveOverhangYM": 0.72,
+    "doubleEave": false
+  },
+  "signageConfig": {
+    "plaque": null,
+    "banner": null
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_warm",
+    "count": 1,
+    "colorTone": "warm_amber",
+    "radiusM": 4.8,
+    "intensity": 0.85,
+    "slotIndices": [1]
+  },
+  "propPlacements": [
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 2,
+      "offsetXM": -0.22,
+      "scale": 1.0
+    },
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 2,
+      "offsetXM": 0.28,
+      "scale": 0.76
+    }
+  ],
+  "weathering": {
+    "moss": 0.24,
+    "dampHeightM": 0.85,
+    "ageSeed": 101
+  }
+}

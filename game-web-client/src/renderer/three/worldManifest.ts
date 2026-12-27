@@ -1,15 +1,19 @@
 import {
   createA01EditorDocument,
   exportDualPayloads,
+  importRegionMetaToEditorDocument,
   isPointInPolygon,
   projectWorldToPixel,
+  resolveRegionAssetUrl,
   segmentsIntersect,
   type ClientMapExport,
+  type RegionMetaV1,
+  type ServerMapExport,
 } from '../../editor/mapEditorModel';
 import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
 import type { LocalWindZone } from './windField';
 import type { WorldLanternSource, WorldWaterZone } from './worldAtmosphere';
-import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
+import { chunkKey, worldPointToChunk, type WorldChunkGridConfig } from './worldChunkManager';
 import {
   DEFAULT_WORLD_PROPS,
   type WorldPropPlacement,
@@ -200,6 +204,134 @@ export function mountClientMapIntoWorld(
   });
 
   return { blocks, junctions, landmarks, lanterns, windZones, waterZones, props };
+}
+
+export interface MountRegionMetaOptions {
+  baseCol?: number;
+  baseRow?: number;
+}
+
+export interface MountedRegionMetaWorldData {
+  regionId: string;
+  revision: string;
+  navVersion: string;
+  client: ClientMapExport;
+  server: ServerMapExport;
+  chunks: Record<string, WorldChunkManifestEntry>;
+  blocks: WorldPixelBlock[];
+  junctions: StreetPoint[];
+  landmarks: WorldLandmarkPoint[];
+  lanterns: WorldLanternSource[];
+  windZones: LocalWindZone[];
+  waterZones: WorldWaterZone[];
+  props: WorldPropPlacement[];
+}
+
+/**
+ * 通用数据驱动区域挂载函数：
+ * 1. 先经由 importRegionMetaToEditorDocument() 严格校验 world-contract.json 硬契约；
+ * 2. 再经由 exportDualPayloads() 完成文档校验与 FNV-1a 同源 navVersion 计算；
+ * 3. 自动生成 1024×1024 独立分块条目与全局偏移后的碰撞、路点、地标、灯源与风/水氛围区（零手抄像素坐标）。
+ */
+export function mountRegionMetaIntoWorld(
+  meta: RegionMetaV1,
+  options: MountRegionMetaOptions = {}
+): MountedRegionMetaWorldData {
+  const imported = importRegionMetaToEditorDocument(meta);
+  if (!imported.ok || !imported.doc) {
+    const detail = imported.issues.map((i) => `[${i.code}] ${i.message}`).join('；');
+    throw new Error(`RegionMeta 契约校验失败 (${meta?.regionId ?? 'unknown'})：${detail}`);
+  }
+
+  const exported = exportDualPayloads(imported.doc);
+  if (!exported.ok || !exported.client || !exported.server) {
+    const detail = exported.issues.map((i) => `[${i.code}] ${i.message}`).join('；');
+    throw new Error(`RegionMeta 地图文档校验失败 (${meta.regionId})：${detail}`);
+  }
+
+  const chunkSize = meta.chunkGrid.chunkSize;
+  const baseCol = options.baseCol ?? meta.chunkGrid.baseCol;
+  const baseRow = options.baseRow ?? meta.chunkGrid.baseRow;
+  const offsetX = baseCol * chunkSize;
+  const offsetY = baseRow * chunkSize;
+  // 严格按契约 57.6 px/m 与 12m 高度上限计算 45° 斜视像素抬升
+  const heightRisePx = (meta.camera.pxPerMeter * meta.projection.heightRange) / Math.SQRT2;
+
+  const chunks: Record<string, WorldChunkManifestEntry> = {};
+  for (const ch of meta.chunks) {
+    const worldCol = baseCol + ch.col;
+    const worldRow = baseRow + ch.row;
+    const key = chunkKey(worldCol, worldRow);
+    chunks[key] = {
+      col: worldCol,
+      row: worldRow,
+      biome: meta.biome,
+      title: `${meta.name} (${key})`,
+      sceneUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.scene),
+      heightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.height),
+      lightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.light),
+      sourceWidth: chunkSize,
+      sourceHeight: chunkSize,
+      sourceOffsetX: worldCol * chunkSize,
+      sourceOffsetY: worldRow * chunkSize,
+      heightRisePx,
+    };
+  }
+
+  const mounted = mountClientMapIntoWorld(exported.client, offsetX, offsetY);
+  const landmarks: WorldLandmarkPoint[] = mounted.landmarks.map((lm) => ({
+    ...lm,
+    chunkKey: worldPointToChunk(lm.x, lm.y, chunkSize).key,
+  }));
+
+  return {
+    regionId: meta.regionId,
+    revision: meta.revision,
+    navVersion: exported.navVersion,
+    client: exported.client,
+    server: exported.server,
+    chunks,
+    blocks: mounted.blocks,
+    junctions: mounted.junctions,
+    landmarks,
+    lanterns: mounted.lanterns,
+    windZones: mounted.windZones,
+    waterZones: mounted.waterZones,
+    props: mounted.props,
+  };
+}
+
+/**
+ * 将单个新烘焙的 RegionMetaV1 直接包装为独立可实走验收的 WorldStreamManifest
+ *（用于 ?preview=world&regionMeta=<url> 快速验证任意新街段，无需往默认清单手写坐标）。
+ */
+export function createWorldManifestFromRegionMeta(meta: RegionMetaV1): WorldStreamManifest {
+  const mounted = mountRegionMetaIntoWorld(meta, { baseCol: 0, baseRow: 0 });
+  const grid: WorldChunkGridConfig = {
+    chunkSize: meta.chunkGrid.chunkSize,
+    cols: meta.chunkGrid.cols,
+    rows: meta.chunkGrid.rows,
+    preloadMargin: 1,
+    maxCachedChunks: Math.max(8, meta.chunkGrid.cols * meta.chunkGrid.rows),
+  };
+
+  return {
+    worldId: `region-${meta.regionId.toLowerCase()}`,
+    name: meta.name,
+    sourceLabel: `RegionMeta (${meta.regionId} · ${mounted.navVersion})`,
+    grid,
+    navVersions: {
+      [meta.regionId]: mounted.navVersion,
+    },
+    chunks: mounted.chunks,
+    blocks: mounted.blocks,
+    junctions: mounted.junctions,
+    landmarks: mounted.landmarks,
+    lanterns: mounted.lanterns,
+    windZones: mounted.windZones,
+    waterZones: mounted.waterZones,
+    props: mounted.props,
+  };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */

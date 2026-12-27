@@ -1,0 +1,78 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "yaopu_shop",
+  "name": "临街老字号药铺",
+  "category": "commercial_shop",
+  "rev": 1,
+  "description": "3开间带1.1m前廊老字号药铺，悬山举折筒瓦顶、半开格扇排门与内侧药柜剪影、门楣旧铜横匾、廊侧药铺挑幌、双暖灯与墙根药缸。",
+  "materialPreset": "old_timber_shop",
+  "dimensions": {
+    "bays": 3,
+    "bayWidthM": 2.8,
+    "depthM": 4.6,
+    "stories": 1,
+    "groundFloorHeightM": 3.1,
+    "upperFloorHeightM": 0.0,
+    "frontPorchM": 1.1,
+    "clearDoorWidthM": 1.9
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_std",
+    "bayFrame": "frame_timber_shop_porch",
+    "roof": "roof_xuanshan_tiles",
+    "upperStory": null,
+    "signage": ["sign_plaque_horizontal", "sign_banner_herb"],
+    "lanterns": ["lantern_silk_warm"],
+    "wallProps": ["prop_ceramic_jar"]
+  },
+  "groundFacadeSlots": ["lattice_window", "shop_counter_open", "shop_counter_open"],
+  "upperFacadeSlots": [],
+  "upperBalcony": null,
+  "roofOptions": {
+    "style": "xuanshan",
+    "ridgeRiseM": 1.95,
+    "eaveOverhangXM": 0.74,
+    "eaveOverhangYM": 0.82,
+    "doubleEave": false
+  },
+  "signageConfig": {
+    "plaque": {
+      "partId": "sign_plaque_horizontal",
+      "text": "济世堂药铺",
+      "slotIndex": 1,
+      "spanSlots": 2
+    },
+    "banner": {
+      "partId": "sign_banner_herb",
+      "side": "right",
+      "columnIndex": 3
+    }
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_warm",
+    "count": 2,
+    "colorTone": "warm_amber",
+    "radiusM": 5.2,
+    "intensity": 0.92,
+    "slotIndices": [1, 2]
+  },
+  "propPlacements": [
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 0,
+      "offsetXM": -0.35,
+      "scale": 0.96
+    },
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 0,
+      "offsetXM": 0.16,
+      "scale": 0.78
+    }
+  ],
+  "weathering": {
+    "moss": 0.18,
+    "dampHeightM": 0.78,
+    "ageSeed": 202
+  }
+}

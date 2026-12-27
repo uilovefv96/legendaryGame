@@ -1,0 +1,152 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "workbench_street_sample",
+  "regionId": "workbench_street_sample",
+  "revision": "r1",
+  "name": "建筑工作台青石主街验证段",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/workbench-street"
+  },
+  "description": "零代码复用江南青砖民居、临街老字号药铺与双层木廊客栈 3 栋模块化建筑，沿主城东西青石主街北侧（rotDeg=0，正面朝-Y）依次排布；直连 build_region.py 验证 1024 分块裁切、0~12m 高度遮挡与 region.meta.json 自动导流。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261227,
+  "worldOriginM": [0.0, 0.2],
+  "aimHeightM": 0.8,
+  "bounds": [-20.0, -10.0, 20.0, 10.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 0,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 48,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.8,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [72.0, 72.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.0, -2.05],
+        "size": [60.0, 6.2],
+        "rotDeg": 0.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": [
+      {
+        "center": [0.0, 1.1],
+        "size": [60.0, 0.34],
+        "rotDeg": 0.0,
+        "height": 0.09,
+        "z": 0.0,
+        "material": "curb_stone"
+      },
+      {
+        "center": [0.0, -5.2],
+        "size": [60.0, 0.34],
+        "rotDeg": 0.0,
+        "height": 0.09,
+        "z": 0.0,
+        "material": "curb_stone"
+      }
+    ]
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_minju_01",
+      "recipe": "minju_courtyard",
+      "pos": [-12.2, 3.3, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_yaopu_01",
+      "recipe": "yaopu_shop",
+      "pos": [-1.8, 3.5, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_kezhan_01",
+      "recipe": "kezhan_inn",
+      "pos": [10.6, 3.9, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_west_shade",
+      "center": [-14.5, -6.2],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_mid_south_canopy",
+      "center": [-2.0, -7.4],
+      "radius": 4.8
+    },
+    {
+      "id": "gobo_east_courtyard_shade",
+      "center": [13.8, -6.6],
+      "radius": 4.6
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-10.8, -0.2, 0.0]},
+    {"pos": [0.2, -0.2, 0.0]},
+    {"pos": [10.4, -0.2, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_street_west", "x": -15.0, "y": -2.2, "layer": 0},
+    {"id": "jnc_street_center", "x": -1.0, "y": -2.2, "layer": 0},
+    {"id": "jnc_street_east", "x": 16.0, "y": -2.2, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_city_guard_01",
+      "name": "主街巡逻守卫",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": -14.2,
+      "y": -2.2,
+      "radius": 1.2,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_street_west_entry",
+      "name": "青石主街西口",
+      "kind": "spawn",
+      "x": -14.2,
+      "y": -2.2,
+      "layer": 0
+    },
+    {
+      "id": "lm_street_plaza",
+      "name": "青石主街中段",
+      "kind": "landmark",
+      "x": -1.0,
+      "y": -2.2,
+      "layer": 0
+    }
+  ]
+}
