@@ -14,8 +14,11 @@ describe('大世界清单与跨块多边形避障寻路', () => {
     expect(manifest.chunks['c0_r0'].sceneUrl).toBe('/visual-a01/props/scene.png');
     expect(manifest.chunks['c0_r0'].heightUrl).toBe('/visual-a01/props/height.png');
     expect(manifest.chunks['c0_r0'].lightUrl).toBe('/visual-a01/props/light.png');
-    // 包含 A01 挂载的 7 个阻挡 + B01 东西溪水 2 个阻挡
-    expect(manifest.blocks.length).toBeGreaterThanOrEqual(9);
+    expect(manifest.chunks['c1_r1'].sceneUrl).toBe('/visual-a01/b01-v3/scene.webp');
+    expect(manifest.chunks['c1_r1'].heightUrl).toBe('/visual-a01/b01-v3/height.png');
+    expect(manifest.chunks['c1_r1'].lightUrl).toBe('/visual-a01/b01-v3/light.png');
+    // 包含 A01 挂载的 7 个阻挡 + B01 斜溪与老宅 3 个阻挡
+    expect(manifest.blocks.length).toBeGreaterThanOrEqual(10);
 
     // 切换至古城门 V2 底图时保持 navVersion 同源，仅替换三层渲染图路径
     const v2Manifest = createDefaultWorldManifest({ a01Art: 'v2' });
@@ -25,23 +28,25 @@ describe('大世界清单与跨块多边形避障寻路', () => {
     expect(v2Manifest.chunks['c0_r0'].lightUrl).toBe('/visual-a01/court-v2/light.png');
   });
 
-  it('B01 溪水不可涉水，但青石桥面双向可通行', () => {
+  it('B01 真实斜向山溪与老宅不可通行，但青石拱桥与三岔泥路双向畅通', () => {
     const manifest = createDefaultWorldManifest();
-    // 溪水西段/东段深水区不可通行
-    expect(isWorldPointWalkable(manifest, { x: 1200, y: 1580 })).toBe(false);
-    expect(isWorldPointWalkable(manifest, { x: 2200, y: 1550 })).toBe(false);
-    // 青石桥面中段可通行
-    expect(isWorldPointWalkable(manifest, { x: 1535, y: 1580 })).toBe(true);
-    // 沿桥南北通行畅通，横穿深水区被阻挡
-    expect(isWorldSegmentClear(manifest, { x: 1535, y: 1320 }, { x: 1535, y: 1840 })).toBe(true);
-    expect(isWorldSegmentClear(manifest, { x: 1200, y: 1320 }, { x: 1200, y: 1840 })).toBe(false);
+    // 竹溪上游深水区、桥洞下游水区与东南老宅不可通行
+    expect(isWorldPointWalkable(manifest, { x: 1200, y: 1380 })).toBe(false);
+    expect(isWorldPointWalkable(manifest, { x: 1650, y: 1920 })).toBe(false);
+    expect(isWorldPointWalkable(manifest, { x: 2880, y: 1750 })).toBe(false);
+    // 青石拱桥中段与阳光三岔口可通行
+    expect(isWorldPointWalkable(manifest, { x: 1595, y: 1695 })).toBe(true);
+    expect(isWorldPointWalkable(manifest, { x: 2110, y: 1515 })).toBe(true);
+    // 沿拱桥跨越山溪畅通，直穿上游溪水被阻挡
+    expect(isWorldSegmentClear(manifest, { x: 1295, y: 1855 }, { x: 1945, y: 1595 })).toBe(true);
+    expect(isWorldSegmentClear(manifest, { x: 1120, y: 1120 }, { x: 1450, y: 1550 })).toBe(false);
   });
 
   it('跨块连续寻路：从 A01 主街（c0_r0）→ B01 石桥（c1_r1）→ 远郊（c3_r2）全线连通且全程不穿阻挡', () => {
     const manifest = createDefaultWorldManifest();
     const route = createWorldRouter(manifest);
     const start = { x: 860, y: 480 };
-    const bridge = { x: 1535, y: 1580 };
+    const bridge = { x: 1595, y: 1695 };
     const wild = { x: 3520, y: 2580 };
 
     const toBridge = route(start, bridge);

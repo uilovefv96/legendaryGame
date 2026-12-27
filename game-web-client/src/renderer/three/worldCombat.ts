@@ -71,13 +71,13 @@ export const DEFAULT_COMBAT_CONFIG: WorldCombatConfig = {
   pickupRadiusPx: 88,
 };
 
-/** 30 秒体验闭环野外敌人数据表（过桥南岸即可遭遇，远郊成群挑战）。 */
+/** 30 秒体验闭环野外敌人数据表（过桥三岔口即可遭遇，远郊成群挑战）。 */
 export const DEFAULT_WORLD_ENEMIES: ReadonlyArray<WorldEnemyTemplate> = [
   {
     id: 'bandit-bridge-south-1',
     name: '拦路山贼',
     title: '〈竹溪寨〉',
-    home: { x: 1585, y: 1965 },
+    home: { x: 2135, y: 1505 },
     maxHp: 120,
     aggroRadius: 230,
     leashRadius: 420,
@@ -90,7 +90,7 @@ export const DEFAULT_WORLD_ENEMIES: ReadonlyArray<WorldEnemyTemplate> = [
     id: 'bandit-bridge-south-2',
     name: '山寨刀客',
     title: '〈竹溪寨〉',
-    home: { x: 1710, y: 2040 },
+    home: { x: 2295, y: 1735 },
     maxHp: 150,
     aggroRadius: 240,
     leashRadius: 450,

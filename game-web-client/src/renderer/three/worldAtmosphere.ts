@@ -224,7 +224,8 @@ export interface WorldAtmosphereController {
 export function createWorldAtmosphereLayer(
   lanterns: ReadonlyArray<WorldLanternSource>,
   windZones: ReadonlyArray<LocalWindZone> = [],
-  waterZones: ReadonlyArray<WorldWaterZone> = []
+  waterZones: ReadonlyArray<WorldWaterZone> = [],
+  options: { hideB01Placeholder?: boolean } = {}
 ): WorldAtmosphereController {
   const group = new THREE.Group();
   const disposables: Array<{ dispose(): void }> = [];
@@ -291,7 +292,9 @@ export function createWorldAtmosphereLayer(
     post.renderOrder = 862;
     bridgeRailGroup.add(post);
   }
-  group.add(bridgeRailGroup);
+  if (!options.hideB01Placeholder) {
+    group.add(bridgeRailGroup);
+  }
 
   // 2A. A01 古城门院门酒旗（固定旗杆根部与挂点，旗面按列权重与行波相位差波浪飘动）
   const windGroup = new THREE.Group();
@@ -353,6 +356,10 @@ export function createWorldAtmosphereLayer(
     [3320, 2460, 'bamboo'],
   ];
   for (const [bx, by, kind] of clusterCoords) {
+    // 当 B01 已挂载真实三层写实底图时，跳过 B01 区域内的占位圆锥假竹叶，保留远郊寒林竹木
+    if (options.hideB01Placeholder && bx >= 1024 && bx <= 3072 && by >= 1024 && by <= 2048) {
+      continue;
+    }
     const root = new THREE.Group();
     root.position.set(bx, -by, 60);
     for (let g = 0; g < 3; g++) {
