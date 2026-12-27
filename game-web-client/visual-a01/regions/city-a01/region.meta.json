@@ -5,7 +5,7 @@
   "revision": "r3",
   "name": "A01 · 古城东门",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T12:25:23.880578Z",
+  "generatedAt": "2026-12-27T13:29:09.582531Z",
   "seed": 20261201,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,18 +111,18 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 458808,
-        "sha256": "89e8dbdb62d8e6f7a5dd3dcbbd0a06e2e8eb3c910ae881e5431523d10e086069"
+        "bytes": 451530,
+        "sha256": "2927b8c6bc49788ac3f90350f4440f6ef56e21bc4907391ae8062bbc2b4cd191"
       },
       "height": {
         "path": "height.png",
-        "bytes": 274912,
-        "sha256": "038eafda85301e1224525bcc9ae725124677dca44a075b5c32c4f667c6c3b0d2"
+        "bytes": 275834,
+        "sha256": "a863f709c1e5a96a364b3680df59ebd17f32dae47ea86e03a7fee646000fde11"
       },
       "light": {
         "path": "light.png",
-        "bytes": 235468,
-        "sha256": "ea66c5c29a52e9b91132a57d125fca49a1ad39571217261cdadaa2c6eb8cd1a3"
+        "bytes": 267665,
+        "sha256": "5346624b56af9cdd203247c294de68f7e39f8d039e811f1c84d82939a116d697"
       }
     },
     "webpQuality": 90
@@ -137,11 +137,11 @@
       "scene": "chunks/c2_r2_scene.webp",
       "height": "chunks/c2_r2_height.png",
       "light": "chunks/c2_r2_light.png",
-      "sceneBytes": 246448,
+      "sceneBytes": 233574,
       "sha256": {
-        "scene": "0baa62310c9144e0274d503fc7f7c47cf98b405e29435f40eda3bdab35b65095",
-        "height": "40489dc9cca3e3e4a269d2efcf191b66159d7a9e216f42475f0e108926e647b7",
-        "light": "d9a1e7e3b1a1aea6faa53ad1870fba2b34efe91439cbe052bbb73a76aba8adad"
+        "scene": "c57d046f0f6d24e0de0c22775277dcd559e72f6d1d0abacfae524ca7233c2d8e",
+        "height": "7de26ba77df8e47294c40d5481dea281e41e6b0f0e2cd3a218ffefcae1bee2b2",
+        "light": "477017caf33720bcafc46d87de31a2d4f1bdabe8269beee8de2c8ab361fe13e8"
       }
     },
     {
@@ -153,11 +153,11 @@
       "scene": "chunks/c3_r2_scene.webp",
       "height": "chunks/c3_r2_height.png",
       "light": "chunks/c3_r2_light.png",
-      "sceneBytes": 217490,
+      "sceneBytes": 217400,
       "sha256": {
-        "scene": "bce839597bc71a5fa459a6e8defce70f2f4c89fa43a3ab1b4b7c01b6346587ef",
-        "height": "ebba26ab8a41105f17ffdb712abce66ee8df490ea1e669b8a78cf00e92e57ff9",
-        "light": "dc4153abb6bf9c44aaf8be99d9d50e7d79be99732a3d644441553a323788a9c8"
+        "scene": "879858d4d58f45aa1104eec8112237f182a7cfbf2bb4779a48e774c0f65a2eb2",
+        "height": "6ddfcc4529a273903ba0b905c0a964815abbcccb45c4efd583f1544c2fd4a7eb",
+        "light": "6353f620e22616efe924aad3407aeed26ef1f7a680b086bf2da2f9c54a6bdc39"
       }
     }
   ],
@@ -423,7 +423,7 @@
       ],
       "rotDeg": 0.0,
       "params": {
-        "wallLengthM": 40.0,
+        "wallLengthM": 26.0,
         "wallDepthM": 5.4,
         "wallHeightM": 7.0,
         "gateWidthM": 4.6,
@@ -438,27 +438,27 @@
       },
       "totalHeightM": 8.08,
       "eaveBounds": {
-        "minX": -18.75,
-        "maxX": 22.35,
+        "minX": -11.75,
+        "maxX": 15.35,
         "minY": 6.2825,
         "maxY": 16.5175,
         "minZ": 0.0,
         "maxZ": 8.08,
         "corners": [
           [
-            -18.75,
+            -11.75,
             6.2825
           ],
           [
-            22.35,
+            15.35,
             6.2825
           ],
           [
-            22.35,
+            15.35,
             16.5175
           ],
           [
-            -18.75,
+            -11.75,
             16.5175
           ]
         ]
@@ -761,7 +761,7 @@
       "sourceInstanceId": "feat_a01_east_gate",
       "points": [
         [
-          -18.2,
+          -11.2,
           8.7
         ],
         [
@@ -773,7 +773,7 @@
           14.1
         ],
         [
-          -18.2,
+          -11.2,
           14.1
         ]
       ]
@@ -790,11 +790,11 @@
           8.7
         ],
         [
-          21.8,
+          14.8,
           8.7
         ],
         [
-          21.8,
+          14.8,
           14.1
         ],
         [
@@ -1648,7 +1648,7 @@
     ],
     "regionRecipe": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a01_east_gate.json",
-      "sha256": "a98abdf0ee132be3c332497400142401586710945551d1f5191b0a174afdba40"
+      "sha256": "48bee2bed63ba51463eb16e44ecbc2a6dfada92473fc7b2cdb9676dfa5bea345"
     },
     "worldContract": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
@@ -1684,6 +1684,20 @@
           "bldg_a01_chaguan"
         ]
       }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_city_core",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      30.348565,
+      -5.206991
+    ],
+    "pixelBounds": [
+      2048,
+      2048,
+      4096,
+      3072
     ]
   }
 }

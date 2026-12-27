@@ -262,7 +262,7 @@
       "pos": [1.8, 11.4, 0.0],
       "rotDeg": 0.0,
       "params": {
-        "wallLengthM": 40.0,
+        "wallLengthM": 26.0,
         "wallDepthM": 5.4,
         "wallHeightM": 7.0,
         "gateWidthM": 4.6,

@@ -199,7 +199,7 @@
     {
       "instanceId": "bldg_a04_ne_warehouse",
       "recipe": "kezhan_inn",
-      "pos": [-0.4, 12.6, 0.0],
+      "pos": [2.8, 12.6, 0.0],
       "rotDeg": 0.0,
       "overrides": {
         "name": "西市商行二层货栈楼",

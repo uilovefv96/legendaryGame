@@ -522,6 +522,27 @@ class CityAtlasValidationTestCase(unittest.TestCase):
             self.assertGreaterEqual(len(meta["dependencies"]["features"]), len(f_summaries))
             self.assertIn(f"feature:{f_summaries[0]['kind']}", meta["dependencies"]["partsUsed"])
 
+    def test_06_unified_atlas_zero_cross_region_3d_overlap(self) -> None:
+        """整城连续 3D 合烘校验：6 个区域按 atlasCenterWorldM 放入统一世界后，跨区建筑/地标实体两两零 SAT 重叠。"""
+        world_blocks: list[tuple[str, str, list[list[float]]]] = []
+        for entry in self.region_entries:
+            code = entry["code"]
+            ox, oy = float(entry["atlasCenterWorldM"][0]), float(entry["atlasCenterWorldM"][1])
+            _, blocks = self._derive_region_structures(code)
+            for _, blk_id, poly in blocks:
+                world_blocks.append((code, blk_id, [[p[0] + ox, p[1] + oy] for p in poly]))
+
+        for i in range(len(world_blocks)):
+            code_a, blk_a, poly_a = world_blocks[i]
+            for j in range(i + 1, len(world_blocks)):
+                code_b, blk_b, poly_b = world_blocks[j]
+                if code_a == code_b:
+                    continue
+                self.assertFalse(
+                    _sat_polygons_overlap(poly_a, poly_b, pad=0.0),
+                    f"整城合装跨区 3D 重叠: {code_a}/{blk_a} <-> {code_b}/{blk_b}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -126,11 +126,14 @@ function buildCity(args) {
   let onlyTokens = null;
   let samples = null;
   let saveBlend = false;
+  let unified = false;
   const passthrough = [];
 
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
-    if (token === '--only') {
+    if (token === '--unified') {
+      unified = true;
+    } else if (token === '--only') {
       const val = args[++i];
       if (!val || val.startsWith('--')) {
         throw new Error('--only 需要传入逗号分隔的区域编号，例如 --only A01,A02');
@@ -186,6 +189,28 @@ function buildCity(args) {
   }
 
   const blender = findBlender();
+  if (unified) {
+    if (onlyTokens && onlyTokens.length > 0) {
+      throw new Error('--unified 整城零接缝合烘模式不能与 --only 混用，请直接渲染整座 city-atlas.json');
+    }
+    const buildAtlasScript = join(import.meta.dirname, 'build_atlas.py');
+    const pyArgs = ['--atlas', atlasPath];
+    if (samples !== null) {
+      pyArgs.push('--samples', samples);
+    }
+    if (saveBlend) {
+      pyArgs.push('--save-blend', join(assetsRoot, 'maps', `${atlas.atlasId || 'linchuan-city-core'}-unified.blend`));
+    }
+    pyArgs.push(...passthrough);
+    console.log(`[map-pipeline] 启动整城零接缝合烘 (${atlas.atlasId}) -> 一次渲染 ${atlas.grid.totalWidthPx}×${atlas.grid.totalHeightPx} 并分发 ${allRegions.length} 区 / ${atlas.grid.totalChunks} 块切片`);
+    run(blender, [
+      '-b', '--factory-startup', '--python-exit-code', '1',
+      '--python', buildAtlasScript,
+      '--', ...pyArgs,
+    ]);
+    return;
+  }
+
   const buildRegionScript = join(import.meta.dirname, 'build_region.py');
   console.log(
     `[map-pipeline] 开始按 city-atlas.json 批量构建大主城区域 (${selected.length}/${allRegions.length}): ` +

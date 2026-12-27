@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A02 · 东门主街",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:03:49.468456Z",
+  "generatedAt": "2026-12-27T13:29:13.684261Z",
   "seed": 20261202,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,18 +111,18 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 530338,
-        "sha256": "d3e0912ed737136f5012acb266eda667a14a61dd5a20c7659bcf0f0caabe416c"
+        "bytes": 533484,
+        "sha256": "26883ba76ba490c9cbf4483025780732eb5be04a25fb25a23d654109f1eab979"
       },
       "height": {
         "path": "height.png",
-        "bytes": 324927,
-        "sha256": "1aacc2fb07dae5cf05ee95e9266d3fce2a2075d454dbd8a3da9b9b7d2ec8de67"
+        "bytes": 330232,
+        "sha256": "fa9fa35cce37910034e9b159686fe6b391db535dac57edf350fac1fdc8feb54c"
       },
       "light": {
         "path": "light.png",
-        "bytes": 233926,
-        "sha256": "608d60e871348181ab94be3d80a39312b6ddbd7862262379b8c6bbb946230ab0"
+        "bytes": 250466,
+        "sha256": "1d48d7aa8f3c4c5173732db1a51e0cf7d9151bcf27cdaa8ef36118448067bdcc"
       }
     },
     "webpQuality": 90
@@ -137,11 +137,11 @@
       "scene": "chunks/c0_r2_scene.webp",
       "height": "chunks/c0_r2_height.png",
       "light": "chunks/c0_r2_light.png",
-      "sceneBytes": 274828,
+      "sceneBytes": 271294,
       "sha256": {
-        "scene": "70f49fbe086e49a9ce068751d57f8f9a378565cc6448886a8b6eb1dbe2c72630",
-        "height": "c6f62cebabd61805199751b283a492c2e546c78750f9c9880a5fce69558008af",
-        "light": "9a48b007fd8c1345455312744683e671a5b6262e0829940a6c696dcc2a90e244"
+        "scene": "4eef7c5d1005a4900ada73ea1c89de4990baf51b733e3279ab86fb5366b8f8b8",
+        "height": "c388a5967110667b046bff24d46a84487ed8614dab648775bdb35470a3987f84",
+        "light": "2c32cd2ec0fcade5cb815e01d6103bc920865b6b42cc25b8670a87052eea2037"
       }
     },
     {
@@ -153,11 +153,11 @@
       "scene": "chunks/c1_r2_scene.webp",
       "height": "chunks/c1_r2_height.png",
       "light": "chunks/c1_r2_light.png",
-      "sceneBytes": 250530,
+      "sceneBytes": 261518,
       "sha256": {
-        "scene": "bdde0443771417107a20ef2c2f049da014a30858a5c5c35e9ae017a47683ca08",
-        "height": "7b8c44338a2a287501ff111476f01753077a3c912cf3d8676cce3f43ca38bdf1",
-        "light": "8b7403afeaee2c531689f2fd6d932fa0ea622ff7144df5ba0ea92d685ccba9d1"
+        "scene": "56219dcfdd08d4523aff37f4a5fc0d4ca566bfa78f9118b1d54d9a0932ad4b0d",
+        "height": "14b0ed660785734b4a21c673f25c550ca1da8b5db79b0c23ed13ce84526474b1",
+        "light": "a3fba787cbd94736c7cc11e08b200e2cbf6fdb7ab73072a5acf628e8a036ac49"
       }
     }
   ],
@@ -358,34 +358,34 @@
       "instanceId": "bldg_a02_ne_pavilion",
       "recipe": "kezhan_inn",
       "pos": [
-        2.2,
+        3.2,
         12.2,
         0.0
       ],
       "rotDeg": 0.0,
       "totalHeightM": 8.17,
       "eaveBounds": {
-        "minX": -2.73,
-        "maxX": 7.13,
+        "minX": -1.73,
+        "maxX": 8.13,
         "minY": 9.08,
         "maxY": 15.32,
         "minZ": 0.0,
         "maxZ": 8.17,
         "corners": [
           [
-            -2.73,
+            -1.73,
             9.08
           ],
           [
-            7.13,
+            8.13,
             9.08
           ],
           [
-            7.13,
+            8.13,
             15.32
           ],
           [
-            -2.73,
+            -1.73,
             15.32
           ]
         ]
@@ -912,19 +912,19 @@
       "sourceInstanceId": "bldg_a02_ne_pavilion",
       "points": [
         [
-          -2.11,
+          -1.11,
           9.74
         ],
         [
-          6.51,
+          7.51,
           9.74
         ],
         [
-          6.51,
+          7.51,
           14.66
         ],
         [
-          -2.11,
+          -1.11,
           14.66
         ]
       ]
@@ -1225,7 +1225,7 @@
     },
     {
       "id": "jnc_bldg_a02_ne_pavilion:door_0",
-      "x": 2.2,
+      "x": 3.2,
       "y": 8.69,
       "layer": 0,
       "sourceInstanceId": "bldg_a02_ne_pavilion"
@@ -1391,10 +1391,10 @@
       "id": "lm_bldg_a02_ne_pavilion:door_0",
       "name": "东街后院重檐商楼入口1",
       "kind": "landmark",
-      "x": 2.2,
+      "x": 3.2,
       "y": 8.69,
       "doorWorld": [
-        2.2,
+        3.2,
         10.9
       ],
       "layer": 0,
@@ -1577,7 +1577,7 @@
       "id": "atm_bldg_a02_ne_pavilion:lantern_0",
       "name": "bldg_a02_ne_pavilion 檐下灯笼 1",
       "kind": "lantern",
-      "x": -1.71,
+      "x": -0.71,
       "y": 9.66,
       "radius": 4.4,
       "intensity": 0.72,
@@ -1588,7 +1588,7 @@
       "id": "atm_bldg_a02_ne_pavilion:lantern_1",
       "name": "bldg_a02_ne_pavilion 檐下灯笼 2",
       "kind": "lantern",
-      "x": 6.11,
+      "x": 7.11,
       "y": 9.66,
       "radius": 4.4,
       "intensity": 0.72,
@@ -1793,7 +1793,7 @@
     ],
     "regionRecipe": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
-      "sha256": "0e19b37bb006f3fec2390b54c076322e7d899382fe601f4a41dca5ba4e308ee1"
+      "sha256": "fa558389b392ef1fe4ba9dc1baa2df9178978ccde782de33755fda80014eb8c9"
     },
     "worldContract": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
@@ -1840,6 +1840,20 @@
           "bldg_a02_south_inn_e"
         ]
       }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_city_core",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      5.206991,
+      -30.348565
+    ],
+    "pixelBounds": [
+      0,
+      2048,
+      2048,
+      3072
     ]
   }
 }

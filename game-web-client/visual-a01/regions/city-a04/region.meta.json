@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A04 · 西市工坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:04:34.852933Z",
+  "generatedAt": "2026-12-27T13:29:21.463490Z",
   "seed": 20261204,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,18 +111,18 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 467132,
-        "sha256": "84b99541f9fa9d6a1ef25443796c63ccbdcd6ebfafbdf4d15f31e23b3914b038"
+        "bytes": 520024,
+        "sha256": "ede816bede54d12fc266b3c3c85b56d07f003f02582f4ad47ff08764422d7a99"
       },
       "height": {
         "path": "height.png",
-        "bytes": 297174,
-        "sha256": "a3b37a32beb8b8c04bac2d126cf4064c51f3c7d1af9a245867dc7f4097fdd63c"
+        "bytes": 373243,
+        "sha256": "8596eaafa84211f9492ac4444013a3af1b00f89ed815917cb39c6aa62aaf9c5d"
       },
       "light": {
         "path": "light.png",
-        "bytes": 247224,
-        "sha256": "e622cf605cbee2e7b3c5ea465e9b844385634c324867b09eae5d452cb0da0269"
+        "bytes": 271030,
+        "sha256": "9131d250d95940f322518e4f05d48a49be463b7dcc50311650d1d3a148abf60b"
       }
     },
     "webpQuality": 90
@@ -137,11 +137,11 @@
       "scene": "chunks/c0_r1_scene.webp",
       "height": "chunks/c0_r1_height.png",
       "light": "chunks/c0_r1_light.png",
-      "sceneBytes": 240092,
+      "sceneBytes": 247544,
       "sha256": {
-        "scene": "33e16186a22630570c7b9d129fd7c59e05db678f431b809410274dea785355d8",
-        "height": "8e4d42d3758ff2a60fa308f61ab6a763f1c0dc4728ad46d152469097519fe783",
-        "light": "d3e2477b927ccb4b51ad806f5e3cb1bc654b8b8fb22cddec80566378358cd7a6"
+        "scene": "2d74a9f765123cfb6eebb06b0a23370baf27d1c7f32edf0a7cfc100d60c14d5e",
+        "height": "b7677d7172f54e2382dff1a83bcfb9e48cb4f2985e8d4e19391fdf486389310b",
+        "light": "e1c895525267fb3bfcfce4924b1a8fc1d314bf7430b5ad1c2b66179b0dcfd04d"
       }
     },
     {
@@ -153,11 +153,11 @@
       "scene": "chunks/c1_r1_scene.webp",
       "height": "chunks/c1_r1_height.png",
       "light": "chunks/c1_r1_light.png",
-      "sceneBytes": 228448,
+      "sceneBytes": 266460,
       "sha256": {
-        "scene": "8fc63815e7d68b6e48771fd623cf49c6b2e03b3855464f8194f22ec95bf7e406",
-        "height": "3dbc1c235b248cf3313fb21ad5aba74516fd24984d4a0bf4c65072b9906fb2e5",
-        "light": "32e06d63c7193db5663cb838b7c06f8b862ba99dcacc482c6df15a524cc1e656"
+        "scene": "5c0731a3ee9bf2e561650ad8f551a1d9ffdf731c092938610ab4e7c8dc5169ca",
+        "height": "2878ffaaada48721b05ae60ab3414ebb97aa162f4e49d89d40b4f7df6cb65047",
+        "light": "c6a47dd71ea15acf94c6922df078c38095ad4e00b0d177c85550d031ffab295f"
       }
     }
   ],
@@ -360,34 +360,34 @@
       "instanceId": "bldg_a04_ne_warehouse",
       "recipe": "kezhan_inn",
       "pos": [
-        -0.4,
+        2.8,
         12.6,
         0.0
       ],
       "rotDeg": 0.0,
       "totalHeightM": 8.12,
       "eaveBounds": {
-        "minX": -5.18,
-        "maxX": 4.38,
+        "minX": -1.98,
+        "maxX": 7.58,
         "minY": 9.48,
         "maxY": 15.72,
         "minZ": 0.0,
         "maxZ": 8.12,
         "corners": [
           [
-            -5.18,
+            -1.98,
             9.48
           ],
           [
-            4.38,
+            7.58,
             9.48
           ],
           [
-            4.38,
+            7.58,
             15.72
           ],
           [
-            -5.18,
+            -1.98,
             15.72
           ]
         ]
@@ -632,7 +632,7 @@
         "maxZ": 3.7,
         "corners": [
           [
-            -13.5572,
+            -13.5571,
             -15.7643
           ],
           [
@@ -645,7 +645,7 @@
           ],
           [
             -14.9643,
-            -14.3572
+            -14.3571
           ]
         ]
       },
@@ -864,19 +864,19 @@
       "sourceInstanceId": "bldg_a04_ne_warehouse",
       "points": [
         [
-          -4.56,
+          -1.36,
           10.14
         ],
         [
-          3.76,
+          6.96,
           10.14
         ],
         [
-          3.76,
+          6.96,
           15.06
         ],
         [
-          -4.56,
+          -1.36,
           15.06
         ]
       ]
@@ -1043,12 +1043,12 @@
           -12.052
         ],
         [
-          -8.9893,
+          -8.9892,
           -10.8853
         ],
         [
           -10.0853,
-          -9.7893
+          -9.7892
         ],
         [
           -11.252,
@@ -1145,7 +1145,7 @@
     },
     {
       "id": "jnc_bldg_a04_ne_warehouse:door_0",
-      "x": -0.4,
+      "x": 2.8,
       "y": 9.09,
       "layer": 0,
       "sourceInstanceId": "bldg_a04_ne_warehouse"
@@ -1297,10 +1297,10 @@
       "id": "lm_bldg_a04_ne_warehouse:door_0",
       "name": "西市商行二层货栈楼入口1",
       "kind": "landmark",
-      "x": -0.4,
+      "x": 2.8,
       "y": 9.09,
       "doorWorld": [
-        -0.4,
+        2.8,
         11.3
       ],
       "layer": 0,
@@ -1470,7 +1470,7 @@
       "id": "atm_bldg_a04_ne_warehouse:lantern_0",
       "name": "bldg_a04_ne_warehouse 檐下灯笼 1",
       "kind": "lantern",
-      "x": -4.16,
+      "x": -0.96,
       "y": 10.06,
       "radius": 4.4,
       "intensity": 0.72,
@@ -1481,7 +1481,7 @@
       "id": "atm_bldg_a04_ne_warehouse:lantern_1",
       "name": "bldg_a04_ne_warehouse 檐下灯笼 2",
       "kind": "lantern",
-      "x": 3.36,
+      "x": 6.56,
       "y": 10.06,
       "radius": 4.4,
       "intensity": 0.72,
@@ -1670,7 +1670,7 @@
     ],
     "regionRecipe": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
-      "sha256": "e242d5fb8f605f16fab0e2fb4173d20d2d223a972742db7ddf536c7c3b64979c"
+      "sha256": "d73b6ef233b8fede6af217f0b07841dcceb324622e254eecc32eaccf9f4bac18"
     },
     "worldContract": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
@@ -1716,6 +1716,20 @@
           "bldg_a04_ne_warehouse"
         ]
       }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_city_core",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      -12.570787,
+      -12.570787
+    ],
+    "pixelBounds": [
+      0,
+      1024,
+      2048,
+      2048
     ]
   }
 }

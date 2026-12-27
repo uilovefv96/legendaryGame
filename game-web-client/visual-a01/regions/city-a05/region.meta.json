@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A05 · 东市商坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:04:56.427095Z",
+  "generatedAt": "2026-12-27T13:29:25.247733Z",
   "seed": 20261205,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,18 +111,18 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 482000,
-        "sha256": "6720b64e69d4c67c1588d756aba325c797dc70df0676d31d9fe85e2cb82025c4"
+        "bytes": 521424,
+        "sha256": "31e250997efbe6ca66675a75c1c1be73ed7bfbee0a4b529eaaa66ee3c4c7b1c0"
       },
       "height": {
         "path": "height.png",
-        "bytes": 260134,
-        "sha256": "2b483022f39ee0981f61fdb4758ad8117ff8fbad232decce9260dd46d4168268"
+        "bytes": 350032,
+        "sha256": "4c18413aa8c062760a5f4a19209c743fbdc21feda42c823a729bdc55d023e386"
       },
       "light": {
         "path": "light.png",
-        "bytes": 218641,
-        "sha256": "85fe0c8e62ea22c673edf67e2c0dc19d44e95ff3745869094ec29cbfd0f508b3"
+        "bytes": 255778,
+        "sha256": "3fe2e7bdbdf7feb2638a7911343fec3987c44ef9765e8087a19c1c744aa1ae49"
       }
     },
     "webpQuality": 90
@@ -137,11 +137,11 @@
       "scene": "chunks/c2_r0_scene.webp",
       "height": "chunks/c2_r0_height.png",
       "light": "chunks/c2_r0_light.png",
-      "sceneBytes": 246484,
+      "sceneBytes": 252364,
       "sha256": {
-        "scene": "995a18155c3c526b4ec5f925b2b98a54627da53d6e5b88ec9b05567a4bd7f566",
-        "height": "8a519cc644386b000b35317f28010c28d8d581d471f154cd0b31d797ece82521",
-        "light": "d8aa2e985cbd1f845b52afd9a6b07e5bdafc395133850c070595418940b2ead3"
+        "scene": "65fa09c2f1117ffb12a43e8f5c2efb31731e8cf68df1538de20a1c0daeb7e77d",
+        "height": "e8fb8fe391cf7e8c619719ea988bd783b69d5aa49ba552121fbd1949097f10a1",
+        "light": "b792e40985afbfd5648f1ff1c63a9e753482ab75786fb6cf9d1e471b89bd2ee3"
       }
     },
     {
@@ -153,11 +153,11 @@
       "scene": "chunks/c3_r0_scene.webp",
       "height": "chunks/c3_r0_height.png",
       "light": "chunks/c3_r0_light.png",
-      "sceneBytes": 236630,
+      "sceneBytes": 263546,
       "sha256": {
-        "scene": "9bb735cfbdbf55e3f4347df65b1b9dc4695c90d8c5a827b046ae014b2536853f",
-        "height": "33cbb03a930a0ed612e8d9bac56422973fe98186f3c1adb4e6534209545c3f3b",
-        "light": "1156d8a706802a260745202e0f09f309b20b6dc0752b5fb61e55a41102de3650"
+        "scene": "2d163bfea424c7df3e54ff477b32915834f6c23a7ea1cc406f29fac0db218eda",
+        "height": "37be66b37f74ef7719d44f5405845cdc511f2f0dea729e8c146580e6a946b14f",
+        "light": "a7aadbf8f58e3406b97748642a2c5937486e462b5bf1827efc328e43b3f4028a"
       }
     }
   ],
@@ -587,7 +587,7 @@
           ],
           [
             0.9643,
-            11.7572
+            11.7571
           ],
           [
             -0.4428,
@@ -916,11 +916,11 @@
       "points": [
         [
           -3.9147,
-          7.1893
+          7.1892
         ],
         [
           -2.748,
-          8.356
+          8.3559
         ],
         [
           -3.844,
@@ -928,7 +928,7 @@
         ],
         [
           -5.0107,
-          8.2853
+          8.2852
         ]
       ]
     },
@@ -941,7 +941,7 @@
       "points": [
         [
           -3.0556,
-          8.6636
+          8.6635
         ],
         [
           -0.8636,
@@ -969,7 +969,7 @@
           10.548
         ],
         [
-          0.6107,
+          0.6108,
           11.7147
         ],
         [
@@ -1623,6 +1623,20 @@
           "bldg_a05_se_pavilion"
         ]
       }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_city_core",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      -5.206991,
+      30.348565
+    ],
+    "pixelBounds": [
+      2048,
+      0,
+      4096,
+      1024
     ]
   }
 }

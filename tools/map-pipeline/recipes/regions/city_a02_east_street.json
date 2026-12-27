@@ -174,7 +174,7 @@
     {
       "instanceId": "bldg_a02_ne_pavilion",
       "recipe": "kezhan_inn",
-      "pos": [2.2, 12.2, 0.0],
+      "pos": [3.2, 12.2, 0.0],
       "rotDeg": 0.0,
       "overrides": {
         "name": "东街后院重檐商楼",

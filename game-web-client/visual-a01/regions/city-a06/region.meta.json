@@ -5,7 +5,7 @@
   "revision": "r2",
   "name": "A06 · 客栈与民居坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:15:22.705198Z",
+  "generatedAt": "2026-12-27T13:29:29.331349Z",
   "seed": 20261206,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,18 +111,18 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 513796,
-        "sha256": "4cdee6eaead58add0847fcf55c021ae3e6b0393088eaf47ab7bf7ce809aadd11"
+        "bytes": 515768,
+        "sha256": "3e51806de4d012254a410487c2c9cb4a717f8fe68168041a13103209055ba065"
       },
       "height": {
         "path": "height.png",
-        "bytes": 351886,
-        "sha256": "604e3e71799c04f9c8f7a7a4c5c26e6a6a5a6ceff5e9c83ebbb7e06eacbf08f9"
+        "bytes": 375546,
+        "sha256": "0b7c10aed3e5731ae0945b2870c438f435bbb45e368517827965602e08a35044"
       },
       "light": {
         "path": "light.png",
-        "bytes": 225554,
-        "sha256": "9bf3c74a191b8bc27b5fcf700fc6137b0e9a60f126639a87df007de5d87c64ec"
+        "bytes": 251368,
+        "sha256": "4468a5667d2b68228b469ca4d4b4a2734b69efdb74168a0aff23c87c24dc224c"
       }
     },
     "webpQuality": 90
@@ -137,11 +137,11 @@
       "scene": "chunks/c0_r0_scene.webp",
       "height": "chunks/c0_r0_height.png",
       "light": "chunks/c0_r0_light.png",
-      "sceneBytes": 269620,
+      "sceneBytes": 263378,
       "sha256": {
-        "scene": "a098119aeeac9d01a667037471a2461c18d0cb2b219c2d869664b9e5e3757f37",
-        "height": "9c0391ab5e7fdcaab01da76871e320c703471205d000bebc67398fd74deba775",
-        "light": "152970cf8cbbd153ae9885fd02e7498c69697c90ade6533bb57cce93d322181f"
+        "scene": "aaae5aaca73dd597553403dee75ad33cc816c82c2cf825257c92eb4496280b12",
+        "height": "d35ab81e48d24a582332335a9e09ec824f3736f1a438ea84b51a319c752ffdb1",
+        "light": "54910b55d21cbe2579409c47e97052ac7ec4d90350ab007474dfcfb085f826ac"
       }
     },
     {
@@ -153,11 +153,11 @@
       "scene": "chunks/c1_r0_scene.webp",
       "height": "chunks/c1_r0_height.png",
       "light": "chunks/c1_r0_light.png",
-      "sceneBytes": 252152,
+      "sceneBytes": 258988,
       "sha256": {
-        "scene": "4ed443cf22602a8ffd905f89cbcf43e74a74859b2969957335986f9de1cc9c7f",
-        "height": "def94bf1e31211a5d18bdb589c6c7e0eaf1f38c28f0d69e1f190bc6dd962bd38",
-        "light": "407fe22a5fbac1b0a4045fad0cd43678f6fa05fc82b38dace12465ca4fd0d8c8"
+        "scene": "423177223958f3c29b8a6e6f6185520b43e1b2a8066a077dc1ba41f677b91733",
+        "height": "03f04d83d1244ba27a968b7bf96de8766356f105759a6f2f9b609b8c8af458ac",
+        "light": "2d65d18d03315ded83abb9a6126d7a0f430881ab06a209a878d76edb88a19950"
       }
     }
   ],
@@ -1910,6 +1910,20 @@
           "bldg_a06_sw_tavern"
         ]
       }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_city_core",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      -30.348565,
+      5.206991
+    ],
+    "pixelBounds": [
+      0,
+      0,
+      2048,
+      1024
     ]
   }
 }
