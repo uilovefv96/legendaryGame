@@ -1,0 +1,262 @@
+.map-editor {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 46px 1fr 30px;
+  background: #141311;
+  color: #e8dec9;
+  font: 13px/1.4 "Microsoft YaHei", "PingFang SC", sans-serif;
+  user-select: none;
+}
+
+.map-editor-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: #1c1915;
+  border-bottom: 1px solid #443a2b;
+}
+
+.map-editor-topbar h1 {
+  margin: 0 8px 0 0;
+  font-size: 15px;
+  color: #f3d59c;
+  letter-spacing: 1px;
+}
+
+.map-editor-topbar .sep {
+  width: 1px;
+  height: 20px;
+  background: #3d3428;
+  margin: 0 2px;
+}
+
+.map-editor-topbar .spacer {
+  flex: 1;
+}
+
+.map-editor button,
+.map-editor a.btn-link {
+  padding: 5px 10px;
+  border: 1px solid #4f4331;
+  background: #25201a;
+  color: #e8dec9;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.map-editor button:hover,
+.map-editor a.btn-link:hover {
+  border-color: #b19163;
+  background: #332a20;
+}
+
+.map-editor button[aria-pressed='true'] {
+  border-color: #e0b66c;
+  background: #6b3324;
+  color: #fff3d6;
+}
+
+.map-editor button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-editor-body {
+  display: grid;
+  grid-template-columns: 240px 1fr 310px;
+  min-height: 0;
+}
+
+.map-editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #1a1713;
+  overflow-y: auto;
+}
+
+.map-editor-panel.left {
+  border-right: 1px solid #3a3125;
+}
+
+.map-editor-panel.right {
+  border-left: 1px solid #3a3125;
+}
+
+.map-editor-section {
+  border: 1px solid #332b20;
+  border-radius: 4px;
+  padding: 8px;
+  background: #1f1c17;
+}
+
+.map-editor-section h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #d7b77e;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.map-editor-layers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+}
+
+.map-editor-layers label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.map-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.map-editor-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 4px 8px;
+}
+
+.map-editor-list .tag {
+  font-size: 11px;
+  color: #b7a588;
+}
+
+.map-editor-viewport {
+  position: relative;
+  overflow: hidden;
+  background: #0f0e0c;
+  cursor: grab;
+}
+
+.map-editor-viewport.tool-draw {
+  cursor: crosshair;
+}
+
+.map-editor-viewport.dragging {
+  cursor: grabbing;
+}
+
+.map-editor-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.map-editor-stage img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  image-rendering: auto;
+}
+
+.map-editor-stage svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+
+.map-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+
+.map-editor-field label {
+  font-size: 11px;
+  color: #b5a489;
+}
+
+.map-editor-field input,
+.map-editor-field select {
+  padding: 4px 6px;
+  border: 1px solid #4a3f30;
+  background: #14120f;
+  color: #f0e6d2;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.map-editor-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.map-editor-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.map-editor-issue {
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid #8a3a2f;
+  background: #321815;
+  color: #ffd5cd;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.map-editor-ok {
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid #3c7550;
+  background: #162a1e;
+  color: #bdf2ce;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.map-editor-summary {
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: #14120f;
+  border: 1px solid #352d22;
+  border-radius: 3px;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  color: #cbbda3;
+  white-space: pre-wrap;
+}
+
+.map-editor-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.map-editor-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  background: #1a1713;
+  border-top: 1px solid #3a3125;
+  font-size: 12px;
+  color: #c6b79c;
+}

@@ -196,6 +196,7 @@ export function CourtStage(){
       {import.meta.env.DEV && !props && <a href={wide?'?preview=a01':'?preview=a01&lens=wide'}>{wide?'切回原镜头':'试用宽镜头'}</a>}
       {import.meta.env.DEV && <a href={props && !v02?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props && !v02?'对照旧版':'石狮与灯笼'}</a>}
       {import.meta.env.DEV && <a href={v02?'?preview=a01&art=props':'?preview=a01&art=props&v02=1'}>{v02?'退出 V02':'V02 双人明暗'}</a>}
+      {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
       {props && <small> · 含 AI 生成道具{v02?' · 双人独立受光与守卫动态':''}</small>}
     </header>
     <nav aria-label="漫游路线">

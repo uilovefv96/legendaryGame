@@ -121,3 +121,18 @@ test('V02 双人分处明暗独立受光，交换站位后互不串扰', async (
 
   expect(errors).toEqual([]);
 });
+
+test('独立地图编辑器 P0 打开 A01 并通过双端同源导出校验', async ({page}, info) => {
+  await page.setViewportSize({width:1440, height:900});
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+
+  await page.goto('/?editor=map', {waitUntil:'networkidle'});
+  await expect(page.getByRole('heading', {name:'地图编辑器 P0'})).toBeVisible();
+  await page.getByRole('button', {name:'运行校验并生成双端导出'}).click();
+  await expect(page.getByTestId('export-ok')).toBeVisible();
+  await page.screenshot({path:info.outputPath('map-editor-p0.jpg'),quality:92});
+
+  expect(errors).toEqual([]);
+});
