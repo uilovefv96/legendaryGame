@@ -1,0 +1,79 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "zahuopu_shop",
+  "name": "西市杂货铺",
+  "category": "commercial_shop",
+  "rev": 1,
+  "description": "3开间带1.0m前廊西市杂货铺，硬山举折筒瓦顶、敞口铺面与双扇木门及雕花格窗、门楣横匾、挑杆布幌、双暖灯、墙脚货箱与酱釉陶瓮。",
+  "materialPreset": "old_timber_shop",
+  "dimensions": {
+    "bays": 3,
+    "bayWidthM": 2.7,
+    "depthM": 4.4,
+    "stories": 1,
+    "groundFloorHeightM": 2.95,
+    "upperFloorHeightM": 0.0,
+    "frontPorchM": 1.0,
+    "clearDoorWidthM": 1.75
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_std",
+    "bayFrame": "frame_timber_shop_porch",
+    "roof": "roof_yingshan_tiles",
+    "upperStory": null,
+    "signage": ["sign_plaque_horizontal", "sign_banner_herb"],
+    "lanterns": ["lantern_silk_warm"],
+    "wallProps": ["prop_wood_crate", "prop_ceramic_jar"]
+  },
+  "groundFacadeSlots": ["shop_counter_open", "door_double", "lattice_window"],
+  "upperFacadeSlots": [],
+  "upperBalcony": null,
+  "roofOptions": {
+    "style": "yingshan",
+    "ridgeRiseM": 1.85,
+    "eaveOverhangXM": 0.62,
+    "eaveOverhangYM": 0.76,
+    "doubleEave": false
+  },
+  "signageConfig": {
+    "plaque": {
+      "partId": "sign_plaque_horizontal",
+      "text": "顺昌杂货铺",
+      "slotIndex": 0,
+      "spanSlots": 2
+    },
+    "banner": {
+      "partId": "sign_banner_herb",
+      "side": "left",
+      "columnIndex": 0
+    },
+    "verticalPlaque": null
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_warm",
+    "count": 2,
+    "colorTone": "warm_amber",
+    "radiusM": 5.0,
+    "intensity": 0.88,
+    "slotIndices": [0, 1]
+  },
+  "propPlacements": [
+    {
+      "partId": "prop_wood_crate",
+      "slotIndex": 2,
+      "offsetXM": -0.34,
+      "scale": 1.0
+    },
+    {
+      "partId": "prop_ceramic_jar",
+      "slotIndex": 2,
+      "offsetXM": 0.34,
+      "scale": 0.92
+    }
+  ],
+  "weathering": {
+    "moss": 0.16,
+    "dampHeightM": 0.76,
+    "ageSeed": 505
+  }
+}

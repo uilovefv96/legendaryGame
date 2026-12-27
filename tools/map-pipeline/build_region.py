@@ -235,9 +235,11 @@ def _normalize_building_derived_data(
         )
         layer = int(door.get("layer", 0)) if isinstance(door, dict) else 0
 
-        # 门前站位（若建筑返回了 frontPos / approachPos 直接使用，否则沿门前法线偏移 0.9m）
+        # 门前站位（若建筑/地标返回了 frontPos / approachPos / outsideX,Y 直接使用，否则沿门前法线偏移 0.9m）
         if isinstance(door, dict) and (door.get("frontPos") or door.get("approachPos")):
             fx, fy = _extract_xy(door.get("frontPos") or door.get("approachPos"))
+        elif isinstance(door, dict) and "outsideX" in door and "outsideY" in door:
+            fx, fy = float(door["outsideX"]), float(door["outsideY"])
         elif isinstance(door, dict) and isinstance(door.get("normal"), (list, tuple)) and len(door["normal"]) >= 2:
             nx, ny = float(door["normal"][0]), float(door["normal"][1])
             nlen = math.hypot(nx, ny) or 1.0
@@ -314,6 +316,36 @@ def _dedupe_by_id(items: list[dict[str, Any]], prefix: str) -> list[dict[str, An
     return out
 
 
+def collect_region_feature_specs(recipe: dict[str, Any]) -> list[dict[str, Any]]:
+    """收集并归一化区域配方中的 `features` 与兼容别名 `landmarks3d` 地标装配规格。"""
+    raw_items = list(recipe.get("features") or []) + list(recipe.get("landmarks3d") or [])
+    normalized: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw_items, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"区域地标 features[{idx - 1}] 必须为对象: {item!r}")
+        kind = str(item.get("kind") or "").strip()
+        if not kind:
+            raise ValueError(f"区域地标 features[{idx - 1}] 缺少必填字段 kind")
+        pos_raw = item.get("pos") or [0.0, 0.0, 0.0]
+        fx = float(pos_raw[0])
+        fy = float(pos_raw[1])
+        fz = float(pos_raw[2]) if len(pos_raw) > 2 else 0.0
+        fid = str(item.get("instanceId") or f"feat_{kind}_{idx}").strip()
+        rot_deg = float(item.get("rotDeg", 0.0))
+        params = dict(item.get("params") or {})
+        spec = {
+            "instanceId": fid,
+            "kind": kind,
+            "pos": [fx, fy, fz],
+            "rotDeg": rot_deg,
+            "params": params,
+        }
+        if item.get("name"):
+            spec["name"] = str(item["name"])
+        normalized.append(spec)
+    return normalized
+
+
 def assemble_region_meta(
     *,
     recipe: dict[str, Any],
@@ -328,6 +360,7 @@ def assemble_region_meta(
     parts_used: set[str],
     sliced_package: dict[str, Any] | None,
     with_mannequin: bool,
+    feature_summaries: list[dict[str, Any]] | None = None,
     floor_file: Path | None = None,
     assets_base_url_override: str | None = None,
     contract: dict[str, Any] | None = None,
@@ -410,6 +443,16 @@ def assemble_region_meta(
         for b in building_summaries
     ]
 
+    features_list = list(feature_summaries or [])
+    dep_features = [
+        {
+            "instanceId": f["instanceId"],
+            "kind": f["kind"],
+            "partsUsed": list(f.get("partsUsed") or []),
+        }
+        for f in features_list
+    ]
+
     return {
         "schema": REGION_META_SCHEMA,
         "contractSchema": metrics["schema"],
@@ -456,6 +499,7 @@ def assemble_region_meta(
         "assets": assets_info,
         "chunks": chunks_meta,
         "buildings": building_summaries,
+        "features": features_list,
         "blocks": blocks,
         "junctions": junctions,
         "landmarks": landmarks,
@@ -464,6 +508,7 @@ def assemble_region_meta(
         "dependencies": {
             "recipe": str(recipe_path.resolve()),
             "buildings": dep_buildings,
+            "features": dep_features,
             "partsUsed": sorted(parts_used),
             "regionRecipe": {
                 "path": str(recipe_path.resolve()),
@@ -825,6 +870,7 @@ def build_region_from_recipe(
     from kit.arch_modules import build_canopy_gobo_proxy
     from kit.building_kit import (
         assemble_building_from_recipe,
+        assemble_city_feature,
         build_city_material_palette,
         load_building_catalog,
         load_building_recipe,
@@ -857,9 +903,10 @@ def build_region_from_recipe(
 
     col_ground = bpy.data.collections.new("Region_Ground")
     col_buildings = bpy.data.collections.new("Region_Buildings")
+    col_features = bpy.data.collections.new("Region_Features")
     col_props = bpy.data.collections.new("Region_Props")
     col_gobo = bpy.data.collections.new("Region_Gobo")
-    for col in (col_ground, col_buildings, col_props, col_gobo):
+    for col in (col_ground, col_buildings, col_features, col_props, col_gobo):
         scene.collection.children.link(col)
 
     mats = build_region_material_library()
@@ -869,6 +916,7 @@ def build_region_from_recipe(
     catalog = load_building_catalog()
     building_mats = build_city_material_palette(catalog)
     building_summaries: list[dict[str, Any]] = []
+    feature_summaries: list[dict[str, Any]] = []
     derived_blocks: list[dict[str, Any]] = []
     derived_landmarks: list[dict[str, Any]] = []
     derived_junctions: list[dict[str, Any]] = []
@@ -931,6 +979,52 @@ def build_region_from_recipe(
                 "totalHeightM": round(float(assembled.get("totalHeightM", 0.0)), 4),
                 "eaveBounds": assembled.get("eaveBounds"),
                 "partsUsed": sorted(set(b_parts)),
+            }
+        )
+
+    # 逐项装配主城公共地标 / 城门 / 牌坊 / 摊位 / 坊墙 / 广场碑鼎（features / landmarks3d）
+    for feat_spec in collect_region_feature_specs(recipe):
+        fid = feat_spec["instanceId"]
+        kind = feat_spec["kind"]
+        fx, fy, fz = feat_spec["pos"]
+        rot_deg = float(feat_spec["rotDeg"])
+
+        assembled_feat = assemble_city_feature(
+            col_features,
+            feat_spec,
+            mats=building_mats,
+            rng=rng,
+        )
+
+        for obj in assembled_feat.get("objects") or []:
+            if not obj.get("pass_role"):
+                mark_pass_role(obj, "structure")
+
+        f_parts = [str(p) for p in (assembled_feat.get("partsUsed") or [])]
+        parts_used.update(f_parts)
+
+        derived_feat = _normalize_building_derived_data(fid, f"feature:{kind}", rot_deg, assembled_feat)
+        derived_blocks.extend(derived_feat["blocks"])
+        derived_landmarks.extend(derived_feat["landmarks"])
+        derived_junctions.extend(derived_feat["junctions"])
+        derived_atmosphere.extend(derived_feat["atmosphereZones"])
+
+        feature_summaries.append(
+            {
+                "instanceId": fid,
+                "kind": kind,
+                "name": str(
+                    assembled_feat.get("name")
+                    or assembled_feat.get("recipeName")
+                    or feat_spec.get("name")
+                    or kind
+                ),
+                "pos": [round(fx, 4), round(fy, 4), round(fz, 4)],
+                "rotDeg": round(rot_deg, 3),
+                "params": dict(feat_spec.get("params") or {}),
+                "totalHeightM": round(float(assembled_feat.get("totalHeightM", 0.0)), 4),
+                "eaveBounds": assembled_feat.get("eaveBounds"),
+                "partsUsed": sorted(set(f_parts)),
             }
         )
 
@@ -1043,6 +1137,7 @@ def build_region_from_recipe(
         recipe_path=recipe_path,
         render_spec=render_spec,
         building_summaries=building_summaries,
+        feature_summaries=feature_summaries,
         derived_blocks=derived_blocks,
         derived_landmarks=derived_landmarks,
         derived_junctions=derived_junctions,
@@ -1068,7 +1163,8 @@ def build_region_from_recipe(
     elapsed = time.perf_counter() - t0
     print(
         f"[build_region] 区域 {region_id}({revision}) 构建完成 ({elapsed:.1f}s) -> "
-        f"work={work_dir}, publish={publish_dir or '(未指定)'}, buildings={len(building_summaries)}"
+        f"work={work_dir}, publish={publish_dir or '(未指定)'}, "
+        f"buildings={len(building_summaries)}, features={len(feature_summaries)}"
     )
     return meta
 

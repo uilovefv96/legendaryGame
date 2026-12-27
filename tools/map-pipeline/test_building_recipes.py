@@ -15,9 +15,11 @@ if str(PIPELINE_DIR) not in sys.path:
     sys.path.insert(0, str(PIPELINE_DIR))
 
 from kit.building_kit import (  # noqa: E402
+    CITY_FEATURE_KINDS,
     REGIONS_DIR,
     compute_building_metrics,
     derive_building_metadata,
+    derive_city_feature_metadata,
     find_recipes_using_part,
     load_building_catalog,
     load_building_recipe,
@@ -26,9 +28,30 @@ from kit.building_kit import (  # noqa: E402
 
 
 def _point_in_rect_poly(px: float, py: float, points: list[list[float]]) -> bool:
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    return min(xs) <= px <= max(xs) and min(ys) <= py <= max(ys)
+    """通用 2D 多边形包含判定（支持旋转矩形与边界判定）。"""
+    n = len(points)
+    if n < 3:
+        return False
+    eps = 1e-6
+    # 先检查点是否落在任意边上
+    for i in range(n):
+        x1, y1 = points[i]
+        x2, y2 = points[(i + 1) % n]
+        dx, dy = x2 - x1, y2 - y1
+        cross = abs((px - x1) * dy - (py - y1) * dx)
+        if cross <= eps * max(1.0, (dx * dx + dy * dy) ** 0.5):
+            if min(x1, x2) - eps <= px <= max(x1, x2) + eps and min(y1, y2) - eps <= py <= max(y1, y2) + eps:
+                return True
+    # 射线法判定内部
+    inside = False
+    j = n - 1
+    for i in range(n):
+        xi, yi = points[i]
+        xj, yj = points[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi) + xi):
+            inside = not inside
+        j = i
+    return inside
 
 
 class BuildingRecipesTestCase(unittest.TestCase):
@@ -37,13 +60,28 @@ class BuildingRecipesTestCase(unittest.TestCase):
         cls.catalog = load_building_catalog()
         cls.contract = json.loads((PIPELINE_DIR / "world-contract.json").read_text(encoding="utf-8"))
 
-    def test_01_catalog_and_three_core_recipes_are_valid(self) -> None:
-        """catalog.json 部件/材质预设完整，且 3 栋主城核心建筑配方全部通过校验。"""
+    def test_01_catalog_and_all_seven_city_recipes_are_valid(self) -> None:
+        """catalog.json 部件/材质预设完整，且全部 7 栋主城建筑配方均通过校验且总高 <= 11.5m。"""
         parts = self.catalog.get("parts", {})
-        self.assertGreaterEqual(len(parts), 15, "标准件目录应包含完整的台基/柱网/槽位/二层/屋顶/招牌/挂件")
+        self.assertGreaterEqual(len(parts), 23, "标准件目录应包含完整的台基/柱网/槽位/二层/屋顶/招牌/挂件")
         categories = {entry["category"] for entry in parts.values()}
         for required_cat in ("plinth", "bay_frame", "facade_slot", "upper_story", "roof", "signage", "prop_attach"):
             self.assertIn(required_cat, categories)
+
+        # 核对新增材质预设与专属槽位/挂件均已注册
+        for preset_id in ("jiangnan_grey_brick", "old_timber_shop", "inn_dark_lacquer", "forge_soot_brick", "bank_noble_stone"):
+            self.assertIn(preset_id, self.catalog["materialPresets"])
+        for part_id in (
+            "forge_open_hearth",
+            "bank_barred_window",
+            "bank_grand_gate",
+            "sign_banner_forge",
+            "sign_banner_tea",
+            "sign_plaque_vertical",
+            "prop_weapon_rack",
+            "prop_anvil_bellows",
+        ):
+            self.assertIn(part_id, parts)
 
         # 若本地 Poly Haven CC0 注册表存在，核对所有 materialPresets 引用的 textureId 均为真实贴图 ID
         registry_path = (PIPELINE_DIR.parents[2] / "legendaryGame-assets" / "environments" / "polyhaven" / "registry.json")
@@ -62,8 +100,13 @@ class BuildingRecipesTestCase(unittest.TestCase):
             "minju_courtyard": (4.5, 6.2),
             "yaopu_shop": (5.0, 6.8),
             "kezhan_inn": (8.2, 9.5),
+            "tiejiangpu_forge": (5.0, 6.6),
+            "zahuopu_shop": (4.8, 6.2),
+            "qianzhuang_bank": (8.5, 9.5),
+            "chaguan_shop": (5.0, 6.4),
         }
         max_contract_h = float(self.contract["heightMap"]["maxM"])
+        max_building_h = float(self.catalog["limits"]["maxTotalHeightM"])
 
         for recipe_id, (h_lo, h_hi) in expected_heights.items():
             recipe = load_building_recipe(recipe_id)
@@ -75,6 +118,7 @@ class BuildingRecipesTestCase(unittest.TestCase):
             metrics = compute_building_metrics(recipe, self.catalog)
             self.assertGreaterEqual(metrics["totalHeightM"], h_lo)
             self.assertLessEqual(metrics["totalHeightM"], h_hi)
+            self.assertLessEqual(metrics["totalHeightM"], max_building_h)
             self.assertLessEqual(metrics["totalHeightM"], max_contract_h)
 
             meta = derive_building_metadata(recipe, origin=(0.0, 0.0, 0.0), rot_deg=0.0, instance_id=recipe_id)
@@ -171,21 +215,31 @@ class BuildingRecipesTestCase(unittest.TestCase):
 
     def test_04_find_recipes_using_part_dependency_lookup(self) -> None:
         """依赖反查能够准确找出引用指定部件的全部建筑配方和受影响的区域配方。"""
-        # 三栋建筑都使用了 lattice_window
+        # 5 栋建筑使用了 lattice_window
         res_win = find_recipes_using_part("lattice_window")
-        self.assertEqual(res_win["buildingRecipes"], ["kezhan_inn", "minju_courtyard", "yaopu_shop"])
+        self.assertEqual(
+            res_win["buildingRecipes"],
+            ["chaguan_shop", "kezhan_inn", "minju_courtyard", "yaopu_shop", "zahuopu_shop"],
+        )
         self.assertIn("workbench_street_sample", res_win["regionRecipes"])
 
-        # 只有药铺使用了 shop_counter_open
+        # 药铺、茶肆、杂货铺使用了 shop_counter_open
         res_shop = find_recipes_using_part("shop_counter_open")
-        self.assertEqual(res_shop["buildingRecipes"], ["yaopu_shop"])
+        self.assertEqual(res_shop["buildingRecipes"], ["chaguan_shop", "yaopu_shop", "zahuopu_shop"])
         self.assertIn("workbench_street_sample", res_shop["regionRecipes"])
         self.assertEqual(res_shop["regionInstances"]["workbench_street_sample"], ["bldg_yaopu_01"])
 
-        # 只有客栈使用了 upper_corridor_gallery
+        # 客栈与钱庄为双层回廊建筑，使用 upper_corridor_gallery
         res_inn = find_recipes_using_part("upper_corridor_gallery")
-        self.assertEqual(res_inn["buildingRecipes"], ["kezhan_inn"])
+        self.assertEqual(res_inn["buildingRecipes"], ["kezhan_inn", "qianzhuang_bank"])
         self.assertIn("workbench_street_sample", res_inn["regionRecipes"])
+
+        # 新增专属部件精确命中对应建筑
+        self.assertEqual(find_recipes_using_part("forge_open_hearth")["buildingRecipes"], ["tiejiangpu_forge"])
+        self.assertEqual(find_recipes_using_part("prop_weapon_rack")["buildingRecipes"], ["tiejiangpu_forge"])
+        self.assertEqual(find_recipes_using_part("bank_grand_gate")["buildingRecipes"], ["qianzhuang_bank"])
+        self.assertEqual(find_recipes_using_part("sign_plaque_vertical")["buildingRecipes"], ["qianzhuang_bank"])
+        self.assertEqual(find_recipes_using_part("sign_banner_tea")["buildingRecipes"], ["chaguan_shop"])
 
         # 未被使用的假部件返回空列表
         res_none = find_recipes_using_part("part_not_used_anywhere")
@@ -252,6 +306,144 @@ class BuildingRecipesTestCase(unittest.TestCase):
                     _point_in_rect_poly(pt["x"], pt["y"], fp),
                     f"区域点位 {pt['id']} 落入建筑阻挡内",
                 )
+
+    def test_06_city_features_metadata_clearance_and_heights(self) -> None:
+        """验证 5 类主城地标的阻挡拆分、门洞畅通性、灯笼/门锚点结构与 <= 11.5m 高度约束。"""
+        max_h = float(self.catalog["limits"]["maxTotalHeightM"])
+
+        # 1) 古城东门：左右城墙分离阻挡 + 4.6m 门洞中心 (0, 0) 全通道畅通
+        gate_meta = derive_city_feature_metadata(
+            {
+                "instanceId": "gate_a01_east",
+                "kind": "city_gate_fortress",
+                "pos": [0.0, 0.0, 0.0],
+                "rotDeg": 0.0,
+                "params": {},
+            }
+        )
+        self.assertEqual(gate_meta["kind"], "city_gate_fortress")
+        self.assertLessEqual(gate_meta["totalHeightM"], max_h)
+        wall_ids = {b["id"] for b in gate_meta["footprintBlocks"]}
+        self.assertIn("gate_a01_east:wall_left", wall_ids)
+        self.assertIn("gate_a01_east:wall_right", wall_ids)
+        self.assertEqual(len(gate_meta["footprintBlocks"]), 4)  # 左右城墙 + 左右石狮座
+        self.assertEqual(len(gate_meta["doorAnchors"]), 2)
+        self.assertEqual(len(gate_meta["lanternAnchors"]), 2)
+        for pt_x, pt_y in ((0.0, 0.0), (0.0, -2.0), (0.0, 2.0), (-2.0, 0.0), (2.0, 0.0)):
+            for blk in gate_meta["footprintBlocks"]:
+                self.assertFalse(
+                    _point_in_rect_poly(pt_x, pt_y, blk["points"]),
+                    f"城门洞通行点 ({pt_x}, {pt_y}) 不应落入阻挡 {blk['id']}",
+                )
+        for da in gate_meta["doorAnchors"]:
+            for blk in gate_meta["footprintBlocks"]:
+                self.assertFalse(_point_in_rect_poly(da["outsideX"], da["outsideY"], blk["points"]))
+
+        # 无石狮选项仅输出左右 2 段城墙
+        gate_no_lion = derive_city_feature_metadata(
+            {"instanceId": "gate_plain", "kind": "city_gate_fortress", "params": {"withLions": False}}
+        )
+        self.assertEqual(len(gate_no_lion["footprintBlocks"]), 2)
+
+        # 2) 四柱三楼牌坊：仅 4 根柱脚小方块阻挡，主门中心 (0, 0) 与两侧偏门全畅通
+        paifang_meta = derive_city_feature_metadata(
+            {"instanceId": "paifang_center", "kind": "archway_paifang", "pos": [0.0, 0.0, 0.0], "rotDeg": 0.0}
+        )
+        self.assertLessEqual(paifang_meta["totalHeightM"], max_h)
+        self.assertEqual(len(paifang_meta["footprintBlocks"]), 4)
+        self.assertEqual(len(paifang_meta["doorAnchors"]), 2)
+        self.assertEqual(len(paifang_meta["lanternAnchors"]), 2)
+        for pt_x, pt_y in ((0.0, 0.0), (-1.4, 0.0), (1.4, 0.0), (-3.15, 0.0), (3.15, 0.0)):
+            for blk in paifang_meta["footprintBlocks"]:
+                self.assertFalse(
+                    _point_in_rect_poly(pt_x, pt_y, blk["points"]),
+                    f"牌坊通道点 ({pt_x}, {pt_y}) 不应落入柱脚阻挡 {blk['id']}",
+                )
+
+        # 3) 市集摊位：紧凑单阻挡 + 前侧互动锚点 + 4 种品类变体
+        for variant in ("herbs", "cloth", "goods", "weapons"):
+            stall_meta = derive_city_feature_metadata(
+                {"instanceId": f"stall_{variant}", "kind": "market_stall", "params": {"variant": variant}}
+            )
+            self.assertLessEqual(stall_meta["totalHeightM"], max_h)
+            self.assertEqual(len(stall_meta["footprintBlocks"]), 1)
+            self.assertEqual(len(stall_meta["doorAnchors"]), 1)
+            self.assertEqual(len(stall_meta["lanternAnchors"]), 1)
+            da = stall_meta["doorAnchors"][0]
+            self.assertFalse(_point_in_rect_poly(da["outsideX"], da["outsideY"], stall_meta["footprintBlocks"][0]["points"]))
+
+        # 4) 坊墙/院墙：无门 1 段阻挡；开院门时拆为 2 段阻挡且门洞中心 (0, 0) 畅通
+        wall_closed = derive_city_feature_metadata(
+            {"instanceId": "wall_closed", "kind": "courtyard_wall", "params": {"lengthM": 10.0, "gateWidthM": 0.0}}
+        )
+        self.assertLessEqual(wall_closed["totalHeightM"], max_h)
+        self.assertEqual(len(wall_closed["footprintBlocks"]), 1)
+        self.assertEqual(wall_closed["doorAnchors"], [])
+
+        wall_gated = derive_city_feature_metadata(
+            {"instanceId": "wall_gated", "kind": "courtyard_wall", "params": {"lengthM": 10.0, "gateWidthM": 2.4}}
+        )
+        self.assertLessEqual(wall_gated["totalHeightM"], max_h)
+        self.assertEqual(len(wall_gated["footprintBlocks"]), 2)
+        self.assertEqual(len(wall_gated["doorAnchors"]), 2)
+        for blk in wall_gated["footprintBlocks"]:
+            self.assertFalse(_point_in_rect_poly(0.0, 0.0, blk["points"]), f"院门中心 (0,0) 落入阻挡 {blk['id']}")
+
+        # 5) 中心广场纪念基台：青铜鼎与功德碑两种样式 + 中心基台阻挡 + 4 盏角石灯
+        for style in ("cauldron", "stele"):
+            mon_meta = derive_city_feature_metadata(
+                {"instanceId": f"mon_{style}", "kind": "plaza_monument", "params": {"style": style}}
+            )
+            self.assertLessEqual(mon_meta["totalHeightM"], max_h)
+            self.assertEqual(len(mon_meta["footprintBlocks"]), 1)
+            self.assertEqual(len(mon_meta["lanternAnchors"]), 4)
+            self.assertTrue(_point_in_rect_poly(0.0, 0.0, mon_meta["footprintBlocks"][0]["points"]))
+
+        # 非法地标类型必须报错
+        with self.assertRaises(ValueError):
+            derive_city_feature_metadata({"instanceId": "bad", "kind": "floating_spaceship"})
+
+    def test_07_city_features_rotation_90_degrees_syncs_blocks_and_anchors(self) -> None:
+        """全部 5 类地标旋转 90° 后，阻挡多边形、门锚点与灯笼坐标均精确同步旋转。"""
+        origin = [10.0, -5.0, 0.0]
+        sample_params = {
+            "city_gate_fortress": {"withLions": True},
+            "archway_paifang": {},
+            "market_stall": {"variant": "goods"},
+            "courtyard_wall": {"lengthM": 10.0, "gateWidthM": 2.6},
+            "plaza_monument": {"style": "cauldron"},
+        }
+        for kind in CITY_FEATURE_KINDS:
+            base = derive_city_feature_metadata(
+                {"instanceId": f"{kind}_0", "kind": kind, "pos": [0.0, 0.0, 0.0], "rotDeg": 0.0, "params": sample_params[kind]}
+            )
+            rot = derive_city_feature_metadata(
+                {"instanceId": f"{kind}_90", "kind": kind, "pos": origin, "rotDeg": 90.0, "params": sample_params[kind]}
+            )
+            self.assertLessEqual(rot["totalHeightM"], 11.5)
+            self.assertEqual(len(base["footprintBlocks"]), len(rot["footprintBlocks"]))
+
+            # 校验每个多边形顶点严格满足 (x, y) -> (ox - y, oy + x)
+            for blk0, blk90 in zip(base["footprintBlocks"], rot["footprintBlocks"]):
+                for (x0, y0), (x90, y90) in zip(blk0["points"], blk90["points"]):
+                    self.assertAlmostEqual(x90, origin[0] - y0, places=3, msg=f"{kind} 旋转 90° X 坐标不匹配")
+                    self.assertAlmostEqual(y90, origin[1] + x0, places=3, msg=f"{kind} 旋转 90° Y 坐标不匹配")
+
+            # 校验每个门锚点坐标、门外点与朝向角同步旋转 90°
+            for d0, d90 in zip(base["doorAnchors"], rot["doorAnchors"]):
+                self.assertAlmostEqual(d90["x"], origin[0] - d0["y"], places=3)
+                self.assertAlmostEqual(d90["y"], origin[1] + d0["x"], places=3)
+                self.assertAlmostEqual(d90["outsideX"], origin[0] - d0["outsideY"], places=3)
+                self.assertAlmostEqual(d90["outsideY"], origin[1] + d0["outsideX"], places=3)
+                self.assertAlmostEqual(d90["facingDeg"], (d0["facingDeg"] + 90.0) % 360.0, places=2)
+
+            # 对带通透门洞的地标，确认旋转后中心原点仍完全畅通
+            if kind in ("city_gate_fortress", "archway_paifang", "courtyard_wall"):
+                for blk90 in rot["footprintBlocks"]:
+                    self.assertFalse(
+                        _point_in_rect_poly(origin[0], origin[1], blk90["points"]),
+                        f"{kind} 旋转 90° 后中心门洞落入阻挡 {blk90['id']}",
+                    )
 
 
 if __name__ == "__main__":

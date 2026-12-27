@@ -1,0 +1,862 @@
+{
+  "schema": "legendary.region.meta.v1",
+  "contractSchema": "legendary.world.contract.v1",
+  "regionId": "city_a01_east_gate",
+  "revision": "r1",
+  "name": "A01 · 古城东门",
+  "biome": "city-gate",
+  "generatedAt": "2026-12-27T10:36:52.746837Z",
+  "seed": 20261201,
+  "withMannequin": false,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
+  "bounds": [
+    -16.0,
+    -16.0,
+    16.0,
+    16.0
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [
+      45.0,
+      0.0,
+      45.0
+    ],
+    "pxPerMeter": 57.6
+  },
+  "projection": {
+    "width": 2048,
+    "height": 1024,
+    "reviewWidth": 2048,
+    "worldWidth": 35.555556,
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "aimHeight": 0.8,
+    "heightMinM": 0.0,
+    "heightMaxM": 12.0,
+    "heightRange": 12.0,
+    "heroHeight": 1.75,
+    "speed": 3.2
+  },
+  "chunkGrid": {
+    "chunkSize": 1024,
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 2,
+    "baseRow": 2,
+    "overlapPx": 64,
+    "renderWidthPx": 2176,
+    "renderHeightPx": 1152
+  },
+  "calibrationAnchors": [
+    {
+      "label": "原点",
+      "world": [
+        0.0,
+        0.0
+      ],
+      "pixel": [
+        1024.0,
+        544.583
+      ],
+      "purpose": "区域世界原点，含相机瞄准高度"
+    },
+    {
+      "label": "X 轴基准",
+      "world": [
+        1.0,
+        0.0
+      ],
+      "pixel": [
+        1064.729,
+        573.383
+      ],
+      "purpose": "世界 +X 方向 1m 标定点"
+    },
+    {
+      "label": "Y 轴基准",
+      "world": [
+        0.0,
+        1.0
+      ],
+      "pixel": [
+        1064.729,
+        515.783
+      ],
+      "purpose": "世界 +Y 方向 1m 标定点"
+    },
+    {
+      "label": "独立第四复核点",
+      "world": [
+        -1.5,
+        3.5
+      ],
+      "pixel": [
+        1105.459,
+        400.583
+      ],
+      "purpose": "独立第四点，复核负坐标与仿射零漂移"
+    }
+  ],
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a01",
+    "scene": "scene.webp",
+    "height": "height.png",
+    "light": "light.png",
+    "bakedShadows": true,
+    "files": {
+      "scene": {
+        "path": "scene.webp",
+        "bytes": 632354,
+        "sha256": "bb036367f06102af495b8ad7d6f94b03a1047d6c8ae587017db658cbc3a247ce"
+      },
+      "height": {
+        "path": "height.png",
+        "bytes": 115788,
+        "sha256": "d7e34d9b077a98837aa6fbfa57eb1e28b35e4b4aa861d279f0d8a5ca44bc7a62"
+      },
+      "light": {
+        "path": "light.png",
+        "bytes": 143982,
+        "sha256": "145f033ada21ad1ef890a2aa6d16499cfb7b9be62adb469c2b08bfba8fca56b0"
+      }
+    },
+    "webpQuality": 90
+  },
+  "chunks": [
+    {
+      "col": 0,
+      "row": 0,
+      "globalCol": 2,
+      "globalRow": 2,
+      "key": "c2_r2",
+      "scene": "chunks/c2_r2_scene.webp",
+      "height": "chunks/c2_r2_height.png",
+      "light": "chunks/c2_r2_light.png",
+      "sceneBytes": 337278,
+      "sha256": {
+        "scene": "31abd208abaddb204f628317f1f98ef3b3eeb56f07238d79efd1399920a211ea",
+        "height": "fe219b25463e0eadb89f16834275527f5cd9f53614df3206835bad09729e9f38",
+        "light": "83ced8102f93de27dd16d594f0964aa2e3bb635a6b1b69fc2e10a7e645811587"
+      }
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "globalCol": 3,
+      "globalRow": 2,
+      "key": "c3_r2",
+      "scene": "chunks/c3_r2_scene.webp",
+      "height": "chunks/c3_r2_height.png",
+      "light": "chunks/c3_r2_light.png",
+      "sceneBytes": 312472,
+      "sha256": {
+        "scene": "1772f2f9048b8e217c4277f8687225c0003267043cbabcc56042c50d9165316e",
+        "height": "5b53667f3411898f621802ff85eb57b5255e5920011e2f3628944b2f1c15bd4d",
+        "light": "847ad8d9b33f70230f08a3b2d6632463da24224cb7c2256c1c2cb9c5a61ec61e"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "instanceId": "bldg_a01_chaguan",
+      "recipe": "chaguan_shop",
+      "pos": [
+        -6.0,
+        -2.2,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.51,
+      "eaveBounds": {
+        "minX": -10.94,
+        "maxX": -1.06,
+        "minY": -5.32,
+        "maxY": 0.92,
+        "minZ": 0.0,
+        "maxZ": 5.51,
+        "corners": [
+          [
+            -10.94,
+            -5.32
+          ],
+          [
+            -1.06,
+            -5.32
+          ],
+          [
+            -1.06,
+            0.92
+          ],
+          [
+            -10.94,
+            0.92
+          ]
+        ]
+      },
+      "partsUsed": [
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_xuanshan_tiles",
+        "shop_counter_open",
+        "sign_banner_tea",
+        "sign_plaque_horizontal"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a01_east_gate",
+      "kind": "city_gate_fortress",
+      "name": "临川古城东门箭楼",
+      "pos": [
+        4.0,
+        4.0,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "wallLengthM": 13.6,
+        "wallDepthM": 4.0,
+        "wallHeightM": 4.8,
+        "gateWidthM": 4.6,
+        "gateHeightM": 3.6,
+        "withLions": true,
+        "withNoticeBoard": true
+      },
+      "totalHeightM": 10.6,
+      "eaveBounds": {
+        "minX": -3.35,
+        "maxX": 11.35,
+        "minY": 0.55,
+        "maxY": 7.45,
+        "minZ": 0.0,
+        "maxZ": 10.6,
+        "corners": [
+          [
+            -3.35,
+            0.55
+          ],
+          [
+            11.35,
+            0.55
+          ],
+          [
+            11.35,
+            7.45
+          ],
+          [
+            -3.35,
+            7.45
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:city_gate_fortress",
+        "feature_prop:city_notice_board",
+        "feature_prop:stone_lion_pair",
+        "lantern_silk_red",
+        "roof_xieshan_double_eave",
+        "sign_plaque_horizontal"
+      ]
+    },
+    {
+      "instanceId": "feat_a01_wall_nw",
+      "kind": "courtyard_wall",
+      "name": "东门西北坊墙",
+      "pos": [
+        -7.4,
+        3.0,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "lengthM": 6.0,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      },
+      "totalHeightM": 3.09,
+      "eaveBounds": {
+        "minX": -10.62,
+        "maxX": -4.18,
+        "minY": 2.38,
+        "maxY": 3.62,
+        "minZ": 0.0,
+        "maxZ": 3.09,
+        "corners": [
+          [
+            -10.62,
+            2.38
+          ],
+          [
+            -4.18,
+            2.38
+          ],
+          [
+            -4.18,
+            3.62
+          ],
+          [
+            -10.62,
+            3.62
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:courtyard_wall"
+      ]
+    },
+    {
+      "instanceId": "feat_a01_wall_se",
+      "kind": "courtyard_wall",
+      "name": "东门南侧护墙",
+      "pos": [
+        1.6,
+        -6.2,
+        0.0
+      ],
+      "rotDeg": 90.0,
+      "params": {
+        "lengthM": 5.6,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      },
+      "totalHeightM": 3.09,
+      "eaveBounds": {
+        "minX": 0.98,
+        "maxX": 2.22,
+        "minY": -9.22,
+        "maxY": -3.18,
+        "minZ": 0.0,
+        "maxZ": 3.09,
+        "corners": [
+          [
+            2.22,
+            -9.22
+          ],
+          [
+            2.22,
+            -3.18
+          ],
+          [
+            0.98,
+            -3.18
+          ],
+          [
+            0.98,
+            -9.22
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:courtyard_wall"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bldg_a01_chaguan:body",
+      "label": "东门茶肆",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a01_chaguan",
+      "points": [
+        [
+          -10.42,
+          -4.72
+        ],
+        [
+          -1.58,
+          -4.72
+        ],
+        [
+          -1.58,
+          0.32
+        ],
+        [
+          -10.42,
+          0.32
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_east_gate:wall_left",
+      "label": "古城东门左城墙",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_east_gate",
+      "points": [
+        [
+          -2.8,
+          2.0
+        ],
+        [
+          1.7,
+          2.0
+        ],
+        [
+          1.7,
+          6.0
+        ],
+        [
+          -2.8,
+          6.0
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_east_gate:wall_right",
+      "label": "古城东门右城墙",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_east_gate",
+      "points": [
+        [
+          6.3,
+          2.0
+        ],
+        [
+          10.8,
+          2.0
+        ],
+        [
+          10.8,
+          6.0
+        ],
+        [
+          6.3,
+          6.0
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_east_gate:lion_left",
+      "label": "城门左石狮座",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_east_gate",
+      "points": [
+        [
+          0.2,
+          0.62
+        ],
+        [
+          1.1,
+          0.62
+        ],
+        [
+          1.1,
+          1.62
+        ],
+        [
+          0.2,
+          1.62
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_east_gate:lion_right",
+      "label": "城门右石狮座",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_east_gate",
+      "points": [
+        [
+          6.9,
+          0.62
+        ],
+        [
+          7.8,
+          0.62
+        ],
+        [
+          7.8,
+          1.62
+        ],
+        [
+          6.9,
+          1.62
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_wall_nw:wall",
+      "label": "青砖黛瓦坊墙",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_wall_nw",
+      "points": [
+        [
+          -10.4,
+          2.7
+        ],
+        [
+          -4.4,
+          2.7
+        ],
+        [
+          -4.4,
+          3.3
+        ],
+        [
+          -10.4,
+          3.3
+        ]
+      ]
+    },
+    {
+      "id": "feat_a01_wall_se:wall",
+      "label": "青砖黛瓦坊墙",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a01_wall_se",
+      "points": [
+        [
+          1.9,
+          -9.0
+        ],
+        [
+          1.9,
+          -3.4
+        ],
+        [
+          1.3,
+          -3.4
+        ],
+        [
+          1.3,
+          -9.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jnc_bldg_a01_chaguan:door_0",
+      "x": -8.8,
+      "y": -5.77,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "jnc_bldg_a01_chaguan:door_1",
+      "x": -6.0,
+      "y": -5.77,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "jnc_feat_a01_east_gate:gate_south",
+      "x": 4.0,
+      "y": 0.55,
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    },
+    {
+      "id": "jnc_feat_a01_east_gate:gate_north",
+      "x": 4.0,
+      "y": 7.45,
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    },
+    {
+      "id": "jnc_a01_border_west",
+      "x": -11.2,
+      "y": -11.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_border_north",
+      "x": -7.8,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_west_approach",
+      "x": -7.2,
+      "y": -7.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_inner_plaza",
+      "x": -2.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_gate_inner",
+      "x": 4.0,
+      "y": 0.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_gate_arch_center",
+      "x": 4.0,
+      "y": 4.0,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_gate_outer",
+      "x": 4.0,
+      "y": 8.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_north_lane",
+      "x": -2.4,
+      "y": 8.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a01_outer_road_east",
+      "x": 9.8,
+      "y": 9.8,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_bldg_a01_chaguan:door_0",
+      "name": "东门茶肆入口1",
+      "kind": "landmark",
+      "x": -8.8,
+      "y": -5.77,
+      "doorWorld": [
+        -8.8,
+        -3.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "lm_bldg_a01_chaguan:door_1",
+      "name": "东门茶肆入口2",
+      "kind": "landmark",
+      "x": -6.0,
+      "y": -5.77,
+      "doorWorld": [
+        -6.0,
+        -3.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "lm_feat_a01_east_gate:gate_south",
+      "name": "古城门南侧外口",
+      "kind": "landmark",
+      "x": 4.0,
+      "y": 0.55,
+      "doorWorld": [
+        4.0,
+        2.0
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    },
+    {
+      "id": "lm_feat_a01_east_gate:gate_north",
+      "name": "古城门北侧内口",
+      "kind": "landmark",
+      "x": 4.0,
+      "y": 7.45,
+      "doorWorld": [
+        4.0,
+        6.0
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    },
+    {
+      "id": "lm_a01_east_gate_spawn",
+      "name": "古城东门内广场",
+      "kind": "spawn",
+      "x": -2.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "lm_a01_gate_archway",
+      "name": "东门城门洞",
+      "kind": "landmark",
+      "x": 4.0,
+      "y": 4.0,
+      "layer": 0
+    },
+    {
+      "id": "lm_a01_outer_exit",
+      "name": "东门外官道口",
+      "kind": "portal",
+      "x": 9.8,
+      "y": 9.8,
+      "layer": 0,
+      "targetScene": "B00",
+      "targetEntryId": "b00_west_gate_entry"
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spn_a01_guard_left",
+      "name": "东门左翼守卫",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 2.1,
+      "y": -0.3,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a01_guard_right",
+      "name": "东门右翼守卫",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 5.9,
+      "y": -0.3,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a01_tea_master",
+      "name": "清风茶肆掌柜",
+      "kind": "npc",
+      "templateId": "npc_tea_master",
+      "x": -6.2,
+      "y": -5.8,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "atmosphereZones": [
+    {
+      "id": "atm_bldg_a01_chaguan:lantern_0",
+      "name": "bldg_a01_chaguan 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -10.06,
+      "y": -4.84,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "atm_bldg_a01_chaguan:lantern_1",
+      "name": "bldg_a01_chaguan 檐下灯笼 2",
+      "kind": "lantern",
+      "x": -4.74,
+      "y": -4.84,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a01_chaguan"
+    },
+    {
+      "id": "atm_feat_a01_east_gate:lantern_0",
+      "name": "feat_a01_east_gate 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 1.28,
+      "y": 1.66,
+      "radius": 6.2,
+      "intensity": 1.05,
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    },
+    {
+      "id": "atm_feat_a01_east_gate:lantern_1",
+      "name": "feat_a01_east_gate 檐下灯笼 2",
+      "kind": "lantern",
+      "x": 6.72,
+      "y": 1.66,
+      "radius": 6.2,
+      "intensity": 1.05,
+      "layer": 0,
+      "sourceInstanceId": "feat_a01_east_gate"
+    }
+  ],
+  "dependencies": {
+    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a01_east_gate.json",
+    "buildings": [
+      {
+        "instanceId": "bldg_a01_chaguan",
+        "recipeId": "chaguan_shop",
+        "revision": "v1",
+        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941"
+      }
+    ],
+    "features": [
+      {
+        "instanceId": "feat_a01_east_gate",
+        "kind": "city_gate_fortress",
+        "partsUsed": [
+          "feature:city_gate_fortress",
+          "feature_prop:city_notice_board",
+          "feature_prop:stone_lion_pair",
+          "lantern_silk_red",
+          "roof_xieshan_double_eave",
+          "sign_plaque_horizontal"
+        ]
+      },
+      {
+        "instanceId": "feat_a01_wall_nw",
+        "kind": "courtyard_wall",
+        "partsUsed": [
+          "feature:courtyard_wall"
+        ]
+      },
+      {
+        "instanceId": "feat_a01_wall_se",
+        "kind": "courtyard_wall",
+        "partsUsed": [
+          "feature:courtyard_wall"
+        ]
+      }
+    ],
+    "partsUsed": [
+      "feature:city_gate_fortress",
+      "feature:courtyard_wall",
+      "feature_prop:city_notice_board",
+      "feature_prop:stone_lion_pair",
+      "frame_timber_shop_porch",
+      "lantern_silk_red",
+      "lantern_silk_warm",
+      "lattice_window",
+      "plinth_bluestone_std",
+      "prop_ceramic_jar",
+      "roof_xieshan_double_eave",
+      "roof_xuanshan_tiles",
+      "shop_counter_open",
+      "sign_banner_tea",
+      "sign_plaque_horizontal"
+    ],
+    "regionRecipe": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a01_east_gate.json",
+      "sha256": "6af06cce06757dbe1c2e30bc333b4aa8fab1ebe36ed9963cad74b904f1120194"
+    },
+    "worldContract": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
+    },
+    "buildingRecipes": [
+      {
+        "recipe": "chaguan_shop",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
+        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941",
+        "instances": [
+          "bldg_a01_chaguan"
+        ]
+      }
+    ]
+  }
+}

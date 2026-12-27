@@ -20,12 +20,16 @@
       "lattice_window",
       "door_double",
       "shop_counter_open",
-      "inn_grand_door"
+      "inn_grand_door",
+      "forge_open_hearth",
+      "bank_barred_window",
+      "bank_grand_gate"
     ],
     "entranceSlots": [
       "door_double",
       "shop_counter_open",
-      "inn_grand_door"
+      "inn_grand_door",
+      "bank_grand_gate"
     ],
     "upperAllowed": [
       "wall_brick",
@@ -206,6 +210,57 @@
         "recessDepthM": 0.24
       }
     },
+    "forge_open_hearth": {
+      "id": "forge_open_hearth",
+      "category": "facade_slot",
+      "name": "铁匠铺敞口锻炉工坊与炽红炉膛",
+      "rev": 1,
+      "constraints": {
+        "minBayWidthM": 2.6,
+        "maxBayWidthM": 3.8,
+        "isEntrance": false,
+        "allowWallProps": true
+      },
+      "metrics": {
+        "openingHeightM": 2.42,
+        "hearthDepthM": 0.78,
+        "recessDepthM": 0.42
+      }
+    },
+    "bank_barred_window": {
+      "id": "bank_barred_window",
+      "category": "facade_slot",
+      "name": "钱庄厚青石窗台与木铁格栅防盗高窗",
+      "rev": 1,
+      "constraints": {
+        "minBayWidthM": 2.5,
+        "maxBayWidthM": 3.8,
+        "isEntrance": false,
+        "allowWallProps": true
+      },
+      "metrics": {
+        "sillHeightM": 1.18,
+        "windowHeightM": 1.05,
+        "recessDepthM": 0.16
+      }
+    },
+    "bank_grand_gate": {
+      "id": "bank_grand_gate",
+      "category": "facade_slot",
+      "name": "钱庄双扇厚重朱漆铜钉大门与门枕石",
+      "rev": 1,
+      "constraints": {
+        "minBayWidthM": 2.6,
+        "maxBayWidthM": 3.8,
+        "clearDoorWidthM": 1.9,
+        "isEntrance": true,
+        "allowWallProps": false
+      },
+      "metrics": {
+        "doorHeightM": 2.42,
+        "recessDepthM": 0.22
+      }
+    },
     "upper_lattice_window": {
       "id": "upper_lattice_window",
       "category": "facade_slot",
@@ -344,6 +399,45 @@
         "clothHeightM": 1.65
       }
     },
+    "sign_banner_forge": {
+      "id": "sign_banner_forge",
+      "category": "signage",
+      "name": "铁匠铺暗铁赤褐兵器挑幌",
+      "rev": 1,
+      "constraints": {
+        "requireFrontPorch": false
+      },
+      "metrics": {
+        "poleLengthM": 0.96,
+        "clothHeightM": 1.32
+      }
+    },
+    "sign_banner_tea": {
+      "id": "sign_banner_tea",
+      "category": "signage",
+      "name": "茶肆青布茶字挑杆布幌",
+      "rev": 1,
+      "constraints": {
+        "requireFrontPorch": false
+      },
+      "metrics": {
+        "poleLengthM": 0.96,
+        "clothHeightM": 1.38
+      }
+    },
+    "sign_plaque_vertical": {
+      "id": "sign_plaque_vertical",
+      "category": "signage",
+      "name": "钱庄商号金边暗木竖匾",
+      "rev": 1,
+      "constraints": {
+        "minClearHeightM": 1.85
+      },
+      "metrics": {
+        "widthM": 0.42,
+        "heightM": 1.65
+      }
+    },
     "lantern_silk_warm": {
       "id": "lantern_silk_warm",
       "category": "prop_attach",
@@ -401,6 +495,36 @@
         "widthM": 0.58,
         "depthM": 0.40,
         "heightM": 0.46
+      }
+    },
+    "prop_weapon_rack": {
+      "id": "prop_weapon_rack",
+      "category": "prop_attach",
+      "name": "门侧旧木兵器架与刀枪剪影",
+      "rev": 1,
+      "constraints": {
+        "forbidEntranceSlot": true,
+        "maxOffsetFromWallM": 0.45
+      },
+      "metrics": {
+        "widthM": 0.96,
+        "depthM": 0.36,
+        "heightM": 1.38
+      }
+    },
+    "prop_anvil_bellows": {
+      "id": "prop_anvil_bellows",
+      "category": "prop_attach",
+      "name": "黑铁打铁砧木墩与风箱炭筐",
+      "rev": 1,
+      "constraints": {
+        "forbidEntranceSlot": true,
+        "maxOffsetFromWallM": 0.55
+      },
+      "metrics": {
+        "widthM": 0.92,
+        "depthM": 0.52,
+        "heightM": 0.84
       }
     }
   },
@@ -631,6 +755,160 @@
           "tintStrength": 0.50,
           "roughBias": 0.15,
           "mossStrength": 0.24
+        }
+      }
+    },
+    "forge_soot_brick": {
+      "name": "铁匠铺烟熏黑砖旧焦木",
+      "description": "长年炉火烟熏的深灰黑青砖、暗褐旧焦木柱网与煤烟风化黛瓦",
+      "pbrBindings": {
+        "wall": {
+          "textureId": "mossy_stone_wall",
+          "scale": 0.60,
+          "sat": 0.28,
+          "val": 0.44,
+          "tintRgb": [0.62, 0.60, 0.58],
+          "tintStrength": 0.48,
+          "roughBias": 0.18,
+          "mossStrength": 0.10,
+          "dampHeight": 0.76
+        },
+        "plinth": {
+          "textureId": "stone_tiles_02",
+          "scale": 0.44,
+          "sat": 0.26,
+          "val": 0.58,
+          "tintRgb": [0.68, 0.68, 0.66],
+          "tintStrength": 0.42,
+          "roughBias": 0.16,
+          "mossStrength": 0.08,
+          "dampHeight": 0.30
+        },
+        "stoneTrim": {
+          "textureId": "mossy_cobblestone",
+          "scale": 0.48,
+          "sat": 0.30,
+          "val": 0.62,
+          "tintRgb": [0.72, 0.70, 0.66],
+          "tintStrength": 0.38,
+          "roughBias": 0.15,
+          "mossStrength": 0.10,
+          "dampHeight": 0.28
+        },
+        "wood": {
+          "textureId": "old_wooden_floor_01",
+          "scale": 0.86,
+          "sat": 0.52,
+          "val": 0.30,
+          "tintRgb": [0.48, 0.34, 0.24],
+          "tintStrength": 0.58,
+          "roughBias": 0.18
+        },
+        "woodAccent": {
+          "textureId": "bark_willow_02",
+          "scale": 0.94,
+          "sat": 0.44,
+          "val": 0.24,
+          "tintRgb": [0.40, 0.26, 0.18],
+          "tintStrength": 0.60,
+          "roughBias": 0.20
+        },
+        "roofTile": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.68,
+          "sat": 0.32,
+          "val": 0.40,
+          "tintRgb": [0.62, 0.65, 0.68],
+          "tintStrength": 0.50,
+          "roughBias": 0.18,
+          "mossStrength": 0.16
+        },
+        "roofTileDark": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.68,
+          "sat": 0.30,
+          "val": 0.28,
+          "tintRgb": [0.54, 0.57, 0.60],
+          "tintStrength": 0.54,
+          "roughBias": 0.20,
+          "mossStrength": 0.20
+        }
+      }
+    },
+    "bank_noble_stone": {
+      "name": "钱庄沉稳青石朱漆暗金",
+      "description": "规整沉稳青石厚壁与高台基、深沉暗朱漆大柱与重檐深黛青瓦",
+      "pbrBindings": {
+        "wall": {
+          "textureId": "mossy_stone_wall",
+          "scale": 0.52,
+          "sat": 0.34,
+          "val": 0.60,
+          "tintRgb": [0.74, 0.78, 0.82],
+          "tintStrength": 0.46,
+          "roughBias": 0.10,
+          "mossStrength": 0.08,
+          "dampHeight": 0.68
+        },
+        "plinth": {
+          "textureId": "stone_tiles_02",
+          "scale": 0.38,
+          "sat": 0.30,
+          "val": 0.78,
+          "tintRgb": [0.80, 0.84, 0.86],
+          "tintStrength": 0.38,
+          "roughBias": 0.08,
+          "mossStrength": 0.06,
+          "dampHeight": 0.24
+        },
+        "stoneTrim": {
+          "textureId": "mossy_cobblestone",
+          "scale": 0.42,
+          "sat": 0.32,
+          "val": 0.82,
+          "tintRgb": [0.82, 0.85, 0.84],
+          "tintStrength": 0.34,
+          "roughBias": 0.08,
+          "mossStrength": 0.08,
+          "dampHeight": 0.22
+        },
+        "wood": {
+          "textureId": "old_wooden_floor_01",
+          "scale": 0.78,
+          "sat": 0.60,
+          "val": 0.34,
+          "tintRgb": [0.46, 0.28, 0.20],
+          "tintStrength": 0.56,
+          "roughBias": 0.10
+        },
+        "woodAccent": {
+          "textureId": "old_wooden_floor_01",
+          "scale": 0.86,
+          "sat": 0.76,
+          "val": 0.36,
+          "tintRgb": [0.68, 0.20, 0.14],
+          "tintStrength": 0.66,
+          "roughBias": 0.06
+        },
+        "roofTile": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.64,
+          "sat": 0.42,
+          "val": 0.44,
+          "tintRgb": [0.64, 0.71, 0.79],
+          "tintStrength": 0.50,
+          "roughBias": 0.12,
+          "mossStrength": 0.12
+        },
+        "roofTileDark": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.64,
+          "sat": 0.40,
+          "val": 0.32,
+          "tintRgb": [0.56, 0.62, 0.70],
+          "tintStrength": 0.52,
+          "roughBias": 0.14,
+          "mossStrength": 0.16
         }
       }
     }

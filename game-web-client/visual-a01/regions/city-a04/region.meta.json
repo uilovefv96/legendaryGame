@@ -1,0 +1,815 @@
+{
+  "schema": "legendary.region.meta.v1",
+  "contractSchema": "legendary.world.contract.v1",
+  "regionId": "city_a04_west_market",
+  "revision": "r1",
+  "name": "A04 · 西市工坊",
+  "biome": "city-gate",
+  "generatedAt": "2026-12-27T10:31:51.875169Z",
+  "seed": 20261204,
+  "withMannequin": false,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
+  "bounds": [
+    -16.0,
+    -16.0,
+    16.0,
+    16.0
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [
+      45.0,
+      0.0,
+      45.0
+    ],
+    "pxPerMeter": 57.6
+  },
+  "projection": {
+    "width": 2048,
+    "height": 1024,
+    "reviewWidth": 2048,
+    "worldWidth": 35.555556,
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "aimHeight": 0.8,
+    "heightMinM": 0.0,
+    "heightMaxM": 12.0,
+    "heightRange": 12.0,
+    "heroHeight": 1.75,
+    "speed": 3.2
+  },
+  "chunkGrid": {
+    "chunkSize": 1024,
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 1,
+    "overlapPx": 64,
+    "renderWidthPx": 2176,
+    "renderHeightPx": 1152
+  },
+  "calibrationAnchors": [
+    {
+      "label": "原点",
+      "world": [
+        0.0,
+        0.0
+      ],
+      "pixel": [
+        1024.0,
+        544.583
+      ],
+      "purpose": "区域世界原点，含相机瞄准高度"
+    },
+    {
+      "label": "X 轴基准",
+      "world": [
+        1.0,
+        0.0
+      ],
+      "pixel": [
+        1064.729,
+        573.383
+      ],
+      "purpose": "世界 +X 方向 1m 标定点"
+    },
+    {
+      "label": "Y 轴基准",
+      "world": [
+        0.0,
+        1.0
+      ],
+      "pixel": [
+        1064.729,
+        515.783
+      ],
+      "purpose": "世界 +Y 方向 1m 标定点"
+    },
+    {
+      "label": "独立第四复核点",
+      "world": [
+        -1.5,
+        3.5
+      ],
+      "pixel": [
+        1105.459,
+        400.583
+      ],
+      "purpose": "独立第四点，复核负坐标与仿射零漂移"
+    }
+  ],
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a04",
+    "scene": "scene.webp",
+    "height": "height.png",
+    "light": "light.png",
+    "bakedShadows": true,
+    "files": {
+      "scene": {
+        "path": "scene.webp",
+        "bytes": 689142,
+        "sha256": "efa7d59ab794d58d72d5114c91bb0048d2303a104e4dae263d639aab3d6f495d"
+      },
+      "height": {
+        "path": "height.png",
+        "bytes": 101694,
+        "sha256": "2723c2db5d383b0882f0687a49d193c0c729ae7433cc23c4371754007739a1a6"
+      },
+      "light": {
+        "path": "light.png",
+        "bytes": 148869,
+        "sha256": "9feb798bd9014d85240f54823ce6b1367335aeedac33ecad918b1dcd2f0b4260"
+      }
+    },
+    "webpQuality": 90
+  },
+  "chunks": [
+    {
+      "col": 0,
+      "row": 0,
+      "globalCol": 0,
+      "globalRow": 1,
+      "key": "c0_r1",
+      "scene": "chunks/c0_r1_scene.webp",
+      "height": "chunks/c0_r1_height.png",
+      "light": "chunks/c0_r1_light.png",
+      "sceneBytes": 347688,
+      "sha256": {
+        "scene": "f2d0b01435771fd1985ee544943ee916cae3201064634892d9882bfd6d38a0a4",
+        "height": "06c0a72f20c32bf53eb4c0dad809f9f4c044748b77b52aca1f125ca72ec04552",
+        "light": "5b4bca56b872dd91c01ef1377ce806e1f2496c7aa67c7c5ce29f261346892123"
+      }
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "globalCol": 1,
+      "globalRow": 1,
+      "key": "c1_r1",
+      "scene": "chunks/c1_r1_scene.webp",
+      "height": "chunks/c1_r1_height.png",
+      "light": "chunks/c1_r1_light.png",
+      "sceneBytes": 331476,
+      "sha256": {
+        "scene": "7c164bb15ef0bf071aeec52db0a3a39794e3a98f3be3f30ab1f64d2efbb12dd1",
+        "height": "426ac424faca34e35c4fd3f4cd93bfffd978230c10b98dbd1f9502af549e82c8",
+        "light": "b87485f1bb38c338823ee2545c9c9587e2bde781bbcac974dd6d424a8caccf7b"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "instanceId": "bldg_a04_tiejiangpu",
+      "recipe": "tiejiangpu_forge",
+      "pos": [
+        -5.4,
+        -1.4,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.66,
+      "eaveBounds": {
+        "minX": -10.47,
+        "maxX": -0.33,
+        "minY": -4.62,
+        "maxY": 1.82,
+        "minZ": 0.0,
+        "maxZ": 5.66,
+        "corners": [
+          [
+            -10.47,
+            -4.62
+          ],
+          [
+            -0.33,
+            -4.62
+          ],
+          [
+            -0.33,
+            1.82
+          ],
+          [
+            -10.47,
+            1.82
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "forge_open_hearth",
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "plinth_bluestone_std",
+        "prop_anvil_bellows",
+        "prop_weapon_rack",
+        "roof_xuanshan_tiles",
+        "sign_banner_forge",
+        "sign_plaque_horizontal"
+      ]
+    },
+    {
+      "instanceId": "bldg_a04_zahuopu",
+      "recipe": "zahuopu_shop",
+      "pos": [
+        5.2,
+        5.4,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.34,
+      "eaveBounds": {
+        "minX": 0.53,
+        "maxX": 9.87,
+        "minY": 2.44,
+        "maxY": 8.36,
+        "minZ": 0.0,
+        "maxZ": 5.34,
+        "corners": [
+          [
+            0.53,
+            2.44
+          ],
+          [
+            9.87,
+            2.44
+          ],
+          [
+            9.87,
+            8.36
+          ],
+          [
+            0.53,
+            8.36
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "prop_wood_crate",
+        "roof_yingshan_tiles",
+        "shop_counter_open",
+        "sign_banner_herb",
+        "sign_plaque_horizontal"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a04_stall_weapons",
+      "kind": "market_stall",
+      "name": "西市兵器陈列摊",
+      "pos": [
+        -0.6,
+        -6.2,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "weapons",
+        "withLantern": true
+      },
+      "totalHeightM": 2.94,
+      "eaveBounds": {
+        "minX": -2.48,
+        "maxX": 1.28,
+        "minY": -7.52,
+        "maxY": -4.88,
+        "minZ": 0.0,
+        "maxZ": 2.94,
+        "corners": [
+          [
+            -2.48,
+            -7.52
+          ],
+          [
+            1.28,
+            -7.52
+          ],
+          [
+            1.28,
+            -4.88
+          ],
+          [
+            -2.48,
+            -4.88
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:market_stall",
+        "lantern_silk_warm",
+        "market_variant:weapons"
+      ]
+    },
+    {
+      "instanceId": "feat_a04_stall_goods",
+      "kind": "market_stall",
+      "name": "西市行囊百货摊",
+      "pos": [
+        6.6,
+        -0.8,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "goods",
+        "withLantern": true
+      },
+      "totalHeightM": 2.94,
+      "eaveBounds": {
+        "minX": 4.72,
+        "maxX": 8.48,
+        "minY": -2.12,
+        "maxY": 0.52,
+        "minZ": 0.0,
+        "maxZ": 2.94,
+        "corners": [
+          [
+            4.72,
+            -2.12
+          ],
+          [
+            8.48,
+            -2.12
+          ],
+          [
+            8.48,
+            0.52
+          ],
+          [
+            4.72,
+            0.52
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:market_stall",
+        "lantern_silk_warm",
+        "market_variant:goods"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bldg_a04_tiejiangpu:body",
+      "label": "西市铁匠铺",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a04_tiejiangpu",
+      "points": [
+        [
+          -9.97,
+          -4.02
+        ],
+        [
+          -0.83,
+          -4.02
+        ],
+        [
+          -0.83,
+          1.22
+        ],
+        [
+          -9.97,
+          1.22
+        ]
+      ]
+    },
+    {
+      "id": "bldg_a04_zahuopu:body",
+      "label": "西市百货杂货铺",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_a04_zahuopu",
+      "points": [
+        [
+          0.93,
+          2.98
+        ],
+        [
+          9.47,
+          2.98
+        ],
+        [
+          9.47,
+          7.82
+        ],
+        [
+          0.93,
+          7.82
+        ]
+      ]
+    },
+    {
+      "id": "feat_a04_stall_weapons:stall",
+      "label": "市集摊位(weapons)",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a04_stall_weapons",
+      "points": [
+        [
+          -2.2,
+          -7.1
+        ],
+        [
+          1.0,
+          -7.1
+        ],
+        [
+          1.0,
+          -5.3
+        ],
+        [
+          -2.2,
+          -5.3
+        ]
+      ]
+    },
+    {
+      "id": "feat_a04_stall_goods:stall",
+      "label": "市集摊位(goods)",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a04_stall_goods",
+      "points": [
+        [
+          5.0,
+          -1.7
+        ],
+        [
+          8.2,
+          -1.7
+        ],
+        [
+          8.2,
+          0.1
+        ],
+        [
+          5.0,
+          0.1
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jnc_bldg_a04_tiejiangpu:door_0",
+      "x": -2.5,
+      "y": -5.07,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_tiejiangpu"
+    },
+    {
+      "id": "jnc_bldg_a04_zahuopu:door_0",
+      "x": 5.2,
+      "y": 1.93,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "jnc_bldg_a04_zahuopu:door_1",
+      "x": 7.9,
+      "y": 1.93,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "jnc_feat_a04_stall_weapons:front",
+      "x": -0.6,
+      "y": -8.05,
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_weapons"
+    },
+    {
+      "id": "jnc_feat_a04_stall_goods:front",
+      "x": 6.6,
+      "y": -2.65,
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_goods"
+    },
+    {
+      "id": "jnc_a04_border_north",
+      "x": -7.8,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_border_south",
+      "x": 7.8,
+      "y": -7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_border_east",
+      "x": 11.2,
+      "y": 11.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_north_cross",
+      "x": -2.6,
+      "y": 4.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_forge_yard",
+      "x": -5.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_market_center",
+      "x": 2.2,
+      "y": 0.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_south_lane",
+      "x": 4.0,
+      "y": -5.4,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a04_east_approach",
+      "x": 9.6,
+      "y": 2.6,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_bldg_a04_tiejiangpu:door_0",
+      "name": "西市铁匠铺入口1",
+      "kind": "landmark",
+      "x": -2.5,
+      "y": -5.07,
+      "doorWorld": [
+        -2.5,
+        -2.6
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_tiejiangpu"
+    },
+    {
+      "id": "lm_bldg_a04_zahuopu:door_0",
+      "name": "西市百货杂货铺入口1",
+      "kind": "landmark",
+      "x": 5.2,
+      "y": 1.93,
+      "doorWorld": [
+        5.2,
+        4.2
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "lm_bldg_a04_zahuopu:door_1",
+      "name": "西市百货杂货铺入口2",
+      "kind": "landmark",
+      "x": 7.9,
+      "y": 1.93,
+      "doorWorld": [
+        7.9,
+        4.2
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "lm_feat_a04_stall_weapons:front",
+      "name": "市集摊位前侧",
+      "kind": "landmark",
+      "x": -0.6,
+      "y": -8.05,
+      "doorWorld": [
+        -0.6,
+        -7.1
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_weapons"
+    },
+    {
+      "id": "lm_feat_a04_stall_goods:front",
+      "name": "市集摊位前侧",
+      "kind": "landmark",
+      "x": 6.6,
+      "y": -2.65,
+      "doorWorld": [
+        6.6,
+        -1.7
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_goods"
+    },
+    {
+      "id": "lm_a04_west_market_spawn",
+      "name": "西市工坊试招场",
+      "kind": "spawn",
+      "x": -5.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "lm_a04_market_cross",
+      "name": "西市商道交汇口",
+      "kind": "landmark",
+      "x": 2.2,
+      "y": 0.4,
+      "layer": 0
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spn_a04_blacksmith",
+      "name": "百炼铁匠师傅",
+      "kind": "npc",
+      "templateId": "npc_blacksmith",
+      "x": -5.2,
+      "y": -5.6,
+      "radius": 1.1,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a04_grocer",
+      "name": "西市杂货掌柜",
+      "kind": "npc",
+      "templateId": "npc_grocer",
+      "x": 5.2,
+      "y": 1.6,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "atmosphereZones": [
+    {
+      "id": "atm_bldg_a04_tiejiangpu:lantern_0",
+      "name": "bldg_a04_tiejiangpu 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -9.61,
+      "y": -4.14,
+      "radius": 5.4,
+      "intensity": 0.95,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_tiejiangpu"
+    },
+    {
+      "id": "atm_bldg_a04_tiejiangpu:lantern_1",
+      "name": "bldg_a04_tiejiangpu 檐下灯笼 2",
+      "kind": "lantern",
+      "x": -1.19,
+      "y": -4.14,
+      "radius": 5.4,
+      "intensity": 0.95,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_tiejiangpu"
+    },
+    {
+      "id": "atm_bldg_a04_zahuopu:lantern_0",
+      "name": "bldg_a04_zahuopu 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 3.99,
+      "y": 2.86,
+      "radius": 5.0,
+      "intensity": 0.88,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "atm_bldg_a04_zahuopu:lantern_1",
+      "name": "bldg_a04_zahuopu 檐下灯笼 2",
+      "kind": "lantern",
+      "x": 9.11,
+      "y": 2.86,
+      "radius": 5.0,
+      "intensity": 0.88,
+      "layer": 0,
+      "sourceInstanceId": "bldg_a04_zahuopu"
+    },
+    {
+      "id": "atm_feat_a04_stall_weapons:lantern_0",
+      "name": "feat_a04_stall_weapons 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 0.86,
+      "y": -7.28,
+      "radius": 4.2,
+      "intensity": 0.78,
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_weapons"
+    },
+    {
+      "id": "atm_feat_a04_stall_goods:lantern_0",
+      "name": "feat_a04_stall_goods 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 8.06,
+      "y": -1.88,
+      "radius": 4.2,
+      "intensity": 0.78,
+      "layer": 0,
+      "sourceInstanceId": "feat_a04_stall_goods"
+    }
+  ],
+  "dependencies": {
+    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
+    "buildings": [
+      {
+        "instanceId": "bldg_a04_tiejiangpu",
+        "recipeId": "tiejiangpu_forge",
+        "revision": "v1",
+        "sha256": "9425caec36124121c331176224e4b813466149ecb3ecf6e40a2f5c5dfff33064"
+      },
+      {
+        "instanceId": "bldg_a04_zahuopu",
+        "recipeId": "zahuopu_shop",
+        "revision": "v1",
+        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8"
+      }
+    ],
+    "features": [
+      {
+        "instanceId": "feat_a04_stall_weapons",
+        "kind": "market_stall",
+        "partsUsed": [
+          "feature:market_stall",
+          "lantern_silk_warm",
+          "market_variant:weapons"
+        ]
+      },
+      {
+        "instanceId": "feat_a04_stall_goods",
+        "kind": "market_stall",
+        "partsUsed": [
+          "feature:market_stall",
+          "lantern_silk_warm",
+          "market_variant:goods"
+        ]
+      }
+    ],
+    "partsUsed": [
+      "door_double",
+      "feature:market_stall",
+      "forge_open_hearth",
+      "frame_timber_shop_porch",
+      "lantern_silk_warm",
+      "lattice_window",
+      "market_variant:goods",
+      "market_variant:weapons",
+      "plinth_bluestone_std",
+      "prop_anvil_bellows",
+      "prop_ceramic_jar",
+      "prop_weapon_rack",
+      "prop_wood_crate",
+      "roof_xuanshan_tiles",
+      "roof_yingshan_tiles",
+      "shop_counter_open",
+      "sign_banner_forge",
+      "sign_banner_herb",
+      "sign_plaque_horizontal"
+    ],
+    "regionRecipe": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
+      "sha256": "0ccbddefce0a4294f340a23eff3df96f814e4a7f4c981a6dbdc80ae51e53bf12"
+    },
+    "worldContract": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
+    },
+    "buildingRecipes": [
+      {
+        "recipe": "tiejiangpu_forge",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\tiejiangpu_forge.json",
+        "sha256": "9425caec36124121c331176224e4b813466149ecb3ecf6e40a2f5c5dfff33064",
+        "instances": [
+          "bldg_a04_tiejiangpu"
+        ]
+      },
+      {
+        "recipe": "zahuopu_shop",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\zahuopu_shop.json",
+        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8",
+        "instances": [
+          "bldg_a04_zahuopu"
+        ]
+      }
+    ]
+  }
+}

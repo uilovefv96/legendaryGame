@@ -1,0 +1,209 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a04_west_market",
+  "regionId": "city_a04_west_market",
+  "revision": "r1",
+  "name": "A04 · 西市工坊",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a04"
+  },
+  "description": "临川西市打造与百货工坊区：明火锻炉百炼铁匠铺 + 炉前宽阔试招空地 + 差异化门窗排布的西市杂货铺 + 兵器与杂货双市集摊位，西市铁匠与杂货商常驻。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261204,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 1,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.8, -1.6],
+        "size": [44.0, 6.4],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [0.0, 0.0],
+        "size": [36.0, 5.6],
+        "rotDeg": 135.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [-4.4, -5.6],
+        "size": [9.4, 6.8],
+        "rotDeg": 0.0,
+        "z": 0.012,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_a04_tiejiangpu",
+      "recipe": "tiejiangpu_forge",
+      "pos": [-5.4, -1.4, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a04_zahuopu",
+      "recipe": "zahuopu_shop",
+      "pos": [5.2, 5.4, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {
+        "name": "西市百货杂货铺",
+        "groundFacadeSlots": [
+          "lattice_window",
+          "door_double",
+          "shop_counter_open"
+        ],
+        "lanternConfig": {
+          "slotIndices": [1, 2]
+        },
+        "propPlacements": [
+          {
+            "partId": "prop_wood_crate",
+            "slotIndex": 0,
+            "offsetXM": -0.25,
+            "scale": 1.0
+          },
+          {
+            "partId": "prop_ceramic_jar",
+            "slotIndex": 0,
+            "offsetXM": 0.30,
+            "scale": 0.88
+          }
+        ]
+      }
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a04_stall_weapons",
+      "kind": "market_stall",
+      "name": "西市兵器陈列摊",
+      "pos": [-0.6, -6.2, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "weapons",
+        "withLantern": true
+      }
+    },
+    {
+      "instanceId": "feat_a04_stall_goods",
+      "kind": "market_stall",
+      "name": "西市行囊百货摊",
+      "pos": [6.6, -0.8, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "goods",
+        "withLantern": true
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a04_sw_canopy",
+      "center": [-10.8, -8.8],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a04_se_shade",
+      "center": [9.4, -7.2],
+      "radius": 4.2
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-5.2, -5.8, 0.0]},
+    {"pos": [2.2, 0.4, 0.0]},
+    {"pos": [6.8, 1.4, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a04_border_north", "x": -7.8, "y": 7.8, "layer": 0},
+    {"id": "jnc_a04_border_south", "x": 7.8, "y": -7.8, "layer": 0},
+    {"id": "jnc_a04_border_east", "x": 11.2, "y": 11.2, "layer": 0},
+    {"id": "jnc_a04_north_cross", "x": -2.6, "y": 4.4, "layer": 0},
+    {"id": "jnc_a04_forge_yard", "x": -5.2, "y": -5.8, "layer": 0},
+    {"id": "jnc_a04_market_center", "x": 2.2, "y": 0.4, "layer": 0},
+    {"id": "jnc_a04_south_lane", "x": 4.0, "y": -5.4, "layer": 0},
+    {"id": "jnc_a04_east_approach", "x": 9.6, "y": 2.6, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a04_blacksmith",
+      "name": "百炼铁匠师傅",
+      "kind": "npc",
+      "templateId": "npc_blacksmith",
+      "x": -5.2,
+      "y": -5.6,
+      "radius": 1.1,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a04_grocer",
+      "name": "西市杂货掌柜",
+      "kind": "npc",
+      "templateId": "npc_grocer",
+      "x": 5.2,
+      "y": 1.6,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a04_west_market_spawn",
+      "name": "西市工坊试招场",
+      "kind": "spawn",
+      "x": -5.2,
+      "y": -5.8,
+      "layer": 0
+    },
+    {
+      "id": "lm_a04_market_cross",
+      "name": "西市商道交汇口",
+      "kind": "landmark",
+      "x": 2.2,
+      "y": 0.4,
+      "layer": 0
+    }
+  ]
+}

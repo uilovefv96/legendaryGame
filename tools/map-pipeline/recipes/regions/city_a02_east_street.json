@@ -1,0 +1,211 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a02_east_street",
+  "regionId": "city_a02_east_street",
+  "revision": "r1",
+  "name": "A02 · 东门主街",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a02"
+  },
+  "description": "东门进城商业主干御道：6.5m 宽青石御道贯通东西，北侧依次排布 4 开间民居（纯 JSON overrides 差异化）、顺昌杂货铺与清风茶肆，南侧点缀布匹与百货市集摊位，树影斑驳。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261202,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 2,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [1.0, -2.0],
+        "size": [46.0, 6.5],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [-4.4, 4.4],
+        "size": [22.0, 5.4],
+        "rotDeg": 135.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_a02_minju_4bay",
+      "recipe": "minju_courtyard",
+      "pos": [-7.4, -2.2, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {
+        "name": "东街四间青砖民居",
+        "dimensions": {
+          "bays": 4,
+          "bayWidthM": 2.5
+        },
+        "groundFacadeSlots": [
+          "lattice_window",
+          "door_double",
+          "lattice_window",
+          "wall_brick"
+        ],
+        "lanternConfig": {
+          "slotIndices": [1]
+        },
+        "propPlacements": [
+          {
+            "partId": "prop_ceramic_jar",
+            "slotIndex": 3,
+            "offsetXM": 0.0,
+            "scale": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "instanceId": "bldg_a02_zahuopu",
+      "recipe": "zahuopu_shop",
+      "pos": [-0.8, 3.8, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a02_chaguan",
+      "recipe": "chaguan_shop",
+      "pos": [8.6, 5.2, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a02_stall_cloth",
+      "kind": "market_stall",
+      "name": "东街布匹摊位",
+      "pos": [-0.8, -6.8, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "cloth",
+        "withLantern": true
+      }
+    },
+    {
+      "instanceId": "feat_a02_stall_goods",
+      "kind": "market_stall",
+      "name": "东街日用杂货摊",
+      "pos": [6.0, -2.2, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "goods",
+        "withLantern": true
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a02_west_canopy",
+      "center": [-8.2, -9.4],
+      "radius": 4.6
+    },
+    {
+      "id": "gobo_a02_mid_shade",
+      "center": [2.2, -9.8],
+      "radius": 4.8
+    },
+    {
+      "id": "gobo_a02_east_tree",
+      "center": [12.0, -3.5],
+      "radius": 4.4
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-5.2, -6.2, 0.0]},
+    {"pos": [1.4, -1.6, 0.0]},
+    {"pos": [7.4, 1.2, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a02_border_north", "x": -7.8, "y": 7.8, "layer": 0},
+    {"id": "jnc_a02_border_east", "x": 11.2, "y": 11.2, "layer": 0},
+    {"id": "jnc_a02_north_alley", "x": -7.6, "y": 2.8, "layer": 0},
+    {"id": "jnc_a02_street_west", "x": -5.6, "y": -6.8, "layer": 0},
+    {"id": "jnc_a02_street_mid", "x": 1.4, "y": -1.6, "layer": 0},
+    {"id": "jnc_a02_street_east", "x": 7.4, "y": 1.2, "layer": 0},
+    {"id": "jnc_a02_east_turn", "x": 11.4, "y": 1.2, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a02_street_guard",
+      "name": "东门主街巡逻卫士",
+      "kind": "npc",
+      "templateId": "city_guard",
+      "x": 1.4,
+      "y": -1.6,
+      "radius": 1.2,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a02_cloth_vendor",
+      "name": "东街绸缎摊主",
+      "kind": "npc",
+      "templateId": "npc_vendor_cloth",
+      "x": 0.6,
+      "y": -8.2,
+      "radius": 0.9,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a02_east_street_spawn",
+      "name": "东门主街中段",
+      "kind": "spawn",
+      "x": 1.4,
+      "y": -1.6,
+      "layer": 0
+    },
+    {
+      "id": "lm_a02_teahouse_front",
+      "name": "清风茶肆门前",
+      "kind": "landmark",
+      "x": 7.4,
+      "y": 1.2,
+      "layer": 0
+    }
+  ]
+}

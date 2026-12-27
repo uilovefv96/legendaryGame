@@ -1,0 +1,79 @@
+{
+  "schema": "legendary.building.recipe.v1",
+  "id": "tiejiangpu_forge",
+  "name": "西市铁匠铺",
+  "category": "workshop",
+  "rev": 1,
+  "description": "3开间带1.2m前廊西市铁匠铺，烟熏黑砖旧焦木材质、悬山举折筒瓦顶、双敞口明火锻炉工坊与侧门、橙红炉火点光、铁匠挑幌、门侧兵器架与打铁砧炭筐。",
+  "materialPreset": "forge_soot_brick",
+  "dimensions": {
+    "bays": 3,
+    "bayWidthM": 2.9,
+    "depthM": 4.8,
+    "stories": 1,
+    "groundFloorHeightM": 3.15,
+    "upperFloorHeightM": 0.0,
+    "frontPorchM": 1.2,
+    "clearDoorWidthM": 1.6
+  },
+  "parts": {
+    "plinth": "plinth_bluestone_std",
+    "bayFrame": "frame_timber_shop_porch",
+    "roof": "roof_xuanshan_tiles",
+    "upperStory": null,
+    "signage": ["sign_plaque_horizontal", "sign_banner_forge"],
+    "lanterns": ["lantern_silk_warm"],
+    "wallProps": ["prop_anvil_bellows", "prop_weapon_rack"]
+  },
+  "groundFacadeSlots": ["forge_open_hearth", "forge_open_hearth", "door_double"],
+  "upperFacadeSlots": [],
+  "upperBalcony": null,
+  "roofOptions": {
+    "style": "xuanshan",
+    "ridgeRiseM": 1.95,
+    "eaveOverhangXM": 0.72,
+    "eaveOverhangYM": 0.82,
+    "doubleEave": false
+  },
+  "signageConfig": {
+    "plaque": {
+      "partId": "sign_plaque_horizontal",
+      "text": "百炼铁匠铺",
+      "slotIndex": 0,
+      "spanSlots": 2
+    },
+    "banner": {
+      "partId": "sign_banner_forge",
+      "side": "right",
+      "columnIndex": 3
+    },
+    "verticalPlaque": null
+  },
+  "lanternConfig": {
+    "partId": "lantern_silk_warm",
+    "count": 2,
+    "colorTone": "forge_ember",
+    "radiusM": 5.4,
+    "intensity": 0.95,
+    "slotIndices": [0, 2]
+  },
+  "propPlacements": [
+    {
+      "partId": "prop_anvil_bellows",
+      "slotIndex": 0,
+      "offsetXM": -0.22,
+      "scale": 1.0
+    },
+    {
+      "partId": "prop_weapon_rack",
+      "slotIndex": 1,
+      "offsetXM": 0.28,
+      "scale": 1.0
+    }
+  ],
+  "weathering": {
+    "moss": 0.12,
+    "dampHeightM": 0.76,
+    "ageSeed": 404
+  }
+}

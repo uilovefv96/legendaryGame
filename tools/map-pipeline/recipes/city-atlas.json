@@ -1,0 +1,246 @@
+{
+  "schema": "legendary.city.atlas.v1",
+  "atlasId": "linchuan_city_core",
+  "name": "临川古城核心区（A01～A06）",
+  "description": "Legendary Online 阶段 2 大主城 4×3（12 个 1024×1024 标准分块，4096×3072 px）唯一空间总图。每个 2×1 区域内部采用局部原点 worldOriginM=[0,0] 与统一 57.6 px/m、45° 斜视正交契约，并在本总图记录全局块位、精确反投影世界中心坐标与跨区无缝路网接口。",
+  "contractRef": "../world-contract.json",
+  "defaultEntryRegion": "A03",
+  "grid": {
+    "cols": 4,
+    "rows": 3,
+    "chunkSizePx": 1024,
+    "totalChunks": 12,
+    "totalWidthPx": 4096,
+    "totalHeightPx": 3072,
+    "referenceCenterPx": [2048.0, 1536.0],
+    "pxPerMeter": 57.6
+  },
+  "borderPortalsConventionM": {
+    "west": [-11.2, -11.2],
+    "east": [11.2, 11.2],
+    "north": [-7.8, 7.8],
+    "south": [7.8, -7.8]
+  },
+  "regions": [
+    {
+      "code": "A01",
+      "regionId": "city_a01_east_gate",
+      "slug": "city-a01",
+      "name": "A01 · 古城东门",
+      "role": "主城东向防御门户与出城官道衔接点（重檐箭楼、城门洞、石狮、守卫与门前广场）",
+      "recipe": "regions/city_a01_east_gate.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a01",
+      "baseUrl": "/visual-a01/regions/city-a01",
+      "grid": {
+        "baseCol": 2,
+        "baseRow": 2,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [2048, 2048, 4096, 3072],
+      "atlasCenterPx": [3072.0, 2560.0],
+      "atlasCenterWorldM": [30.348565, -5.206991],
+      "neighbors": {
+        "north": "A03",
+        "south": null,
+        "west": "A02",
+        "east": null
+      },
+      "borderJunctions": {
+        "north": "jnc_a01_border_north",
+        "west": "jnc_a01_border_west"
+      }
+    },
+    {
+      "code": "A02",
+      "regionId": "city_a02_east_street",
+      "slug": "city-a02",
+      "name": "A02 · 东门主街",
+      "role": "东门进城主干商业御道（6.5m 宽青石御道、茶肆、杂货铺、4 开间民居与南侧市集摊位）",
+      "recipe": "regions/city_a02_east_street.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a02",
+      "baseUrl": "/visual-a01/regions/city-a02",
+      "grid": {
+        "baseCol": 0,
+        "baseRow": 2,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [0, 2048, 2048, 3072],
+      "atlasCenterPx": [1024.0, 2560.0],
+      "atlasCenterWorldM": [5.206991, -30.348565],
+      "neighbors": {
+        "north": "A04",
+        "south": null,
+        "west": null,
+        "east": "A01"
+      },
+      "borderJunctions": {
+        "north": "jnc_a02_border_north",
+        "east": "jnc_a02_border_east"
+      }
+    },
+    {
+      "code": "A03",
+      "regionId": "city_a03_central_plaza",
+      "slug": "city-a03",
+      "name": "A03 · 临川中心广场",
+      "role": "全城集结与主线任务起点（双色拼花中心广场、四柱三楼临川牌坊、青铜大鼎碑台与开阔轻功试招场）",
+      "recipe": "regions/city_a03_central_plaza.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a03",
+      "baseUrl": "/visual-a01/regions/city-a03",
+      "grid": {
+        "baseCol": 2,
+        "baseRow": 1,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [2048, 1024, 4096, 2048],
+      "atlasCenterPx": [3072.0, 1536.0],
+      "atlasCenterWorldM": [12.570787, 12.570787],
+      "neighbors": {
+        "north": "A05",
+        "south": "A01",
+        "west": "A04",
+        "east": null
+      },
+      "borderJunctions": {
+        "north": "jnc_a03_border_north",
+        "south": "jnc_a03_border_south",
+        "west": "jnc_a03_border_west"
+      }
+    },
+    {
+      "code": "A04",
+      "regionId": "city_a04_west_market",
+      "slug": "city-a04",
+      "name": "A04 · 西市工坊",
+      "role": "打造强化与百货补给工坊区（明火锻炉铁匠铺、西市杂货铺、兵器/百货摊位与炉前试招空地）",
+      "recipe": "regions/city_a04_west_market.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a04",
+      "baseUrl": "/visual-a01/regions/city-a04",
+      "grid": {
+        "baseCol": 0,
+        "baseRow": 1,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [0, 1024, 2048, 2048],
+      "atlasCenterPx": [1024.0, 1536.0],
+      "atlasCenterWorldM": [-12.570787, -12.570787],
+      "neighbors": {
+        "north": "A06",
+        "south": "A02",
+        "west": null,
+        "east": "A03"
+      },
+      "borderJunctions": {
+        "north": "jnc_a04_border_north",
+        "south": "jnc_a04_border_south",
+        "east": "jnc_a04_border_east"
+      }
+    },
+    {
+      "code": "A05",
+      "regionId": "city_a05_east_market",
+      "slug": "city-a05",
+      "name": "A05 · 东市商坊",
+      "role": "丹药补给与银钱存取商坊区（回春老字号药铺、双层高台临川钱庄、药草/布匹摊位与坊墙）",
+      "recipe": "regions/city_a05_east_market.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a05",
+      "baseUrl": "/visual-a01/regions/city-a05",
+      "grid": {
+        "baseCol": 2,
+        "baseRow": 0,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [2048, 0, 4096, 1024],
+      "atlasCenterPx": [3072.0, 512.0],
+      "atlasCenterWorldM": [-5.206991, 30.348565],
+      "neighbors": {
+        "north": null,
+        "south": "A03",
+        "west": "A06",
+        "east": null
+      },
+      "borderJunctions": {
+        "south": "jnc_a05_border_south",
+        "west": "jnc_a05_border_west"
+      }
+    },
+    {
+      "code": "A06",
+      "regionId": "city_a06_inn_quarter",
+      "slug": "city-a06",
+      "name": "A06 · 客栈与民居坊",
+      "role": "江湖歇脚、传闻打探与静谧民居里坊（迎仙双层木廊客栈、双尺码青砖民居与带门院墙）",
+      "recipe": "regions/city_a06_inn_quarter.json",
+      "publishDir": "game-web-client/visual-a01/regions/city-a06",
+      "baseUrl": "/visual-a01/regions/city-a06",
+      "grid": {
+        "baseCol": 0,
+        "baseRow": 0,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [0, 0, 2048, 1024],
+      "atlasCenterPx": [1024.0, 512.0],
+      "atlasCenterWorldM": [-30.348565, 5.206991],
+      "neighbors": {
+        "north": null,
+        "south": "A04",
+        "west": null,
+        "east": "A05"
+      },
+      "borderJunctions": {
+        "south": "jnc_a06_border_south",
+        "east": "jnc_a06_border_east"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "link_a06_a05",
+      "axis": "east-west",
+      "from": {"region": "A06", "edge": "east", "junctionId": "jnc_a06_border_east"},
+      "to": {"region": "A05", "edge": "west", "junctionId": "jnc_a05_border_west"}
+    },
+    {
+      "id": "link_a04_a03",
+      "axis": "east-west",
+      "from": {"region": "A04", "edge": "east", "junctionId": "jnc_a04_border_east"},
+      "to": {"region": "A03", "edge": "west", "junctionId": "jnc_a03_border_west"}
+    },
+    {
+      "id": "link_a02_a01",
+      "axis": "east-west",
+      "from": {"region": "A02", "edge": "east", "junctionId": "jnc_a02_border_east"},
+      "to": {"region": "A01", "edge": "west", "junctionId": "jnc_a01_border_west"}
+    },
+    {
+      "id": "link_a06_a04",
+      "axis": "north-south",
+      "from": {"region": "A06", "edge": "south", "junctionId": "jnc_a06_border_south"},
+      "to": {"region": "A04", "edge": "north", "junctionId": "jnc_a04_border_north"}
+    },
+    {
+      "id": "link_a04_a02",
+      "axis": "north-south",
+      "from": {"region": "A04", "edge": "south", "junctionId": "jnc_a04_border_south"},
+      "to": {"region": "A02", "edge": "north", "junctionId": "jnc_a02_border_north"}
+    },
+    {
+      "id": "link_a05_a03",
+      "axis": "north-south",
+      "from": {"region": "A05", "edge": "south", "junctionId": "jnc_a05_border_south"},
+      "to": {"region": "A03", "edge": "north", "junctionId": "jnc_a03_border_north"}
+    },
+    {
+      "id": "link_a03_a01",
+      "axis": "north-south",
+      "from": {"region": "A03", "edge": "south", "junctionId": "jnc_a03_border_south"},
+      "to": {"region": "A01", "edge": "north", "junctionId": "jnc_a01_border_north"}
+    }
+  ]
+}

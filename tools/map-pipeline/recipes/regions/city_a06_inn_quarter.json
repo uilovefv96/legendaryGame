@@ -1,0 +1,203 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a06_inn_quarter",
+  "regionId": "city_a06_inn_quarter",
+  "revision": "r1",
+  "name": "A06 · 客栈与民居坊",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a06"
+  },
+  "description": "临川城北客栈与静谧民居里坊：双层重檐木廊迎仙大客栈坐镇西侧，东侧为 3 开间标准青砖民居与 2 开间差异化小院，前设带 2.2m 畅通院门的青砖黛瓦坊墙围合清雅巷口。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261206,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 0,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.8, -2.8],
+        "size": [44.0, 6.0],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [3.8, -3.8],
+        "size": [22.0, 5.4],
+        "rotDeg": 135.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [3.6, 2.2],
+        "size": [8.4, 7.6],
+        "rotDeg": 0.0,
+        "z": 0.011,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [
+    {
+      "instanceId": "bldg_a06_kezhan",
+      "recipe": "kezhan_inn",
+      "pos": [-6.2, -1.6, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a06_minju_std",
+      "recipe": "minju_courtyard",
+      "pos": [3.2, 6.4, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a06_minju_small",
+      "recipe": "minju_courtyard",
+      "pos": [10.4, 5.2, 0.0],
+      "rotDeg": 90.0,
+      "overrides": {
+        "name": "里坊二间静谧小院",
+        "dimensions": {
+          "bays": 2,
+          "bayWidthM": 2.6,
+          "depthM": 4.0
+        },
+        "groundFacadeSlots": [
+          "door_double",
+          "lattice_window"
+        ],
+        "lanternConfig": {
+          "slotIndices": [0]
+        },
+        "propPlacements": [
+          {
+            "partId": "prop_ceramic_jar",
+            "slotIndex": 1,
+            "offsetXM": 0.0,
+            "scale": 0.9
+          }
+        ]
+      }
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_a06_courtyard_wall",
+      "kind": "courtyard_wall",
+      "name": "民居里坊带门院墙",
+      "pos": [4.4, 0.4, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "lengthM": 6.4,
+        "thicknessM": 0.48,
+        "heightM": 2.8,
+        "gateWidthM": 2.2
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a06_inn_courtyard_tree",
+      "center": [-9.6, -8.8],
+      "radius": 4.6
+    },
+    {
+      "id": "gobo_a06_lane_shade",
+      "center": [2.2, -8.4],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a06_east_garden",
+      "center": [12.4, -0.8],
+      "radius": 4.2
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-5.2, -6.2, 0.0]},
+    {"pos": [4.4, 0.4, 0.0]},
+    {"pos": [4.4, 2.4, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a06_border_south", "x": 7.8, "y": -7.8, "layer": 0},
+    {"id": "jnc_a06_border_east", "x": 11.2, "y": 11.2, "layer": 0},
+    {"id": "jnc_a06_inn_front", "x": -5.2, "y": -6.2, "layer": 0},
+    {"id": "jnc_a06_lane_center", "x": 4.4, "y": -3.2, "layer": 0},
+    {"id": "jnc_a06_wall_gate_center", "x": 4.4, "y": 0.4, "layer": 0},
+    {"id": "jnc_a06_inner_courtyard", "x": 4.4, "y": 2.4, "layer": 0},
+    {"id": "jnc_a06_east_lane", "x": 13.4, "y": 4.2, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a06_innkeeper",
+      "name": "迎仙客栈掌柜",
+      "kind": "npc",
+      "templateId": "npc_innkeeper",
+      "x": -6.2,
+      "y": -6.0,
+      "radius": 1.1,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a06_rumor_teller",
+      "name": "里坊江湖说书人",
+      "kind": "npc",
+      "templateId": "npc_rumor_teller",
+      "x": 1.6,
+      "y": -4.6,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a06_inn_quarter_spawn",
+      "name": "迎仙客栈门前广场",
+      "kind": "spawn",
+      "x": -5.2,
+      "y": -6.2,
+      "layer": 0
+    },
+    {
+      "id": "lm_a06_courtyard_gate",
+      "name": "民居里坊院门",
+      "kind": "landmark",
+      "x": 4.4,
+      "y": 0.4,
+      "layer": 0
+    }
+  ]
+}

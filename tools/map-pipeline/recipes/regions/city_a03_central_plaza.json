@@ -1,0 +1,243 @@
+{
+  "schema": "legendary.region.recipe.v1",
+  "id": "city_a03_central_plaza",
+  "regionId": "city_a03_central_plaza",
+  "revision": "r1",
+  "name": "A03 · 临川中心广场",
+  "biome": "city-gate",
+  "assets": {
+    "baseUrl": "/visual-a01/regions/city-a03"
+  },
+  "description": "临川大主城全城集结与主线起点：宽阔双色青石拼花中心广场，北中耸立四柱三楼临川牌坊（中门双向畅通），中偏南立青石基台青铜大鼎与四角长明石灯，北西/北东两侧退让排布坊墙与摆摊预留位，中心留足多人集结与轻功试招空地。",
+  "contractRef": "../../world-contract.json",
+  "seed": 20261203,
+  "worldOriginM": [0.0, 0.0],
+  "aimHeightM": 0.8,
+  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "chunkGrid": {
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 2,
+    "baseRow": 1,
+    "chunkSizePx": 1024,
+    "overlapPx": 64
+  },
+  "render": {
+    "samples": 32,
+    "cameraDistanceM": 52.0
+  },
+  "sun": {
+    "direction": [-0.58, -0.48, 0.66],
+    "energy": 4.85,
+    "angleDeg": 2.8,
+    "color": [1.0, 0.87, 0.68],
+    "skyColor": [0.20, 0.26, 0.32],
+    "skyStrength": 0.85,
+    "exposure": 0.12
+  },
+  "ground": {
+    "baseMaterial": "stone_street",
+    "baseSizeM": [76.0, 76.0],
+    "baseZ": 0.0,
+    "streetStrips": [
+      {
+        "center": [0.0, 0.0],
+        "size": [22.0, 16.0],
+        "rotDeg": 45.0,
+        "z": 0.01,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [0.0, 0.0],
+        "size": [12.0, 10.0],
+        "rotDeg": 45.0,
+        "z": 0.014,
+        "thickness": 0.04,
+        "material": "curb_stone"
+      },
+      {
+        "center": [0.0, 0.0],
+        "size": [44.0, 6.2],
+        "rotDeg": 45.0,
+        "z": 0.009,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      },
+      {
+        "center": [0.0, 0.0],
+        "size": [36.0, 6.0],
+        "rotDeg": 135.0,
+        "z": 0.009,
+        "thickness": 0.04,
+        "material": "flagstone_road"
+      }
+    ],
+    "curbs": []
+  },
+  "buildings": [],
+  "features": [
+    {
+      "instanceId": "feat_a03_paifang",
+      "kind": "archway_paifang",
+      "name": "临川四柱三楼大牌坊",
+      "pos": [-2.6, 2.6, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "totalWidthM": 9.2,
+        "centerSpanM": 4.2,
+        "sideSpanM": 2.1,
+        "heightM": 8.8
+      }
+    },
+    {
+      "instanceId": "feat_a03_monument",
+      "kind": "plaza_monument",
+      "name": "临川广场青铜大鼎基台",
+      "pos": [2.2, -2.2, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "baseSizeM": 3.8,
+        "style": "cauldron",
+        "withCornerLanterns": true
+      }
+    },
+    {
+      "instanceId": "feat_a03_wall_nw",
+      "kind": "courtyard_wall",
+      "name": "广场北西退让坊墙",
+      "pos": [-9.0, -1.6, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "lengthM": 6.4,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      }
+    },
+    {
+      "instanceId": "feat_a03_wall_ne",
+      "kind": "courtyard_wall",
+      "name": "广场北东退让坊墙",
+      "pos": [2.6, 9.8, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "lengthM": 6.4,
+        "thicknessM": 0.48,
+        "heightM": 2.75,
+        "gateWidthM": 0.0
+      }
+    },
+    {
+      "instanceId": "feat_a03_stall_w",
+      "kind": "market_stall",
+      "name": "广场西侧摆摊预留位",
+      "pos": [-6.8, -5.4, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "goods",
+        "withLantern": true
+      }
+    },
+    {
+      "instanceId": "feat_a03_stall_e",
+      "kind": "market_stall",
+      "name": "广场东侧摆摊预留位",
+      "pos": [7.2, 4.4, 0.0],
+      "rotDeg": 45.0,
+      "params": {
+        "widthM": 3.2,
+        "depthM": 1.8,
+        "heightM": 2.7,
+        "variant": "cloth",
+        "withLantern": true
+      }
+    }
+  ],
+  "goboShadows": [
+    {
+      "id": "gobo_a03_sw_shade",
+      "center": [-10.5, -9.8],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a03_se_shade",
+      "center": [10.4, -6.2],
+      "radius": 4.4
+    },
+    {
+      "id": "gobo_a03_ne_shade",
+      "center": [9.2, 10.6],
+      "radius": 4.2
+    }
+  ],
+  "scaleMannequins": [
+    {"pos": [-2.6, 2.6, 0.0]},
+    {"pos": [-0.4, 0.4, 0.0]},
+    {"pos": [5.2, -5.2, 0.0]}
+  ],
+  "junctions": [
+    {"id": "jnc_a03_border_north", "x": -7.8, "y": 7.8, "layer": 0},
+    {"id": "jnc_a03_border_south", "x": 7.8, "y": -7.8, "layer": 0},
+    {"id": "jnc_a03_border_west", "x": -11.2, "y": -11.2, "layer": 0},
+    {"id": "jnc_a03_paifang_north", "x": -4.4, "y": 4.4, "layer": 0},
+    {"id": "jnc_a03_paifang_center", "x": -2.6, "y": 2.6, "layer": 0},
+    {"id": "jnc_a03_plaza_center", "x": -0.4, "y": 0.4, "layer": 0},
+    {"id": "jnc_a03_plaza_west", "x": -4.2, "y": -4.2, "layer": 0},
+    {"id": "jnc_a03_plaza_east", "x": 4.4, "y": 4.4, "layer": 0},
+    {"id": "jnc_a03_plaza_south", "x": 5.4, "y": -5.4, "layer": 0}
+  ],
+  "spawns": [
+    {
+      "id": "spn_a03_quest_herald",
+      "name": "临川主线引路使",
+      "kind": "npc",
+      "templateId": "npc_quest_herald",
+      "x": -0.4,
+      "y": 0.4,
+      "radius": 1.2,
+      "count": 1,
+      "layer": 0
+    },
+    {
+      "id": "spn_a03_patrol_captain",
+      "name": "临川城防总巡",
+      "kind": "npc",
+      "templateId": "city_guard_captain",
+      "x": 4.4,
+      "y": 4.4,
+      "radius": 1.2,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_a03_plaza_spawn",
+      "name": "临川中心广场集结点",
+      "kind": "spawn",
+      "x": 5.2,
+      "y": -5.2,
+      "layer": 0
+    },
+    {
+      "id": "lm_a03_paifang_arch",
+      "name": "临川牌坊中门",
+      "kind": "landmark",
+      "x": -2.6,
+      "y": 2.6,
+      "layer": 0
+    },
+    {
+      "id": "lm_a03_cauldron_south",
+      "name": "青铜大鼎南阶",
+      "kind": "landmark",
+      "x": 5.4,
+      "y": -5.4,
+      "layer": 0
+    }
+  ]
+}
