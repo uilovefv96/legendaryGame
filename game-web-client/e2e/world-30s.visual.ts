@@ -10,6 +10,9 @@ test('30 秒实景路线：城门 → 竹溪石桥 → 山贼交手 → 拾取�
   await page.goto('/?preview=world', { waitUntil: 'networkidle' });
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-hero', 'qingshan-v5', { timeout: 15000 });
+  // 正式 HUD 将开发传送与画质入口收进联调抽屉，先显式打开后再执行路线。
+  await page.getByTestId('wh-dev-drawer-toggle').click();
+  await expect(page.getByTestId('wh-dev-drawer')).toBeVisible();
 
   // 0～10 秒：城门、守卫、石狮和角色尺度。
   await page.getByRole('button', { name: '城门区 (c0_r0)' }).click();
