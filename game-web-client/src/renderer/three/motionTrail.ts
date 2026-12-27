@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GraphicsQualityPresetId } from './graphicsQuality';
 
 /** 剑刃轨迹的最小共享数据。轨迹只描述表现，不参与命中或位移裁决。 */
 export interface MotionTrailPoint {
@@ -10,6 +11,11 @@ export interface MotionTrailPoint {
 export interface MotionTrailStroke {
   grip: THREE.Vector3;
   tip: THREE.Vector3;
+}
+
+/** 低档保留命中与格挡事件，但关闭连续带状几何，避免在弱设备上增加填充率。 */
+export function shouldRenderMotionTrail(quality: GraphicsQualityPresetId): boolean {
+  return quality !== 'low';
 }
 
 /** 从当前挂点采样握柄和剑尖，工作台与大世界使用同一坐标语义。 */

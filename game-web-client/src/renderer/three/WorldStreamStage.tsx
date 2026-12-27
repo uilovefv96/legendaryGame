@@ -53,7 +53,7 @@ import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
 import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
-import { buildTrailRibbon, sampleGripTip, type MotionTrailPoint } from './motionTrail';
+import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
@@ -1027,7 +1027,7 @@ export function WorldStreamStage() {
       }
 
       for (const point of trailPoints) point.age = Math.min(1, point.age + dt * 4.5);
-      if (trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
+      if (shouldRenderMotionTrail(activeProfile.id) && trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
         const vertices = buildTrailRibbon(trailPoints, 7);
         trailGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         trailGeometry.computeBoundingSphere();
