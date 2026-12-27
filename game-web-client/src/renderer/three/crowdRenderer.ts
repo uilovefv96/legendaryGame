@@ -57,16 +57,24 @@ export function projectCrowdBubbles(
   return out;
 }
 
+export interface CrowdModularCharacterHandle {
+  object: THREE.Object3D;
+  applyPose?: (mode: 'idle' | 'walk' | 'ready', elapsedSec: number, windSway?: number) => void;
+  dispose?: () => void;
+}
+
 export interface CrowdRendererOptions {
   shadowTex?: THREE.Texture;
   /** 桥面/地形高差采样回调（当 frame.liftPx 未提供时兜底） */
   getElevationPx?: (wx: number, wy: number) => number;
-  /** 可选异步高模换装挂接（带卸载取消保护） */
+  /** 可选行波风场采样回调，驱动模块化角色衣袍/上身随风微动 */
+  sampleWindSway?: (wx: number, wy: number) => number;
+  /** 可选异步高模换装挂接（支持返回裸 Object3D 或带 53 骨姿态驱动与专属 dispose 的句柄） */
   loadModularAppearance?: (
     actorId: string,
     appearanceId: string,
     bodyPreset: 'male_01' | 'female_01'
-  ) => Promise<THREE.Object3D | null>;
+  ) => Promise<THREE.Object3D | CrowdModularCharacterHandle | null>;
 }
 
 export interface CrowdRenderFoot {
@@ -891,6 +899,8 @@ interface ActorRenderEntry {
   animal?: AnimalRigHandle;
   species?: SmallAnimalSpecies;
   modularHolder?: THREE.Group;
+  modularApplyPose?: (mode: 'idle' | 'walk' | 'ready', elapsedSec: number, windSway?: number) => void;
+  modularDispose?: () => void;
   usingModular: boolean;
   modularRequested: boolean;
   materials: THREE.Material[];
@@ -985,6 +995,9 @@ export function createCrowdRenderer(
     const bodyPreset = frame.bodyPreset ?? 'male_01';
     const built = createSharedWuxiaRig(humanGeos, faceTex, palette, bodyPreset);
     const modularHolder = new THREE.Group();
+    // 对齐大世界斜 45° 正交投影与市井百姓自然身形尺度（贴合 8%~11% 屏高契约）
+    modularHolder.rotation.x = Math.PI / 4;
+    modularHolder.scale.setScalar(54.5);
     anchor.add(built.rig.root, modularHolder);
     parent.add(anchor);
 
@@ -1010,17 +1023,25 @@ export function createCrowdRenderer(
       entry.modularRequested = true;
       void options
         .loadModularAppearance(frame.id, frame.appearanceId, bodyPreset)
-        .then((modObj) => {
-          if (!modObj) return;
+        .then((loaded) => {
+          if (!loaded) return;
+          const isHandle = 'object' in loaded && loaded.object instanceof THREE.Object3D;
+          const modObj = isHandle ? loaded.object : (loaded as THREE.Object3D);
+          const customDispose = isHandle ? loaded.dispose : undefined;
+          const customApplyPose = isHandle ? loaded.applyPose : undefined;
           if (disposed || entries.get(frame.id) !== entry) {
-            disposeObjectTree(modObj);
+            if (customDispose) customDispose();
+            else disposeObjectTree(modObj);
             return;
           }
           entry.modularObjects.push(modObj);
+          entry.modularApplyPose = customApplyPose;
+          entry.modularDispose = customDispose;
           entry.modularHolder?.add(modObj);
           built.rig.root.visible = false;
           entry.modelRoot = modObj;
           entry.usingModular = true;
+          entry.poseInitialized = false;
         })
         .catch(() => {
           // 可选高模加载失败时静默保留同步基线
@@ -1101,6 +1122,14 @@ export function createCrowdRenderer(
           applyWuxiaPose(rt.rig, frame.moving ? 'walk' : 'idle', frame.moving ? frame.walkPhase : frame.idlePhase);
         } else {
           rt.modelRoot.rotation.y = frame.yaw;
+          const windSway = options.sampleWindSway ? options.sampleWindSway(frame.x, frame.y) : 0;
+          if (rt.modularApplyPose) {
+            rt.modularApplyPose(
+              frame.moving ? 'walk' : 'idle',
+              frame.moving ? frame.walkPhase * 0.26 : frame.idlePhase,
+              windSway
+            );
+          }
         }
         applyIndependentLightTint(rt.modelRoot, rt.light);
       } else if (rt.kind === 'animal' && rt.animal && rt.species) {
@@ -1117,7 +1146,8 @@ export function createCrowdRenderer(
       if (!aliveIds.has(id)) {
         parent.remove(rt.anchor);
         for (const m of rt.materials) m.dispose();
-        for (const mo of rt.modularObjects) disposeObjectTree(mo);
+        if (rt.modularDispose) rt.modularDispose();
+        else for (const mo of rt.modularObjects) disposeObjectTree(mo);
         entries.delete(id);
       }
     }
@@ -1131,7 +1161,8 @@ export function createCrowdRenderer(
     for (const rt of entries.values()) {
       parent.remove(rt.anchor);
       for (const m of rt.materials) m.dispose();
-      for (const mo of rt.modularObjects) disposeObjectTree(mo);
+      if (rt.modularDispose) rt.modularDispose();
+      else for (const mo of rt.modularObjects) disposeObjectTree(mo);
     }
     entries.clear();
 

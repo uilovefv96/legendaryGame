@@ -589,8 +589,11 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
             float relLift = lift - footLift;
             if (relLift > 10.0 && delta.y * stature + relLift > 4.0) {
               occluded = true;
-              float actorFade = (1.0 - smoothstep(0.45, 1.0, radius)) * smoothstep(0.48, 1.25, relLift / stature);
-              fade = max(fade, actorFade);
+              // 仅对主角（i == 0）启用屋顶/门楼半透明透视以便辨识自身位置；市井 NPC 与怪物由建筑实遮挡，避免屋顶“透影穿帮”
+              if (i == 0) {
+                float actorFade = (1.0 - smoothstep(0.45, 1.0, radius)) * smoothstep(0.48, 1.25, relLift / stature);
+                fade = max(fade, actorFade);
+              }
             }
           }
         }
