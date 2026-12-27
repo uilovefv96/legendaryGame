@@ -57,5 +57,5 @@ if (Has-Command 'codex') {
         }
     } catch { Write-Host '  无法读取配置，请在 Codex 内核对 MCP 设置。' }
 } else { Write-Host '  未发现 Codex CLI，可在桌面端核对。' }
-if ($issues.Count) { Write-Host "Web 预检有 $($issues.Count) 项待处理，请查阅 docs/本地运行.md"; exit 1 }
+if ($issues.Count) { Write-Host "Web 预检有 $($issues.Count) 项待处理，请查阅 docs/04-runbooks/本地运行.md"; exit 1 }
 Write-Host 'Web 预检通过。实际渲染请运行 pnpm test:visual。'

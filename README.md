@@ -11,7 +11,7 @@
 
 ## 快速启动
 
-新机器或新会话先看[开发工具与会话交接](docs/开发工具与会话交接.md)和[本地依赖](docs/本地运行.md)。安装依赖后，在仓库根运行 `./scripts/check-workstation.ps1`。需要 MCP 时按说明选择[配置模板](.codex/config.example.toml)中的服务。
+新机器或新会话先看[项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md)、[开发工具与会话交接](docs/04-runbooks/开发工具与会话交接.md)和[本地运行](docs/04-runbooks/本地运行.md)。安装依赖后，在仓库根运行 `./scripts/check-workstation.ps1` 与 `node scripts/check-repo-hygiene.mjs`。需要 MCP 时按说明选择[配置模板](.codex/config.example.toml)中的服务。
 
 前端按 **1920×1080** 开发，2560×1440 复核。只调 A01 画面时打开 `http://127.0.0.1:5173/?preview=a01`，端口以终端为准，无需后端。可直接打开 [V01 双镜头对照](docs/art-review/S1-A01/V01.html)。
 
@@ -28,9 +28,9 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 
 ## 文档导航
 
-全套文档已按权威层级（L0/L1/L2）收口至 **[文档总索引（docs/README.md）](docs/README.md)**，常用直达入口：
+全套文档已按五层目录收口至 **[文档总索引（docs/README.md）](docs/README.md)**，常用直达入口：
 
-- **L0 目标与当前主线**：[产品设计](docs/产品设计.md) · [S0～S7 实施计划（先看顶部当前主线）](plan/实施计划.md) · [四轮设计决策](docs/游戏系统设计决策清单.md)
-- **地图与主城建筑线（RTX 4060）**：[唯一地图硬契约](tools/map-pipeline/world-contract.json) · [模块化生产方案](docs/模块化美术资产生产方案.md) · [地图生产规范](docs/地图资产生产规范.md) · [地图编辑器设计](docs/地图编辑器设计.md) · [区块规划与分工](docs/大世界区块规划与双机总分工.md)
-- **角色与武学线（RX 6800）**：[3D角色与动画管线](docs/3D角色资产与动画管线方案.md) · [模块化生产方案](docs/模块化美术资产生产方案.md) · [共享动作库与武学设计](docs/共享动作库与武学系统设计.md) · [青衫剑客 V5 实录](docs/art-review/S1-heroes/README.md)
-- **运行、架构与验收**：[本地运行](docs/本地运行.md) · [技术架构](docs/技术架构.md) · [协议规划](docs/协议规划.md) · [性能与压测标准](docs/性能与压测验收标准.md) · [ADR-008](docs/adr/ADR-008-客户端主线切换为Web.md) / [ADR-009](docs/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md)
+- **全景与业务主线**：[项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) · [产品设计](docs/01-vision/产品设计.md) · [实施计划（唯一主线与 P0～P5 任务）](plan/实施计划.md) · [四轮设计决策](docs/01-vision/游戏系统设计决策清单.md)
+- **地图与建筑线（RTX 4060）**：[world-contract.json](tools/map-pipeline/world-contract.json) · [模块化生产方案](docs/03-pipelines/模块化美术资产生产方案.md) · [地图生产规范](docs/03-pipelines/地图资产生产规范.md) · [地图编辑器设计](docs/03-pipelines/地图编辑器设计.md) · [区块规划与分工](docs/02-architecture/大世界区块规划与双机总分工.md)
+- **角色、换装与武学线**：[character-contract.json](tools/asset-pipeline/character-contract.json) · [motion-contract.json](tools/motion-pipeline/motion-contract.json) · [3D角色与动画管线](docs/03-pipelines/3D角色资产与动画管线方案.md) · [共享动作库与武学设计](docs/03-pipelines/共享动作库与武学系统设计.md) · [资产管理与 `us-assets:` 同步](docs/03-pipelines/美术资产管理规范.md)
+- **运行、架构与验收**：[本地运行](docs/04-runbooks/本地运行.md) · [技术架构](docs/02-architecture/技术架构.md) · [协议规划](docs/02-architecture/协议规划.md) · [性能与压测标准](docs/04-runbooks/性能与压测验收标准.md) · [ADR-008](docs/02-architecture/adr/ADR-008-客户端主线切换为Web.md) / [ADR-009](docs/02-architecture/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md)

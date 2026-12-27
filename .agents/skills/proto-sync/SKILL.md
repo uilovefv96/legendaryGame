@@ -38,7 +38,7 @@ description: Legendary Online 跨端协议变更与同步校验流程。凡是�
 
 ## 5. 更新协议文档
 
-同步更新 `docs/协议规划.md` 中的：
+同步更新 `docs/02-architecture/协议规划.md` 中的：
 - 消息类型编号表；
 - 字段与错误码说明；
 - 版本兼容性或迁移说明（若有）。

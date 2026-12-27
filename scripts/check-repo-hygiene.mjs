@@ -1,0 +1,171 @@
+/**
+ * Legendary Online 自动化仓库健康体检脚本（Doc-Gardening & Repo Hygiene Gate）。
+ *
+ * 检查项：
+ *   1. docs/ 根目录严格白名单（仅允许 README.md 与 00-项目全景与工具能力总览.md，禁止继续平铺）；
+ *   2. 三大机读硬契约与全部项目级 .agents/skills/<name>/SKILL.md 存在且 schema / frontmatter 合法；
+ *   3. 全仓所有 Markdown 文档内部相对链接 100% 可达（0 断链）；
+ *   4. Git 追踪文件安全与体积体检（禁止追踪 .env.local / rclone.conf / 私钥文件，拦截未压缩超大源资产 > 2.5 MB）。
+ *
+ * 用法：node scripts/check-repo-hygiene.mjs
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+
+const repoRoot = resolve(import.meta.dirname, '..');
+const errors = [];
+const warnings = [];
+
+function relPath(p) {
+  return relative(repoRoot, p).replaceAll('\\', '/');
+}
+
+// 1. 校验 docs/ 根目录白名单（防平铺膨胀）
+const docsRoot = join(repoRoot, 'docs');
+const ALLOWED_DOCS_ROOT_FILES = new Set(['README.md', '00-项目全景与工具能力总览.md']);
+const ALLOWED_DOCS_ROOT_DIRS = new Set([
+  '01-vision',
+  '02-architecture',
+  '03-pipelines',
+  '04-runbooks',
+  'art-review',
+  'archive',
+]);
+
+for (const entry of readdirSync(docsRoot, { withFileTypes: true })) {
+  if (entry.isDirectory()) {
+    if (!ALLOWED_DOCS_ROOT_DIRS.has(entry.name)) {
+      errors.push(`docs/ 下存在未登记子目录: docs/${entry.name}/`);
+    }
+  } else if (!ALLOWED_DOCS_ROOT_FILES.has(entry.name)) {
+    errors.push(`docs/ 根目录禁止平铺新文件（请归入 01~04 或 archive 子目录）: docs/${entry.name}`);
+  }
+}
+
+// 2. 校验三大机读硬契约与项目级 Skills
+const CONTRACTS = [
+  ['tools/map-pipeline/world-contract.json', 'legendary.world.contract.v1'],
+  ['tools/asset-pipeline/character-contract.json', 'legendary.character.contract.v1'],
+  ['tools/motion-pipeline/motion-contract.json', 'legendary.motion.contract.v1'],
+];
+for (const [file, expectedSchema] of CONTRACTS) {
+  const full = join(repoRoot, file);
+  if (!existsSync(full)) {
+    errors.push(`缺少核心机读契约: ${file}`);
+    continue;
+  }
+  const data = JSON.parse(readFileSync(full, 'utf8'));
+  if (data.schema !== expectedSchema) {
+    errors.push(`契约 schema 不匹配 (${file}): got=${data.schema}, expected=${expectedSchema}`);
+  }
+}
+
+const REQUIRED_SKILLS = [
+  'repo-governance',
+  'map-region-pipeline',
+  'character-asset-pipeline',
+  'motion-combat-bake',
+  'visual-qa-loop',
+  'proto-sync',
+];
+for (const skill of REQUIRED_SKILLS) {
+  const sp = join(repoRoot, '.agents/skills', skill, 'SKILL.md');
+  if (!existsSync(sp)) {
+    errors.push(`缺少项目级 Skill: .agents/skills/${skill}/SKILL.md`);
+    continue;
+  }
+  const text = readFileSync(sp, 'utf8');
+  if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
+    errors.push(`Skill 缺少 YAML frontmatter: .agents/skills/${skill}/SKILL.md`);
+  }
+}
+
+// 3. 全仓 Markdown 相对路径链接 0 断链校验
+function collectMarkdownFiles(dir, out = []) {
+  const SKIP_DIRS = new Set(['.git', 'node_modules', 'target', 'dist', 'test-results', '.idea', 'assets-raw']);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue;
+      collectMarkdownFiles(join(dir, entry.name), out);
+    } else if (entry.name.endsWith('.md')) {
+      out.push(join(dir, entry.name));
+    }
+  }
+  return out;
+}
+
+const mdFiles = collectMarkdownFiles(repoRoot);
+const LINK_RE = /!?\[[^\]]*\]\(([^)]+)\)/g;
+let totalLinksChecked = 0;
+
+for (const mdFile of mdFiles) {
+  const raw = readFileSync(mdFile, 'utf8');
+  // 剥离围栏代码块（``` 与 ~~~）与行内代码片段，避免误判代码示例/PowerShell 语法中的伪路径
+  const stripped = raw
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/~~~[\s\S]*?~~~/g, '')
+    .replace(/`[^`\n]+`/g, '');
+  const lines = stripped.split(/\r?\n/);
+  lines.forEach((line, idx) => {
+    for (const match of line.matchAll(LINK_RE)) {
+      const targetRaw = match[1].trim().split(/\s+/)[0].replace(/^<|>$/g, '');
+      if (
+        !targetRaw ||
+        targetRaw.startsWith('#') ||
+        /^(https?:|mailto:|file:|data:)/i.test(targetRaw)
+      ) {
+        continue;
+      }
+      const [pathPart] = targetRaw.split('#');
+      if (!pathPart) continue;
+      totalLinksChecked++;
+      let decoded = pathPart;
+      try {
+        decoded = decodeURIComponent(pathPart);
+      } catch {
+        // 保留原字符串
+      }
+      const resolvedTarget = decoded.startsWith('/')
+        ? join(repoRoot, decoded.slice(1))
+        : resolve(dirname(mdFile), decoded);
+      if (!existsSync(resolvedTarget)) {
+        errors.push(`断链 ${relPath(mdFile)}:${idx + 1} -> (${targetRaw})`);
+      }
+    }
+  });
+}
+
+// 4. Git 追踪文件体检（拦截敏感凭据与未压缩超大源资产）
+const trackedRaw = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot }).toString('utf8');
+const trackedFiles = trackedRaw.split('\0').filter(Boolean);
+const FORBIDDEN_TRACKED_RE = /(^|\/)(\.env\.local|rclone\.conf|id_rsa|id_ed25519|\.codex\/config\.toml)$/i;
+const MAX_TRACKED_BYTES = 2.6 * 1024 * 1024;
+const ALLOWED_LARGE_EXTS = new Set(['.mp4']); // 评审录像允许略超 2.6 MB
+
+for (const f of trackedFiles) {
+  if (FORBIDDEN_TRACKED_RE.test(f)) {
+    errors.push(`禁止追踪本机凭据/配置文件: ${f}`);
+  }
+  const full = join(repoRoot, f);
+  if (!existsSync(full)) continue;
+  const size = statSync(full).size;
+  if (size > MAX_TRACKED_BYTES && !ALLOWED_LARGE_EXTS.has(extname(f).toLowerCase())) {
+    warnings.push(`追踪文件偏大 (${(size / 1024 / 1024).toFixed(2)} MB): ${f}`);
+  }
+}
+
+console.log(
+  `[repo-hygiene] 扫描 ${mdFiles.length} 份 Markdown、校验 ${totalLinksChecked} 条相对链接、核对 ${trackedFiles.length} 个 Git 追踪文件`
+);
+if (warnings.length > 0) {
+  console.log(`[repo-hygiene] 警告 (${warnings.length}):`);
+  for (const w of warnings) console.log(`  - ${w}`);
+}
+if (errors.length > 0) {
+  console.error(`[repo-hygiene] 发现 ${errors.length} 项违规:`);
+  for (const e of errors) console.error(`  - ${e}`);
+  process.exitCode = 1;
+} else {
+  console.log('[repo-hygiene] 全部仓库结构、契约、Skill 与 0 断链检查通过！');
+}
