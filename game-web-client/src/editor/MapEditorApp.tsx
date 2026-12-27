@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_WIND_CONFIG, sampleWindField, type LocalWindZone } from '../renderer/three/windField';
+import { saveEditorExportForWorldPreview } from '../renderer/three/worldManifest';
 import type { StreetPoint } from '../state/streetNavigation';
 import {
   createA01EditorDocument,
@@ -96,6 +97,7 @@ export function MapEditorApp() {
   // 状态栏鼠标坐标
   const [cursor, setCursor] = useState<{ px: number; py: number; wx: number; wy: number } | null>(null);
   const [exportResult, setExportResult] = useState<DualExportResult | null>(null);
+  const [previewSyncMsg, setPreviewSyncMsg] = useState('');
 
   const imgWidth = wideFrame ? doc.projection.reviewWidth || doc.projection.width : doc.projection.width;
   const imgHeight = doc.projection.height;
@@ -1232,6 +1234,14 @@ export function MapEditorApp() {
                 </div>
                 <div className="map-editor-export-actions">
                   <button
+                    onClick={() => {
+                      saveEditorExportForWorldPreview(exportResult.client!);
+                      setPreviewSyncMsg(`已推送 ${exportResult.navVersion} 至大世界预览（点击顶栏「大世界预览」查看）`);
+                    }}
+                  >
+                    应用到大世界预览
+                  </button>
+                  <button
                     onClick={() => downloadJson(`${doc.sceneId.toLowerCase()}.client.json`, exportResult.client)}
                   >
                     下载客户端 JSON
@@ -1245,6 +1255,7 @@ export function MapEditorApp() {
                     保存编辑器草稿
                   </button>
                 </div>
+                {previewSyncMsg && <div className="map-editor-ok">{previewSyncMsg}</div>}
               </>
             )}
           </section>

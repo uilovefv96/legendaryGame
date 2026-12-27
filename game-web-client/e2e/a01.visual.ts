@@ -176,6 +176,14 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   await page.getByRole('button', {name:'阵风'}).click();
   await expect(canvas).toHaveAttribute('data-wind-mode', 'gust');
 
+  // 验证古风小地图存在与 50 人同屏压测一键切换
+  await expect(page.getByLabel('大世界小地图')).toBeVisible();
+  await page.getByRole('button', {name:'压测 50 人'}).click();
+  await expect(canvas).toHaveAttribute('data-actor-count', '50');
+  await page.screenshot({path:info.outputPath('world-50-actors.jpg'),quality:90});
+  await page.getByRole('button', {name:'退出 50 人压测'}).click();
+  await expect(canvas).toHaveAttribute('data-actor-count', '3');
+
   // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
   await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c3_r2');

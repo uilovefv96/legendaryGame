@@ -35,15 +35,17 @@ import {
   type ChunkStreamStats,
 } from './worldChunkManager';
 import {
+  clearEditorExportForWorldPreview,
   createDefaultWorldManifest,
   createWorldRouter,
   isWorldPointWalkable,
   isWorldSegmentClear,
+  loadEditorExportForWorldPreview,
   type WorldA01ArtRevision,
   type WorldChunkManifestEntry,
-  type WorldStreamManifest,
   type WorldZoneBiome,
 } from './worldManifest';
+import { WorldHudOverlay, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
 /**
@@ -162,7 +164,15 @@ export function WorldStreamStage() {
     if (!import.meta.env.DEV) return 'props';
     return new URLSearchParams(location.search).get('a01') === 'props' ? 'props' : 'v2';
   }, []);
-  const manifest = useMemo<WorldStreamManifest>(() => createDefaultWorldManifest({ a01Art }), [a01Art]);
+  const [overrideNonce, setOverrideNonce] = useState(0);
+  const { manifest, overrideWarning, hasEditorOverride } = useMemo(() => {
+    const loaded = loadEditorExportForWorldPreview();
+    return {
+      manifest: createDefaultWorldManifest({ a01Art, clientOverride: loaded.client }),
+      overrideWarning: loaded.error ?? '',
+      hasEditorOverride: Boolean(loaded.client),
+    };
+  }, [a01Art, overrideNonce]);
   const router = useMemo(() => createWorldRouter(manifest), [manifest]);
   const a01NavVersion = manifest.navVersions.A01 ?? '';
 
@@ -172,11 +182,23 @@ export function WorldStreamStage() {
   const [showGrid, setShowGrid] = useState(true);
   const [timeOfDay, setTimeOfDay] = useState<WorldTimeOfDay>('day');
   const [windMode, setWindMode] = useState<'gust' | 'paused' | 'off'>('gust');
+  const [crowdStress, setCrowdStress] = useState(false);
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
   const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
   const [perf, setPerf] = useState({ fps: 60, frameMs: 16.7, drawCalls: 0, triangles: 0 });
+  const [hudState, setHudState] = useState<{
+    heroPos: StreetPoint;
+    heroPath: StreetPoint[];
+    npcPositions: Array<{ id: string; x: number; y: number }>;
+    nameplates: ProjectedNameplate[];
+  }>({
+    heroPos: { x: 860, y: 480 },
+    heroPath: [],
+    npcPositions: [],
+    nameplates: [],
+  });
   const [stats, setStats] = useState<ChunkStreamStats>({
     lod: 'standard',
     lodPixels: 1024,
@@ -193,6 +215,7 @@ export function WorldStreamStage() {
   const showGridRef = useRef(showGrid);
   const timeOfDayRef = useRef<WorldTimeOfDay>(timeOfDay);
   const windModeRef = useRef<'gust' | 'paused' | 'off'>(windMode);
+  const crowdStressRef = useRef(crowdStress);
   const cruiseRef = useRef(cruise);
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
@@ -204,6 +227,7 @@ export function WorldStreamStage() {
   showGridRef.current = showGrid;
   timeOfDayRef.current = timeOfDay;
   windModeRef.current = windMode;
+  crowdStressRef.current = crowdStress;
   cruiseRef.current = cruise;
   zoomRef.current = zoomPreset;
 
@@ -234,8 +258,8 @@ export function WorldStreamStage() {
     const chunkGroup = new THREE.Group();
     scene.add(chunkGroup);
 
-    // 阶段 2 古风动态氛围层（竹溪流动水波 Shader + A01 酒旗/B01 竹木芦苇行波风动 + 夜间灯笼暖光晕）
-    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones);
+    // 阶段 2 古风动态氛围层（清单驱动水域波纹 Shader + 酒旗/竹木芦苇行波风动 + 桥栏只遮下身 + 分层夜灯）
+    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones, manifest.waterZones);
     scene.add(atmosphere.group);
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
@@ -243,123 +267,145 @@ export function WorldStreamStage() {
     const cache = new WorldChunkStreamCache<ChunkMeshResource>(manifest.grid, lodRef.current);
     let appliedGridFlag = showGridRef.current;
 
-    // 加载已挂载真实分层图（A01）的底图、高度遮挡图与光照参考图
-    const a01Chunk = manifest.chunks['c0_r0'];
-    const a01W = a01Chunk?.sourceWidth ?? 1720;
-    const a01H = a01Chunk?.sourceHeight ?? 720;
-    const a01OffX = a01Chunk?.sourceOffsetX ?? 0;
-    const a01OffY = a01Chunk?.sourceOffsetY ?? 120;
-    const a01Rise = a01Chunk?.heightRisePx ?? 480;
-
-    let a01LightData: ImageData | null = null;
+    // 通用多区域分层加载器：自动挂接 manifest.chunks 中所有带真实 sceneUrl/heightUrl/lightUrl 的区域（A01、未来 B01 共用）
+    interface MountedRealRegion {
+      offX: number;
+      offY: number;
+      width: number;
+      height: number;
+      lightData: ImageData | null;
+      feet: THREE.Vector2[];
+      backMat: THREE.MeshBasicMaterial;
+      frontUniforms: { footCount: { value: number } } | null;
+      dispose: () => void;
+    }
     const texLoader = new THREE.TextureLoader();
-    const a01Feet = Array.from({ length: MAX_COURT_ACTORS }, () => new THREE.Vector2(-9999, -9999));
+    const mountedRegions: MountedRealRegion[] = [];
+    for (const chunkEntry of Object.values(manifest.chunks)) {
+      if (!chunkEntry.sceneUrl) continue;
+      const rw = chunkEntry.sourceWidth ?? manifest.grid.chunkSize;
+      const rh = chunkEntry.sourceHeight ?? manifest.grid.chunkSize;
+      const rox = chunkEntry.sourceOffsetX ?? chunkEntry.col * manifest.grid.chunkSize;
+      const roy = chunkEntry.sourceOffsetY ?? chunkEntry.row * manifest.grid.chunkSize;
+      const rise = chunkEntry.heightRisePx ?? 480;
 
-    const a01SceneTex = a01Chunk?.sceneUrl ? texLoader.load(a01Chunk.sceneUrl) : null;
-    if (a01SceneTex) a01SceneTex.colorSpace = THREE.SRGBColorSpace;
-
-    const a01HeightTex = a01Chunk?.heightUrl ? texLoader.load(a01Chunk.heightUrl) : null;
-    if (a01HeightTex) {
-      a01HeightTex.generateMipmaps = false;
-      a01HeightTex.minFilter = THREE.LinearFilter;
-    }
-
-    const a01LightTex = a01Chunk?.lightUrl
-      ? texLoader.load(a01Chunk.lightUrl, (tex) => {
-          const img = tex.image as HTMLImageElement;
-          const c = document.createElement('canvas');
-          c.width = img.width;
-          c.height = img.height;
-          const ctx = c.getContext('2d')!;
-          ctx.drawImage(img, 0, 0);
-          a01LightData = ctx.getImageData(0, 0, img.width, img.height);
-        })
-      : null;
-
-    // A01 真实底图与多角色前景遮挡叠层（挂在大世界空间对应位置，人物跨入 A01 自动生效真实遮挡）
-    const a01Geo = new THREE.PlaneGeometry(a01W, a01H);
-    const a01BackMat = a01SceneTex
-      ? new THREE.MeshBasicMaterial({ map: a01SceneTex, depthWrite: true })
-      : null;
-    const a01BackMesh = a01BackMat ? new THREE.Mesh(a01Geo, a01BackMat) : null;
-    if (a01BackMesh) {
-      a01BackMesh.position.set(a01OffX + a01W / 2, -(a01OffY + a01H / 2), -200);
-      scene.add(a01BackMesh);
-    }
-
-    const a01FrontUniforms = {
-      colorMap: { value: a01SceneTex },
-      heightMap: { value: a01HeightTex },
-      size: { value: new THREE.Vector2(a01W, a01H) },
-      feet: { value: a01Feet },
-      footCount: { value: 0 },
-      rise: { value: a01Rise },
-      stature: { value: 72 },
-    };
-    const a01FrontMat =
-      a01SceneTex && a01HeightTex
-        ? new THREE.ShaderMaterial({
-            uniforms: a01FrontUniforms,
-            transparent: true,
-            depthWrite: false,
-            defines: { MAX_ACTORS: MAX_COURT_ACTORS },
-            vertexShader: `varying vec2 tex;
-              void main(){tex=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-            fragmentShader: `varying vec2 tex;
-              uniform sampler2D colorMap,heightMap;
-              uniform vec2 size;
-              uniform vec2 feet[MAX_ACTORS];
-              uniform int footCount;
-              uniform float rise,stature;
-              void main(){
-                vec2 pixelPos = vec2(tex.x, 1. - tex.y) * size;
-                float fade = 0.;
-                bool occluded = false;
-                float lift = -1.;
-                for (int i = 0; i < MAX_ACTORS; i++) {
-                  if (i >= footCount) break;
-                  vec2 delta = (pixelPos - feet[i]) / stature;
-                  float radius = length((delta + vec2(0., .42)) / vec2(1.15, 1.32));
-                  if (radius < 1.6) {
-                    if (lift < 0.) lift = texture2D(heightMap, tex).r * rise;
-                    if (lift > 3. && delta.y * stature + lift > 1.5) {
-                      occluded = true;
-                      float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, lift / stature);
-                      fade = max(fade, actorFade);
-                    }
-                  }
-                }
-                if (!occluded) discard;
-                gl_FragColor = vec4(texture2D(colorMap, tex).rgb, 1. - fade * .48);
-                #include <colorspace_fragment>
-              }`,
+      const sceneTex = texLoader.load(chunkEntry.sceneUrl);
+      sceneTex.colorSpace = THREE.SRGBColorSpace;
+      const heightTex = chunkEntry.heightUrl ? texLoader.load(chunkEntry.heightUrl) : null;
+      if (heightTex) {
+        heightTex.generateMipmaps = false;
+        heightTex.minFilter = THREE.LinearFilter;
+      }
+      const region: MountedRealRegion = {
+        offX: rox,
+        offY: roy,
+        width: rw,
+        height: rh,
+        lightData: null,
+        feet: Array.from({ length: MAX_COURT_ACTORS }, () => new THREE.Vector2(-9999, -9999)),
+        backMat: new THREE.MeshBasicMaterial({ map: sceneTex, depthWrite: true }),
+        frontUniforms: null,
+        dispose: () => {},
+      };
+      const lightTex = chunkEntry.lightUrl
+        ? texLoader.load(chunkEntry.lightUrl, (tex) => {
+            const img = tex.image as HTMLImageElement;
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d')!;
+            ctx.drawImage(img, 0, 0);
+            region.lightData = ctx.getImageData(0, 0, img.width, img.height);
           })
         : null;
-    const a01FrontMesh = a01FrontMat ? new THREE.Mesh(a01Geo, a01FrontMat) : null;
-    if (a01FrontMesh) {
-      a01FrontMesh.position.set(a01OffX + a01W / 2, -(a01OffY + a01H / 2), 600);
-      a01FrontMesh.renderOrder = 1000;
-      scene.add(a01FrontMesh);
+
+      const geo = new THREE.PlaneGeometry(rw, rh);
+      const backMesh = new THREE.Mesh(geo, region.backMat);
+      backMesh.position.set(rox + rw / 2, -(roy + rh / 2), -200);
+      scene.add(backMesh);
+
+      let frontMat: THREE.ShaderMaterial | null = null;
+      let frontMesh: THREE.Mesh | null = null;
+      if (heightTex) {
+        const uniforms = {
+          colorMap: { value: sceneTex },
+          heightMap: { value: heightTex },
+          size: { value: new THREE.Vector2(rw, rh) },
+          feet: { value: region.feet },
+          footCount: { value: 0 },
+          rise: { value: rise },
+          stature: { value: 72 },
+        };
+        region.frontUniforms = uniforms;
+        frontMat = new THREE.ShaderMaterial({
+          uniforms,
+          transparent: true,
+          depthWrite: false,
+          defines: { MAX_ACTORS: MAX_COURT_ACTORS },
+          vertexShader: `varying vec2 tex;
+            void main(){tex=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `varying vec2 tex;
+            uniform sampler2D colorMap,heightMap;
+            uniform vec2 size;
+            uniform vec2 feet[MAX_ACTORS];
+            uniform int footCount;
+            uniform float rise,stature;
+            void main(){
+              vec2 pixelPos = vec2(tex.x, 1. - tex.y) * size;
+              float fade = 0.;
+              bool occluded = false;
+              float lift = -1.;
+              for (int i = 0; i < MAX_ACTORS; i++) {
+                if (i >= footCount) break;
+                vec2 delta = (pixelPos - feet[i]) / stature;
+                float radius = length((delta + vec2(0., .42)) / vec2(1.15, 1.32));
+                if (radius < 1.6) {
+                  if (lift < 0.) lift = texture2D(heightMap, tex).r * rise;
+                  if (lift > 3. && delta.y * stature + lift > 1.5) {
+                    occluded = true;
+                    float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, lift / stature);
+                    fade = max(fade, actorFade);
+                  }
+                }
+              }
+              if (!occluded) discard;
+              gl_FragColor = vec4(texture2D(colorMap, tex).rgb, 1. - fade * .48);
+              #include <colorspace_fragment>
+            }`,
+        });
+        frontMesh = new THREE.Mesh(geo, frontMat);
+        frontMesh.position.set(rox + rw / 2, -(roy + rh / 2), 600);
+        frontMesh.renderOrder = 1000;
+        scene.add(frontMesh);
+      }
+
+      region.dispose = () => {
+        scene.remove(backMesh);
+        if (frontMesh) scene.remove(frontMesh);
+        geo.dispose();
+        region.backMat.dispose();
+        frontMat?.dispose();
+        sceneTex.dispose();
+        heightTex?.dispose();
+        lightTex?.dispose();
+      };
+      mountedRegions.push(region);
     }
 
-    /** 按大世界任意脚点独立采样光照（A01 区域读真实 light.png，城郊/竹溪平滑过渡自然日光）。 */
+    /** 按大世界任意脚点独立采样光照（自动命中所属已挂载真实分层区域，否则自然日光）。 */
     const sampleWorldLight = (wx: number, wy: number): number => {
-      if (
-        a01LightData &&
-        wx >= a01OffX &&
-        wx <= a01OffX + a01W &&
-        wy >= a01OffY &&
-        wy <= a01OffY + a01H
-      ) {
-        return sampleLightFromBuffer(
-          a01LightData.data,
-          a01LightData.width,
-          a01LightData.height,
-          wx - a01OffX,
-          wy - a01OffY,
-          a01W,
-          a01H
-        );
+      for (const r of mountedRegions) {
+        if (r.lightData && wx >= r.offX && wx <= r.offX + r.width && wy >= r.offY && wy <= r.offY + r.height) {
+          return sampleLightFromBuffer(
+            r.lightData.data,
+            r.lightData.width,
+            r.lightData.height,
+            wx - r.offX,
+            wy - r.offY,
+            r.width,
+            r.height
+          );
+        }
       }
       return 0.88;
     };
@@ -486,6 +532,32 @@ export function WorldStreamStage() {
         speed: 160,
       },
     ];
+
+    // 50 人同屏性能压测池（47 名共享几何/材质的江湖侠客，连同主角与 2 名巡逻 NPC 共 50 人）
+    const stressCount = 47;
+    const stressBodyGeo = new THREE.CylinderGeometry(10, 14, 52, 6);
+    stressBodyGeo.translate(0, 26, 0);
+    const stressHeadGeo = new THREE.SphereGeometry(9, 8, 6);
+    stressHeadGeo.translate(0, 60, 0);
+    const stressBodyMat = new THREE.MeshLambertMaterial({ color: 0x4f6d7a });
+    const stressHeadMat = new THREE.MeshLambertMaterial({ color: 0xe6c7a8 });
+    const stressBodyInst = new THREE.InstancedMesh(stressBodyGeo, stressBodyMat, stressCount);
+    const stressHeadInst = new THREE.InstancedMesh(stressHeadGeo, stressHeadMat, stressCount);
+    const stressGroup = new THREE.Group();
+    stressGroup.add(stressBodyInst, stressHeadInst);
+    stressGroup.visible = false;
+    scene.add(stressGroup);
+    const stressAgents = Array.from({ length: stressCount }, (_, i) => {
+      const ring = 95 + (i % 6) * 58;
+      const angle = (i / stressCount) * Math.PI * 2;
+      return {
+        offsetX: Math.cos(angle) * ring,
+        offsetY: Math.sin(angle) * ring * 0.65,
+        speed: 0.45 + (i % 5) * 0.14,
+        phase: i * 0.7,
+      };
+    });
+    const stressDummy = new THREE.Object3D();
 
     // 轻量化微风飘尘粒子（按四档画质 drawRange 动态调节粒子密度）
     const maxMotes = 72;
@@ -672,10 +744,18 @@ export function WorldStreamStage() {
       }
 
       const blend = 1 - Math.exp(-dt * 9);
+      const lineClear = (ax: number, ay: number, bx: number, by: number) =>
+        isWorldSegmentClear(manifest, { x: ax, y: ay }, { x: bx, y: by });
       const heroTargetLight = Math.min(
         1,
         sampleWorldLight(px, py) * (0.48 + 0.52 * (1 - timePhase * 0.35)) +
-          sampleLanternWarmth(px, py, manifest.lanterns, activeProfile.enableLanternGlow ? todLighting.lanternFactor : 0)
+          sampleLanternWarmth(
+            px,
+            py,
+            manifest.lanterns,
+            activeProfile.enableLanternGlow ? todLighting.lanternFactor : 0,
+            lineClear
+          )
       );
       heroLight += (heroTargetLight - heroLight) * blend;
       hero.anchor.position.set(px, -py, 20 + py * 0.01);
@@ -771,16 +851,36 @@ export function WorldStreamStage() {
         activeFeet.push({ x: npc.pos.x, y: npc.pos.y });
       }
 
-      // 将所有在 A01 真实分层范围内的角色脚点喂给多角色前景遮挡 Shader
-      let a01FootCount = 0;
-      for (const f of activeFeet) {
-        if (a01FootCount >= MAX_COURT_ACTORS) break;
-        if (f.x >= a01OffX - 120 && f.x <= a01OffX + a01W + 120 && f.y >= a01OffY - 120 && f.y <= a01OffY + a01H + 120) {
-          a01Feet[a01FootCount].set(f.x - a01OffX, f.y - a01OffY);
-          a01FootCount++;
+      // 将所有角色脚点喂给每个已挂载真实分层区域的多角色前景遮挡 Shader
+      for (const r of mountedRegions) {
+        if (!r.frontUniforms) continue;
+        let count = 0;
+        for (const f of activeFeet) {
+          if (count >= MAX_COURT_ACTORS) break;
+          if (f.x >= r.offX - 120 && f.x <= r.offX + r.width + 120 && f.y >= r.offY - 120 && f.y <= r.offY + r.height + 120) {
+            r.feet[count].set(f.x - r.offX, f.y - r.offY);
+            count++;
+          }
         }
+        r.frontUniforms.footCount.value = count;
       }
-      a01FrontUniforms.footCount.value = a01FootCount;
+
+      // 更新 50 人同屏性能压测池（InstancedMesh 合批，仅增加 2 次 DrawCall）
+      stressGroup.visible = crowdStressRef.current;
+      if (stressGroup.visible) {
+        for (let i = 0; i < stressCount; i++) {
+          const ag = stressAgents[i];
+          const sx = px + ag.offsetX + Math.cos(elapsedSec * ag.speed + ag.phase) * 38;
+          const sy = py + ag.offsetY + Math.sin(elapsedSec * ag.speed + ag.phase) * 24;
+          stressDummy.position.set(sx, -sy, 18 + sy * 0.01);
+          stressDummy.rotation.set(Math.PI / 4, elapsedSec * ag.speed + ag.phase, 0);
+          stressDummy.updateMatrix();
+          stressBodyInst.setMatrixAt(i, stressDummy.matrix);
+          stressHeadInst.setMatrixAt(i, stressDummy.matrix);
+        }
+        stressBodyInst.instanceMatrix.needsUpdate = true;
+        stressHeadInst.instanceMatrix.needsUpdate = true;
+      }
 
       camera.zoom = zoomRef.current;
       camera.updateProjectionMatrix();
@@ -808,8 +908,8 @@ export function WorldStreamStage() {
       sun.color.setRGB(todLighting.sunColor[0], todLighting.sunColor[1], todLighting.sunColor[2]);
       sun.intensity = todLighting.sunIntensity;
       sky.intensity = todLighting.skyIntensity;
-      if (a01BackMat) {
-        a01BackMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
+      for (const r of mountedRegions) {
+        r.backMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
       }
       const windQuality: WindQualityMode =
         windModeRef.current === 'off' || !activeProfile.enableWindSway
@@ -858,6 +958,39 @@ export function WorldStreamStage() {
           drawCalls: renderer.info.render.calls,
           triangles: renderer.info.render.triangles,
         });
+        const projectToScreen = (wx: number, wy: number) => ({
+          sx: viewW / 2 + (wx - camX) * camera.zoom,
+          sy: viewH / 2 + (wy - camY) * camera.zoom - 84 * camera.zoom,
+        });
+        const heroScreen = projectToScreen(px, py);
+        const plates: ProjectedNameplate[] = [
+          {
+            id: 'hero',
+            label: '青衫剑客',
+            title: '〈临川游侠〉',
+            kind: 'hero' as const,
+            screenX: heroScreen.sx,
+            screenY: heroScreen.sy,
+            hpRatio: 1,
+          },
+          ...npcs.map((n, idx) => {
+            const p = projectToScreen(n.pos.x, n.pos.y);
+            return {
+              id: `npc-${idx}`,
+              label: idx === 0 ? '城门守卫' : '竹溪侠客',
+              kind: (idx === 0 ? 'guard' : 'ally') as 'guard' | 'ally',
+              screenX: p.sx,
+              screenY: p.sy,
+              hpRatio: idx === 0 ? 0.92 : 1,
+            };
+          }),
+        ].filter((p) => p.screenX > -40 && p.screenX < viewW + 40 && p.screenY > 40 && p.screenY < viewH - 40);
+        setHudState({
+          heroPos: { x: px, y: py },
+          heroPath: heroPath.slice(),
+          npcPositions: npcs.map((n, idx) => ({ id: `npc-${idx}`, x: n.pos.x, y: n.pos.y })),
+          nameplates: plates,
+        });
         canvas.dataset.visibleChunks = String(nextStats.visibleCount);
         canvas.dataset.cachedChunks = String(nextStats.cachedCount);
         canvas.dataset.evictedChunks = String(nextStats.totalEvicted);
@@ -866,6 +999,8 @@ export function WorldStreamStage() {
         canvas.dataset.quality = qualityRef.current;
         canvas.dataset.timeOfDay = timeOfDayRef.current;
         canvas.dataset.windMode = windModeRef.current;
+        canvas.dataset.actorCount = String(crowdStressRef.current ? 50 : 3);
+        canvas.dataset.source = manifest.sourceLabel;
       }
 
       raf = requestAnimationFrame(frame);
@@ -883,12 +1018,11 @@ export function WorldStreamStage() {
       canvas.removeEventListener('click', onClick);
       cache.clear(disposeChunk);
       atmosphere.dispose();
-      a01SceneTex?.dispose();
-      a01HeightTex?.dispose();
-      a01LightTex?.dispose();
-      a01Geo.dispose();
-      a01BackMat?.dispose();
-      a01FrontMat?.dispose();
+      for (const r of mountedRegions) r.dispose();
+      stressBodyGeo.dispose();
+      stressHeadGeo.dispose();
+      stressBodyMat.dispose();
+      stressHeadMat.dispose();
       chunkGeo.dispose();
       shadowGeo.dispose();
       shadowTex.dispose();
@@ -901,24 +1035,41 @@ export function WorldStreamStage() {
   return (
     <main className="court">
       <canvas ref={canvasRef} aria-label="大世界分块流式漫游" />
+      <WorldHudOverlay
+        manifest={manifest}
+        heroPos={hudState.heroPos}
+        heroPath={hudState.heroPath}
+        npcPositions={hudState.npcPositions}
+        nameplates={hudState.nameplates}
+        onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
+      />
       <header>
         大世界 1024 分块流式引擎
         <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
         {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
         {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
+        {hasEditorOverride && (
+          <button
+            onClick={() => {
+              clearEditorExportForWorldPreview();
+              setOverrideNonce((n) => n + 1);
+            }}
+          >
+            恢复内置 A01
+          </button>
+        )}
         <small>
           {' '}
-          · {heroModelLabel} · {currentZone} · 可见 {stats.visibleCount} / 缓存 {stats.cachedCount} / 淘汰{' '}
-          {stats.totalEvicted}
-          {import.meta.env.DEV &&
-            ` · ${perf.fps} FPS (${perf.frameMs}ms) · DC ${perf.drawCalls} · Tri ${perf.triangles}`}{' '}
-          · 导航 {a01NavVersion}
+          · {heroModelLabel} · {currentZone} · 来源 {manifest.sourceLabel} · 同屏 {crowdStress ? 50 : 3} 人 · 可见{' '}
+          {stats.visibleCount} / 缓存 {stats.cachedCount} / 淘汰 {stats.totalEvicted}
+          {import.meta.env.DEV && ` · ${perf.fps} FPS (${perf.frameMs}ms) · DC ${perf.drawCalls} · Tri ${perf.triangles}`}
         </small>
       </header>
       <nav aria-label="大世界流式控制">
         <div role="status">
           {blockedHint ||
-            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 演武 · 点击地面跨块避障寻路`}
+            overrideWarning ||
+            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 演武 · 点击地面或右上舆图跨块寻路`}
         </div>
         <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
@@ -928,6 +1079,9 @@ export function WorldStreamStage() {
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current(false)}>拔收 · F</button>}
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current(true)}>演武 · J</button>}
+        <button aria-pressed={crowdStress} onClick={() => setCrowdStress((v) => !v)}>
+          {crowdStress ? '退出 50 人压测' : '压测 50 人'}
+        </button>
         {GRAPHICS_QUALITY_ORDER.map((q) => (
           <button key={q} aria-pressed={quality === q} onClick={() => applyQualityPreset(q)}>
             {getGraphicsQualityProfile(q).label}

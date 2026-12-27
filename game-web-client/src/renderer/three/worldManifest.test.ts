@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createA01EditorDocument, exportDualPayloads } from '../../editor/mapEditorModel';
 import {
   createDefaultWorldManifest,
   createWorldRouter,
@@ -58,5 +59,28 @@ describe('大世界清单与跨块多边形避障寻路', () => {
       expect(isWorldSegmentClear(manifest, prev, pt)).toBe(true);
       prev = pt;
     }
+  });
+
+  it('编辑器导出包重载复现：移动灯/风/水面后原处消失、目标处出现且 navVersion 保持不变', () => {
+    const baseManifest = createDefaultWorldManifest();
+    const doc = createA01EditorDocument();
+    // 移动一盏灯、一个风区，并新增一片水面
+    doc.atmosphereZones = [
+      { id: 'atm-moved-lantern', name: '移动后的灯笼', kind: 'lantern', x: 1.5, y: 2.5, radius: 2.0, intensity: 0.9, layer: 0 },
+      { id: 'atm-moved-wind', name: '移动后的风区', kind: 'wind', x: -1.0, y: 1.0, radius: 3.0, intensity: 0.7, layer: 0 },
+      { id: 'atm-added-water', name: '新增水池', kind: 'water', x: 0.5, y: -0.5, radius: 1.6, intensity: 0.8, layer: 0 },
+    ];
+    const exported = exportDualPayloads(doc);
+    expect(exported.ok).toBe(true);
+    expect(exported.navVersion).toBe(baseManifest.navVersions.A01);
+
+    const reloaded = createDefaultWorldManifest({ clientOverride: exported.client });
+    expect(reloaded.sourceLabel).toContain('编辑器导出包');
+    expect(reloaded.navVersions.A01).toBe(baseManifest.navVersions.A01);
+    // 原 A01 内置灯笼消失，仅保留移动后的新灯笼 + B01 两盏桥头灯
+    expect(reloaded.lanterns.some((l) => l.id === 'A01:atm-a01-lantern-eave-west')).toBe(false);
+    expect(reloaded.lanterns.filter((l) => l.id === 'A01:atm-moved-lantern')).toHaveLength(1);
+    expect(reloaded.windZones.filter((w) => w.id === 'A01:atm-moved-wind')).toHaveLength(1);
+    expect(reloaded.waterZones.filter((w) => w.id === 'A01:atm-added-water')).toHaveLength(1);
   });
 });

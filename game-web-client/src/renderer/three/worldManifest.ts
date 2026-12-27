@@ -9,8 +9,36 @@ import {
 } from '../../editor/mapEditorModel';
 import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
 import type { LocalWindZone } from './windField';
-import type { WorldLanternSource } from './worldAtmosphere';
+import type { WorldLanternSource, WorldWaterZone } from './worldAtmosphere';
 import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
+
+/** 编辑器导出包向大世界预览热重载的本地存储键（仅用于本机联调复现）。 */
+export const EDITOR_PREVIEW_EXPORT_STORAGE_KEY = 'legendary.map.previewClientExport.v1';
+
+export function saveEditorExportForWorldPreview(clientMap: ClientMapExport): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  window.localStorage.setItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY, JSON.stringify(clientMap));
+}
+
+export function loadEditorExportForWorldPreview(): { client?: ClientMapExport; error?: string } {
+  if (typeof window === 'undefined' || !window.localStorage) return {};
+  const raw = window.localStorage.getItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as ClientMapExport;
+    if (parsed.schema !== 'legendary.map.client.v1' || !parsed.sceneId || !parsed.projection) {
+      return { error: '本地编辑器导出包格式不兼容，已回退内置 A01' };
+    }
+    return { client: parsed };
+  } catch {
+    return { error: '本地编辑器导出包解析失败，已回退内置 A01' };
+  }
+}
+
+export function clearEditorExportForWorldPreview(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  window.localStorage.removeItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY);
+}
 
 export type WorldZoneBiome = 'city-gate' | 'official-road' | 'bamboo-stream' | 'wild-woods';
 
@@ -53,8 +81,10 @@ export interface WorldLandmarkPoint {
 export interface WorldStreamManifest {
   worldId: string;
   name: string;
+  /** 记录实际加载的来源与修订（如「内置 A01」或「编辑器导出包」），便于实景复核。 */
+  sourceLabel: string;
   grid: WorldChunkGridConfig;
-  /** 已挂载区域的同源导航版本列表（直接来自地图编辑器 P0 导出包）。 */
+  /** 已挂载区域的同源导航版本列表（直接来自地图编辑器 P0/P1 导出包）。 */
   navVersions: Record<string, string>;
   chunks: Record<string, WorldChunkManifestEntry>;
   blocks: WorldPixelBlock[];
@@ -64,6 +94,8 @@ export interface WorldStreamManifest {
   lanterns: WorldLanternSource[];
   /** 来自编辑器氛围区与竹溪预置的局部风区（行波风场增强）。 */
   windZones: LocalWindZone[];
+  /** 来自编辑器氛围区与竹溪预置的水域波纹区（自动排除桥面）。 */
+  waterZones: WorldWaterZone[];
 }
 
 /**
@@ -80,6 +112,7 @@ export function mountClientMapIntoWorld(
   landmarks: Array<{ id: string; name: string; x: number; y: number }>;
   lanterns: WorldLanternSource[];
   windZones: LocalWindZone[];
+  waterZones: WorldWaterZone[];
 } {
   const reviewPadX = ((clientMap.projection.reviewWidth || clientMap.projection.width) - clientMap.projection.width) / 2;
   const toWorldPx = (x: number, y: number): [number, number] => {
@@ -113,6 +146,8 @@ export function mountClientMapIntoWorld(
         id: `${clientMap.sceneId}:${az.id}`,
         x: wx,
         y: wy,
+        lampX: wx,
+        lampY: wy - 76,
         radiusPx: Math.round(az.radius * ppm),
         intensity: az.intensity,
       };
@@ -131,7 +166,21 @@ export function mountClientMapIntoWorld(
       };
     });
 
-  return { blocks, junctions, landmarks, lanterns, windZones };
+  const waterZones: WorldWaterZone[] = (clientMap.atmosphereZones ?? [])
+    .filter((az) => az.kind === 'water')
+    .map((az) => {
+      const [wx, wy] = toWorldPx(az.x, az.y);
+      const r = Math.max(36, Math.round(az.radius * ppm));
+      return {
+        id: `${clientMap.sceneId}:${az.id}`,
+        minX: wx - r,
+        maxX: wx + r,
+        minY: wy - Math.round(r * 0.55),
+        maxY: wy + Math.round(r * 0.55),
+      };
+    });
+
+  return { blocks, junctions, landmarks, lanterns, windZones, waterZones };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */
@@ -171,12 +220,14 @@ export type WorldA01ArtRevision = 'props' | 'v2';
 export interface WorldManifestOptions {
   /** A01 区域底图修订：'v2' 为最新风化与生活物件版，'props' 为首版石狮灯笼。 */
   a01Art?: WorldA01ArtRevision;
+  /** 可选覆盖的编辑器客户端导出包（打通编辑 -> 导出 -> 大世界重载闭环）。 */
+  clientOverride?: ClientMapExport;
 }
 
 /**
  * 构建默认连续城郊大世界清单（4×3 共 12 个 1024 标准块）：
- * - 直接消费地图编辑器 P0 导出的 A01 同源客户端包挂载于 c0_r0 / c1_r0；
- * - 预置 B01 竹溪石桥（c1_r1 / c2_r1）的溪水阻挡与石桥通行路点，等待 6800 烘图直接填 URL 替换。
+ * - 优先消费编辑器导出的 ClientMapExport，否则回退内置 A01 同源客户端包；
+ * - 预置 B01 竹溪石桥（c1_r1 / c2_r1）的溪水阻挡、水域波纹与石桥通行路点。
  */
 export function createDefaultWorldManifest(options: WorldManifestOptions = {}): WorldStreamManifest {
   const a01Art: WorldA01ArtRevision = options.a01Art ?? 'props';
@@ -189,11 +240,19 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     maxCachedChunks: 8,
   };
 
-  const a01Export = exportDualPayloads(createA01EditorDocument());
-  if (!a01Export.ok || !a01Export.client) {
-    throw new Error('A01 初始地图包校验失败，无法挂载至大世界清单');
+  let a01Client: ClientMapExport;
+  let sourceLabel: string;
+  if (options.clientOverride) {
+    a01Client = options.clientOverride;
+    sourceLabel = `编辑器导出包 (${a01Client.navVersion})`;
+  } else {
+    const a01Export = exportDualPayloads(createA01EditorDocument());
+    if (!a01Export.ok || !a01Export.client) {
+      throw new Error('A01 初始地图包校验失败，无法挂载至大世界清单');
+    }
+    a01Client = a01Export.client;
+    sourceLabel = `内置 A01 (${a01Client.navVersion})`;
   }
-  const a01Client = a01Export.client;
   const a01Mounted = mountClientMapIntoWorld(a01Client, 0, 120);
 
   const chunks: Record<string, WorldChunkManifestEntry> = {};
@@ -266,16 +325,22 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
   ];
 
   const b01Lanterns: WorldLanternSource[] = [
-    { id: 'B01:bridge-lantern-north', x: 1455, y: 1425, radiusPx: 185, intensity: 0.92 },
-    { id: 'B01:bridge-lantern-south', x: 1615, y: 1735, radiusPx: 185, intensity: 0.92 },
+    { id: 'B01:bridge-lantern-north', x: 1455, y: 1425, lampX: 1455, lampY: 1365, radiusPx: 165, intensity: 0.85 },
+    { id: 'B01:bridge-lantern-south', x: 1615, y: 1735, lampX: 1615, lampY: 1675, radiusPx: 165, intensity: 0.85 },
   ];
   const b01WindZones: LocalWindZone[] = [
     { id: 'B01:stream-breeze', x: 1535, y: 1580, radiusPx: 520, intensity: 0.78 },
+  ];
+  // B01 溪流东西两段水域（严格排除青石桥面 x ∈ [1410, 1660]）
+  const b01WaterZones: WorldWaterZone[] = [
+    { id: 'B01:water-west', minX: 1024, maxX: 1410, minY: 1480, maxY: 1715 },
+    { id: 'B01:water-east', minX: 1660, maxX: 2980, minY: 1455, maxY: 1690 },
   ];
 
   return {
     worldId: 'jianghu-suburb-01',
     name: '古城门至竹溪郊外（连续大世界）',
+    sourceLabel,
     grid,
     navVersions: {
       [a01Client.sceneId]: a01Client.navVersion,
@@ -286,5 +351,6 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     landmarks,
     lanterns: [...a01Mounted.lanterns, ...b01Lanterns],
     windZones: [...a01Mounted.windZones, ...b01WindZones],
+    waterZones: [...a01Mounted.waterZones, ...b01WaterZones],
   };
 }

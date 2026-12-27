@@ -15,7 +15,7 @@ describe('古风大世界动态氛围与四档画质预设', () => {
     expect(night.lanternFactor).toBe(1);
   });
 
-  it('夜间靠近灯笼获得暖光补光，远离或白昼时为零', () => {
+  it('夜间靠近灯笼获得暖光补光，远离、白昼或隔墙时为零', () => {
     const lanterns: WorldLanternSource[] = [
       { id: 'l1', x: 860, y: 480, radiusPx: 200, intensity: 0.9 },
     ];
@@ -23,6 +23,8 @@ describe('古风大世界动态氛围与四档画质预设', () => {
     expect(sampleLanternWarmth(860, 480, lanterns, 1)).toBeGreaterThan(0.3);
     expect(sampleLanternWarmth(960, 480, lanterns, 1)).toBeLessThan(sampleLanternWarmth(860, 480, lanterns, 1));
     expect(sampleLanternWarmth(1300, 480, lanterns, 1)).toBe(0);
+    // 隔墙不串光：阻挡射线检测返回 false 时暖光归零
+    expect(sampleLanternWarmth(860, 480, lanterns, 1, () => false)).toBe(0);
   });
 
   it('四档画质预设从低到高单调递增像素比、粒子数与缓存容量', () => {

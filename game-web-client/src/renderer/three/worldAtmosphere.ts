@@ -25,10 +25,22 @@ export interface TimeOfDayLighting {
 
 export interface WorldLanternSource {
   id: string;
+  /** 地面落光中心（大世界逻辑像素）。 */
   x: number;
   y: number;
+  /** 灯体本身发亮位置（大世界逻辑像素，缺省时与地面落点同 x、向上抬升模拟悬灯）。 */
+  lampX?: number;
+  lampY?: number;
   radiusPx: number;
   intensity: number;
+}
+
+export interface WorldWaterZone {
+  id: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
 /**
@@ -84,18 +96,21 @@ export function computeTimeOfDayLighting(phase: number): TimeOfDayLighting {
 
 /**
  * 纯函数：计算角色在某大世界脚点处获得的夜间灯笼暖光补光量（0 ~ 0.45）。
+ * 支持传入隔墙可见性检测回调 `isLineClear`，确保隔墙绝不串光。
  */
 export function sampleLanternWarmth(
   wx: number,
   wy: number,
   lanterns: ReadonlyArray<WorldLanternSource>,
-  lanternFactor: number
+  lanternFactor: number,
+  isLineClear?: (ax: number, ay: number, bx: number, by: number) => boolean
 ): number {
   if (lanternFactor <= 0.01 || lanterns.length === 0) return 0;
   let boost = 0;
   for (const l of lanterns) {
     const dist = Math.hypot(wx - l.x, wy - l.y);
     if (dist < l.radiusPx) {
+      if (isLineClear && !isLineClear(wx, wy, l.x, l.y)) continue;
       const falloff = 1 - dist / l.radiusPx;
       boost += falloff * falloff * l.intensity * lanternFactor * 0.42;
     }
@@ -103,19 +118,83 @@ export function sampleLanternWarmth(
   return Math.min(0.45, boost);
 }
 
+/** 生成灯笼纸核心高光贴图（小范围、高集中度，用于精确点亮灯体本身）。 */
+function createLampCoreTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 238, 178, 0.98)');
+  grad.addColorStop(0.45, 'rgba(255, 168, 68, 0.72)');
+  grad.addColorStop(0.8, 'rgba(220, 92, 24, 0.18)');
+  grad.addColorStop(1, 'rgba(220, 92, 24, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 生成地面柔和落光贴图（低饱和克制边缘，避免地面出现突兀硬亮圆斑）。 */
 function createLanternGlowTexture(): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255, 224, 150, 0.92)');
-  grad.addColorStop(0.32, 'rgba(255, 166, 76, 0.46)');
-  grad.addColorStop(0.7, 'rgba(230, 108, 36, 0.12)');
-  grad.addColorStop(1, 'rgba(230, 108, 36, 0)');
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 198, 118, 0.48)');
+  grad.addColorStop(0.4, 'rgba(242, 152, 68, 0.24)');
+  grad.addColorStop(0.75, 'rgba(210, 108, 38, 0.06)');
+  grad.addColorStop(1, 'rgba(210, 108, 38, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 程序化生成古风酒旗织布纹理（绛红麻布底纹 + 暗金边 + 书法「酒」字）。 */
+function createBannerClothTexture(): THREE.CanvasTexture {
+  const w = 128;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#8b2b20';
+  ctx.fillRect(0, 0, w, h);
+
+  // 细密织布经纬线
+  ctx.strokeStyle = 'rgba(42, 14, 10, 0.22)';
+  ctx.lineWidth = 1;
+  for (let y = 0; y < h; y += 6) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  for (let x = 0; x < w; x += 8) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+
+  // 暗金镶边与燕尾纹
+  ctx.strokeStyle = '#d4a962';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 10, w - 16, h - 24);
+
+  // 书法「酒」字
+  ctx.fillStyle = '#f2dec0';
+  ctx.font = 'bold 68px "STKaiti", "KaiTi", "SimSun", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('酒', w / 2, h * 0.48);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -140,12 +219,13 @@ export interface WorldAtmosphereController {
  */
 export function createWorldAtmosphereLayer(
   lanterns: ReadonlyArray<WorldLanternSource>,
-  windZones: ReadonlyArray<LocalWindZone> = []
+  windZones: ReadonlyArray<LocalWindZone> = [],
+  waterZones: ReadonlyArray<WorldWaterZone> = []
 ): WorldAtmosphereController {
   const group = new THREE.Group();
   const disposables: Array<{ dispose(): void }> = [];
 
-  // 1. 竹溪流动水波 Shader（东西两段，严格避开桥面 x ∈ [1410, 1660]）
+  // 1. 溪流与编辑器水域动态水波 Shader（完全由 manifest.waterZones 驱动，排除桥面）
   const waterGroup = new THREE.Group();
   const waterUniforms = {
     uTime: { value: 0 },
@@ -179,13 +259,9 @@ export function createWorldAtmosphereLayer(
   });
   disposables.push(waterMat);
 
-  const waterSegments = [
-    { minX: 1024, maxX: 1410, minY: 1480, maxY: 1715 }, // 竹溪西段
-    { minX: 1660, maxX: 2980, minY: 1455, maxY: 1690 }, // 竹溪东段
-  ];
-  for (const seg of waterSegments) {
-    const w = seg.maxX - seg.minX;
-    const h = seg.maxY - seg.minY;
+  for (const seg of waterZones) {
+    const w = Math.max(16, seg.maxX - seg.minX);
+    const h = Math.max(16, seg.maxY - seg.minY);
     const geo = new THREE.PlaneGeometry(w, h);
     disposables.push(geo);
     const mesh = new THREE.Mesh(geo, waterMat);
@@ -194,6 +270,25 @@ export function createWorldAtmosphereLayer(
   }
   group.add(waterGroup);
 
+  // 1B. B01 青石桥栏杆局部前景遮挡层（半高石栏，走过桥面时仅遮下身，不遮头肩，不泛水）
+  const bridgeRailMat = new THREE.MeshBasicMaterial({ color: 0x6f695f });
+  const railPostGeo = new THREE.BoxGeometry(14, 24, 14);
+  const railBeamGeo = new THREE.BoxGeometry(250, 12, 10);
+  disposables.push(bridgeRailMat, railPostGeo, railBeamGeo);
+  const bridgeRailGroup = new THREE.Group();
+  // 南侧桥栏位于 y = 1710（人物经过 y ∈ [1540, 1690] 时，renderOrder 较高仅遮腿腰下身）
+  const southRailBeam = new THREE.Mesh(railBeamGeo, bridgeRailMat);
+  southRailBeam.position.set(1535, -1712, 320);
+  southRailBeam.renderOrder = 860;
+  bridgeRailGroup.add(southRailBeam);
+  for (let rx = 1425; rx <= 1645; rx += 55) {
+    const post = new THREE.Mesh(railPostGeo, bridgeRailMat);
+    post.position.set(rx, -1712, 322);
+    post.renderOrder = 862;
+    bridgeRailGroup.add(post);
+  }
+  group.add(bridgeRailGroup);
+
   // 2A. A01 古城门院门酒旗（固定旗杆根部与挂点，旗面按列权重与行波相位差波浪飘动）
   const windGroup = new THREE.Group();
   const poleMat = new THREE.MeshBasicMaterial({ color: 0x3b2a1e });
@@ -201,11 +296,12 @@ export function createWorldAtmosphereLayer(
   const armGeo = new THREE.BoxGeometry(34, 4, 4);
   const bannerGeo = new THREE.PlaneGeometry(30, 56, 4, 4);
   const bannerRestPos = new Float32Array((bannerGeo.getAttribute('position') as THREE.BufferAttribute).array);
+  const bannerTex = createBannerClothTexture();
   const bannerMat = new THREE.MeshBasicMaterial({
-    color: 0xa63326,
+    map: bannerTex,
     side: THREE.DoubleSide,
   });
-  disposables.push(poleMat, poleGeo, armGeo, bannerGeo, bannerMat);
+  disposables.push(poleMat, poleGeo, armGeo, bannerGeo, bannerTex, bannerMat);
 
   const bannerRoot = new THREE.Group();
   const bannerWorldX = 635;
@@ -278,33 +374,51 @@ export function createWorldAtmosphereLayer(
   }
   group.add(windGroup);
 
-  // 3. 夜间灯笼暖光晕层（暮色与夜间自动亮起）
+  // 3. 夜间灯笼分层发光：区分「灯体自发光」与「地面柔和落光」（避免地面凭空冒出硬亮圆斑）
   const lanternGroup = new THREE.Group();
   const lanternTex = createLanternGlowTexture();
+  const lampCoreTex = createLampCoreTexture();
   const lanternGeo = new THREE.PlaneGeometry(1, 1);
-  disposables.push(lanternTex, lanternGeo);
+  disposables.push(lanternTex, lampCoreTex, lanternGeo);
 
   const lanternSprites: Array<{
-    mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    groundMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    lampMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
     baseIntensity: number;
     phase: number;
   }> = [];
 
   lanterns.forEach((l, idx) => {
-    const mat = new THREE.MeshBasicMaterial({
+    const groundMat = new THREE.MeshBasicMaterial({
       map: lanternTex,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    disposables.push(mat);
-    const mesh = new THREE.Mesh(lanternGeo, mat);
-    mesh.scale.set(l.radiusPx * 2, l.radiusPx * 2, 1);
-    mesh.position.set(l.x, -l.y, 480);
-    mesh.renderOrder = 1050;
-    lanternGroup.add(mesh);
-    lanternSprites.push({ mesh, baseIntensity: l.intensity, phase: idx * 1.7 });
+    const lampMat = new THREE.MeshBasicMaterial({
+      map: lampCoreTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    disposables.push(groundMat, lampMat);
+
+    // 地面落光椭圆（贴合 45° 正交透视，压扁纵轴，位于角色脚下层）
+    const groundMesh = new THREE.Mesh(lanternGeo, groundMat);
+    groundMesh.scale.set(l.radiusPx * 1.45, l.radiusPx * 0.92, 1);
+    groundMesh.position.set(l.x, -l.y, -120);
+    groundMesh.renderOrder = 2;
+
+    // 灯体自发光核（精确锚定灯笼纸本身位置，位于前景可见层）
+    const lampMesh = new THREE.Mesh(lanternGeo, lampMat);
+    lampMesh.scale.set(42, 46, 1);
+    lampMesh.position.set(l.lampX ?? l.x, -(l.lampY ?? l.y - 68), 640);
+    lampMesh.renderOrder = 1060;
+
+    lanternGroup.add(groundMesh, lampMesh);
+    lanternSprites.push({ groundMesh, lampMesh, baseIntensity: l.intensity, phase: idx * 1.7 });
   });
   group.add(lanternGroup);
 
@@ -362,11 +476,19 @@ export function createWorldAtmosphereLayer(
         leaf.mesh.rotation.z = leaf.baseRotZ - sample.sway * leaf.maxAngle;
       }
 
+      bannerMat.color.setRGB(lighting.ambientTint[0], lighting.ambientTint[1], lighting.ambientTint[2]);
+      bridgeRailMat.color.setRGB(
+        0.44 * lighting.ambientTint[0],
+        0.41 * lighting.ambientTint[1],
+        0.37 * lighting.ambientTint[2]
+      );
+
       lanternGroup.visible = flags.lantern && lighting.lanternFactor > 0.01;
       if (lanternGroup.visible) {
         for (const item of lanternSprites) {
-          const flicker = 0.92 + Math.sin(elapsedSec * 4.2 + item.phase) * 0.08;
-          item.mesh.material.opacity = Math.min(0.95, lighting.lanternFactor * item.baseIntensity * flicker);
+          const flicker = 0.93 + Math.sin(elapsedSec * 4.2 + item.phase) * 0.07;
+          item.groundMesh.material.opacity = Math.min(0.68, lighting.lanternFactor * item.baseIntensity * flicker * 0.65);
+          item.lampMesh.material.opacity = Math.min(0.96, lighting.lanternFactor * item.baseIntensity * flicker);
         }
       }
     },
