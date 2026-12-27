@@ -34,7 +34,7 @@ description: Legendary Online 跨端协议变更与同步校验流程。凡是�
 ## 4. 补齐双端协议测试
 
 - 服务端：在 `game-server/game-network/src/test/java/com/legendary/game/network/protocol/ProtocolCodecTest.java` 与 `WebSocketGameServerTest.java` 补充新消息往返编解码及边界校验测试。
-- Web 客户端：在 `game-web-client` 协议单元测试中补充新消息编解码往返校验（接入 Vitest 后必做）。
+- Web 客户端：在 `game-web-client/src/__tests__/` 下对应协议单测（`frameCodec.test.ts`、`protoMessages.test.ts`、`protoSync.test.ts`、`protocolHandler.test.ts`）中补充新消息编解码往返与枚举同步校验。
 
 ## 5. 更新协议文档
 
@@ -51,10 +51,11 @@ description: Legendary Online 跨端协议变更与同步校验流程。凡是�
 # 1. 重新生成 Java Protobuf 代码并运行服务端全量测试
 mvn clean test
 
-# 2. 校验 Web 客户端类型与构建（接入 Vitest 后增加 pnpm test）
+# 2. 校验 Web 客户端类型、协议单测与构建
 Push-Location game-web-client
-pnpm typecheck
-pnpm build
+pnpm.cmd typecheck
+pnpm.cmd test frameCodec protoMessages protoSync protocolHandler
+pnpm.cmd build
 Pop-Location
 
 # 3. 校验格式与空白字符

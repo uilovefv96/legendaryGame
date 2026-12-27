@@ -48,17 +48,25 @@ description: Legendary Online 2.5D 实景视觉 QA、Three.js 性能剖析与持
 
 ## 5. 常用验证命令速查
 
+区分**离线视觉回归**（`pnpm.cmd test:visual`，走 `playwright.visual.ts` 独占端口 `15174`）与**联机权威 E2E**（`pnpm.cmd test:e2e`，需真实服务端联调）：
+
 ```powershell
 Push-Location game-web-client
 
 # A01、地图编辑器与大世界聚焦回归
 pnpm.cmd test:visual a01.visual.ts --grep '独立地图编辑器|大世界 1024|V02 双人' --output=test-results/map-handoff
 
+# 30 秒实景路线（城门 -> 石桥 -> 山贼交手 -> 拾取收剑）
+pnpm.cmd test:visual world-30s.visual.ts --output=test-results/world-30s
+
 # 青衫剑客 V5 / 共享剑法工作台回归
 pnpm.cmd test:visual qingshan-v5 --output=test-results/qingshan-v5
 pnpm.cmd test:visual sword-motion --output=test-results/sword-motion
 
-# 完整基础校验
+# 联机权威战斗 / 双客户端可见性 E2E（涉及联机改动时运行）
+pnpm.cmd test:e2e combat-authority.e2e.ts multiplayer.e2e.ts
+
+# 完整基础校验（构建后核对开发态编辑器/工作台未打入 dist/）
 pnpm.cmd typecheck
 pnpm.cmd test
 pnpm.cmd build

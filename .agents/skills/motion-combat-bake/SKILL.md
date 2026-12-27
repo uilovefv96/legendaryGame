@@ -20,7 +20,8 @@ description: Legendary Online 共享动作库、武学招式离线烘焙、视�
 - **原创招式**：维护在声明式姿态表（如 `game-web-client/tools/liuyun.keys.mjs`），从标准待机骨架离线烘焙，确保连招交界共用起止姿态。
 - **单目视频动捕（备选增强）**：
   - 仅使用自有或明确授权的真人表演素材（禁止直接把无授权商业游戏/B 站视频当作动捕商用源）；
-  - 优先采用商用许可干净的 `video2mocap`（Apache-2.0 + NVIDIA GEM-X/SOMA，在 RTX 4060 的 WSL2 环境运行）；若用 `toyxyz_RGBMocap`（GVHMR/FlowHMR）做原型对照，**必须标注 `research-only`，商用前核清权重许可**；
+  - 优先采用商用许可干净的 `video2mocap`（核心 Apache-2.0 + NVIDIA GEM-X 代码 Apache-2.0 / NVIDIA Open Model License + SOMA-X Apache-2.0，在 RTX 4060 的 WSL2 环境运行）；其默认启用 SAM 3D Body 特征权重（受 SAM License 武器条款约束），需规避该权重时使用 `--fast`（GEM-X `--no-imgfeat` 仅关键点模式）；
+  - **商用权重黑名单**：基于 `SMPL / SMPL-X / SMPL-H` 或非商用数据集/权重的方案（如 `GVHMR`、`WHAM`、`TRAM`、`4DHumans`、`toyxyz_RGBMocap`）一律仅限研发原型对照，输出必须显式标注 `research-only`，未经商业授权严禁入正式发布包；
   - 动捕输出必须先检查定量指标：脚底滑步（`foot_skate_cm_s`）、抖动（`jitter_m_s3`）与地面穿模（`penetration_ratio`），清理达标后再进入项目重定向。
 
 ## 3. 双时钟标定与离线烘焙
@@ -55,13 +56,13 @@ Pop-Location
 - 运行表现合同（`game-web-client/src/data/motionRuntime.ts`）；
 - 若涉及联机新技能或错误码，另按 `.agents/skills/proto-sync/SKILL.md` 对齐双端。
 
-## 4. `120 Hz` 自动化数值回归（必跑门禁）
+## 4. `120 Hz` 自动化数值回归与前后端规则对账（必跑门禁）
 
-烘焙完成后立即运行真实模型采样回归，并核对关键指标：
+烘焙完成后立即运行真实模型采样回归与动作/战斗合同单测，并核对关键指标：
 
 ```powershell
 Push-Location game-web-client
-pnpm.cmd test swordMotion --reporter=verbose
+pnpm.cmd test swordMotion motionRuntime motionTrail worldCombat worldCombatAuthority --reporter=verbose --testTimeout=15000
 Pop-Location
 ```
 
@@ -70,6 +71,7 @@ Pop-Location
 - **接缝连续性**：连招分段边界前后 `0.1 ms` 内，剑尖、握点与双脚位置差 `< 1 cm`；
 - **平地落脚与穿地**：后脚支撑踝偏移与身体最低点不得异常漂浮或大幅穿地；
 - **异常防御**：缺必需骨、父子链错误、武器族不符时必须明确拒绝；缺片/损坏时仅单招回退内置动作并给出标识；
+- **前后端技能规则对账**：凡新增或调整联机 `skillId`、冷却、射程、连段或打断条件，必须同步核对 `game-web-client/src/data/skills.json`、`game-web-client/src/state/worldCombatAuthority.ts` 与服务端 `game-server/game-battle/src/main/java/com/legendary/game/battle/AttackRules.java`，严禁让离线演武参数反向覆盖权威服规则；
 - **LF 校验**：若跨机摘要不一致，先用 `git ls-files --eol -- 'game-web-client/visual-a01/jian-*/*.json'` 核对换行符。
 
 ## 5. 工作台四对照视觉复审（数据通过 ≠ 美术通过）

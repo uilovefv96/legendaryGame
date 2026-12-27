@@ -50,6 +50,8 @@ node tools/map-pipeline/cli.mjs build-city --only A01,A02 --samples 32
 ```
 
 核对每个输出目录必须包含同像素对齐的 `scene.webp`、`height.png`、`light.png`、分块 `chunks/c*_r*_*` 以及带校验值的 `region.meta.json`。地面受光通道必须通过 Collection 或 `pass_role` 属性筛选。
+- **无人发布红线**：`--with-mannequin` 仅限白模/尺度评审阶段使用，正式发布切片严禁携带 1.75m 尺度人偶或临时参照物；
+- **大主城总图同步**：新增或调整主城区域（`A01～A06`）后，同步核对 `game-web-client/src/data/cityCoreAtlas.ts` 与 `createWorldManifestFromRegionMetas()` 的自动拼装引用。
 
 ## 4. 可选 ComfyUI 受控精绘红线
 
@@ -77,14 +79,14 @@ Blender Cycles PBR 是几何与光影的唯一权威事实源。仅在明确需�
 # 1. 地图契约、建筑配方、大主城总图与 CC0 底材库校验
 node tools/map-pipeline/cli.mjs validate-contract
 
-# 2. Web 客户端类型、聚焦地图单测与构建
+# 2. Web 客户端类型、聚焦地图/编辑器单测与构建
 Push-Location game-web-client
 pnpm.cmd typecheck
-pnpm.cmd test mapEditorModel courtLayers worldAtmosphere worldChunkManager worldManifest
+pnpm.cmd test mapEditorModel regionMeta cityAtlasManifest courtLayers windField worldAtmosphere worldChunkManager worldManifest worldPropsCatalog
 pnpm.cmd build
 Pop-Location
 
-# 3. 差异格式检查
+# 3. 差异格式检查（同时确认生产构建 dist/ 未打入开发态编辑器）
 git diff --check
 ```
 
