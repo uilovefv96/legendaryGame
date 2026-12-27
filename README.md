@@ -41,6 +41,6 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 - [本地运行](docs/本地运行.md)：启动命令、环境变量、Bot 压测与 3D 资产压缩命令
 - [3D角色资产与动画管线方案](docs/3D角色资产与动画管线方案.md)：写实角色、骨骼、换装与压缩红线
 - [角色美术精修规范](docs/角色美术精修规范.md) · [武学动作生产与验收规范](docs/武学动作生产与验收规范.md) · [青衫剑客 V5 垂剑奔跑与古城门实录](docs/art-review/S1-heroes/README.md)
-- [共享动作库与武学系统设计](docs/共享动作库与武学系统设计.md) · [双骨架上身复用试验录像](docs/art-review/S1-heroes/shared-motion.mp4)
+- [共享动作库与武学系统设计](docs/共享动作库与武学系统设计.md) · [双骨架全身剑法工作台](docs/本地运行.md#共享剑法工作台) · [V5 直刺腕部返修对照](docs/art-review/S1-heroes/jian-r2/wrist.mp4)
 - [实施计划](plan/实施计划.md)：里程碑进度与下一阶段任务清单
 - [ADR-008](docs/adr/ADR-008-客户端主线切换为Web.md) / [ADR-009](docs/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md)：关键架构决策记录

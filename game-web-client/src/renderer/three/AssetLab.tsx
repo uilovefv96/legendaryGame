@@ -8,6 +8,7 @@ import v3 from '../../../visual-a01/qingshan-v3/manifest.json';
 import v4 from '../../../visual-a01/qingshan-v4/manifest.json';
 import v5 from '../../../visual-a01/qingshan-v5/manifest.json';
 import { loadSwordsman, type Swordsman } from './qingshan';
+import { MotionLab } from './MotionLab';
 import '../../styles/assetLab.css';
 
 type Variant=keyof typeof v1;
@@ -18,6 +19,10 @@ const initial={action:(focus==='run'?'Run':focus==='walk'?'Walk':'Idle') as Hero
   palm:[0,0,0],waist:[0,0,0]};
 
 export function AssetLab(){
+  return focus==='motion'?<MotionLab/>:<FittingLab/>;
+}
+
+function FittingLab(){
   const canvas=useRef<HTMLCanvasElement>(null);
   const timeline=useRef<HTMLInputElement>(null), time=useRef<HTMLOutputElement>(null);
   const [variant,select]=useState<Variant>('hero');
@@ -167,6 +172,7 @@ export function AssetLab(){
     </section>
     <aside>
       <a href={`?preview=a01&art=props&hero=qingshan&rev=${version}`}>进入古城门试走　↗</a>
+      <a href="?preview=asset-lab&focus=motion">共享剑法 · 双人对照　↗</a>
       <h2>模型对照</h2>
       <div className="versions">
         <button aria-pressed={version==='v1'} onClick={()=>revise('v1')}>V1 · 原版</button>
