@@ -1,5 +1,21 @@
 # S1 · A01 构图白模 v1（构图通过）
 
+## 2026-12-27 · 石狮、绢灯与青衫行者（候选）
+
+[实机对照页](swordsman.html) · [全景](props-1920.jpg) · [持剑](sword-idle.jpg) · [行走](sword-walk.jpg) · [出剑](sword-slash.jpg) · [角色制作](../../3D角色资产与动画管线方案.md)。使用 V01 B 视野试制，未替代镜头评审。点击画面可在同一高清地图切换角色。新角色按米制和 45° 俯角投影，标称 10% 不含帽檐、步态和透视方向上的脚尖。
+
+母版 `maps/city/A01/props-r4/A01-props-v1.blend`。原始地图的基础上重做四座石狮、两件绢灯，补墙砖磨损、瓦面苔斑、朱漆和落叶。`exports/A01/props-hd-r4/` 中彩色场景 3440×1440（双倍采样，与显示器无关）、补底和高度 1720×720、受光 430×180。本机 HIP 导出依次约 51.53、7.80、14.80、5.45 秒。运行仅加载场景、高度、受光共 8,372,991 字节；墙面保留原色，局部透出角色。狮后、城外和院门均有实拍，墙后仍是出口，未接 B01。
+
+同级资产库中备齐[道具原包与记录](../../混元3D场景道具试制.md)后可执行第一行重建；已有 `props-r4` 母版可直接从第二行重导。新目录名不得复用，设备参数仅适用于本机。
+
+```powershell
+blender -b ../legendaryGame-assets/maps/city/A01/A01-court-v1.blend --python-exit-code 1 -P tools/map-pipeline/court_props.py -- --cycles-device HIP --out ../legendaryGame-assets/maps/city/A01/props-review
+$review = New-Item -ItemType Directory -Path ../legendaryGame-assets/exports/A01/props-hd-review -ErrorAction Stop
+blender -b ../legendaryGame-assets/maps/city/A01/props-r4/A01-props-v1.blend --python-exit-code 1 -P tools/map-pipeline/export_a01.py -- --cycles-device HIP --wide --detail --out $review.FullName
+```
+
+## 构图记录
+
 [目标画风](../round-01/A01-v1.png) · [白模渲染](whitebox-v1.png)
 
 ![城门与街道构图](whitebox-v1.png)

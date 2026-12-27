@@ -62,7 +62,7 @@ interface WorldActorRuntime {
 const RIG_MODEL_HEIGHT = 1.85;
 
 /** 创建贴地左上方太阳光斜向投影纹理（冷蓝灰柔和椭圆，拉长朝右下方）。 */
-function createSlantedShadowTexture(): THREE.CanvasTexture {
+export function createSlantedShadowTexture(): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;

@@ -7,20 +7,28 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-source, output = map(Path, sys.argv[sys.argv.index('--') + 1:])
+args = sys.argv[sys.argv.index('--') + 1:]
+court = args[2:] == ['--court']
+assert court or len(args) == 2
+source, output = map(Path, args[:2])
 assert hashlib.sha256(source.read_bytes()).hexdigest() == '8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = 24
 colors = ['66918a','abc7bf','ebebdb','3e535c','304653','293037','ba9360','c89574','20262c','303a44','71887f']
+if court:
+    sys.path.insert(0, str(Path(__file__).parent))
+    import court_swordsman as costume
+    colors = costume.COLORS
 mats = []
 for i, color in enumerate(colors):
-    mat = bpy.data.materials.new(['青灰布','浅青布','月白领','束腿裤','玄青靴','腰带','旧铜','肤色','墨色发','发束高光','绑腿'][i])
+    mat = bpy.data.materials.new(['青灰布','浅青布','月白领','束腿裤','玄青靴','腰带','旧铜','肤色','墨色发','发束高光','绑腿','霜刃','乌钢','朱砂','竹篾'][i])
     mat.use_nodes = True
     # 色卡使用 sRGB，写入材质前转为线性值。
     rgb = [(int(color[j:j+2], 16) / 255 + .055) / 1.055 for j in [0,2,4]]
-    mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (*[v**2.4 for v in rgb],1)
-    mat.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value = .83
+    shader=next(node for node in mat.node_tree.nodes if node.type=='BSDF_PRINCIPLED')
+    shader.inputs['Base Color'].default_value = (*[v**2.4 for v in rgb],1)
+    shader.inputs['Roughness'].default_value = .38 if i in (11,12) else .83
     mats.append(mat)
 
 # Z 向上、-Y 向前。关节在服装横截面处，裙摆不进入腿部的运动范围。
@@ -33,6 +41,8 @@ for sign, side in [(1,'Left'),(-1,'Right')]:
     spec[side+'Foot'] = ((x,.012,.121),(x,-.138,.065),'%sShin'%side)
     a,b,c,d=(sign*.184,0,1.43),(sign*.271,-.004,1.17),(sign*.292,-.024,.94),(sign*.297,-.036,.861)
     spec[side+'UpperArm']=(a,b,'Spine2'); spec[side+'Forearm']=(b,c,side+'UpperArm'); spec[side+'Hand']=(c,d,side+'Forearm')
+if court:
+    spec['SwordGrip'] = (costume.GRIP, Vector(costume.GRIP)+Vector((0,-.1,0)), 'RightHand')
 rig_data=bpy.data.armatures.new('青衫共用骨架'); rig=bpy.data.objects.new('QingshanRig',rig_data)
 scene.collection.objects.link(rig); bpy.context.view_layer.objects.active=rig; rig.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT')
@@ -93,9 +103,10 @@ for sign,side in [(1,'Left'),(-1,'Right')]:
     t,s,f=(side+k for k in ('Thigh','Shin','Foot'))
     x=sign*.105
     # 裤腿使用独立拓扑，膝盖仅在同侧大腿与小腿间渐变。
-    rings([section(x,y,z,w,d,b,m) for y,z,w,d,b,m in [(.012,.12,.048,.047,s,3),(.005,.185,.054,.051,s,10),
+    rings([section(x,y,z,w*slim,d*slim,b,m) for y,z,w,d,b,m in [(.012,.12,.048,.047,s,3),(.005,.185,.054,.051,s,10),
          (.004,.29,.059,.062,s,3),(-.006,.467,.066,.064,s,3),(-.015,.52,.065,.068,{t:.5,s:.5},3),
-         (-.006,.578,.073,.076,t,3),(0,.721,.086,.088,t,3),(0,.86,.093,.098,t,3),(0,.962,.091,.092,t,3)]],14)
+         (-.006,.578,.073,.076,t,3),(0,.721,.086,.088,t,3),(0,.86,.093,.098,t,3),(0,.962,.091,.092,t,3)]
+         for slim in [.76 if court and z>.7 else 1]],14)
     rings([section(x,y,z,w,d,b,m) for y,z,w,d,b,m in [(-.044,.010,.053,.104,f,4),(-.045,.029,.056,.109,f,4),
          (-.043,.053,.056,.106,f,4),(-.025,.078,.051,.084,f,4),(.005,.11,.051,.052,{f:.62,s:.38},4),
          (.007,.15,.052,.052,s,4),(.007,.192,.053,.052,s,10),(.007,.208,.052,.05,s,10)]],14)
@@ -104,7 +115,11 @@ for sign,side in [(1,'Left'),(-1,'Right')]:
          (.287,.982,.044,.049,c,2),(.281,1.015,.046,.051,c,5),(.275,1.105,.050,.056,c,1),
          (.269,1.169,.058,.058,{a:.5,b:.5},0),(.243,1.243,.066,.066,a,0),(.213,1.337,.078,.079,a,1),
          (.182,1.402,.071,.078,a,1),(.173,1.44,.057,.064,a,0)]],14)
-    ellipsoid((sign*.296,-.024,.910),(.044,.046,.06),h,7)
+    if not court or sign>0:
+        ellipsoid((sign*.296,-.024,.910),(.044,.046,.06),h,7)
+
+if court:
+    costume.dress(rings, section, ellipsoid, verts, weights, face)
 
 # 保留 MPFB 真实五官的轮廓，只取衣领上方；隐藏在发冠下的边线可保留。
 raw, skin_faces=[],[]; group=''
@@ -128,10 +143,11 @@ bpy.data.objects.remove(head,do_unlink=True)
 # 头发帽片、高束发和发梢分别建模，帽片不遮住整个面部。
 for side in [-1,1]:
     ellipsoid((side*.081,.005,1.634),(.021,.076,.084),'Head',8,10,7)
-ellipsoid((0,.033,1.721),(.103,.088,.068),'Head',8)
-ellipsoid((0,.075,1.769),(.055,.069,.059),'Head',9,10,7)
-ellipsoid((0,.107,1.745),(.036,.037,.026),'Head',6,10,6)
-ellipsoid((0,.131,1.676),(.041,.052,.090),'HairTie',8)
+ellipsoid((0,.033,1.707 if court else 1.721),(.103,.088,.068),'Head',8)
+if not court:
+    ellipsoid((0,.075,1.769),(.055,.069,.059),'Head',9,10,7)
+    ellipsoid((0,.107,1.745),(.036,.037,.026),'Head',6,10,6)
+    ellipsoid((0,.131,1.676),(.041,.052,.090),'HairTie',8)
 # 手工眉眼和发际线只突出长距离仍看得见的明暗，不用高频贴图。
 for sign in [-1,1]:
     ellipsoid((sign*.038,-.105,1.646),(.024,.007,.008),'Head',8,8,4)
@@ -139,16 +155,23 @@ for sign in [-1,1]:
 
 mesh=bpy.data.meshes.new('青衫剑客'); mesh.from_pydata(verts,[],faces); mesh.update()
 assert not mesh.validate(), '服装网格包含无效面'
-fig=bpy.data.objects.new('青衫剑客',mesh); scene.collection.objects.link(fig); fig.parent=rig
+fig=bpy.data.objects.new('青衫剑客',mesh); scene.collection.objects.link(fig)
+if not court: fig.parent=rig
 for mat in mats: mesh.materials.append(mat)
 for poly,idx in zip(mesh.polygons,surfaces): poly.material_index=idx; poly.use_smooth=True
+if court:
+    costume.weather(mesh)
+    for i in [0,1]:
+        shader=next(node for node in mats[i].node_tree.nodes if node.type=='BSDF_PRINCIPLED')
+        shader.inputs['Base Color'].default_value=(1,1,1,1)
+        shader.inputs['Roughness'].default_value=.88 if i==0 else .38
 for name in spec:
     group=fig.vertex_groups.new(name=name)
     for i,w in enumerate(weights):
         if name in w:group.add([i],w[name],'REPLACE')
 mod=fig.modifiers.new('分腿蒙皮','ARMATURE'); mod.object=rig
 mesh.calc_loop_triangles(); triangles=len(mesh.loop_triangles)
-assert 3000 <= triangles <= 8000, triangles
+assert 3000 <= triangles <= (16000 if court else 8000), triangles
 
 # 骨盆原地，双脚分别按支撑/摆动相位求两节腿的位置；动画不会驱动网络坐标。
 poses=rig.pose.bones
@@ -227,10 +250,15 @@ def attack(p):
     aim('RightHand',sample([(0,(0,-.2,-1)),(.26,(-.76,.44,.56)),(.54,(.98,-.38,.15)),(1,(0,-.2,-1))]))
     aim('LeftUpperArm',(.37,-.24,-1)); aim('LeftForearm',(.24,-.62,-.72))
 
-bake('Idle',48,idle); bake('Walk',26,walk); bake('Attack',18,attack)
+if court:
+    for name, duration in [('Idle',48),('Walk',24),('Attack',24)]:
+        bake(name,duration,lambda p:costume.pose(name,p,poses,posture,leg,aim))
+else:
+    bake('Idle',48,idle); bake('Walk',26,walk); bake('Attack',18,attack)
 for track in rig.animation_data.nla_tracks: track.mute=False
 for bone in poses: bone.matrix_basis.identity()
 scene.frame_start=0; scene.frame_end=48
-bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',export_animation_mode='ACTIONS',export_frame_range=False)
+bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',export_animation_mode='ACTIONS',export_frame_range=False,
+                          export_vertex_color='ACTIVE' if court else 'MATERIAL')
 assert output.stat().st_size<1_048_576, output.stat().st_size
 print(f'青衫剑客：{triangles} 三角面，{output.stat().st_size} 字节')

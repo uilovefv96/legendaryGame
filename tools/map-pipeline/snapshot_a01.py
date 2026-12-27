@@ -25,12 +25,20 @@ def files():
     for name in ['AGENTS.md', '.gitignore', '.env.example', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'index.html', 'tsconfig.json', 'vite.config.ts']:
         yield web / name
     yield from sorted(web.glob('playwright*.ts'))
+    for name in ['character/README.md', 'character/build_qingshan.py', 'character/court_swordsman.py',
+                 'hunyuan/assets.mjs', 'hunyuan/cli.mjs', 'hunyuan/example.json', 'hunyuan/jobs.mjs',
+                 'hunyuan/pipeline.test.mjs', 'hunyuan/plan.mjs', 'hunyuan/repair_tangents.mjs', 'hunyuan/tokenhub.mjs']:
+        yield repo / 'tools' / name
     # 只带可共享的模板和脚本，绝不递归打包本机 .codex 目录。
     for name in ['README.md', 'AGENTS.md', '.gitignore', '.codex/config.example.toml',
                  'scripts/check-workstation.ps1', '.agents/skills/proto-sync/SKILL.md', '.cbmignore']:
         yield repo / name
     for name in ['blockout.py', 'court-v1.py', 'A01-layout-v1.blend', 'A01-court-v1.blend', 'layers.py']:
         yield assets / 'maps/city/A01' / name
+    # 仅收录本次已保存的评审母版与 CC0 底网。云端任务记录及其余工作目录不随包分发。
+    if '--court' in sys.argv[3:]:
+        yield assets / 'maps/city/A01/props-r4/A01-props-v1.blend'
+        yield assets / 'work/legendary-mpfb-base.obj'
 
 
 def freeze(folder):
@@ -74,8 +82,9 @@ def compare(folder):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('freeze', 'verify', 'compare'):
-        raise SystemExit('用法：python snapshot_a01.py freeze|verify 快照目录，或 compare 代码根目录')
+    if len(sys.argv)<3 or sys.argv[1] not in ('freeze', 'verify', 'compare') or (
+            sys.argv[3:] and not (sys.argv[1]=='freeze' and sys.argv[3:]==['--court'])):
+        raise SystemExit('用法：python snapshot_a01.py freeze 快照目录 [--court]，verify 快照目录，或 compare 代码根目录')
     output = Path(sys.argv[2]).resolve()
     if sys.argv[1] == 'compare':
         compare(output)

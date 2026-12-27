@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>古城门 · 青衫行者</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191917;color:#e6ddca;font:15px system-ui}main{max-width:1920px;margin:auto;padding:1.4vw 2vw}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font:26px SimSun,serif;letter-spacing:.15em;margin:0 auto 0 0}small,a{color:#c1ad8e}nav{margin:18px 0 12px;gap:4px}button{cursor:pointer;font:inherit;background:none;color:inherit;border:1px solid #47433a;padding:7px 13px}button[aria-pressed=true]{background:#793b2a;border-color:#c79e61}button:hover{border-color:#c79e61}img{display:block;width:100%;height:min(73vh,54vw);object-fit:contain;background:#11110f;cursor:pointer}footer{margin-top:12px}strong{margin-right:auto;font-weight:normal;color:#e6c697}
+</style>
+<main>
+<header><h1>古城门 · 青衫行者</h1><small>A01　/　实机候选　·　含 AI 生成场景道具</small><a href="V01.html">镜头对照</a><a href="finish-v1.png">材质参考</a></header>
+<nav aria-label="实拍画面">
+<button id="wide-1920">旧城门</button><button id="props-before">新地图 · 旧角色</button><button id="props-1920">新地图 · 剑客</button><button id="props-2560">1440p</button>
+<button id="sword-idle">持剑</button><button id="sword-walk">行走</button><button id="sword-slash">出剑</button>
+<button id="props-stop-1">院门</button><button id="props-stop-3">狮后</button><button id="props-stop-5">城外</button>
+</nav>
+<img src="props-1920.jpg" alt="青石街实机截图">
+<footer><strong aria-live="polite"></strong><small>点击画面切换新旧角色　·　方向键逐张浏览</small><a id="full" href="props-1920.jpg">查看原图</a></footer>
+</main>
+<script>
+const buttons=[...document.querySelectorAll('button')],image=document.querySelector('img');
+let current=2;
+function show(index){
+  current=(index+buttons.length)%buttons.length;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
+  const button=buttons[current];
+  image.alt=button.textContent;
+  document.querySelector('#full').href=image.src=button.id+'.jpg';
+  document.querySelector('strong').textContent=`${image.alt}　/　${button.id.startsWith('sword')?'1280 × 720 · 四倍近景':current===3?'2560 × 1440':'1920 × 1080'}`;
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+image.onclick=()=>show(current===2?1:2);
+window.onkeydown=e=>{if(e.key==='ArrowLeft')show(current-1);if(e.key==='ArrowRight')show(current+1)};
+show(current);
+</script>
+</html>

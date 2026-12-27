@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import map from '../../data/a01.json';
 import { pixels } from '../../state/courtNavigation';
 
-export function courtLayers(wide:boolean, fail:()=>void) {
-  const width=wide?map.reviewWidth:map.width;
-  const directory=wide?'/visual-a01':'/assets/maps/a01';
+export function courtLayers(revision:'base'|'wide'|'props', fail:()=>void) {
+  const width=revision==='base'?map.width:map.reviewWidth;
+  const directory={base:'/assets/maps/a01',wide:'/visual-a01',props:'/visual-a01/props'}[revision];
+  const detailed=revision==='props';
   const loader=new THREE.TextureLoader();
   let light:ImageData | undefined;
   let disposed=false;
@@ -12,7 +13,8 @@ export function courtLayers(wide:boolean, fail:()=>void) {
   const texture=(name:string)=>loader.load(`${directory}/${name}.png`, texture=>{
     if (disposed) return;
     const img=texture.image as HTMLImageElement;
-    const scale=name==='light'?4:1;
+    // 彩图使用双倍采样，几何、脚点和相机仍用统一的逻辑像素。
+    const scale = name === 'light' ? 4 : detailed && name === 'scene' ? 0.5 : 1;
     if(img.width*scale!==width || img.height*scale!==map.height){fail(); return}
     loaded++;
     if (name!=='light') return;
@@ -23,8 +25,9 @@ export function courtLayers(wide:boolean, fail:()=>void) {
     ctx.drawImage(img,0,0);
     light=ctx.getImageData(0,0,img.width,img.height);
   },undefined,()=>{if (!disposed) fail()});
-  const color=texture('scene'), ground=texture('floor'), height=texture('height'), lighting=texture('light');
-  color.colorSpace=ground.colorSpace=THREE.SRGBColorSpace;
+  const color=texture('scene'), ground=detailed?null:texture('floor'), height=texture('height'), lighting=texture('light');
+  color.colorSpace=THREE.SRGBColorSpace;
+  if(ground) ground.colorSpace=THREE.SRGBColorSpace;
   height.generateMipmaps=false;
   height.minFilter=THREE.LinearFilter;
   const foot=new THREE.Vector2();
@@ -35,7 +38,8 @@ export function courtLayers(wide:boolean, fail:()=>void) {
   // 将可见表面沿竖直方向投回地面。仅重绘主角附近、基线在脚点前方的像素。
   function layer(front:boolean) {
     const material=new THREE.ShaderMaterial({uniforms,transparent:front,depthWrite:!front,
-      defines:front?{FRONT:1}:{},
+      // 候选图保留墙面本色，只在人物与前景重叠处透出角色，避免在空白区域叠加黑色补底。
+      defines:{...(front?{FRONT:1}:{}),...(detailed?{KEEP_WALL:1}:{})},
       vertexShader:`varying vec2 tex;
         void main(){tex=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader:`varying vec2 tex;
@@ -57,10 +61,16 @@ export function courtLayers(wide:boolean, fail:()=>void) {
           }
           #ifdef FRONT
             else discard;
-            gl_FragColor=vec4(texture2D(colorMap,tex).rgb,1.-fade*.85);
+            #ifdef KEEP_WALL
+              gl_FragColor=vec4(texture2D(colorMap,tex).rgb,1.-fade*.48);
+            #else
+              gl_FragColor=vec4(texture2D(colorMap,tex).rgb,1.-fade*.85);
+            #endif
           #else
             vec3 base=texture2D(colorMap,tex).rgb;
-            if(fade>0.) base=mix(base,texture2D(groundMap,tex).rgb*.08,fade);
+            #ifndef KEEP_WALL
+              if(fade>0.) base=mix(base,texture2D(groundMap,tex).rgb*.08,fade);
+            #endif
             gl_FragColor=vec4(base,1.);
           #endif
           #include <colorspace_fragment>
@@ -71,7 +81,7 @@ export function courtLayers(wide:boolean, fail:()=>void) {
     return mesh;
   }
   const back=layer(false), front=layer(true);
-  return {back,front,get ready(){return loaded===4},update(x:number,y:number){
+  return {back,front,get ready(){return loaded===(detailed?3:4)},update(x:number,y:number){
     // 加宽只影响贴图原点；人物、导航和点击仍使用原始 1440 的中心坐标。
     x+=(width-map.width)/2;
     foot.set(x,y);
@@ -83,6 +93,6 @@ export function courtLayers(wide:boolean, fail:()=>void) {
   },dispose(){
     disposed=true;
     geometry.dispose(); back.material.dispose(); front.material.dispose();
-    for(const tex of [color,ground,height,lighting]) tex.dispose();
+    for(const tex of [color,ground,height,lighting]) tex?.dispose();
   }};
 }

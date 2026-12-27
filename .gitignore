@@ -24,3 +24,6 @@ Thumbs.db
 
 # 本地原始高模资产（200万面/70MB+，减面绑骨后再产出轻量 .glb 进 public/assets/models/）
 assets-raw/
+
+# Blender 后台制作脚本的本地缓存
+__pycache__/

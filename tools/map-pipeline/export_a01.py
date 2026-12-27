@@ -4,14 +4,12 @@ import sys
 import bpy
 
 s = bpy.context.scene
-assert bpy.app.background and Path(bpy.data.filepath).name == 'A01-court-v1.blend'
+assert bpy.app.background and Path(bpy.data.filepath).name in ('A01-court-v1.blend', 'A01-props-v1.blend')
 out = Path(sys.argv[sys.argv.index('--out') + 1]).resolve()
-assert out.is_dir()
+assert out.is_dir() and not any(out.glob('*.png')), '请指定未使用的候选目录'
 assert s.render.resolution_x == 1440 and s.render.resolution_y == 720 and s.camera.data.ortho_scale == 25
 # 只向两侧补画，保持中心、竖向范围、每米像素和高度编码不变。
 if '--wide' in sys.argv:
-    if any(out.glob('*.png')):
-        raise SystemExit('请为宽幅候选指定空目录')
     s.render.resolution_x = 1720
     s.camera.data.ortho_scale = 25 * 1720 / 1440
 meshes = [o for o in s.objects if o.type == 'MESH']
@@ -21,8 +19,16 @@ def render(name):
     s.render.filepath = str(out / (name + '.png'))
     bpy.ops.render.render(write_still=True)
 
-# 完整场景保留真实投影，补底仅保留铺地和路缘。
+# 高精候选仅将彩色全景按双倍采样。导航、高度和受光沿用逻辑像素，避免改变角色尺度。
+if '--detail' in sys.argv:
+    assert '--wide' in sys.argv and Path(bpy.data.filepath).name == 'A01-props-v1.blend'
+    s.render.resolution_x *= 2
+    s.render.resolution_y *= 2
 render('scene')
+if '--detail' in sys.argv:
+    s.render.resolution_x //= 2
+    s.render.resolution_y //= 2
+# 完整场景保留真实投影，补底仅保留铺地和路缘。
 for o in visible:
     o.visible_camera = o.name.startswith(('街面', '路缘'))
 # 建筑内部无入射光，直接隐藏相机射线会留下黑洞。补底单独移除挡光体。

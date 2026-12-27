@@ -10,18 +10,68 @@ for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
     page.on('websocket', socket => {
       if (!socket.url().startsWith('ws://127.0.0.1:15174/')) errors.push(socket.url());
     });
-    for (const lens of ['base', 'wide']) {
-      await page.goto(`/?preview=a01&lens=${lens}&capture=0`, {waitUntil: 'networkidle'});
+    for (const variant of ['base', 'wide', 'props']) {
+      const lens = variant==='props' ? 'wide' : variant;
+      await page.goto(`/?preview=a01&lens=${lens}&art=${variant}&capture=0`, {waitUntil: 'networkidle'});
       const canvas = page.locator('canvas');
       await expect(canvas).toHaveAttribute('data-lens', lens);
+      await expect(canvas).toHaveAttribute('data-art', variant==='props'?'props':'original');
       const ratio = Number(await canvas.getAttribute('data-height-ratio'));
       if (lens === 'wide') expect(ratio).toBeCloseTo(.1, 4);
       else expect(ratio).toBeGreaterThan(.11);
-      await page.screenshot({path:info.outputPath(`${lens}-${width}.jpg`),quality:94});
+      await page.screenshot({path:info.outputPath(`${variant}-${width}.jpg`),quality:94});
     }
     expect(errors).toEqual([]);
   });
 }
+
+test('候选版院门、狮后和高墙站位，禁止加载原始道具模型', async ({page}, info) => {
+  await page.setViewportSize({width:1920, height:1080});
+  const requests = new Set<string>();
+  page.on('request', request => requests.add(new URL(request.url()).pathname));
+  for (const capture of [1,3,5]) {
+    await page.goto(`/?preview=a01&art=props&capture=${capture}`, {waitUntil:'networkidle'});
+    await expect(page.locator('canvas')).toHaveAttribute('data-art','props');
+    await page.screenshot({path:info.outputPath(`props-stop-${capture}.jpg`),quality:94});
+  }
+  for (const layer of ['scene','height','light']) {
+    expect(requests.has(`/visual-a01/props/${layer}.png`)).toBe(true);
+  }
+  expect(requests.has('/visual-a01/props/floor.png')).toBe(false);
+  expect(requests.has('/visual-a01/props/swordsman.glb')).toBe(true);
+  expect(requests.has('/assets/models/props/qingfrost-sword.glb')).toBe(false);
+  expect([...requests].filter(path=>/prop-(stone-lion|silk-lantern)|\/source\/hunyuan/.test(path))).toEqual([]);
+  await page.goto('/?preview=a01&art=props', {waitUntil:'networkidle'});
+  await page.getByRole('button',{name:'往返演示'}).click();
+  await expect(page.getByRole('button',{name:'院门'})).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button',{name:'往返演示'})).toBeVisible();
+  await page.getByRole('link',{name:'对照旧版'}).click();
+  await expect(page.getByRole('link',{name:'石狮与灯笼'})).toBeVisible();
+});
+
+test('青衫剑客近景、走停、持剑与演武收势', async ({page}, info) => {
+  await page.setViewportSize({width:1280,height:720});
+  const canvas = page.locator('canvas');
+  for (const pose of ['idle','walk','slash']) {
+    await page.goto(`/?preview=a01&art=props&capture=0&pose=${pose}`, {waitUntil:'networkidle'});
+    await expect(canvas).toHaveAttribute('data-art','props');
+    await expect(canvas).toHaveAttribute('data-action',pose==='slash'?'attack':pose);
+    await page.screenshot({path:info.outputPath(`sword-${pose}.jpg`),quality:96});
+  }
+  await page.goto('/?preview=a01&art=props',{waitUntil:'networkidle'});
+  await expect(canvas).toHaveAttribute('data-action','idle');
+  await page.getByRole('button',{name:'人物近景'}).click();
+  await page.keyboard.down('KeyD');
+  await expect(canvas).toHaveAttribute('data-action','walk');
+  await page.keyboard.up('KeyD');
+  await expect(canvas).toHaveAttribute('data-action','idle');
+  await page.keyboard.press('KeyJ');
+  await expect(canvas).toHaveAttribute('data-action','attack');
+  await expect(canvas).toHaveAttribute('data-action','idle');
+  await page.getByRole('button',{name:'恢复全景'}).click();
+  await expect(page.getByRole('button',{name:'人物近景'})).toBeVisible();
+});
 
 test('宽镜头离线往返启动与短时帧间隔采样', async ({page}) => {
   await page.setViewportSize({width:1920, height:1080});
