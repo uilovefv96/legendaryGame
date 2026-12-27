@@ -154,7 +154,7 @@ export interface WorldCombatEngine {
   hitstopLeft: number;
   blocked: number;
   blockFlash: number;
-  /** 执行普通三段连击（J）或突进斩（K），返回命中与刀光结果。 */
+  /** 执行普通三段连击（J）或突进斩（1），返回命中与刀光结果。 */
   performHeroStrike(
     kind: 'combo' | 'dash',
     heroPos: StreetPoint,

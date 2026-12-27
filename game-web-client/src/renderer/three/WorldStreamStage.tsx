@@ -50,6 +50,7 @@ import {
   type WorldPropPrefabId,
 } from './worldPropsCatalog';
 import { createWorldCombatEngine } from './worldCombat';
+import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
@@ -444,7 +445,7 @@ export function WorldStreamStage() {
     let qingshanElapsed = 0;
     let qingshanCycle = 0;
     let qingshanSeconds = 0;
-    type StrikeIntent = { mode: 'combo' | 'dash'; yaw: number; targetId?: string };
+    type StrikeIntent = { mode: 'combo' | 'dash'; yaw: number; targetId?: string; comboStep: number; cue: MotionCue };
     let pendingStrike: (StrikeIntent & { committed: boolean }) | null = null;
     const strikeQueue: StrikeIntent[] = [];
     const qingshanGait = rehearsalGait();
@@ -559,7 +560,17 @@ export function WorldStreamStage() {
         yaw = mapVelocityToYaw(targetEnemy.pos.x - px, (targetEnemy.pos.y - py) * Math.SQRT2, yaw);
       }
 
-      const intent: StrikeIntent = { mode, yaw, targetId: targetEnemy?.template.id };
+      const queuedComboOffset = (pendingStrike ? 1 : 0) + strikeQueue.length;
+      const comboStep = mode === 'combo'
+        ? ((combat.comboStep + 1 + queuedComboOffset - 1) % 3) + 1
+        : 1;
+      const intent: StrikeIntent = {
+        mode,
+        yaw,
+        targetId: targetEnemy?.template.id,
+        comboStep,
+        cue: getWorldMotionCue(mode, comboStep),
+      };
       // 动作接触前允许继续按键，按下顺序进入短队列，保证拔剑后的三连不会丢招。
       if (qingshanAction || pendingStrike) {
         if (mode === 'combo' && strikeQueue.length < 3) strikeQueue.push(intent);
@@ -890,7 +901,7 @@ export function WorldStreamStage() {
           const phase = Math.min(1, qingshanElapsed / qingshanHero.duration(qingshanAction));
           qingshanHero.sample(qingshanAction, phase);
           // 动画接触前不结算伤害，也不先改世界坐标；突进位移在同一接触窗口执行。
-          if (pendingStrike && !pendingStrike.committed && qingshanAction === 'Attack' && phase >= .52) {
+          if (pendingStrike && !pendingStrike.committed && qingshanAction === 'Attack' && isMotionContactPhase(pendingStrike.cue, phase)) {
             const dirX = Math.sin(pendingStrike.yaw), dirY = Math.cos(pendingStrike.yaw);
             // 突进只走到目标身前，避免近身目标被冲到身后而落在攻击扇区之外。
             const target = pendingStrike.targetId
@@ -907,6 +918,7 @@ export function WorldStreamStage() {
               px = next.x; py = next.y;
             }
             const result = combat.performHeroStrike(pendingStrike.mode, { x: px, y: py }, pendingStrike.yaw, {
+              step: pendingStrike.comboStep,
               clear: (from, to) => isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to),
               blade: false,
             });
