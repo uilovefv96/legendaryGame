@@ -136,3 +136,27 @@ test('独立地图编辑器 P0 打开 A01 并通过双端同源导出校验', as
 
   expect(errors).toEqual([]);
 });
+
+test('大世界 1024 分块流式加载与跨区 LRU 回收', async ({page}, info) => {
+  await page.setViewportSize({width:1280, height:720});
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+
+  await page.goto('/?preview=world', {waitUntil:'networkidle'});
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-active-chunk', 'c0_r0');
+
+  // 初始只按视口流式缓存，不一次性加载全部 12 块
+  const initialCached = Number(await canvas.getAttribute('data-cached-chunks'));
+  expect(initialCached).toBeGreaterThan(0);
+  expect(initialCached).toBeLessThan(12);
+
+  // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
+  await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();
+  await expect(canvas).toHaveAttribute('data-active-chunk', 'c3_r2');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-evicted-chunks'))).toBeGreaterThan(0);
+  await page.screenshot({path:info.outputPath('world-chunk-streaming.jpg'),quality:92});
+
+  expect(errors).toEqual([]);
+});

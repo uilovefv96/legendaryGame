@@ -12,12 +12,18 @@ const DevMapEditor =
   import.meta.env.DEV && params.get('editor') === 'map'
     ? lazy(() => import('./editor/MapEditorApp'))
     : null;
+const WorldStreamPreview =
+  params.get('preview') === 'world' ? lazy(() => import('./renderer/three/WorldStreamStage')) : null;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {DevMapEditor ? (
       <Suspense fallback={null}>
         <DevMapEditor />
+      </Suspense>
+    ) : WorldStreamPreview ? (
+      <Suspense fallback={null}>
+        <WorldStreamPreview />
       </Suspense>
     ) : params.get('preview') === 'a01' ? (
       <CourtStage />
