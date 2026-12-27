@@ -146,11 +146,13 @@ test('大世界 1024 分块流式加载与跨区 LRU 回收', async ({page}, inf
   await page.goto('/?preview=world', {waitUntil:'networkidle'});
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c0_r0');
+  await expect(canvas).toHaveAttribute('data-nav-version', /^A01-props-r4-[0-9a-f]{8}$/);
 
   // 初始只按视口流式缓存，不一次性加载全部 12 块
   const initialCached = Number(await canvas.getAttribute('data-cached-chunks'));
   expect(initialCached).toBeGreaterThan(0);
   expect(initialCached).toBeLessThan(12);
+  await page.screenshot({path:info.outputPath('world-a01-integrated.jpg'),quality:92});
 
   // 跨区切到远郊 c3_r2，验证活跃块切换且触发 LRU 淘汰释放远端旧块
   await page.getByRole('button', {name:'远郊练级 (c3_r2)'}).click();

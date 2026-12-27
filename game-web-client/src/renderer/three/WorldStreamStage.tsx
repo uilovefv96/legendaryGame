@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import type { StreetPoint } from '../../state/streetNavigation';
+import { applyIndependentLightTint, computeActorLightTint } from './courtCrowd';
+import { MAX_COURT_ACTORS, sampleLightFromBuffer } from './courtLayers';
 import { mapVelocityToYaw } from './ThreeActorLayer';
 import { createSlantedShadowTexture } from './ThreeWorldActors';
-import { applyWuxiaPose, createWuxiaRig } from './wuxiaRig';
+import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
 import {
   CHUNK_LOD_PIXELS,
   WorldChunkStreamCache,
@@ -10,55 +13,45 @@ import {
   type ChunkCoord,
   type ChunkLod,
   type ChunkStreamStats,
-  type WorldChunkGridConfig,
 } from './worldChunkManager';
+import {
+  createDefaultWorldManifest,
+  createWorldRouter,
+  isWorldPointWalkable,
+  isWorldSegmentClear,
+  type WorldChunkManifestEntry,
+  type WorldStreamManifest,
+  type WorldZoneBiome,
+} from './worldManifest';
 import '../../styles/court.css';
-
-const WORLD_GRID: WorldChunkGridConfig = {
-  chunkSize: 1024,
-  cols: 4,
-  rows: 3,
-  preloadMargin: 1,
-  maxCachedChunks: 8,
-};
-
-const WORLD_W = WORLD_GRID.cols * WORLD_GRID.chunkSize;
-const WORLD_H = WORLD_GRID.rows * WORLD_GRID.chunkSize;
-
-type ZoneBiome = 'city-gate' | 'official-road' | 'bamboo-stream' | 'wild-woods';
-
-function getChunkBiome(col: number, row: number): { biome: ZoneBiome; title: string } {
-  if (col <= 1 && row === 0) return { biome: 'city-gate', title: 'A01 · 古城门主街' };
-  if (col >= 2 && row === 0) return { biome: 'official-road', title: '城郊官道' };
-  if (row === 1 && col >= 1 && col <= 2) return { biome: 'bamboo-stream', title: 'B01 · 竹溪石桥' };
-  return { biome: 'wild-woods', title: '寒林练级区' };
-}
 
 /**
  * 程序化生成 512 / 1024 / 2048 档位无缝分块纹理（作为 B01 烘图合入前的可交互流式占位块）。
- * 严格使用 ClampToEdgeWrapping 与无缝周期噪声，保证相邻 1024 块拼接处零黑线、零跳位。
+ * 严格使用 ClampToEdgeWrapping 与无缝周期网格，保证相邻 1024 块拼接处零黑线、零跳位。
  */
-function createProceduralChunkTexture(coord: ChunkCoord, lod: ChunkLod, showGrid: boolean): THREE.CanvasTexture {
-  const px = Math.min(1024, CHUNK_LOD_PIXELS[lod]); // 预览程序块画布封顶 1024，避免无头浏览器离线生成卡顿
+function createProceduralChunkTexture(
+  entry: WorldChunkManifestEntry,
+  coord: ChunkCoord,
+  lod: ChunkLod,
+  showGrid: boolean
+): THREE.CanvasTexture {
+  const px = Math.min(1024, CHUNK_LOD_PIXELS[lod]);
   const canvas = document.createElement('canvas');
   canvas.width = px;
   canvas.height = px;
   const ctx = canvas.getContext('2d')!;
-  const { biome, title } = getChunkBiome(coord.col, coord.row);
 
-  // 基础低饱和国风底色（与 A01 青灰石板 / B01 深青竹溪色调对齐）
-  const baseFill: Record<ZoneBiome, string> = {
+  const baseFill: Record<WorldZoneBiome, string> = {
     'city-gate': '#59554d',
     'official-road': '#5c584e',
     'bamboo-stream': '#3e4e47',
     'wild-woods': '#464d42',
   };
-  ctx.fillStyle = baseFill[biome];
+  ctx.fillStyle = baseFill[entry.biome];
   ctx.fillRect(0, 0, px, px);
 
-  // 无缝斜向石板 / 官道铺装纹理（周期严格整除块边长，跨块接缝严丝合缝）
   const step = px / 16;
-  ctx.strokeStyle = biome === 'city-gate' ? 'rgba(32, 30, 26, 0.34)' : 'rgba(28, 34, 30, 0.24)';
+  ctx.strokeStyle = entry.biome === 'city-gate' ? 'rgba(32, 30, 26, 0.34)' : 'rgba(28, 34, 30, 0.24)';
   ctx.lineWidth = Math.max(1, px / 512);
   for (let i = -16; i <= 32; i++) {
     ctx.beginPath();
@@ -72,9 +65,9 @@ function createProceduralChunkTexture(coord: ChunkCoord, lod: ChunkLod, showGrid
     ctx.stroke();
   }
 
-  // 主干斜向官道（贯通整个 4×3 大世界，方便斜向跨块巡游验收）
+  // 贯通城郊官道
   ctx.save();
-  ctx.strokeStyle = biome === 'city-gate' ? 'rgba(128, 122, 108, 0.55)' : 'rgba(116, 106, 88, 0.48)';
+  ctx.strokeStyle = entry.biome === 'city-gate' ? 'rgba(128, 122, 108, 0.55)' : 'rgba(116, 106, 88, 0.48)';
   ctx.lineWidth = px * 0.22;
   ctx.beginPath();
   ctx.moveTo(-px * 0.1, -px * 0.1);
@@ -82,35 +75,29 @@ function createProceduralChunkTexture(coord: ChunkCoord, lod: ChunkLod, showGrid
   ctx.stroke();
   ctx.restore();
 
-  // B01 竹溪区绘制深青溪流带与石桥面
-  if (biome === 'bamboo-stream') {
-    ctx.fillStyle = 'rgba(32, 68, 74, 0.72)';
-    ctx.beginPath();
-    ctx.moveTo(0, px * 0.72);
-    ctx.quadraticCurveTo(px * 0.5, px * 0.38, px, px * 0.58);
-    ctx.lineTo(px, px * 0.86);
-    ctx.quadraticCurveTo(px * 0.5, px * 0.66, 0, px * 0.96);
-    ctx.closePath();
-    ctx.fill();
-
-    // 青石拱桥面
-    ctx.fillStyle = '#7b766c';
-    ctx.fillRect(px * 0.38, px * 0.36, px * 0.24, px * 0.34);
-    ctx.strokeStyle = '#3c3831';
-    ctx.lineWidth = Math.max(2, px / 256);
-    ctx.strokeRect(px * 0.38, px * 0.36, px * 0.24, px * 0.34);
+  // B01 竹溪石桥：与 worldManifest 中的深水区阻挡和石桥通道 1:1 对齐
+  if (entry.biome === 'bamboo-stream') {
+    ctx.fillStyle = 'rgba(28, 66, 74, 0.78)';
+    ctx.fillRect(0, px * 0.44, px, px * 0.24);
+    if (coord.col === 1 && coord.row === 1) {
+      // 青石桥面（对应 x ∈ [1410, 1660] -> 块内 [386, 636]）
+      ctx.fillStyle = '#857f74';
+      ctx.fillRect(px * 0.377, px * 0.36, px * 0.244, px * 0.38);
+      ctx.strokeStyle = '#3d3932';
+      ctx.lineWidth = Math.max(2, px / 256);
+      ctx.strokeRect(px * 0.377, px * 0.36, px * 0.244, px * 0.38);
+    }
   }
 
-  // 可选调试边界线与块标签（关闭时完全无缝）
   if (showGrid) {
     ctx.strokeStyle = 'rgba(243, 198, 105, 0.65)';
     ctx.lineWidth = Math.max(2, px / 256);
     ctx.strokeRect(1, 1, px - 2, px - 2);
     ctx.fillStyle = 'rgba(24, 20, 16, 0.75)';
-    ctx.fillRect(16, 16, 280, 44);
+    ctx.fillRect(16, 16, 300, 44);
     ctx.fillStyle = '#f5dfae';
     ctx.font = `bold ${Math.max(14, px / 36)}px Consolas, monospace`;
-    ctx.fillText(`${coord.key} · ${title} (${CHUNK_LOD_PIXELS[lod]}px)`, 26, 44);
+    ctx.fillText(`${coord.key} · ${entry.title} (${CHUNK_LOD_PIXELS[lod]}px)`, 26, 44);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -128,16 +115,39 @@ interface ChunkMeshResource {
   texture: THREE.Texture;
 }
 
+interface RoamingNpc {
+  anchor: THREE.Group;
+  rig: WuxiaRig;
+  shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  pos: StreetPoint;
+  waypoints: StreetPoint[];
+  wpIndex: number;
+  path: StreetPoint[];
+  yaw: number;
+  walkPhase: number;
+  idlePhase: number;
+  light: number;
+  speed: number;
+}
+
 /**
- * 大世界 1024 标准块流式无缝漫游舞台（为 S3 连续城郊提前打通引擎底座）。
+ * 大世界 1024 标准块流式无缝漫游舞台（三大底座合龙版）：
+ * - 直接消费地图编辑器 P0 导出的同源 ClientMapExport 与跨块清单；
+ * - 真实 A01 分层图（scene + height + light）与城郊/竹溪 1024 标准块混挂，多角色前景遮挡与独立受光无缝生效；
+ * - 支持跨块多边形避障寻路、WASD 防穿墙、LRU 纹理回收、LOD 精度切换与暮色天光。
  */
 export function WorldStreamStage() {
+  const manifest = useMemo<WorldStreamManifest>(() => createDefaultWorldManifest(), []);
+  const router = useMemo(() => createWorldRouter(manifest), [manifest]);
+  const a01NavVersion = manifest.navVersions.A01 ?? '';
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [lod, setLod] = useState<ChunkLod>('standard');
   const [showGrid, setShowGrid] = useState(true);
   const [dusk, setDusk] = useState(false);
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
+  const [blockedHint, setBlockedHint] = useState('');
   const [stats, setStats] = useState<ChunkStreamStats>({
     lod: 'standard',
     lodPixels: 1024,
@@ -155,6 +165,7 @@ export function WorldStreamStage() {
   const cruiseRef = useRef(cruise);
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
+  const routeToRef = useRef<(x: number, y: number) => void>(() => {});
 
   lodRef.current = lod;
   showGridRef.current = showGrid;
@@ -165,6 +176,9 @@ export function WorldStreamStage() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const worldW = manifest.grid.cols * manifest.grid.chunkSize;
+    const worldH = manifest.grid.rows * manifest.grid.chunkSize;
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -181,30 +195,139 @@ export function WorldStreamStage() {
     const chunkGroup = new THREE.Group();
     scene.add(chunkGroup);
 
-    const chunkGeo = new THREE.PlaneGeometry(WORLD_GRID.chunkSize, WORLD_GRID.chunkSize);
-    const cache = new WorldChunkStreamCache<ChunkMeshResource>(WORLD_GRID, lodRef.current);
-
+    const chunkGeo = new THREE.PlaneGeometry(manifest.grid.chunkSize, manifest.grid.chunkSize);
+    const cache = new WorldChunkStreamCache<ChunkMeshResource>(manifest.grid, lodRef.current);
     let appliedGridFlag = showGridRef.current;
 
-    // 尝试异步加载真实 A01 贴图覆写 c0_r0 块（展示真实烘图与程序块的无缝混挂能力）
+    // 加载已挂载真实分层图（A01）的底图、高度遮挡图与光照参考图
+    const a01Chunk = manifest.chunks['c0_r0'];
+    const a01W = a01Chunk?.sourceWidth ?? 1720;
+    const a01H = a01Chunk?.sourceHeight ?? 720;
+    const a01OffX = a01Chunk?.sourceOffsetX ?? 0;
+    const a01OffY = a01Chunk?.sourceOffsetY ?? 120;
+    const a01Rise = a01Chunk?.heightRisePx ?? 480;
+
+    let a01LightData: ImageData | null = null;
     const texLoader = new THREE.TextureLoader();
-    let a01RealTex: THREE.Texture | null = null;
-    texLoader.load('/visual-a01/props/scene.png', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = THREE.ClampToEdgeWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      a01RealTex = tex;
-    });
+    const a01Feet = Array.from({ length: MAX_COURT_ACTORS }, () => new THREE.Vector2(-9999, -9999));
+
+    const a01SceneTex = a01Chunk?.sceneUrl ? texLoader.load(a01Chunk.sceneUrl) : null;
+    if (a01SceneTex) a01SceneTex.colorSpace = THREE.SRGBColorSpace;
+
+    const a01HeightTex = a01Chunk?.heightUrl ? texLoader.load(a01Chunk.heightUrl) : null;
+    if (a01HeightTex) {
+      a01HeightTex.generateMipmaps = false;
+      a01HeightTex.minFilter = THREE.LinearFilter;
+    }
+
+    const a01LightTex = a01Chunk?.lightUrl
+      ? texLoader.load(a01Chunk.lightUrl, (tex) => {
+          const img = tex.image as HTMLImageElement;
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const ctx = c.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          a01LightData = ctx.getImageData(0, 0, img.width, img.height);
+        })
+      : null;
+
+    // A01 真实底图与多角色前景遮挡叠层（挂在大世界空间对应位置，人物跨入 A01 自动生效真实遮挡）
+    const a01Geo = new THREE.PlaneGeometry(a01W, a01H);
+    const a01BackMat = a01SceneTex
+      ? new THREE.MeshBasicMaterial({ map: a01SceneTex, depthWrite: true })
+      : null;
+    const a01BackMesh = a01BackMat ? new THREE.Mesh(a01Geo, a01BackMat) : null;
+    if (a01BackMesh) {
+      a01BackMesh.position.set(a01OffX + a01W / 2, -(a01OffY + a01H / 2), -200);
+      scene.add(a01BackMesh);
+    }
+
+    const a01FrontUniforms = {
+      colorMap: { value: a01SceneTex },
+      heightMap: { value: a01HeightTex },
+      size: { value: new THREE.Vector2(a01W, a01H) },
+      feet: { value: a01Feet },
+      footCount: { value: 0 },
+      rise: { value: a01Rise },
+      stature: { value: 72 },
+    };
+    const a01FrontMat =
+      a01SceneTex && a01HeightTex
+        ? new THREE.ShaderMaterial({
+            uniforms: a01FrontUniforms,
+            transparent: true,
+            depthWrite: false,
+            defines: { MAX_ACTORS: MAX_COURT_ACTORS },
+            vertexShader: `varying vec2 tex;
+              void main(){tex=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader: `varying vec2 tex;
+              uniform sampler2D colorMap,heightMap;
+              uniform vec2 size;
+              uniform vec2 feet[MAX_ACTORS];
+              uniform int footCount;
+              uniform float rise,stature;
+              void main(){
+                vec2 pixelPos = vec2(tex.x, 1. - tex.y) * size;
+                float fade = 0.;
+                bool occluded = false;
+                float lift = -1.;
+                for (int i = 0; i < MAX_ACTORS; i++) {
+                  if (i >= footCount) break;
+                  vec2 delta = (pixelPos - feet[i]) / stature;
+                  float radius = length((delta + vec2(0., .42)) / vec2(1.15, 1.32));
+                  if (radius < 1.6) {
+                    if (lift < 0.) lift = texture2D(heightMap, tex).r * rise;
+                    if (lift > 3. && delta.y * stature + lift > 1.5) {
+                      occluded = true;
+                      float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, lift / stature);
+                      fade = max(fade, actorFade);
+                    }
+                  }
+                }
+                if (!occluded) discard;
+                gl_FragColor = vec4(texture2D(colorMap, tex).rgb, 1. - fade * .48);
+                #include <colorspace_fragment>
+              }`,
+          })
+        : null;
+    const a01FrontMesh = a01FrontMat ? new THREE.Mesh(a01Geo, a01FrontMat) : null;
+    if (a01FrontMesh) {
+      a01FrontMesh.position.set(a01OffX + a01W / 2, -(a01OffY + a01H / 2), 600);
+      a01FrontMesh.renderOrder = 1000;
+      scene.add(a01FrontMesh);
+    }
+
+    /** 按大世界任意脚点独立采样光照（A01 区域读真实 light.png，城郊/竹溪平滑过渡自然日光）。 */
+    const sampleWorldLight = (wx: number, wy: number): number => {
+      if (
+        a01LightData &&
+        wx >= a01OffX &&
+        wx <= a01OffX + a01W &&
+        wy >= a01OffY &&
+        wy <= a01OffY + a01H
+      ) {
+        return sampleLightFromBuffer(
+          a01LightData.data,
+          a01LightData.width,
+          a01LightData.height,
+          wx - a01OffX,
+          wy - a01OffY,
+          a01W,
+          a01H
+        );
+      }
+      return 0.88;
+    };
 
     const loadChunk = (coord: ChunkCoord, targetLod: ChunkLod): ChunkMeshResource => {
-      const useRealA01 = coord.col === 0 && coord.row === 0 && a01RealTex && !showGridRef.current;
-      const texture = useRealA01 ? a01RealTex! : createProceduralChunkTexture(coord, targetLod, showGridRef.current);
+      const entry = manifest.chunks[coord.key];
+      const texture = createProceduralChunkTexture(entry, coord, targetLod, showGridRef.current);
       const mat = new THREE.MeshBasicMaterial({ map: texture, depthWrite: true });
       const mesh = new THREE.Mesh(chunkGeo, mat);
-      // 世界坐标 X 向右，Y 向下（Three.js 渲染平面 Y 向上取反）
       mesh.position.set(
-        coord.col * WORLD_GRID.chunkSize + WORLD_GRID.chunkSize / 2,
-        -(coord.row * WORLD_GRID.chunkSize + WORLD_GRID.chunkSize / 2),
+        coord.col * manifest.grid.chunkSize + manifest.grid.chunkSize / 2,
+        -(coord.row * manifest.grid.chunkSize + manifest.grid.chunkSize / 2),
         -400
       );
       chunkGroup.add(mesh);
@@ -214,30 +337,66 @@ export function WorldStreamStage() {
     const disposeChunk = (res: ChunkMeshResource) => {
       chunkGroup.remove(res.mesh);
       res.mesh.material.dispose();
-      if (res.texture !== a01RealTex) {
-        res.texture.dispose();
-      }
+      res.texture.dispose();
     };
 
-    // 主角实体（只读复用 wuxiaRig，不触碰人物线源码）
-    const heroAnchor = new THREE.Group();
-    const heroRig = createWuxiaRig('hero');
-    heroRig.root.scale.setScalar(72 / 1.85);
+    // 主角与 2 名跨块巡逻 NPC（均独立受光 + 参与 A01 多角色前景遮挡）
     const shadowTex = createSlantedShadowTexture();
     const shadowGeo = new THREE.PlaneGeometry(46, 32);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: shadowTex,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false,
-    });
-    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-    shadowMesh.rotation.set(-Math.PI / 2, 0, -0.38);
-    shadowMesh.position.set(10, 0.5, 8);
-    heroAnchor.add(shadowMesh, heroRig.root);
-    scene.add(heroAnchor);
 
-    // 轻量化微风飘尘/落叶粒子（贴合城郊生态）
+    const createActorNode = (theme: ActorRigTheme) => {
+      const anchor = new THREE.Group();
+      const rig = createWuxiaRig(theme);
+      rig.root.scale.setScalar(72 / 1.85);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      });
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+      shadow.rotation.set(-Math.PI / 2, 0, -0.38);
+      shadow.position.set(10, 0.5, 8);
+      anchor.add(shadow, rig.root);
+      scene.add(anchor);
+      return { anchor, rig, shadow };
+    };
+
+    const hero = createActorNode('hero');
+    const npcs: RoamingNpc[] = [
+      {
+        ...createActorNode('enemy'),
+        pos: { x: 860, y: 480 },
+        waypoints: [
+          { x: 860, y: 480 },
+          { x: 1180, y: 860 },
+        ],
+        wpIndex: 0,
+        path: [],
+        yaw: 0.5,
+        walkPhase: 0,
+        idlePhase: 0,
+        light: 1,
+        speed: 140,
+      },
+      {
+        ...createActorNode('ally'),
+        pos: { x: 1535, y: 1320 },
+        waypoints: [
+          { x: 1535, y: 1320 },
+          { x: 1535, y: 1840 },
+        ],
+        wpIndex: 0,
+        path: [],
+        yaw: 0.2,
+        walkPhase: 0,
+        idlePhase: 1.2,
+        light: 1,
+        speed: 160,
+      },
+    ];
+
+    // 轻量化微风飘尘粒子
     const moteCount = 48;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
@@ -268,25 +427,46 @@ export function WorldStreamStage() {
     };
     resize();
 
-    let px = 480;
-    let py = 460;
-    let targetPt: { x: number; y: number } | null = null;
+    let px = 860;
+    let py = 480;
+    let heroPath: StreetPoint[] = [];
     let yaw = 0.6;
     let walkPhase = 0;
     let idlePhase = 0;
+    let heroLight = 1;
     let duskBlend = 0;
     const keys = new Set<string>();
 
+    const planHeroRoute = (destX: number, destY: number) => {
+      const clamped: StreetPoint = {
+        x: THREE.MathUtils.clamp(destX, 64, worldW - 64),
+        y: THREE.MathUtils.clamp(destY, 64, worldH - 64),
+      };
+      const nextPath = router({ x: px, y: py }, clamped);
+      if (nextPath.length > 0) {
+        heroPath = nextPath;
+        setBlockedHint('');
+      } else {
+        setBlockedHint('目标点落在阻挡区/深水区或不可达');
+      }
+    };
+
     teleportRef.current = (nx: number, ny: number) => {
-      px = THREE.MathUtils.clamp(nx, 64, WORLD_W - 64);
-      py = THREE.MathUtils.clamp(ny, 64, WORLD_H - 64);
-      targetPt = null;
+      px = THREE.MathUtils.clamp(nx, 64, worldW - 64);
+      py = THREE.MathUtils.clamp(ny, 64, worldH - 64);
+      heroPath = [];
+      setBlockedHint('');
+    };
+    routeToRef.current = (nx: number, ny: number) => {
+      if (cruiseRef.current) setCruise(false);
+      planHeroRoute(nx, ny);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         keys.add(e.code);
-        targetPt = null;
+        heroPath = [];
+        setBlockedHint('');
         if (cruiseRef.current) setCruise(false);
       }
     };
@@ -294,11 +474,8 @@ export function WorldStreamStage() {
     const onClick = (e: MouseEvent) => {
       const wx = camera.position.x + (e.offsetX - viewW / 2) / camera.zoom;
       const wy = -camera.position.y + (e.offsetY - viewH / 2) / camera.zoom;
-      targetPt = {
-        x: THREE.MathUtils.clamp(wx, 64, WORLD_W - 64),
-        y: THREE.MathUtils.clamp(wy, 64, WORLD_H - 64),
-      };
       if (cruiseRef.current) setCruise(false);
+      planHeroRoute(wx, wy);
     };
 
     window.addEventListener('resize', resize);
@@ -314,7 +491,6 @@ export function WorldStreamStage() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // 切换 LOD 或调试线时主动清空旧缓存，触发按需重加载
       if (cache.currentLod !== lodRef.current) {
         cache.setLod(lodRef.current, disposeChunk);
       }
@@ -333,34 +509,40 @@ export function WorldStreamStage() {
 
       if (vx !== 0 || vy !== 0) {
         const len = Math.hypot(vx, vy);
-        px = THREE.MathUtils.clamp(px + (vx / len) * speed * dt, 64, WORLD_W - 64);
-        py = THREE.MathUtils.clamp(py + (vy / len) * speed * dt, 64, WORLD_H - 64);
-      } else if (cruiseRef.current) {
-        // 斜向跨块巡游：从 (480, 460) 沿官道斜穿至 (3560, 2600) 后折返
-        const destX = px < WORLD_W - 420 ? WORLD_W - 360 : 480;
-        const destY = py < WORLD_H - 420 ? WORLD_H - 360 : 460;
-        const dx = destX - px;
-        const dy = destY - py;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 8) {
-          vx = dx / dist;
-          vy = dy / dist;
-          px += vx * speed * 1.15 * dt;
-          py += vy * speed * 1.15 * dt;
+        const stepX = (vx / len) * speed * dt;
+        const stepY = (vy / len) * speed * dt;
+        const cur: StreetPoint = { x: px, y: py };
+        const candidates: StreetPoint[] = [
+          { x: px + stepX, y: py + stepY },
+          { x: px + stepX, y: py },
+          { x: px, y: py + stepY },
+        ];
+        const valid = candidates.find((c) => isWorldPointWalkable(manifest, c) && isWorldSegmentClear(manifest, cur, c));
+        if (valid) {
+          px = valid.x;
+          py = valid.y;
         }
-      } else if (targetPt) {
-        const dx = targetPt.x - px;
-        const dy = targetPt.y - py;
-        const dist = Math.hypot(dx, dy);
-        if (dist <= speed * dt) {
-          px = targetPt.x;
-          py = targetPt.y;
-          targetPt = null;
-        } else {
-          vx = dx / dist;
-          vy = dy / dist;
-          px += vx * speed * dt;
-          py += vy * speed * dt;
+      } else {
+        if (cruiseRef.current && heroPath.length === 0) {
+          const dest = px < 2200 ? { x: 3520, y: 2580 } : { x: 860, y: 480 };
+          heroPath = router({ x: px, y: py }, dest);
+        }
+        if (heroPath.length > 0) {
+          const next = heroPath[0];
+          const dx = next.x - px;
+          const dy = next.y - py;
+          const dist = Math.hypot(dx, dy);
+          const step = speed * dt;
+          if (dist <= step) {
+            px = next.x;
+            py = next.y;
+            heroPath.shift();
+          } else {
+            vx = dx / dist;
+            vy = dy / dist;
+            px += vx * step;
+            py += vy * step;
+          }
         }
       }
 
@@ -372,16 +554,75 @@ export function WorldStreamStage() {
         idlePhase += dt * 2.2;
       }
 
+      const blend = 1 - Math.exp(-dt * 9);
+      heroLight += (sampleWorldLight(px, py) - heroLight) * blend;
+      hero.anchor.position.set(px, -py, 20 + py * 0.01);
+      hero.rig.root.rotation.y = yaw;
+      applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
+      applyIndependentLightTint(hero.rig.root, heroLight);
+      hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
+
+      // 更新跨块巡逻 NPC（各自独立受光 + 收集脚点参与 A01 前景遮挡）
+      const activeFeet: Array<{ x: number; y: number }> = [{ x: px, y: py }];
+      for (const npc of npcs) {
+        if (npc.path.length === 0) {
+          npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+          npc.path = router(npc.pos, npc.waypoints[npc.wpIndex]);
+        }
+        let nvx = 0;
+        let nvy = 0;
+        if (npc.path.length > 0) {
+          const dest = npc.path[0];
+          const dx = dest.x - npc.pos.x;
+          const dy = dest.y - npc.pos.y;
+          const dist = Math.hypot(dx, dy);
+          const step = npc.speed * dt;
+          if (dist <= step) {
+            npc.pos = { ...dest };
+            npc.path.shift();
+          } else {
+            nvx = dx / dist;
+            nvy = dy / dist;
+            npc.pos.x += nvx * step;
+            npc.pos.y += nvy * step;
+          }
+        }
+        const nMoving = Math.hypot(nvx, nvy) > 0.01;
+        if (nMoving) {
+          npc.yaw = mapVelocityToYaw(nvx, nvy, npc.yaw);
+          npc.walkPhase += dt * 7.2;
+        } else {
+          npc.idlePhase += dt * 2.0;
+        }
+        npc.light += (sampleWorldLight(npc.pos.x, npc.pos.y) - npc.light) * blend;
+        npc.anchor.position.set(npc.pos.x, -npc.pos.y, 20 + npc.pos.y * 0.01);
+        npc.rig.root.rotation.y = npc.yaw;
+        applyWuxiaPose(npc.rig, nMoving ? 'walk' : 'idle', nMoving ? npc.walkPhase : npc.idlePhase);
+        applyIndependentLightTint(npc.rig.root, npc.light);
+        npc.shadow.material.opacity = computeActorLightTint(npc.light).shadowOpacity;
+        activeFeet.push({ x: npc.pos.x, y: npc.pos.y });
+      }
+
+      // 将所有在 A01 真实分层范围内的角色脚点喂给多角色前景遮挡 Shader
+      let a01FootCount = 0;
+      for (const f of activeFeet) {
+        if (a01FootCount >= MAX_COURT_ACTORS) break;
+        if (f.x >= a01OffX - 120 && f.x <= a01OffX + a01W + 120 && f.y >= a01OffY - 120 && f.y <= a01OffY + a01H + 120) {
+          a01Feet[a01FootCount].set(f.x - a01OffX, f.y - a01OffY);
+          a01FootCount++;
+        }
+      }
+      a01FrontUniforms.footCount.value = a01FootCount;
+
       camera.zoom = zoomRef.current;
       camera.updateProjectionMatrix();
       const halfW = viewW / 2 / camera.zoom;
       const halfH = viewH / 2 / camera.zoom;
-      const camX = THREE.MathUtils.clamp(px, Math.min(halfW, WORLD_W / 2), Math.max(halfW, WORLD_W - halfW));
-      const camY = THREE.MathUtils.clamp(py, Math.min(halfH, WORLD_H / 2), Math.max(halfH, WORLD_H - halfH));
+      const camX = THREE.MathUtils.clamp(px, Math.min(halfW, worldW / 2), Math.max(halfW, worldW - halfW));
+      const camY = THREE.MathUtils.clamp(py, Math.min(halfH, worldH / 2), Math.max(halfH, worldH - halfH));
       camera.position.x = camX;
       camera.position.y = -camY;
 
-      // 流式同步视口块：自动加载可见块 + 缓冲环，淘汰超出上限的远端块
       const nextStats = cache.syncViewport(
         {
           minX: camX - halfW,
@@ -396,13 +637,11 @@ export function WorldStreamStage() {
         disposeChunk
       );
 
-      // 动态昼夜色温平滑过渡
       duskBlend += ((duskRef.current ? 1 : 0) - duskBlend) * (1 - Math.exp(-dt * 4));
       sun.color.setRGB(1, 0.94 - duskBlend * 0.24, 0.86 - duskBlend * 0.36);
       sun.intensity = 1.6 - duskBlend * 0.55;
       sky.intensity = 1.35 - duskBlend * 0.45;
 
-      // 微风粒子随相机平移并飘动
       motes.position.set(camX, -camY, 0);
       const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < moteCount; i++) {
@@ -414,22 +653,19 @@ export function WorldStreamStage() {
       }
       posAttr.needsUpdate = true;
 
-      heroAnchor.position.set(px, -py, 20);
-      heroRig.root.rotation.y = yaw;
-      applyWuxiaPose(heroRig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
-
       renderer.render(scene, camera);
 
       if (now - lastStatsReport > 120) {
         lastStatsReport = now;
-        const cur = worldPointToChunk(px, py, WORLD_GRID.chunkSize);
-        const zone = getChunkBiome(cur.col, cur.row);
-        setCurrentZone(`${zone.title} (${cur.key})`);
+        const cur = worldPointToChunk(px, py, manifest.grid.chunkSize);
+        const entry = manifest.chunks[cur.key];
+        setCurrentZone(`${entry?.title ?? cur.key} (${cur.key})`);
         setStats(nextStats);
         canvas.dataset.visibleChunks = String(nextStats.visibleCount);
         canvas.dataset.cachedChunks = String(nextStats.cachedCount);
         canvas.dataset.evictedChunks = String(nextStats.totalEvicted);
         canvas.dataset.activeChunk = cur.key;
+        canvas.dataset.navVersion = a01NavVersion;
       }
 
       raf = requestAnimationFrame(frame);
@@ -444,16 +680,20 @@ export function WorldStreamStage() {
       window.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('click', onClick);
       cache.clear(disposeChunk);
-      a01RealTex?.dispose();
+      a01SceneTex?.dispose();
+      a01HeightTex?.dispose();
+      a01LightTex?.dispose();
+      a01Geo.dispose();
+      a01BackMat?.dispose();
+      a01FrontMat?.dispose();
       chunkGeo.dispose();
       shadowGeo.dispose();
-      shadowMat.dispose();
       shadowTex.dispose();
       moteGeo.dispose();
       moteMat.dispose();
       renderer.dispose();
     };
-  }, []);
+  }, [a01NavVersion, manifest, router]);
 
   return (
     <main className="court">
@@ -462,17 +702,22 @@ export function WorldStreamStage() {
         大世界 1024 分块流式引擎
         <a href="?preview=a01&art=props">返回古城门</a>
         {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
-        <small> · {currentZone} · 可见 {stats.visibleCount} 块 / 缓存 {stats.cachedCount} / 淘汰 {stats.totalEvicted}</small>
+        <small>
+          {' '}
+          · {currentZone} · 可见 {stats.visibleCount} 块 / 缓存 {stats.cachedCount} / 淘汰 {stats.totalEvicted} · 导航{' '}
+          {a01NavVersion}
+        </small>
       </header>
       <nav aria-label="大世界流式控制">
         <div role="status">
-          当前精度 {stats.lodPixels}px · 活跃块 [{stats.activeKeys.join(', ')}] · 点击地面或 WASD 跨块漫游
+          {blockedHint ||
+            `当前精度 ${stats.lodPixels}px · 活跃块 [${stats.activeKeys.join(', ')}] · 点击地面自动跨块避障寻路`}
         </div>
         <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
-          {cruise ? '停止斜向巡游' : '斜向跨块巡游'}
+          {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
         </button>
-        <button onClick={() => teleportRef.current(480, 460)}>城门区 (c0_r0)</button>
-        <button onClick={() => teleportRef.current(1650, 1520)}>竹溪石桥 (c1_r1)</button>
+        <button onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
+        <button onClick={() => routeToRef.current(1535, 1580)}>寻路至石桥 (c1_r1)</button>
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
         <button aria-pressed={zoomPreset === 0.8} onClick={() => setZoomPreset(0.8)}>0.8×</button>
         <button aria-pressed={zoomPreset === 1} onClick={() => setZoomPreset(1)}>1.0×</button>
