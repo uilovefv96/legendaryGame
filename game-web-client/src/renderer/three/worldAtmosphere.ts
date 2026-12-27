@@ -95,6 +95,72 @@ export function computeTimeOfDayLighting(phase: number): TimeOfDayLighting {
 }
 
 /**
+ * 纯函数：在连续时辰光照基础上叠加晴雪天气氛围（保持白昼清冷雪色、寒水冷调与夜间灯笼暖对比）。
+ * @param phase 连续时辰相位（0 = 白昼, 1 = 暮色, 2 = 夜间）
+ * @param snowAmount 积雪覆盖度（0 ~ 1）
+ */
+export function computeSnowyAtmosphereLighting(phase: number, snowAmount: number): TimeOfDayLighting {
+  const base = computeTimeOfDayLighting(phase);
+  const snow = THREE.MathUtils.clamp(snowAmount, 0, 1);
+  if (snow <= 0.0001) return base;
+
+  const p = THREE.MathUtils.clamp(phase, 0, 2);
+  // 夜间权重：用于保持夜间灯笼暖光与冷雪天光的戏剧对比，避免夜间被雪面漫反射冲淡灯火
+  const nightWeight = THREE.MathUtils.clamp((p - 0.6) / 1.4, 0, 1);
+  const dayWeight = 1 - nightWeight;
+
+  const sunColor: [number, number, number] = [
+    THREE.MathUtils.lerp(base.sunColor[0], 0.82 - nightWeight * 0.24, snow * 0.65),
+    THREE.MathUtils.lerp(base.sunColor[1], 0.89 - nightWeight * 0.18, snow * 0.55),
+    THREE.MathUtils.lerp(base.sunColor[2], 0.99, snow * 0.7),
+  ];
+
+  // 雪天漫反射补亮天光，同时保留暮/夜的主光层次
+  const sunIntensity = base.sunIntensity * THREE.MathUtils.lerp(1, 0.88 + dayWeight * 0.04, snow);
+  const skyIntensity = base.skyIntensity * THREE.MathUtils.lerp(1, 1.12 - nightWeight * 0.08, snow);
+
+  // 环境光向清冷蓝灰雪天微调，夜间压低暖偏以凸显灯笼暖光对比
+  const targetAmbient: [number, number, number] = [
+    THREE.MathUtils.lerp(0.92, 0.50, nightWeight),
+    THREE.MathUtils.lerp(0.95, 0.61, nightWeight),
+    THREE.MathUtils.lerp(1.02, 0.88, nightWeight),
+  ];
+  const ambientTint: [number, number, number] = [
+    THREE.MathUtils.lerp(base.ambientTint[0], targetAmbient[0], snow * 0.72),
+    THREE.MathUtils.lerp(base.ambientTint[1], targetAmbient[1], snow * 0.72),
+    THREE.MathUtils.lerp(base.ambientTint[2], targetAmbient[2], snow * 0.72),
+  ];
+
+  // 寒水冷色：白昼偏清冽冰青，暮夜偏深邃寒碧
+  const coldWater: [number, number, number] = [
+    THREE.MathUtils.lerp(0.18, 0.09, nightWeight),
+    THREE.MathUtils.lerp(0.42, 0.21, nightWeight),
+    THREE.MathUtils.lerp(0.52, 0.34, nightWeight),
+  ];
+  const waterTint: [number, number, number] = [
+    THREE.MathUtils.lerp(base.waterTint[0], coldWater[0], snow * 0.82),
+    THREE.MathUtils.lerp(base.waterTint[1], coldWater[1], snow * 0.82),
+    THREE.MathUtils.lerp(base.waterTint[2], coldWater[2], snow * 0.82),
+  ];
+
+  // 暮色雪天略早亮灯，夜间稳稳保留满额灯笼暖光对比
+  const lanternFactor = THREE.MathUtils.clamp(
+    base.lanternFactor + snow * (p > 0.35 && p < 1.85 ? 0.08 : 0),
+    0,
+    1
+  );
+
+  return {
+    sunColor,
+    sunIntensity,
+    skyIntensity,
+    ambientTint,
+    lanternFactor,
+    waterTint,
+  };
+}
+
+/**
  * 纯函数：计算角色在某大世界脚点处获得的夜间灯笼暖光补光量（0 ~ 0.45）。
  * 支持传入隔墙可见性检测回调 `isLineClear`，确保隔墙绝不串光。
  */

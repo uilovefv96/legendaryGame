@@ -180,14 +180,38 @@ function buildModular(cliArgs) {
   ]);
 }
 
-function validateCharacter() {
+function validateCharacter(cliArgs = []) {
   run('python', ['-m', 'unittest', join(import.meta.dirname, 'test_character_pipeline.py')]);
+  let targetPreset = null;
+  for (let i = 0; i < cliArgs.length; i++) {
+    if (cliArgs[i] === '--preset') targetPreset = cliArgs[++i];
+    else throw new Error(`validate-character 不支持参数: ${cliArgs[i]}`);
+  }
+  const presets = targetPreset ? [targetPreset] : ['male_01', 'female_01'];
+  for (const preset of presets) {
+    const slug = preset.replace('_', '-');
+    const pubDir = join(web, 'visual-a01', `modular-${slug}`);
+    const manifestFile = join(pubDir, 'manifest.json');
+    if (!existsSync(manifestFile)) continue;
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+    check(manifest.bodyPreset === preset, `${manifestFile} bodyPreset 不一致: ${manifest.bodyPreset} !== ${preset}`);
+    for (const [partId, entry] of Object.entries(manifest.parts || {})) {
+      const glbPath = join(pubDir, entry.file);
+      const stats = inspectGlb(readBounded(glbPath, 2 * MiB));
+      const limit = entry.kind === 'base' ? 1800000 : 600000;
+      check(stats.bytes <= limit, `${preset}/${partId} 体积超限: ${stats.bytes} > ${limit}`);
+    }
+    console.log(`[asset-pipeline] modular-${slug} 校验通过:`, {
+      parts: Object.keys(manifest.parts || {}).length,
+      roles: Object.keys(manifest.roles || {}).length,
+    });
+  }
 }
 
 function main() {
   if (command === 'base-body') return buildBaseBody(args);
   if (command === 'build-modular') return buildModular(args);
-  if (command === 'validate-character') return validateCharacter();
+  if (command === 'validate-character') return validateCharacter(args);
   if (refined) check(['bake','optimize','validate','preview'].includes(command),'评审样例只开放本地重建、校验和预览');
   if (['bake','optimize','validate','preview'].includes(command)) check(!args.length,'本地操作仅支持可选参数 --v2 至 --v5');
   if (['generate','rig','animate','inspect','resume','status','plan'].includes(command)) {

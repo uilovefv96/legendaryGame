@@ -3,12 +3,13 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   CHARACTER_CONTRACT,
   EQUIPMENT_CATALOG,
-  MODULAR_ASSETS_BASE_URL,
-  validateCharacterRecipe,
+  getModularPartUrl,
+  validateModularRecipe,
   type CharacterRecipeV1,
+  type ModularBodyPresetId,
   type ModularSlotId,
   type ModularValidationResult,
-} from '../../data/characterModular';
+} from '../../data/modularCatalog';
 
 export type WorkbenchPoseMode = 'idle' | 'walk' | 'ready';
 
@@ -31,20 +32,58 @@ export interface AssembledModularCharacter {
 const loader = new GLTFLoader();
 const gltfCache = new Map<string, Promise<GLTF>>();
 
-function loadCachedGltf(relativeFile: string): Promise<GLTF> {
-  const url = `${MODULAR_ASSETS_BASE_URL}${relativeFile}`;
+function loadCachedGltf(url: string): Promise<GLTF> {
   let pending = gltfCache.get(url);
   if (!pending) {
-    pending = loader.loadAsync(url);
+    pending = loader.loadAsync(url).catch((err) => {
+      gltfCache.delete(url);
+      throw err;
+    });
     gltfCache.set(url, pending);
   }
   return pending;
 }
 
-function disposeObject3DResources(root: THREE.Object3D): void {
+const MATERIAL_TEXTURE_SLOTS = [
+  'map',
+  'normalMap',
+  'roughnessMap',
+  'metalnessMap',
+  'emissiveMap',
+  'aoMap',
+  'alphaMap',
+] as const;
+
+function collectMaterialTextures(root: THREE.Object3D): Set<THREE.Texture> {
+  const textures = new Set<THREE.Texture>();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (!m) continue;
+      const record = m as unknown as Record<string, unknown>;
+      for (const slot of MATERIAL_TEXTURE_SLOTS) {
+        const val = record[slot];
+        if (val instanceof THREE.Texture) {
+          textures.add(val);
+        }
+      }
+    }
+  });
+  return textures;
+}
+
+function disposeObject3DResources(
+  root: THREE.Object3D,
+  ownedTextures?: ReadonlySet<THREE.Texture>
+): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
+  const skeletons = new Set<THREE.Skeleton>();
   root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+      skeletons.add(obj.skeleton);
+    }
     if (obj instanceof THREE.Mesh) {
       if (obj.geometry) geometries.add(obj.geometry);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -53,8 +92,12 @@ function disposeObject3DResources(root: THREE.Object3D): void {
       }
     }
   });
+  for (const s of skeletons) s.dispose();
   for (const g of geometries) g.dispose();
   for (const m of materials) m.dispose();
+  if (ownedTextures) {
+    for (const t of ownedTextures) t.dispose();
+  }
 }
 
 /** 克隆单个蒙皮网格并将其绑定到素体唯一的共享 Skeleton（按骨名一一重映射）。 */
@@ -128,7 +171,8 @@ function ensureContractSockets(
   root: THREE.Group,
   boneMap: Map<string, THREE.Bone>,
   sockets: Map<string, THREE.Object3D>,
-  socketAxesHelpers: THREE.AxesHelper[]
+  socketAxesHelpers: THREE.AxesHelper[],
+  bodyPreset: ModularBodyPresetId
 ): void {
   root.updateMatrixWorld(true);
   const socketSpecs = CHARACTER_CONTRACT.sockets as Record<
@@ -137,12 +181,13 @@ function ensureContractSockets(
   >;
 
   // 角色世界空间中相对父骨原点的精确挂点偏移（米，+X 角色左，+Y 向上，+Z 朝前）
+  const offsetScale = bodyPreset === 'female_01' ? 1.66 / 1.75 : 1.0;
   const worldOffsetsBySocket: Record<string, [number, number, number]> = {
-    Socket_HeadGear: [0.0, 0.095, 0.005],
-    Socket_RightHandGrip: [-0.045, -0.055, 0.015],
-    Socket_LeftHandGrip: [0.045, -0.055, 0.015],
-    Socket_LeftWaistScabbard: [0.185, -0.02, 0.01],
-    Socket_BackWeapon: [0.0, 0.05, -0.14],
+    Socket_HeadGear: [0.0, 0.095 * offsetScale, 0.005],
+    Socket_RightHandGrip: [-0.045 * offsetScale, -0.055 * offsetScale, 0.015],
+    Socket_LeftHandGrip: [0.045 * offsetScale, -0.055 * offsetScale, 0.015],
+    Socket_LeftWaistScabbard: [0.185 * offsetScale, -0.02, 0.01],
+    Socket_BackWeapon: [0.0, 0.05 * offsetScale, -0.14 * offsetScale],
   };
 
   for (const [socketName, spec] of Object.entries(socketSpecs)) {
@@ -180,22 +225,29 @@ function ensureContractSockets(
 }
 
 /**
- * 按 JSON 外观配方动态拼装写实模块化角色：
+ * 按 JSON 外观配方动态拼装写实模块化角色（兼容 Male_01 / Female_01 与跨清单 Socket 挂件）：
  * - 1 份 MPFB2 53 骨基础素体 + 唯一共享骨架；
  * - 全部蒙皮衣装（长袍/甲胄/裤子/靴子/披风）重绑定到同一套骨骼；
- * - 全部刚性挂件（束发/斗笠/铁盔/直剑/佩刀/剑鞘）挂接到标准 Socket_* 节点。
+ * - 全部刚性挂件（束发/斗笠/铁盔/直剑/混元剑/佩刀/剑鞘）挂接到标准 Socket_* 节点。
  */
 export async function assembleModularCharacter(
   recipe: CharacterRecipeV1
 ): Promise<AssembledModularCharacter> {
-  const validation = validateCharacterRecipe(recipe);
-  const bodyPartId = recipe.slots.body || 'body_male_01';
+  const bodyPreset: ModularBodyPresetId =
+    recipe.bodyPreset === 'female_01' || recipe.slots.body === 'body_female_01'
+      ? 'female_01'
+      : 'male_01';
+  const validation = validateModularRecipe(recipe);
+  const bodyPartId = recipe.slots.body || (bodyPreset === 'female_01' ? 'body_female_01' : 'body_male_01');
   const bodyMeta = EQUIPMENT_CATALOG.parts[bodyPartId];
-  if (!bodyMeta) {
-    throw new Error(`无法加载基础素体: ${bodyPartId}`);
+  const bodyUrl = getModularPartUrl(bodyPreset, bodyPartId);
+  if (!bodyMeta || !bodyUrl) {
+    throw new Error(`无法加载基础素体: ${bodyPartId} (${bodyPreset})`);
   }
 
-  const bodyGltf = await loader.loadAsync(`${MODULAR_ASSETS_BASE_URL}${bodyMeta.file}`);
+  const bodyGltf = await loader.loadAsync(bodyUrl);
+  // 仅登记本次独占加载的基础素体纹理，销毁时安全释放，不误伤 gltfCache 共享部件纹理
+  const ownedBodyTextures = collectMaterialTextures(bodyGltf.scene);
   const root = new THREE.Group();
   root.name = `ModularRole_${recipe.id}`;
   root.add(bodyGltf.scene);
@@ -246,7 +298,7 @@ export async function assembleModularCharacter(
   const sharedSkeleton = baseMesh.skeleton;
 
   // 确保全部 5 个契约挂点均挂载且对齐角色世界轴（不受 gltf-transform prune 影响）
-  ensureContractSockets(root, boneMap, sockets, socketAxesHelpers);
+  ensureContractSockets(root, boneMap, sockets, socketAxesHelpers, bodyPreset);
 
   const occludedSet = new Set<ModularSlotId>(validation.occludedSlots);
   const attachPromises: Array<Promise<void>> = [];
@@ -255,11 +307,12 @@ export async function assembleModularCharacter(
     const partId = recipe.slots[slot];
     if (!partId || occludedSet.has(slot)) continue;
     const partMeta = EQUIPMENT_CATALOG.parts[partId];
-    if (!partMeta) continue;
+    const partUrl = getModularPartUrl(bodyPreset, partId);
+    if (!partMeta || !partUrl) continue;
 
     attachPromises.push(
       (async () => {
-        const gltf = await loadCachedGltf(partMeta.file);
+        const gltf = await loadCachedGltf(partUrl);
         if (partMeta.kind === 'skinned') {
           const skinnedSources: THREE.SkinnedMesh[] = [];
           gltf.scene.traverse((obj) => {
@@ -490,7 +543,7 @@ export async function assembleModularCharacter(
         h.geometry.dispose();
         (h.material as THREE.Material).dispose();
       }
-      disposeObject3DResources(root);
+      disposeObject3DResources(root, ownedBodyTextures);
     },
   };
 }

@@ -4,7 +4,7 @@ import type { StreetPoint } from '../../state/streetNavigation';
 import { rehearsal, swordsman as qingshanSpec } from '../../data/qingshan';
 import { applyIndependentLightTint, computeActorLightTint } from './courtCrowd';
 import { rehearsalGait } from './courtHero';
-import { MAX_COURT_ACTORS, sampleLightFromBuffer } from './courtLayers';
+import { sampleLightFromBuffer } from './courtLayers';
 import {
   getGraphicsQualityProfile,
   GRAPHICS_QUALITY_ORDER,
@@ -13,7 +13,7 @@ import {
 import type { Swordsman } from './qingshan';
 import { mapVelocityToYaw } from './ThreeActorLayer';
 import { createSlantedShadowTexture } from './ThreeWorldActors';
-import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
+import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme } from './wuxiaRig';
 import {
   DEFAULT_WIND_CONFIG,
   sampleWindField,
@@ -21,12 +21,27 @@ import {
   type WindQualityMode,
 } from './windField';
 import {
-  computeTimeOfDayLighting,
+  computeSnowyAtmosphereLighting,
   createWorldAtmosphereLayer,
   sampleLanternWarmth,
   TIME_OF_DAY_TARGETS,
   type WorldTimeOfDay,
 } from './worldAtmosphere';
+import {
+  createDualStateGroundMaterial,
+  createDualStateOcclusionMaterial,
+  createWeatherState,
+  extractBridgeZonesFromManifest,
+  sampleBridgeElevationPx,
+  smoothActorElevation,
+  stepWeatherState,
+  updateDualStateSnowUniforms,
+  type WeatherStateMode,
+} from './worldWeather';
+import {
+  createWorldWeatherParticles,
+  type WeatherSmokeEmitter,
+} from './worldWeatherParticles';
 import {
   WorldChunkStreamCache,
   worldPointToChunk,
@@ -60,6 +75,11 @@ import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
 import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
+import { ALL_PRESET_CHARACTER_RECIPES, type CharacterRecipeV1 } from '../../data/modularCatalog';
+import { assembleModularCharacter, type AssembledModularCharacter } from './characterAssembler';
+import { createCrowdSimulation } from '../../world/crowdSimulation';
+import type { CrowdInteractableNpc } from '../../world/crowdTypes';
+import { createCrowdRenderer, projectCrowdBubbles } from './crowdRenderer';
 import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
 import {
   WorldHudOverlay,
@@ -73,28 +93,53 @@ import {
   type WuxiaHudShowcaseProps,
   type WuxiaHudTheme,
 } from '../../components/WuxiaHudShowcase';
+import {
+  createHudEventBus,
+  HudAncientShell,
+  type HudBubbleViewItem,
+  type HudDressingOption,
+  type HudNpcDialogueState,
+} from '../../components/hud';
 import '../../styles/court.css';
 
 type WuxiaHudTarget = NonNullable<WuxiaHudShowcaseProps['target']>;
 
+const OCCLUSION_MAX_ACTORS = 16;
+
 interface ChunkMeshResource {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   texture: THREE.Texture;
 }
 
-interface RoamingNpc {
-  anchor: THREE.Group;
-  rig: WuxiaRig;
-  shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  pos: StreetPoint;
-  waypoints: StreetPoint[];
-  wpIndex: number;
-  path: StreetPoint[];
-  yaw: number;
-  walkPhase: number;
-  idlePhase: number;
-  light: number;
-  speed: number;
+/** 根据清单地标、营火摆件与灯源自动推导客栈/茶肆/铁匠铺炊烟发射锚点。 */
+function deriveSmokeEmittersFromManifest(manifest: WorldStreamManifest): WeatherSmokeEmitter[] {
+  const emitters: WeatherSmokeEmitter[] = [];
+  const pushUnique = (emitter: WeatherSmokeEmitter, minSpacing = 140) => {
+    if (emitters.some((e) => Math.hypot(e.x - emitter.x, e.y - emitter.y) < minSpacing)) return;
+    emitters.push(emitter);
+  };
+
+  for (const lm of manifest.landmarks) {
+    if (/客栈|茶|酒|铺|肆|坊|铁|炉|inn|tea|tavern|shop|stall|smithy/i.test(`${lm.id} ${lm.name}`)) {
+      pushUnique({ id: `smoke-lm-${lm.id}`, x: lm.x, y: lm.y, liftPx: 78, intensity: 0.92 });
+    }
+  }
+  for (const prop of manifest.props) {
+    if (prop.prefabId === 'prop-campfire') {
+      pushUnique({ id: `smoke-prop-${prop.id}`, x: prop.x, y: prop.y, liftPx: 22, intensity: 1.15 }, 100);
+    }
+  }
+  for (const lantern of manifest.lanterns) {
+    if (/pavilion|cottage|inn|tea|campfire/i.test(lantern.id)) {
+      pushUnique({ id: `smoke-lt-${lantern.id}`, x: lantern.x, y: lantern.y, liftPx: 84, intensity: 0.85 });
+    }
+  }
+  if (emitters.length === 0) {
+    for (const lm of manifest.landmarks.slice(0, 2)) {
+      pushUnique({ id: `smoke-fallback-${lm.id}`, x: lm.x, y: lm.y, liftPx: 72, intensity: 0.72 });
+    }
+  }
+  return emitters;
 }
 
 /**
@@ -135,7 +180,12 @@ export function WorldStreamStage() {
   const router = useMemo(() => createWorldRouter(manifest), [manifest]);
   const a01NavVersion = manifest.navVersions.A01 ?? Object.values(manifest.navVersions)[0] ?? '';
 
+  // 图集切换请求序号令牌，防止快速切换主城/城郊时旧异步请求回写覆盖最新选择
+  const atlasReqIdRef = useRef(0);
+
   const switchToDefaultSuburb = () => {
+    atlasReqIdRef.current += 1;
+    setAtlasLoading(false);
     setCustomManifest(null);
     setAtlasMode('default');
     setAtlasNotice('');
@@ -143,10 +193,12 @@ export function WorldStreamStage() {
   };
 
   const switchToCityCoreAtlas = async () => {
+    const reqId = ++atlasReqIdRef.current;
     setAtlasLoading(true);
     setAtlasNotice('正在加载临川大主城 (A01~A06)…');
     try {
       const res = await loadCityCoreWorldManifest();
+      if (reqId !== atlasReqIdRef.current) return;
       if (res.manifest) {
         setCustomManifest(res.manifest);
         setAtlasMode('city');
@@ -156,15 +208,19 @@ export function WorldStreamStage() {
         setAtlasNotice(res.errors[0] || `临川大主城加载失败（已就绪 ${res.loadedCount}/6）`);
       }
     } finally {
-      setAtlasLoading(false);
+      if (reqId === atlasReqIdRef.current) {
+        setAtlasLoading(false);
+      }
     }
   };
 
   const switchToSuburbEastAtlas = async () => {
+    const reqId = ++atlasReqIdRef.current;
     setAtlasLoading(true);
     setAtlasNotice('正在加载城郊东线 (B00~B01)…');
     try {
       const res = await loadSuburbEastWorldManifest();
+      if (reqId !== atlasReqIdRef.current) return;
       if (res.manifest) {
         setCustomManifest(res.manifest);
         setAtlasMode('suburb');
@@ -174,18 +230,21 @@ export function WorldStreamStage() {
         setAtlasNotice(res.errors[0] || `城郊东线加载失败（已就绪 ${res.loadedCount}/2）`);
       }
     } finally {
-      setAtlasLoading(false);
+      if (reqId === atlasReqIdRef.current) {
+        setAtlasLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     if (initialAtlasRequest.kind === 'default') return;
     let cancelled = false;
+    const reqId = ++atlasReqIdRef.current;
     setAtlasLoading(true);
     if (initialAtlasRequest.kind === 'city') {
       setAtlasNotice('正在加载临川大主城 (A01~A06)…');
       void loadCityCoreWorldManifest().then((res) => {
-        if (cancelled) return;
+        if (cancelled || reqId !== atlasReqIdRef.current) return;
         setAtlasLoading(false);
         if (res.manifest) {
           setCustomManifest(res.manifest);
@@ -199,7 +258,7 @@ export function WorldStreamStage() {
     } else if (initialAtlasRequest.kind === 'suburb') {
       setAtlasNotice('正在加载城郊东线 (B00~B01)…');
       void loadSuburbEastWorldManifest().then((res) => {
-        if (cancelled) return;
+        if (cancelled || reqId !== atlasReqIdRef.current) return;
         setAtlasLoading(false);
         if (res.manifest) {
           setCustomManifest(res.manifest);
@@ -213,7 +272,7 @@ export function WorldStreamStage() {
     } else if (initialAtlasRequest.kind === 'region') {
       setAtlasNotice(`正在加载区域 ${initialAtlasRequest.url}…`);
       void loadSingleRegionWorldManifest(initialAtlasRequest.url).then((res) => {
-        if (cancelled) return;
+        if (cancelled || reqId !== atlasReqIdRef.current) return;
         setAtlasLoading(false);
         if (res.manifest) {
           setCustomManifest(res.manifest);
@@ -235,13 +294,32 @@ export function WorldStreamStage() {
   const [lod, setLod] = useState<ChunkLod>('standard');
   const [showGrid, setShowGrid] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState<WorldTimeOfDay>('day');
+  const [weatherMode, setWeatherMode] = useState<WeatherStateMode>('clear');
+  const [targetSnowAmount, setTargetSnowAmount] = useState<number>(0);
   const [windMode, setWindMode] = useState<'gust' | 'paused' | 'off'>('gust');
   const [crowdStress, setCrowdStress] = useState(false);
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
   const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
+  const [activeDressingId, setActiveDressingId] = useState<string>('qingshan_swordsman');
+  const [activeDialogue, setActiveDialogue] = useState<HudNpcDialogueState | null>(null);
+  const [crowdBubbles, setCrowdBubbles] = useState<HudBubbleViewItem[]>([]);
   const [perf, setPerf] = useState({ fps: 60, frameMs: 16.7, drawCalls: 0, triangles: 0 });
+  const hudEventBus = useMemo(() => createHudEventBus(), []);
+  const dressingOptions: HudDressingOption[] = useMemo(
+    () =>
+      ALL_PRESET_CHARACTER_RECIPES.map((r) => ({
+        recipeId: r.id,
+        label: r.name,
+        bodyPreset: r.bodyPreset,
+      })),
+    []
+  );
+  const activeDressingRecipe: CharacterRecipeV1 = useMemo(
+    () => ALL_PRESET_CHARACTER_RECIPES.find((r) => r.id === activeDressingId) ?? ALL_PRESET_CHARACTER_RECIPES[0],
+    [activeDressingId]
+  );
   const initialHudTheme: WuxiaHudTheme = useMemo(() => {
     const p = new URLSearchParams(location.search).get('hud');
     return p === 'ink-vellum' ? 'ink-vellum' : 'ebony-bronze';
@@ -307,23 +385,91 @@ export function WorldStreamStage() {
   const lodRef = useRef<ChunkLod>(lod);
   const showGridRef = useRef(showGrid);
   const timeOfDayRef = useRef<WorldTimeOfDay>(timeOfDay);
+  const weatherModeRef = useRef<WeatherStateMode>(weatherMode);
+  const targetSnowAmountRef = useRef<number>(targetSnowAmount);
   const windModeRef = useRef<'gust' | 'paused' | 'off'>(windMode);
   const crowdStressRef = useRef(crowdStress);
   const cruiseRef = useRef(cruise);
   const zoomRef = useRef(zoomPreset);
+  const activeDressingIdRef = useRef<string>(activeDressingId);
+  const activeDressingRecipeRef = useRef<CharacterRecipeV1>(activeDressingRecipe);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
   const routeToRef = useRef<(x: number, y: number) => void>(() => {});
   const heroActionRef = useRef<(mode: 'sheathe' | 'combo' | 'dash') => void>(() => {});
+  const applyHeroDressingRef = useRef<(recipe: CharacterRecipeV1) => void>(() => {});
+  const activeDialogueNpcRef = useRef<CrowdInteractableNpc | null>(null);
   const guardRef = useRef(false);
 
   qualityRef.current = quality;
   lodRef.current = lod;
   showGridRef.current = showGrid;
   timeOfDayRef.current = timeOfDay;
+  weatherModeRef.current = weatherMode;
+  targetSnowAmountRef.current = targetSnowAmount;
   windModeRef.current = windMode;
   crowdStressRef.current = crowdStress;
   cruiseRef.current = cruise;
   zoomRef.current = zoomPreset;
+  activeDressingIdRef.current = activeDressingId;
+  activeDressingRecipeRef.current = activeDressingRecipe;
+
+  useEffect(() => {
+    const offTime = hudEventBus.on('timeOfDay:change', (payload) => {
+      setTimeOfDay(payload.timeOfDay);
+    });
+    const offWeather = hudEventBus.on('weather:change', (payload) => {
+      setWeatherMode(payload.weatherMode);
+      setTargetSnowAmount(payload.snowAmount);
+    });
+    const offDressing = hudEventBus.on('dressing:select', (payload) => {
+      setActiveDressingId(payload.recipeId);
+    });
+    const offDialogueClose = hudEventBus.on('npc:dialogueClose', () => {
+      activeDialogueNpcRef.current = null;
+      setActiveDialogue(null);
+    });
+    const offDialogueOpt = hudEventBus.on('npc:dialogueOption', (payload) => {
+      if (payload.optionId === 'rumor' && activeDialogueNpcRef.current) {
+        const npc = activeDialogueNpcRef.current;
+        const rotated = npc.lines.length > 1 ? [...npc.lines.slice(1), npc.lines[0]] : npc.lines;
+        npc.lines = rotated;
+        setActiveDialogue({
+          npcId: npc.id,
+          name: npc.name,
+          title: npc.title ? `〈${npc.title}〉` : undefined,
+          lines: rotated.slice(0, 3),
+          options: [
+            { id: 'rumor', label: '再听一则传闻', kind: 'rumor' },
+            { id: 'close', label: '告辞离去', kind: 'close' },
+          ],
+        });
+      }
+    });
+    const offWorkbench = hudEventBus.on('workbench:open', (payload) => {
+      if (!import.meta.env.DEV) return;
+      const nextUrl = payload.target === 'character' ? '?preview=character-workbench' : '?editor=map';
+      window.location.assign(nextUrl);
+    });
+    const offAtlas = hudEventBus.on('atlas:switch', (payload) => {
+      if (payload.atlas === 'city') void switchToCityCoreAtlas();
+      else if (payload.atlas === 'suburb') void switchToSuburbEastAtlas();
+      else switchToDefaultSuburb();
+    });
+    return () => {
+      offTime();
+      offWeather();
+      offDressing();
+      offDialogueClose();
+      offDialogueOpt();
+      offWorkbench();
+      offAtlas();
+      hudEventBus.clear();
+    };
+  }, [hudEventBus]);
+
+  useEffect(() => {
+    applyHeroDressingRef.current(activeDressingRecipe);
+  }, [activeDressingRecipe]);
 
   const applyQualityPreset = (next: GraphicsQualityPresetId) => {
     setQuality(next);
@@ -357,13 +503,21 @@ export function WorldStreamStage() {
       hideB01Placeholder: Boolean(manifest.chunks['c1_r1']?.sceneUrl) || manifest.worldId !== 'jianghu-suburb-01',
     });
     scene.add(atmosphere.group);
+
+    // Wave 1 A 线：晴雪/炊烟/薄雾粒子系统 + 双态天气状态机 + 拱桥高差区间
+    let weatherState = createWeatherState(weatherModeRef.current, targetSnowAmountRef.current);
+    const bridgeZones = extractBridgeZonesFromManifest(manifest);
+    const sampleBridgeLift = (wx: number, wy: number) => sampleBridgeElevationPx(wx, wy, bridgeZones);
+    const weatherParticles = createWorldWeatherParticles();
+    weatherParticles.setSmokeEmitters(deriveSmokeEmittersFromManifest(manifest));
+    scene.add(weatherParticles.group);
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
     const chunkGeo = new THREE.PlaneGeometry(manifest.grid.chunkSize, manifest.grid.chunkSize);
     const cache = new WorldChunkStreamCache<ChunkMeshResource>(manifest.grid, lodRef.current);
     let appliedGridFlag = showGridRef.current;
 
-    // 通用多区域分层加载器：自动挂接 manifest.chunks 中所有带真实 sceneUrl/heightUrl/lightUrl 的区域（A01、未来 B01 共用）
+    // 通用多区域分层加载器：自动挂接 manifest.chunks 中所有带真实 sceneUrl/heightUrl/lightUrl 的区域（A01、B00、B01、A01~A06 共用）
     interface MountedRealRegion {
       offX: number;
       offY: number;
@@ -371,8 +525,9 @@ export function WorldStreamStage() {
       height: number;
       lightData: ImageData | null;
       feet: THREE.Vector2[];
-      backMat: THREE.MeshBasicMaterial;
-      frontUniforms: { footCount: { value: number } } | null;
+      mapFeet: THREE.Vector2[];
+      backMat: THREE.ShaderMaterial;
+      frontMat: THREE.ShaderMaterial | null;
       dispose: () => void;
     }
     const texLoader = new THREE.TextureLoader();
@@ -392,15 +547,40 @@ export function WorldStreamStage() {
         heightTex.generateMipmaps = false;
         heightTex.minFilter = THREE.LinearFilter;
       }
+      const feet = Array.from({ length: OCCLUSION_MAX_ACTORS }, () => new THREE.Vector2(-9999, -9999));
+      const mapFeet = Array.from({ length: OCCLUSION_MAX_ACTORS }, () => new THREE.Vector2(-9999, -9999));
+      const backMat = createDualStateGroundMaterial({
+        sceneTex,
+        heightTex,
+        initialSnowAmount: weatherState.snowAmount,
+        worldOriginPx: new THREE.Vector2(rox, roy),
+        worldSizePx: new THREE.Vector2(rw, rh),
+      });
+      const frontMat = heightTex
+        ? createDualStateOcclusionMaterial({
+            sceneTex,
+            heightTex,
+            sizePx: new THREE.Vector2(rw, rh),
+            worldOriginPx: new THREE.Vector2(rox, roy),
+            worldSizePx: new THREE.Vector2(rw, rh),
+            feet,
+            mapFeet,
+            risePx: rise,
+            staturePx: 72,
+            maxActors: OCCLUSION_MAX_ACTORS,
+            initialSnowAmount: weatherState.snowAmount,
+          })
+        : null;
       const region: MountedRealRegion = {
         offX: rox,
         offY: roy,
         width: rw,
         height: rh,
         lightData: null,
-        feet: Array.from({ length: MAX_COURT_ACTORS }, () => new THREE.Vector2(-9999, -9999)),
-        backMat: new THREE.MeshBasicMaterial({ map: sceneTex, depthWrite: true }),
-        frontUniforms: null,
+        feet,
+        mapFeet,
+        backMat,
+        frontMat,
         dispose: () => {},
       };
       const lightTex = chunkEntry.lightUrl
@@ -420,58 +600,8 @@ export function WorldStreamStage() {
       backMesh.position.set(rox + rw / 2, -(roy + rh / 2), -200);
       scene.add(backMesh);
 
-      let frontMat: THREE.ShaderMaterial | null = null;
       let frontMesh: THREE.Mesh | null = null;
-      if (heightTex) {
-        const uniforms = {
-          colorMap: { value: sceneTex },
-          heightMap: { value: heightTex },
-          size: { value: new THREE.Vector2(rw, rh) },
-          feet: { value: region.feet },
-          footCount: { value: 0 },
-          rise: { value: rise },
-          stature: { value: 72 },
-        };
-        region.frontUniforms = uniforms;
-        frontMat = new THREE.ShaderMaterial({
-          uniforms,
-          transparent: true,
-          depthWrite: false,
-          defines: { MAX_ACTORS: MAX_COURT_ACTORS },
-          vertexShader: `varying vec2 tex;
-            void main(){tex=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-          fragmentShader: `varying vec2 tex;
-            uniform sampler2D colorMap,heightMap;
-            uniform vec2 size;
-            uniform vec2 feet[MAX_ACTORS];
-            uniform int footCount;
-            uniform float rise,stature;
-            void main(){
-              vec2 pixelPos = vec2(tex.x, 1. - tex.y) * size;
-              float fade = 0.;
-              bool occluded = false;
-              float lift = -1.;
-              for (int i = 0; i < MAX_ACTORS; i++) {
-                if (i >= footCount) break;
-                vec2 delta = (pixelPos - feet[i]) / stature;
-                float radius = length((delta + vec2(0., .42)) / vec2(1.15, 1.32));
-                if (radius < 1.6) {
-                  if (lift < 0.) lift = texture2D(heightMap, tex).r * rise;
-                  vec2 footUv = clamp(vec2(feet[i].x / size.x, 1. - feet[i].y / size.y), 0., 1.);
-                  float footLift = texture2D(heightMap, footUv).r * rise;
-                  float relLift = lift - footLift;
-                  if (relLift > 10. && delta.y * stature + relLift > 4.) {
-                    occluded = true;
-                    float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, relLift / stature);
-                    fade = max(fade, actorFade);
-                  }
-                }
-              }
-              if (!occluded) discard;
-              gl_FragColor = vec4(texture2D(colorMap, tex).rgb, 1. - fade * .48);
-              #include <colorspace_fragment>
-            }`,
-        });
+      if (frontMat) {
         frontMesh = new THREE.Mesh(geo, frontMat);
         frontMesh.position.set(rox + rw / 2, -(roy + rh / 2), 600);
         frontMesh.renderOrder = 1000;
@@ -517,7 +647,15 @@ export function WorldStreamStage() {
         title: coord.key,
       };
       const texture = createWuxiaChunkTexture(entry, coord, targetLod, showGridRef.current);
-      const mat = new THREE.MeshBasicMaterial({ map: texture, depthWrite: true });
+      const mat = createDualStateGroundMaterial({
+        sceneTex: texture,
+        initialSnowAmount: weatherState.snowAmount,
+        worldOriginPx: new THREE.Vector2(
+          coord.col * manifest.grid.chunkSize,
+          coord.row * manifest.grid.chunkSize
+        ),
+        worldSizePx: new THREE.Vector2(manifest.grid.chunkSize, manifest.grid.chunkSize),
+      });
       const mesh = new THREE.Mesh(chunkGeo, mat);
       mesh.position.set(
         coord.col * manifest.grid.chunkSize + manifest.grid.chunkSize / 2,
@@ -590,6 +728,10 @@ export function WorldStreamStage() {
     // 主角与 2 名跨块巡逻 NPC（均独立受光 + 参与 A01 多角色前景遮挡）
     const shadowTex = createSlantedShadowTexture();
     const shadowGeo = new THREE.PlaneGeometry(46, 32);
+    const createdActorNodes: Array<{
+      rig: ReturnType<typeof createWuxiaRig>;
+      shadowMat: THREE.MeshBasicMaterial;
+    }> = [];
 
     const createActorNode = (theme: ActorRigTheme, recipe?: RoleAppearanceRecipe) => {
       const anchor = new THREE.Group();
@@ -606,11 +748,12 @@ export function WorldStreamStage() {
       shadow.position.set(10, 0.5, 8);
       anchor.add(shadow, rig.root);
       scene.add(anchor);
+      createdActorNodes.push({ rig, shadowMat });
       return { anchor, rig, shadow };
     };
 
     const hero = createActorNode('hero', ROLE_APPEARANCE_RECIPES.qingshanHero);
-    // 开发态动态接入青衫剑客 V5 写实模型（生产包死代码消除，失败时自动保留默认剑客模型）。
+    // 开发态动态接入青衫剑客 V5 写实模型（生产包死代码消除，失败时自动保留默认剑客模型）；同时支持多素体易容换装。
     let qingshanHero: Swordsman | null = null;
     let qingshanDisposed = false;
     let qingshanDrawn = false;
@@ -629,6 +772,71 @@ export function WorldStreamStage() {
     qingshanHolder.scale.setScalar(57.6);
     hero.anchor.add(qingshanHolder);
 
+    const modularHolder = new THREE.Group();
+    modularHolder.rotation.x = Math.PI / 4;
+    modularHolder.scale.setScalar(57.6);
+    hero.anchor.add(modularHolder);
+    let assembledHero: AssembledModularCharacter | null = null;
+    let modularLoadToken = 0;
+    let modularReadyTimer = 0;
+
+    applyHeroDressingRef.current = (recipe: CharacterRecipeV1) => {
+      const token = ++modularLoadToken;
+      canvas.dataset.heroPreset = recipe.bodyPreset;
+      canvas.dataset.heroRecipe = recipe.id;
+
+      if (recipe.id === 'qingshan_swordsman') {
+        if (assembledHero) {
+          modularHolder.remove(assembledHero.root);
+          assembledHero.dispose();
+          assembledHero = null;
+        }
+        hero.rig.root.scale.setScalar(72 / 1.85);
+        if (qingshanHero) {
+          qingshanHero.root.visible = true;
+          hero.rig.root.visible = false;
+          setHeroModelLabel('青衫剑客 V5');
+          canvas.dataset.hero = 'qingshan-v5';
+        } else {
+          hero.rig.root.visible = true;
+          setHeroModelLabel('默认剑客');
+          canvas.dataset.hero = 'fallback';
+        }
+        return;
+      }
+
+      if (qingshanHero) {
+        qingshanHero.root.visible = false;
+      }
+      const presetTag = recipe.bodyPreset === 'female_01' ? 'Female_01' : 'Male_01';
+      hero.rig.root.scale.setScalar((72 / 1.85) * (recipe.bodyPreset === 'female_01' ? 1.66 / 1.75 : 1));
+      hero.rig.root.visible = !assembledHero;
+      setHeroModelLabel(`正在装配 ${recipe.name} (${presetTag})…`);
+
+      void assembleModularCharacter(recipe)
+        .then((assembled) => {
+          if (qingshanDisposed || token !== modularLoadToken) {
+            assembled.dispose();
+            return;
+          }
+          if (assembledHero) {
+            modularHolder.remove(assembledHero.root);
+            assembledHero.dispose();
+          }
+          assembledHero = assembled;
+          modularHolder.add(assembled.root);
+          hero.rig.root.visible = false;
+          setHeroModelLabel(`${recipe.name} (${presetTag})`);
+          canvas.dataset.hero = `${recipe.id}-${recipe.bodyPreset}`;
+        })
+        .catch(() => {
+          if (!qingshanDisposed && token === modularLoadToken) {
+            hero.rig.root.visible = true;
+            setHeroModelLabel(`${recipe.name} (回退模型)`);
+          }
+        });
+    };
+
     if (import.meta.env.DEV) {
       void import('./qingshan')
         .then((m) => m.loadSwordsman('hero', 'v5'))
@@ -639,18 +847,25 @@ export function WorldStreamStage() {
           }
           qingshanHero = instance;
           qingshanHolder.add(instance.root);
-          hero.rig.root.visible = false;
-          setHeroModelLabel('青衫剑客 V5');
-          canvas.dataset.hero = 'qingshan-v5';
+          const usingQingshan = activeDressingIdRef.current === 'qingshan_swordsman';
+          instance.root.visible = usingQingshan;
+          if (usingQingshan) {
+            hero.rig.root.visible = false;
+            setHeroModelLabel('青衫剑客 V5');
+            canvas.dataset.hero = 'qingshan-v5';
+          }
           // 资产仍由同一角色实例装配；失败时保留通用 Attack，不阻塞大世界启动。
           void Promise.all((['fuyun', 'chuanlin', 'huifeng'] as const).map(async (part) => {
             const response = await fetch(`/visual-a01/jian-b1/v5-${part}.json`);
             if (!response.ok) throw new Error(`流云片段 ${part} 加载失败`);
-            instance.installSeriesPart(part, await response.json());
+            const data = await response.json();
+            if (qingshanDisposed) return;
+            instance.installSeriesPart(part, data);
           })).then(() => {
+            if (qingshanDisposed) return;
             liuyunReady = Boolean(instance.series?.ready('fuyun') && instance.series.ready('chuanlin') && instance.series.ready('huifeng'));
           }).catch(() => {
-            liuyunReady = false;
+            if (!qingshanDisposed) liuyunReady = false;
           });
         })
         .catch(() => {
@@ -663,6 +878,11 @@ export function WorldStreamStage() {
       canvas.dataset.hero = 'fallback';
     }
     canvas.dataset.a01Art = a01Art;
+    canvas.dataset.heroPreset = activeDressingRecipeRef.current.bodyPreset;
+    canvas.dataset.heroRecipe = activeDressingRecipeRef.current.id;
+    if (activeDressingIdRef.current !== 'qingshan_swordsman') {
+      applyHeroDressingRef.current(activeDressingRecipeRef.current);
+    }
 
     // 野外山贼/刀客战斗演练引擎与 3D 视觉载体（攻击前摇红圈 + 剑气刀光 + 掉落光柱）
     const combat = createWorldCombatEngine();
@@ -750,8 +970,9 @@ export function WorldStreamStage() {
     });
 
     heroActionRef.current = (mode) => {
+      const useQingshanV5 = Boolean(qingshanHero && activeDressingIdRef.current === 'qingshan_swordsman');
       if (mode === 'sheathe') {
-        if (!qingshanHero || qingshanAction || pendingStrike) return;
+        if (!useQingshanV5 || qingshanAction || pendingStrike) return;
         heroPath = [];
         qingshanAction = !qingshanDrawn ? 'Draw' : 'Sheathe';
         qingshanElapsed = 0;
@@ -794,7 +1015,7 @@ export function WorldStreamStage() {
 
       pendingStrike = { ...intent, committed: false };
       heroPath = [];
-      if (qingshanHero) {
+      if (useQingshanV5) {
         qingshanAction = !qingshanDrawn
           ? 'Draw'
           : liuyunReady && pendingStrike?.mode === 'combo'
@@ -802,6 +1023,7 @@ export function WorldStreamStage() {
             : 'Attack';
         qingshanElapsed = 0;
       } else {
+        if (assembledHero) modularReadyTimer = 0.55;
         const result = combat.performHeroStrike(mode, { x: px, y: py }, yaw, {
           clear: (from, to) => isWorldPointWalkable(manifest, to) && isWorldSegmentClear(manifest, from, to),
           blade: false,
@@ -810,40 +1032,20 @@ export function WorldStreamStage() {
         if (result) lastSkillName = result.skillName;
       }
     };
-    const npcs: RoamingNpc[] = [
-      {
-        ...createActorNode('enemy', ROLE_APPEARANCE_RECIPES.bridgeBandit),
-        pos: { x: 860, y: 480 },
-        waypoints: [
-          { x: 860, y: 480 },
-          { x: 1180, y: 860 },
-        ],
-        wpIndex: 0,
-        path: [],
-        yaw: 0.5,
-        walkPhase: 0,
-        idlePhase: 0,
-        light: 1,
-        speed: 140,
-      },
-      {
-        ...createActorNode('ally', ROLE_APPEARANCE_RECIPES.cityGuard),
-        pos: { x: 1535, y: 1320 },
-        waypoints: [
-          { x: 1535, y: 1320 },
-          { x: 1535, y: 1840 },
-        ],
-        wpIndex: 0,
-        path: [],
-        yaw: 0.2,
-        walkPhase: 0,
-        idlePhase: 1.2,
-        light: 1,
-        speed: 160,
-      },
-    ];
 
-    // 50 人同屏性能压测池（47 名共享几何/材质的江湖侠客，连同主角与 2 名巡逻 NPC 共 50 人）
+    // Wave 1 B 线：20 人市井生态 + 7 只小动物漫游与视野外骨骼冻结（替代旧 2 名硬编码 RoamingNpc）
+    const crowdGroup = new THREE.Group();
+    scene.add(crowdGroup);
+    const crowdSim = createCrowdSimulation(manifest, {
+      router,
+      getElevationPx: sampleBridgeLift,
+    });
+    const crowdRenderer = createCrowdRenderer(crowdGroup, {
+      shadowTex,
+      getElevationPx: sampleBridgeLift,
+    });
+
+    // 50 人同屏性能压测池（47 名共享几何/材质的江湖侠客，连同主角共 50 档位兼容）
     const stressCount = 47;
     const stressBodyGeo = new THREE.CylinderGeometry(10, 14, 52, 6);
     stressBodyGeo.translate(0, 26, 0);
@@ -904,6 +1106,7 @@ export function WorldStreamStage() {
     const spawnPoint = pickManifestSpawnPoint(manifest);
     let px = spawnPoint.x;
     let py = spawnPoint.y;
+    let heroLiftPx = sampleBridgeLift(px, py);
     let heroPath: StreetPoint[] = [];
     let yaw = 0.6;
     let walkPhase = 0;
@@ -914,7 +1117,24 @@ export function WorldStreamStage() {
     let windTimeSec = 0;
     let frameCount = 0;
     let perfWindowStart = performance.now();
+    let latestNearbyNpc: CrowdInteractableNpc | null = null;
     const keys = new Set<string>();
+
+    const openNpcDialogue = (npc: CrowdInteractableNpc) => {
+      const cloned: CrowdInteractableNpc = { ...npc, lines: npc.lines.slice() };
+      activeDialogueNpcRef.current = cloned;
+      setActiveDialogue({
+        npcId: cloned.id,
+        name: cloned.name,
+        title: cloned.title ? `〈${cloned.title}〉` : undefined,
+        lines: cloned.lines.slice(0, 3),
+        options: [
+          { id: 'rumor', label: '打听临川近事', kind: 'rumor' },
+          { id: 'close', label: '告辞离去', kind: 'close' },
+        ],
+      });
+      hudEventBus.emit('npc:interact', { npcId: cloned.id });
+    };
 
     const planHeroRoute = (destX: number, destY: number) => {
       const clamped: StreetPoint = {
@@ -934,6 +1154,7 @@ export function WorldStreamStage() {
     teleportRef.current = (nx: number, ny: number) => {
       px = THREE.MathUtils.clamp(nx, 64, worldW - 64);
       py = THREE.MathUtils.clamp(ny, 64, worldH - 64);
+      heroLiftPx = sampleBridgeLift(px, py);
       heroPath = [];
       setBlockedHint('');
     };
@@ -948,6 +1169,9 @@ export function WorldStreamStage() {
       if (e.code === 'KeyJ' && !e.repeat) heroActionRef.current('combo');
       if (e.code === 'KeyK') { guardRef.current = true; keys.add(e.code); }
       if (e.code === 'Digit1' && !e.repeat) heroActionRef.current('dash');
+      if (e.code === 'KeyE' && !e.repeat && latestNearbyNpc) {
+        openNpcDialogue(latestNearbyNpc);
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         keys.add(e.code);
         heroPath = [];
@@ -959,6 +1183,15 @@ export function WorldStreamStage() {
     const onClick = (e: MouseEvent) => {
       const wx = camera.position.x + (e.offsetX - viewW / 2) / camera.zoom;
       const wy = -camera.position.y + (e.offsetY - viewH / 2) / camera.zoom;
+      const hitNpc = crowdSim.findNpcAtWorldPoint(wx, wy, 56);
+      if (hitNpc) {
+        openNpcDialogue(hitNpc);
+        return;
+      }
+      if (activeDialogueNpcRef.current) {
+        activeDialogueNpcRef.current = null;
+        setActiveDialogue(null);
+      }
       if (cruiseRef.current) setCruise(false);
       planHeroRoute(wx, wy);
     };
@@ -1012,7 +1245,8 @@ export function WorldStreamStage() {
 
       const targetTimePhase = TIME_OF_DAY_TARGETS[timeOfDayRef.current];
       timePhase += (targetTimePhase - timePhase) * (1 - Math.exp(-dt * 3.8));
-      const todLighting = computeTimeOfDayLighting(timePhase);
+      weatherState = stepWeatherState(weatherState, targetSnowAmountRef.current, weatherModeRef.current, rawDt);
+      const todLighting = computeSnowyAtmosphereLighting(timePhase, weatherState.snowAmount);
 
       const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || cruiseRef.current;
       const speed = running ? 420 : 250;
@@ -1104,8 +1338,11 @@ export function WorldStreamStage() {
           )
       );
       heroLight += (heroTargetLight - heroLight) * blend;
-      hero.anchor.position.set(px, -py, 20 + py * 0.01);
-      if (qingshanHero) {
+      heroLiftPx = smoothActorElevation(heroLiftPx, sampleBridgeLift(px, py), rawDt);
+      hero.anchor.position.set(px, -py + heroLiftPx, 20 + py * 0.01);
+
+      const useQingshanV5 = Boolean(qingshanHero && activeDressingIdRef.current === 'qingshan_swordsman');
+      if (useQingshanV5 && qingshanHero) {
         qingshanSeconds += dt;
         const delta = yaw - qingshanHero.root.rotation.y;
         const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
@@ -1204,6 +1441,13 @@ export function WorldStreamStage() {
           trailPoints.length = 0;
         }
         applyIndependentLightTint(qingshanHero.root, heroLight);
+      } else if (assembledHero) {
+        if (modularReadyTimer > 0) modularReadyTimer = Math.max(0, modularReadyTimer - dt);
+        assembledHero.root.rotation.y = yaw;
+        const mPose = modularReadyTimer > 0 ? 'ready' : moving ? 'walk' : 'idle';
+        assembledHero.applyPose(mPose, elapsedSec);
+        applyIndependentLightTint(assembledHero.root, heroLight);
+        trailPoints.length = 0;
       } else {
         hero.rig.root.rotation.y = yaw;
         applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
@@ -1212,7 +1456,7 @@ export function WorldStreamStage() {
       }
 
       for (const point of trailPoints) point.age = Math.min(1, point.age + dt * 4.5);
-      if (shouldRenderMotionTrail(activeProfile.id) && trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
+      if (useQingshanV5 && shouldRenderMotionTrail(activeProfile.id) && trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
         const vertices = buildTrailRibbon(trailPoints, 7);
         trailGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         trailGeometry.computeBoundingSphere();
@@ -1221,66 +1465,64 @@ export function WorldStreamStage() {
       } else {
         trailMesh.visible = false;
       }
-      blockMesh.position.set(px, -py, 42 + py * .01);
+      blockMesh.position.set(px, -py + heroLiftPx, 42 + py * .01);
       blockMesh.scale.setScalar(1 + (1 - combat.blockFlash / .24) * .5);
       blockMaterial.opacity = Math.max(0, combat.blockFlash / .24) * .82;
       hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
 
-      // 更新跨块巡逻 NPC（各自独立受光 + 收集脚点参与 A01 前景遮挡）
-      const activeFeet: Array<{ x: number; y: number }> = [{ x: px, y: py }];
-      for (const npc of npcs) {
-        if (npc.path.length === 0) {
-          npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
-          npc.path = router(npc.pos, npc.waypoints[npc.wpIndex]);
-        }
-        let nvx = 0;
-        let nvy = 0;
-        if (npc.path.length > 0) {
-          const dest = npc.path[0];
-          const dx = dest.x - npc.pos.x;
-          const dy = dest.y - npc.pos.y;
-          const dist = Math.hypot(dx, dy);
-          const step = npc.speed * dt;
-          if (dist <= step) {
-            npc.pos = { ...dest };
-            npc.path.shift();
-          } else {
-            nvx = dx / dist;
-            nvy = dy / dist;
-            npc.pos.x += nvx * step;
-            npc.pos.y += nvy * step;
-          }
-        }
-        const nMoving = Math.hypot(nvx, nvy) > 0.01;
-        if (nMoving) {
-          npc.yaw = mapVelocityToYaw(nvx, nvy, npc.yaw);
-          npc.walkPhase += dt * 7.2;
-        } else {
-          npc.idlePhase += dt * 2.0;
-        }
-        npc.light += (sampleWorldLight(npc.pos.x, npc.pos.y) - npc.light) * blend;
-        npc.anchor.position.set(npc.pos.x, -npc.pos.y, 20 + npc.pos.y * 0.01);
-        npc.rig.root.rotation.y = npc.yaw;
-        applyWuxiaPose(npc.rig, nMoving ? 'walk' : 'idle', nMoving ? npc.walkPhase : npc.idlePhase);
-        applyIndependentLightTint(npc.rig.root, npc.light);
-        npc.shadow.material.opacity = computeActorLightTint(npc.light).shadowOpacity;
-        activeFeet.push({ x: npc.pos.x, y: npc.pos.y });
-      }
+      camera.zoom = zoomRef.current;
+      camera.updateProjectionMatrix();
+      const halfW = viewW / 2 / camera.zoom;
+      const halfH = viewH / 2 / camera.zoom;
+      const camX = THREE.MathUtils.clamp(px, Math.min(halfW, worldW / 2), Math.max(halfW, worldW - halfW));
+      const camY = THREE.MathUtils.clamp(py, Math.min(halfH, worldH / 2), Math.max(halfH, worldH - halfH));
+      camera.position.x = camX;
+      camera.position.y = -camY;
+
+      // 更新 20 人市井人群与小动物（含视野外骨骼冻结与过桥高差同步）
+      const crowdStep = crowdSim.step({
+        dt: rawDt,
+        heroPos: { x: px, y: py },
+        viewport: {
+          minX: camX - halfW,
+          maxX: camX + halfW,
+          minY: camY - halfH,
+          maxY: camY + halfH,
+        },
+        snowAmount: weatherState.snowAmount,
+      });
+      latestNearbyNpc = crowdStep.nearbyInteractable;
+      const crowdRenderResult = crowdRenderer.update(crowdStep.actors, sampleWorldLight, rawDt);
+
+      // 收集主角、野外山贼及最近市井行人脚点（含地面投影与高差抬升），喂给遮挡 Shader
+      const activeFeet: Array<{ x: number; y: number; liftPx: number }> = [
+        { x: px, y: py, liftPx: heroLiftPx },
+      ];
 
       // 更新野外山贼 3D 载体、受击闪白、前摇红圈、剑气刀光与掉落光柱
       combat.enemies.forEach((enemy, idx) => {
         const vis = enemyVisuals[idx];
         vis.anchor.visible = enemy.state !== 'dead';
         if (!vis.anchor.visible) return;
-        vis.anchor.position.set(enemy.pos.x, -enemy.pos.y, 20 + enemy.pos.y * 0.01);
+        const enemyLift = sampleBridgeLift(enemy.pos.x, enemy.pos.y);
+        vis.anchor.position.set(enemy.pos.x, -enemy.pos.y + enemyLift, 20 + enemy.pos.y * 0.01);
         vis.rig.root.rotation.y = enemy.yaw;
         const action = enemy.state === 'chase' ? 'walk' : enemy.state === 'windup' ? 'attack' : 'idle';
         applyWuxiaPose(vis.rig, action, action === 'walk' ? enemy.walkPhase : enemy.idlePhase);
         vis.warnRing.visible = enemy.state === 'windup';
         const enemyLight = enemy.hitFlashTimer > 0 ? 1.55 : sampleWorldLight(enemy.pos.x, enemy.pos.y);
         applyIndependentLightTint(vis.rig.root, Math.min(1, enemyLight));
-        activeFeet.push({ x: enemy.pos.x, y: enemy.pos.y });
+        activeFeet.push({ x: enemy.pos.x, y: enemy.pos.y, liftPx: enemyLift });
       });
+
+      if (crowdRenderResult.feet.length > 0) {
+        const sortedCrowdFeet = crowdRenderResult.feet
+          .slice()
+          .sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py));
+        for (const cf of sortedCrowdFeet) {
+          activeFeet.push(cf);
+        }
+      }
 
       slashMeshes.forEach((mesh, idx) => {
         const s = combat.slashes[idx];
@@ -1303,18 +1545,19 @@ export function WorldStreamStage() {
         mesh.material.opacity = 0.55 + Math.sin(elapsedSec * 5 + idx) * 0.2;
       });
 
-      // 将所有角色脚点喂给每个已挂载真实分层区域的多角色前景遮挡 Shader
+      // 将视觉抬升脚点 feet (-liftPx) 与未抬升地面脚点 mapFeet 分别喂给双态前景遮挡 Shader
       for (const r of mountedRegions) {
-        if (!r.frontUniforms) continue;
+        if (!r.frontMat) continue;
         let count = 0;
         for (const f of activeFeet) {
-          if (count >= MAX_COURT_ACTORS) break;
+          if (count >= OCCLUSION_MAX_ACTORS) break;
           if (f.x >= r.offX - 120 && f.x <= r.offX + r.width + 120 && f.y >= r.offY - 120 && f.y <= r.offY + r.height + 120) {
-            r.feet[count].set(f.x - r.offX, f.y - r.offY);
+            r.feet[count].set(f.x - r.offX, f.y - f.liftPx - r.offY);
+            r.mapFeet[count].set(f.x - r.offX, f.y - r.offY);
             count++;
           }
         }
-        r.frontUniforms.footCount.value = count;
+        r.frontMat.uniforms.footCount.value = count;
       }
 
       // 更新 50 人同屏性能压测池（InstancedMesh 合批，仅增加 2 次 DrawCall）
@@ -1334,15 +1577,6 @@ export function WorldStreamStage() {
         stressHeadInst.instanceMatrix.needsUpdate = true;
       }
 
-      camera.zoom = zoomRef.current;
-      camera.updateProjectionMatrix();
-      const halfW = viewW / 2 / camera.zoom;
-      const halfH = viewH / 2 / camera.zoom;
-      const camX = THREE.MathUtils.clamp(px, Math.min(halfW, worldW / 2), Math.max(halfW, worldW - halfW));
-      const camY = THREE.MathUtils.clamp(py, Math.min(halfH, worldH / 2), Math.max(halfH, worldH - halfH));
-      camera.position.x = camX;
-      camera.position.y = -camY;
-
       const nextStats = cache.syncViewport(
         {
           minX: camX - halfW,
@@ -1360,8 +1594,22 @@ export function WorldStreamStage() {
       sun.color.setRGB(todLighting.sunColor[0], todLighting.sunColor[1], todLighting.sunColor[2]);
       sun.intensity = todLighting.sunIntensity;
       sky.intensity = todLighting.skyIntensity;
+      const snowUniformParams = {
+        snowAmount: weatherState.snowAmount,
+        ambientTint: todLighting.ambientTint,
+        timeSec: elapsedSec,
+      };
       for (const r of mountedRegions) {
-        r.backMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
+        updateDualStateSnowUniforms(r.backMat, snowUniformParams);
+        if (r.frontMat) {
+          updateDualStateSnowUniforms(r.frontMat, snowUniformParams);
+        }
+      }
+      for (const child of chunkGroup.children) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.material instanceof THREE.ShaderMaterial) {
+          updateDualStateSnowUniforms(mesh.material, snowUniformParams);
+        }
       }
       for (const [prefabId, mat] of propMaterials) {
         if (prefabId === 'prop-campfire') {
@@ -1390,8 +1638,21 @@ export function WorldStreamStage() {
         lantern: activeProfile.enableLanternGlow,
         windConfig,
       });
+      weatherParticles.update({
+        dt: rawDt,
+        elapsedSec,
+        cameraCenterX: camX,
+        cameraCenterY: camY,
+        viewportWidth: viewW / camera.zoom,
+        viewportHeight: viewH / camera.zoom,
+        weather: weatherState,
+        windConfig,
+        waterZones: manifest.waterZones,
+        quality: qualityRef.current,
+      });
 
       motes.position.set(camX, -camY, 0);
+      moteMat.opacity = 0.45 * (1 - weatherState.snowfallIntensity * 0.72);
       const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < activeProfile.moteCount; i++) {
         let mx = posAttr.getX(i) + dt * (28 + (i % 5) * 6);
@@ -1404,7 +1665,7 @@ export function WorldStreamStage() {
 
       renderer.render(scene, camera);
 
-      if (now - lastStatsReport > 220) {
+      if (now - lastStatsReport > 200) {
         const elapsedMs = Math.max(1, now - perfWindowStart);
         const fps = Math.round((frameCount * 1000) / elapsedMs);
         const frameMs = Number((elapsedMs / Math.max(1, frameCount)).toFixed(1));
@@ -1431,32 +1692,22 @@ export function WorldStreamStage() {
           sx: viewW / 2 + (wx - camX) * camera.zoom,
           sy: viewH / 2 + (wy - camY) * camera.zoom - lift * camera.zoom,
         });
-        const heroScreen = projectToScreen(px, py);
+        const heroScreen = projectToScreen(px, py, 84 + heroLiftPx);
         const plates: ProjectedNameplate[] = [
           {
             id: 'hero',
-            label: '青衫剑客',
+            label: activeDressingRecipeRef.current.name,
             title: '〈临川游侠〉',
             kind: 'hero' as const,
             screenX: heroScreen.sx,
             screenY: heroScreen.sy,
             hpRatio: combat.heroHp / combat.heroMaxHp,
           },
-          ...npcs.map((n, idx) => {
-            const p = projectToScreen(n.pos.x, n.pos.y);
-            return {
-              id: `npc-${idx}`,
-              label: idx === 0 ? '城门守卫' : '竹溪侠客',
-              kind: (idx === 0 ? 'guard' : 'ally') as 'guard' | 'ally',
-              screenX: p.sx,
-              screenY: p.sy,
-              hpRatio: idx === 0 ? 0.92 : 1,
-            };
-          }),
           ...combat.enemies
             .filter((en) => en.state !== 'dead')
             .map((en) => {
-              const p = projectToScreen(en.pos.x, en.pos.y);
+              const eLift = sampleBridgeLift(en.pos.x, en.pos.y);
+              const p = projectToScreen(en.pos.x, en.pos.y, 84 + eLift);
               return {
                 id: en.template.id,
                 label: en.template.name,
@@ -1471,7 +1722,8 @@ export function WorldStreamStage() {
 
         const floaters: ProjectedFloater[] = combat.floaters.map((fl) => {
           const prog = fl.age / fl.life;
-          const p = projectToScreen(fl.x, fl.y, 48 + prog * 42);
+          const fLift = sampleBridgeLift(fl.x, fl.y);
+          const p = projectToScreen(fl.x, fl.y, 48 + prog * 42 + fLift);
           return {
             id: fl.id,
             text: fl.text,
@@ -1482,6 +1734,16 @@ export function WorldStreamStage() {
             opacity: Math.max(0, 1 - prog * prog),
           };
         });
+
+        setCrowdBubbles(
+          projectCrowdBubbles(crowdStep.bubbles, {
+            camX,
+            camY,
+            zoom: camera.zoom,
+            viewW,
+            viewH,
+          })
+        );
 
         let nearestTarget: WuxiaHudTarget | null = null;
         let nearestDist = 420;
@@ -1518,7 +1780,7 @@ export function WorldStreamStage() {
         setHudState({
           heroPos: { x: px, y: py },
           heroPath: heroPath.slice(),
-          npcPositions: npcs.map((n, idx) => ({ id: `npc-${idx}`, x: n.pos.x, y: n.pos.y })),
+          npcPositions: crowdStep.npcPositions,
           enemyPositions: combat.enemies
             .filter((en) => en.state !== 'dead')
             .map((en) => ({ id: en.template.id, x: en.pos.x, y: en.pos.y })),
@@ -1546,14 +1808,23 @@ export function WorldStreamStage() {
         canvas.dataset.navVersion = a01NavVersion;
         canvas.dataset.quality = qualityRef.current;
         canvas.dataset.timeOfDay = timeOfDayRef.current;
+        canvas.dataset.weatherMode = weatherState.mode;
+        canvas.dataset.snowAmount = weatherState.snowAmount.toFixed(2);
         canvas.dataset.windMode = windModeRef.current;
         canvas.dataset.actorCount = String(crowdStressRef.current ? 50 : 3 + combat.enemies.filter((e) => e.state !== 'dead').length);
+        canvas.dataset.crowdTotal = String(crowdStep.totalActors);
+        canvas.dataset.crowdActive = String(crowdStep.activeSkeletonCount);
+        canvas.dataset.crowdFrozen = String(crowdStep.frozenSkeletonCount);
         canvas.dataset.kills = String(combat.killCount);
         canvas.dataset.comboCount = String(combat.comboCount);
         canvas.dataset.lootCount = String(combat.lootCount);
         canvas.dataset.lastSkill = lastSkillName;
-        canvas.dataset.heroAction = qingshanAction ?? (moving ? (running ? 'Run' : 'Walk') : 'Idle');
+        canvas.dataset.heroAction = useQingshanV5
+          ? (qingshanAction ?? (moving ? (running ? 'Run' : 'Walk') : 'Idle'))
+          : (modularReadyTimer > 0 ? 'Attack' : moving ? (running ? 'Run' : 'Walk') : 'Idle');
         canvas.dataset.heroArmed = String(qingshanDrawn);
+        canvas.dataset.heroPreset = activeDressingRecipeRef.current.bodyPreset;
+        canvas.dataset.heroRecipe = activeDressingRecipeRef.current.id;
         canvas.dataset.source = manifest.sourceLabel;
       }
 
@@ -1566,12 +1837,16 @@ export function WorldStreamStage() {
       cancelAnimationFrame(raf);
       qingshanDisposed = true;
       qingshanHero?.destroy();
+      assembledHero?.dispose();
+      assembledHero = null;
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('click', onClick);
       cache.clear(disposeChunk);
       atmosphere.dispose();
+      weatherParticles.dispose();
+      crowdRenderer.dispose();
       for (const r of mountedRegions) r.dispose();
       for (const g of propGeos) g.dispose();
       for (const m of propMaterials.values()) m.dispose();
@@ -1593,19 +1868,39 @@ export function WorldStreamStage() {
       stressBodyMat.dispose();
       stressHeadMat.dispose();
       chunkGeo.dispose();
+      const actorGeos = new Set<THREE.BufferGeometry>();
+      const actorMats = new Set<THREE.Material>();
+      for (const actorNode of createdActorNodes) {
+        actorMats.add(actorNode.shadowMat);
+        actorNode.rig.root.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            if (obj.geometry) actorGeos.add(obj.geometry);
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (m) actorMats.add(m);
+            }
+          }
+        });
+      }
+      for (const g of actorGeos) g.dispose();
+      for (const m of actorMats) m.dispose();
       shadowGeo.dispose();
       shadowTex.dispose();
       moteGeo.dispose();
       moteMat.dispose();
       renderer.dispose();
     };
-  }, [a01Art, a01NavVersion, manifest, router]);
+  }, [a01Art, a01NavVersion, manifest, router, hudEventBus]);
 
   const comboStep = Math.min(3, Math.max(0, hudState.combatSummary.comboCount % 4)) as 0 | 1 | 2 | 3;
 
   return (
     <main className="court">
-      <canvas ref={canvasRef} aria-label="大世界分块流式漫游" />
+      <canvas
+        ref={canvasRef}
+        aria-label="大世界分块流式漫游"
+        data-weather-mode={weatherMode}
+      />
       <WorldHudOverlay
         manifest={manifest}
         heroPos={hudState.heroPos}
@@ -1623,7 +1918,7 @@ export function WorldStreamStage() {
         theme={hudTheme}
         onThemeChange={setHudTheme}
         hero={{
-          name: '青衫剑客',
+          name: activeDressingRecipe.name,
           title: '临川游侠',
           sectEmblem: '剑',
           level: 12,
@@ -1667,23 +1962,31 @@ export function WorldStreamStage() {
             heroPath={hudState.heroPath}
             npcPositions={hudState.npcPositions}
             enemyPositions={hudState.enemyPositions}
-            onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
+            onRouteTo={(wx, wy) => {
+              hudEventBus.emit('minimap:route', { worldX: wx, worldY: wy });
+              routeToRef.current(wx, wy);
+            }}
           />
         }
         onAction={(action) => {
+          hudEventBus.emit('skill:trigger', { action });
           if (action === 'combo' || action === 'dash' || action === 'sheathe') {
             heroActionRef.current(action);
           }
         }}
         onGuardChange={(guarding) => {
           guardRef.current = guarding;
+          hudEventBus.emit('guard:change', { guarding });
+        }}
+        onMenuAction={(menuId) => {
+          hudEventBus.emit('hud:menuAction', { menuId });
         }}
         devDrawerSlot={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 12 }}>
               <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
               {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
-              {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
+              {import.meta.env.DEV && <a href="?preview=character-workbench">角色工作台</a>}
               <button
                 type="button"
                 aria-pressed={atlasMode === 'city'}
@@ -1720,7 +2023,7 @@ export function WorldStreamStage() {
                 </button>
               )}
               <span style={{ opacity: 0.78 }}>
-                来源 {manifest.sourceLabel} · 同屏 {crowdStress ? 50 : 3} 人 · 可见 {stats.visibleCount} / 缓存{' '}
+                来源 {manifest.sourceLabel} · 同屏 {crowdStress ? 50 : 3} 人 · 市井 {hudState.npcPositions.length} 人 · 可见 {stats.visibleCount} / 缓存{' '}
                 {stats.cachedCount} / 淘汰 {stats.totalEvicted} · Tri {perf.triangles}
               </span>
             </div>
@@ -1769,15 +2072,25 @@ export function WorldStreamStage() {
               <button type="button" aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
                 {showGrid ? '隐藏块边界' : '显示块边界'}
               </button>
-              <button type="button" aria-pressed={timeOfDay === 'day'} onClick={() => setTimeOfDay('day')}>白昼</button>
-              <button type="button" aria-pressed={timeOfDay === 'dusk'} onClick={() => setTimeOfDay('dusk')}>暮色</button>
-              <button type="button" aria-pressed={timeOfDay === 'night'} onClick={() => setTimeOfDay('night')}>夜灯</button>
               <button type="button" aria-pressed={windMode === 'gust'} onClick={() => setWindMode('gust')}>阵风</button>
               <button type="button" aria-pressed={windMode === 'paused'} onClick={() => setWindMode('paused')}>暂停风</button>
               <button type="button" aria-pressed={windMode === 'off'} onClick={() => setWindMode('off')}>无风</button>
             </div>
           </div>
         }
+      />
+      <HudAncientShell
+        atmosphere={{
+          timeOfDay,
+          weatherMode,
+          snowAmount: targetSnowAmount,
+        }}
+        zoneName={currentZone}
+        bubbles={crowdBubbles}
+        dialogue={activeDialogue}
+        dressingOptions={dressingOptions}
+        activeDressingId={activeDressingId}
+        eventBus={hudEventBus}
       />
     </main>
   );

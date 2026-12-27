@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getGraphicsQualityProfile, GRAPHICS_QUALITY_ORDER } from './graphicsQuality';
-import { computeTimeOfDayLighting, sampleLanternWarmth, type WorldLanternSource } from './worldAtmosphere';
+import {
+  computeSnowyAtmosphereLighting,
+  computeTimeOfDayLighting,
+  sampleLanternWarmth,
+  type WorldLanternSource,
+} from './worldAtmosphere';
 
 describe('古风大世界动态氛围与四档画质预设', () => {
   it('白昼 → 暮色 → 夜间三段时辰光照单调平滑过渡，灯笼暖光在白昼关闭、夜间全亮', () => {
@@ -13,6 +18,22 @@ describe('古风大世界动态氛围与四档画质预设', () => {
     expect(day.lanternFactor).toBe(0);
     expect(dusk.lanternFactor).toBeGreaterThan(0.5);
     expect(night.lanternFactor).toBe(1);
+  });
+
+  it('积雪氛围光照在白昼与水色呈现清冷调，并在夜间保留灯笼暖光对比', () => {
+    const clearDay = computeTimeOfDayLighting(0);
+    const snowyDay = computeSnowyAtmosphereLighting(0, 1);
+    const clearNight = computeTimeOfDayLighting(2);
+    const snowyNight = computeSnowyAtmosphereLighting(2, 1);
+
+    expect(computeSnowyAtmosphereLighting(0, 0)).toEqual(clearDay);
+    expect(snowyDay.ambientTint[2]).toBeGreaterThan(snowyDay.ambientTint[0]);
+    expect(snowyDay.waterTint[2]).toBeGreaterThan(clearDay.waterTint[2]);
+    expect(snowyDay.skyIntensity).toBeGreaterThan(clearDay.skyIntensity);
+
+    expect(snowyNight.lanternFactor).toBe(1);
+    expect(snowyNight.lanternFactor).toBeGreaterThanOrEqual(clearNight.lanternFactor);
+    expect(snowyNight.ambientTint[2]).toBeGreaterThan(snowyNight.ambientTint[0]);
   });
 
   it('夜间靠近灯笼获得暖光补光，远离、白昼或隔墙时为零', () => {

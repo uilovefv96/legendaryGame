@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "female_swordsman",
+  "name": "青衫女侠",
+  "archetype": "player",
+  "bodyPreset": "female_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "one-hand-sword",
+  "slots": {
+    "body": "body_female_01",
+    "hair": "hair_female_chignon",
+    "hat": null,
+    "robe": "robe_female_wuxia",
+    "pants": "pants_female_slim",
+    "boots": "boots_female_cloth",
+    "cape": null,
+    "weapon": "weapon_hunyuan_sword",
+    "sheath": "sheath_hunyuan_sword"
+  },
+  "dye": {
+    "skin": "#dfbaa0",
+    "primary": "#2f5768",
+    "secondary": "#e4ebee",
+    "trim": "#c2a15e"
+  }
+}

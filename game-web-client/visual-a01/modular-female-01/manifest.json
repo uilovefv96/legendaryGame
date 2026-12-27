@@ -1,0 +1,125 @@
+{
+  "schema": "legendary.modular.manifest.v1",
+  "contractSchema": "legendary.character.contract.v1",
+  "bodyPreset": "female_01",
+  "rigPreset": "game_engine",
+  "boneCount": 53,
+  "sockets": [
+    "Socket_BackWeapon",
+    "Socket_HeadGear",
+    "Socket_LeftHandGrip",
+    "Socket_LeftWaistScabbard",
+    "Socket_RightHandGrip"
+  ],
+  "parts": {
+    "body_female_01": {
+      "id": "body_female_01",
+      "slot": "body",
+      "kind": "base",
+      "file": "body_female_01.glb",
+      "bytes": 617220,
+      "triangles": 17390,
+      "sha256": "52e8921bd8117c90dba680dbc3cd6341296ce96833735ad78d8c0067f38d55f2"
+    },
+    "hair_female_chignon": {
+      "id": "hair_female_chignon",
+      "slot": "hair",
+      "kind": "socket",
+      "socket": "Socket_HeadGear",
+      "file": "parts/hair_female_chignon.glb",
+      "bytes": 12136,
+      "triangles": 556,
+      "sha256": "2cc1d892731c2a8ebc2f737816c39ad036c5a1083813babbde5b33460f1518ad"
+    },
+    "robe_female_wuxia": {
+      "id": "robe_female_wuxia",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_female_wuxia.glb",
+      "bytes": 149508,
+      "triangles": 3488,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "9838f0f341cb2d2097030086359b633561b2f2da3a75d4ca2ace2cf9570c36f2"
+    },
+    "robe_female_town": {
+      "id": "robe_female_town",
+      "slot": "robe",
+      "kind": "skinned",
+      "file": "parts/robe_female_town.glb",
+      "bytes": 132100,
+      "triangles": 2980,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "178c6c46c6fc81eae1a4faacf6d4c5879bc2b32a58722eb9a122faeeece6d0f1"
+    },
+    "pants_female_slim": {
+      "id": "pants_female_slim",
+      "slot": "pants",
+      "kind": "skinned",
+      "file": "parts/pants_female_slim.glb",
+      "bytes": 73168,
+      "triangles": 1648,
+      "maxSkinInfluences": 4,
+      "unweightedVertices": 0,
+      "sha256": "c419395dfa1d6ae83aec6251f1fb8903381e293cc694461747f773378cf45e0c"
+    },
+    "boots_female_cloth": {
+      "id": "boots_female_cloth",
+      "slot": "boots",
+      "kind": "skinned",
+      "file": "parts/boots_female_cloth.glb",
+      "bytes": 104564,
+      "triangles": 2184,
+      "maxSkinInfluences": 3,
+      "unweightedVertices": 0,
+      "sha256": "3d72c8738f053b2def2c0badaa06e60f2c154e216f0b4b0c07cb69e4e3b8e9d8"
+    },
+    "weapon_hunyuan_sword": {
+      "id": "weapon_hunyuan_sword",
+      "slot": "weapon",
+      "kind": "socket",
+      "socket": "Socket_RightHandGrip",
+      "file": "parts/weapon_hunyuan_sword.glb",
+      "bytes": 99204,
+      "triangles": 1213,
+      "sha256": "2151a26e14a8653051f66fa90d0b92c4f5f1eb65bf37c43bee4f9d3647ad87bc"
+    },
+    "sheath_hunyuan_sword": {
+      "id": "sheath_hunyuan_sword",
+      "slot": "sheath",
+      "kind": "socket",
+      "socket": "Socket_LeftWaistScabbard",
+      "file": "parts/sheath_hunyuan_sword.glb",
+      "bytes": 135112,
+      "triangles": 1836,
+      "sha256": "c02289fb8fcc0a60bacb919455c6812a23499ad64aa59aadca9a32e4c58d7449"
+    }
+  },
+  "roles": {
+    "female_swordsman": {
+      "name": "青衫女侠",
+      "archetype": "player",
+      "weaponFamily": "one-hand-sword",
+      "occludedSlots": [],
+      "budget": {
+        "totalBytes": 1190912,
+        "maxBytes": 1800000,
+        "totalTriangles": 28315,
+        "maxTriangles": 32000
+      }
+    },
+    "town_woman": {
+      "name": "临川女眷",
+      "archetype": "npc",
+      "weaponFamily": "unarmed",
+      "occludedSlots": [],
+      "budget": {
+        "totalBytes": 939188,
+        "maxBytes": 1800000,
+        "totalTriangles": 24758,
+        "maxTriangles": 32000
+      }
+    }
+  }
+}

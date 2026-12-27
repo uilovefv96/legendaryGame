@@ -45,16 +45,28 @@ def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description="批量构建并导出模块化角色服装与挂件 GLB")
     parser.add_argument(
+        "--preset",
+        choices=("male_01", "female_01"),
+        default="male_01",
+        help="目标素体预设（male_01 | female_01）",
+    )
+    parser.add_argument(
         "--base-dir",
-        default=str((SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / "mpfb-male_01").resolve()),
-        help="mpfb_base.py 产出目录（需含 source.blend 与 game.glb）",
+        default=None,
+        help="mpfb_base.py 产出目录（默认 ../legendaryGame-assets/work/mpfb-<preset>）",
     )
     parser.add_argument(
         "--publish-dir",
-        default=str((SCRIPT_DIR.parents[1] / "game-web-client" / "visual-a01" / "modular-male-01").resolve()),
-        help="模块化部件发布目录",
+        default=None,
+        help="模块化部件发布目录（默认 game-web-client/visual-a01/modular-<preset>）",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.base_dir is None:
+        args.base_dir = str((SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / f"mpfb-{args.preset}").resolve())
+    if args.publish_dir is None:
+        slug = args.preset.replace("_", "-")
+        args.publish_dir = str((SCRIPT_DIR.parents[1] / "game-web-client" / "visual-a01" / f"modular-{slug}").resolve())
+    return args
 
 
 def hex_to_rgba(hex_str: str) -> tuple[float, float, float, float]:
@@ -277,24 +289,30 @@ def build_cape_mesh(name: str, materials: list[bpy.types.Material]) -> bpy.types
     return obj
 
 
-def build_skinned_garment(part_id: str, meta: dict[str, Any], base_body: bpy.types.Object) -> bpy.types.Object:
+def build_skinned_garment(
+    part_id: str,
+    meta: dict[str, Any],
+    base_body: bpy.types.Object,
+    height_scale: float = 1.0,
+) -> bpy.types.Object:
     dye = meta.get("dyeDefaults") or {}
     m_primary = make_pbr_material("Mat_Primary", dye.get("primary", "#3c4a56"), roughness=0.76)
     m_secondary = make_pbr_material("Mat_Secondary", dye.get("secondary", "#d2d9de"), roughness=0.72)
     m_trim = make_pbr_material("Mat_Trim", dye.get("trim", "#a88b55"), roughness=0.52, metallic=0.25)
+    hs = height_scale
 
     if part_id == "robe_qingshan_long":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.42 <= c.z <= 1.49 and abs(c.x) <= 0.42,
+            face_predicate=lambda c: 0.42 * hs <= c.z <= 1.49 * hs and abs(c.x) <= 0.42,
             offset_m=0.015,
             thickness_m=0.004,
-            flare_z=(0.42, 0.96),
+            flare_z=(0.42 * hs, 0.96 * hs),
             flare_amount=0.065,
             decimate_ratio=0.22,
-            sash_z=(0.97, 1.07),
-            collar_z=1.37,
+            sash_z=(0.97 * hs, 1.07 * hs),
+            collar_z=1.37 * hs,
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "robe_guard_armor":
@@ -302,64 +320,102 @@ def build_skinned_garment(part_id: str, meta: dict[str, Any], base_body: bpy.typ
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.58 <= c.z <= 1.50 and abs(c.x) <= 0.36,
+            face_predicate=lambda c: 0.58 * hs <= c.z <= 1.50 * hs and abs(c.x) <= 0.36,
             offset_m=0.020,
             thickness_m=0.007,
-            flare_z=(0.58, 0.94),
+            flare_z=(0.58 * hs, 0.94 * hs),
             flare_amount=0.045,
             decimate_ratio=0.26,
-            sash_z=(0.95, 1.06),
-            collar_z=1.36,
+            sash_z=(0.95 * hs, 1.06 * hs),
+            collar_z=1.36 * hs,
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "robe_villager_tunic":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.72 <= c.z <= 1.48 and abs(c.x) <= 0.40,
+            face_predicate=lambda c: 0.72 * hs <= c.z <= 1.48 * hs and abs(c.x) <= 0.40,
             offset_m=0.013,
             thickness_m=0.004,
-            flare_z=(0.72, 0.96),
+            flare_z=(0.72 * hs, 0.96 * hs),
             flare_amount=0.025,
             decimate_ratio=0.24,
-            sash_z=(0.96, 1.03),
-            collar_z=1.38,
+            sash_z=(0.96 * hs, 1.03 * hs),
+            collar_z=1.38 * hs,
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "robe_keeper_gown":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.36 <= c.z <= 1.49 and abs(c.x) <= 0.43,
+            face_predicate=lambda c: 0.36 * hs <= c.z <= 1.49 * hs and abs(c.x) <= 0.43,
             offset_m=0.018,
             thickness_m=0.004,
-            flare_z=(0.36, 0.98),
+            flare_z=(0.36 * hs, 0.98 * hs),
             flare_amount=0.055,
             decimate_ratio=0.22,
-            sash_z=(0.98, 1.08),
-            collar_z=1.38,
+            sash_z=(0.98 * hs, 1.08 * hs),
+            collar_z=1.38 * hs,
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "robe_bandit_vest":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.74 <= c.z <= 1.49 and abs(c.x) <= 0.28,
+            face_predicate=lambda c: 0.74 * hs <= c.z <= 1.49 * hs and abs(c.x) <= 0.28,
             offset_m=0.018,
             thickness_m=0.006,
-            flare_z=(0.74, 0.95),
+            flare_z=(0.74 * hs, 0.95 * hs),
             flare_amount=0.02,
             decimate_ratio=0.28,
-            sash_z=(0.95, 1.05),
-            collar_z=1.36,
+            sash_z=(0.95 * hs, 1.05 * hs),
+            collar_z=1.36 * hs,
+            materials=[m_primary, m_secondary, m_trim],
+        )
+    if part_id == "robe_female_wuxia":
+        return extract_body_shell(
+            part_id,
+            base_body,
+            face_predicate=lambda c: 0.44 * hs <= c.z <= 1.48 * hs and abs(c.x) <= 0.42,
+            offset_m=0.014,
+            thickness_m=0.004,
+            flare_z=(0.44 * hs, 0.96 * hs),
+            flare_amount=0.072,
+            decimate_ratio=0.22,
+            sash_z=(0.98 * hs, 1.08 * hs),
+            collar_z=1.37 * hs,
+            materials=[m_primary, m_secondary, m_trim],
+        )
+    if part_id == "robe_female_town":
+        return extract_body_shell(
+            part_id,
+            base_body,
+            face_predicate=lambda c: 0.66 * hs <= c.z <= 1.48 * hs and abs(c.x) <= 0.40,
+            offset_m=0.013,
+            thickness_m=0.004,
+            flare_z=(0.66 * hs, 0.97 * hs),
+            flare_amount=0.042,
+            decimate_ratio=0.24,
+            sash_z=(0.97 * hs, 1.05 * hs),
+            collar_z=1.37 * hs,
             materials=[m_primary, m_secondary, m_trim],
         )
     if part_id == "pants_cloth_wide":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.14 <= c.z <= 1.01 and abs(c.x) <= 0.30,
+            face_predicate=lambda c: 0.14 * hs <= c.z <= 1.01 * hs and abs(c.x) <= 0.30,
             offset_m=0.010,
+            thickness_m=0.003,
+            decimate_ratio=0.28,
+            materials=[m_primary],
+        )
+    if part_id == "pants_female_slim":
+        return extract_body_shell(
+            part_id,
+            base_body,
+            face_predicate=lambda c: 0.12 * hs <= c.z <= 1.01 * hs and abs(c.x) <= 0.28,
+            offset_m=0.009,
             thickness_m=0.003,
             decimate_ratio=0.28,
             materials=[m_primary],
@@ -369,22 +425,33 @@ def build_skinned_garment(part_id: str, meta: dict[str, Any], base_body: bpy.typ
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.0 <= c.z <= 0.34,
+            face_predicate=lambda c: 0.0 <= c.z <= 0.34 * hs,
             offset_m=0.009,
             thickness_m=0.004,
             decimate_ratio=0.24,
-            collar_z=0.29,
+            collar_z=0.29 * hs,
             materials=[m_primary, m_trim],
         )
     if part_id == "boots_cloth_shoes":
         return extract_body_shell(
             part_id,
             base_body,
-            face_predicate=lambda c: 0.0 <= c.z <= 0.13,
+            face_predicate=lambda c: 0.0 <= c.z <= 0.13 * hs,
             offset_m=0.007,
             thickness_m=0.003,
             decimate_ratio=0.24,
-            collar_z=0.09,
+            collar_z=0.09 * hs,
+            materials=[m_primary, m_trim],
+        )
+    if part_id == "boots_female_cloth":
+        return extract_body_shell(
+            part_id,
+            base_body,
+            face_predicate=lambda c: 0.0 <= c.z <= 0.16 * hs,
+            offset_m=0.007,
+            thickness_m=0.003,
+            decimate_ratio=0.24,
+            collar_z=0.11 * hs,
             materials=[m_primary, m_trim],
         )
     if part_id == "cape_jianghu_cloak":
@@ -455,6 +522,36 @@ def build_socket_attachment(part_id: str, meta: dict[str, Any]) -> bpy.types.Obj
             v_segments=8,
             radius=1.0,
         )
+    elif part_id == "hair_female_chignon":
+        # 女性素雅发冠罩 + 脑后低盘发髻 + 双玉钗
+        add_mesh_primitive(
+            bmesh.ops.create_uvsphere,
+            mat_idx=0,
+            matrix=Matrix.Translation((0.0, 0.016, 0.014)) @ Matrix.Diagonal((0.092, 0.106, 0.098, 1.0)),
+            u_segments=16,
+            v_segments=10,
+            radius=1.0,
+        )
+        add_mesh_primitive(
+            bmesh.ops.create_uvsphere,
+            mat_idx=0,
+            matrix=Matrix.Translation((0.0, 0.102, 0.008)) @ Matrix.Diagonal((0.044, 0.036, 0.042, 1.0)),
+            u_segments=14,
+            v_segments=8,
+            radius=1.0,
+        )
+        for sign in (-1.0, 1.0):
+            add_mesh_primitive(
+                bmesh.ops.create_cone,
+                mat_idx=1,
+                matrix=Matrix.Translation((0.0, 0.106, 0.010))
+                @ Euler((0.0, math.radians(90 + sign * 18), 0.0)).to_matrix().to_4x4(),
+                cap_ends=True,
+                segments=10,
+                radius1=0.0045,
+                radius2=0.003,
+                depth=0.145,
+            )
     elif part_id == "hat_bamboo_douli":
         # 宽檐竹编斗笠（明代武侠比例：直径 ~52cm，微弧宽檐 + 顶结 + 内圈）
         add_mesh_primitive(
@@ -655,8 +752,23 @@ def export_glb(objs: list[bpy.types.Object], out_path: Path, with_skins: bool) -
     )
 
 
+def read_glb_triangles(glb_path: Path) -> int:
+    data = glb_path.read_bytes()
+    json_len = int.from_bytes(data[12:16], "little")
+    doc = json.loads(data[20 : 20 + json_len].decode("utf-8"))
+    tris = 0
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            if "indices" in prim:
+                tris += int(doc["accessors"][prim["indices"]]["count"]) // 3
+            elif "POSITION" in prim.get("attributes", {}):
+                tris += int(doc["accessors"][prim["attributes"]["POSITION"]]["count"]) // 3
+    return tris
+
+
 def main() -> None:
     args = parse_args()
+    preset = args.preset
     base_dir = Path(args.base_dir).resolve()
     pub_dir = Path(args.publish_dir).resolve()
     source_blend = base_dir / "source.blend"
@@ -664,7 +776,7 @@ def main() -> None:
     base_manifest_path = base_dir / "manifest.json"
     if not source_blend.exists() or not base_game_glb.exists():
         raise FileNotFoundError(
-            f"缺少基础素体产物，请先运行 node tools/asset-pipeline/cli.mjs base-body --preset male_01 --save-blend ({base_dir})"
+            f"缺少基础素体产物，请先运行 node tools/asset-pipeline/cli.mjs base-body --preset {preset} --save-blend ({base_dir})"
         )
 
     contract = load_character_contract()
@@ -674,39 +786,75 @@ def main() -> None:
         raise RuntimeError(f"部件目录契约校验失败: {cat_errors}")
     roles = load_all_role_recipes()
 
+    target_height_m = float(contract["bodyPresets"][preset]["targetHeightM"])
+    height_scale = target_height_m / 1.75
+    max_part_bytes = int(contract["budgets"]["maxPartBytes"])
+    body_part_id = f"body_{preset}"
+    body_file = f"body_{preset}.glb"
+
     pub_dir.mkdir(parents=True, exist_ok=True)
     (pub_dir / "parts").mkdir(parents=True, exist_ok=True)
 
     # 1. 复制已校验的基础素体 game.glb
-    body_dst = pub_dir / "body_male_01.glb"
+    body_dst = pub_dir / body_file
     shutil.copy2(base_game_glb, body_dst)
     base_manifest = json.loads(base_manifest_path.read_text(encoding="utf-8"))
 
     part_manifest: dict[str, Any] = {
-        "body_male_01": {
-            "id": "body_male_01",
+        body_part_id: {
+            "id": body_part_id,
             "slot": "body",
             "kind": "base",
-            "file": "body_male_01.glb",
+            "file": body_file,
             "bytes": body_dst.stat().st_size,
             "triangles": int(base_manifest["game"]["triangles"]),
             "sha256": sha256_file(body_dst),
         }
     }
 
-    # 2. 打开 MPFB2 源工程，批量生成蒙皮服装与刚性挂件
+    # 2. 打开 MPFB2 源工程，批量生成兼容当前素体的蒙皮服装与刚性挂件
     bpy.ops.wm.open_mainfile(filepath=str(source_blend))
     rig = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
     base_body = next((o for o in bpy.context.scene.objects if o.type == "MESH"), None)
     if rig is None or base_body is None:
         raise RuntimeError("source.blend 中缺少素体或骨架")
 
+    hunyuan_work_dir = (SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / "hunyuan-parts").resolve()
+
     for part_id, meta in catalog["parts"].items():
         if meta["kind"] == "base":
             continue
+        body_presets = meta.get("bodyPresets") or ["male_01"]
+        if preset not in body_presets:
+            continue
+        home_preset = meta.get("homePreset")
+        if meta["kind"] == "socket" and home_preset and home_preset != preset:
+            continue
+
         out_glb = pub_dir / meta["file"]
-        if meta["kind"] == "skinned":
-            garment = build_skinned_garment(part_id, meta, base_body)
+        out_glb.parent.mkdir(parents=True, exist_ok=True)
+
+        if meta.get("sourceKind") == "hunyuan":
+            src_glb = hunyuan_work_dir / f"{part_id}.glb"
+            if not src_glb.exists():
+                raise FileNotFoundError(f"缺少已减面校验的混元挂件产物: {src_glb}")
+            shutil.copy2(src_glb, out_glb)
+            part_bytes = out_glb.stat().st_size
+            if part_bytes > max_part_bytes:
+                raise RuntimeError(f"混元挂件 {part_id} 体积超限: {part_bytes} > {max_part_bytes}")
+            tris = read_glb_triangles(out_glb)
+            part_manifest[part_id] = {
+                "id": part_id,
+                "slot": meta["slot"],
+                "kind": "socket",
+                "socket": meta["socket"],
+                "file": meta["file"],
+                "bytes": part_bytes,
+                "triangles": tris,
+                "sha256": sha256_file(out_glb),
+            }
+        elif meta["kind"] == "skinned":
+            garment = build_skinned_garment(part_id, meta, base_body, height_scale=height_scale)
             max_inf, unweighted = transfer_and_verify_weights(garment, base_body, rig)
             tris = count_mesh_triangles(garment)
             export_glb([rig, garment], out_glb, with_skins=True)
@@ -738,24 +886,41 @@ def main() -> None:
                 "sha256": sha256_file(out_glb),
             }
         print(
-            f"[modular] Built {part_id} ({meta['kind']}) -> {meta['file']} "
+            f"[modular:{preset}] Built {part_id} ({meta['kind']}) -> {meta['file']} "
             f"({part_manifest[part_id]['bytes']} bytes, {part_manifest[part_id]['triangles']} tris)"
         )
 
     manifest_obj: dict[str, Any] = {
         "schema": "legendary.modular.manifest.v1",
         "contractSchema": contract["schema"],
-        "bodyPreset": "male_01",
-        "rigPreset": "game_engine",
+        "bodyPreset": preset,
+        "rigPreset": str(contract["skeleton"]["rigPreset"]),
         "boneCount": int(base_manifest["roundtrip"]["bone_count"]),
         "sockets": base_manifest["roundtrip"]["sockets"],
         "parts": part_manifest,
         "roles": {},
     }
 
-    # 3. 逐套校验全部角色配方的兼容性与组合资源预算
-    for role in roles:
-        check = validate_role_recipe(role, catalog, contract, manifest=manifest_obj)
+    # 加载兄弟素体清单作为跨清单 socket 回退预算参考
+    fallback_manifests: list[dict[str, Any]] = []
+    visual_dir = pub_dir.parent
+    for sibling_dir in sorted(visual_dir.glob("modular-*")):
+        if sibling_dir.resolve() == pub_dir:
+            continue
+        sib_manifest = sibling_dir / "manifest.json"
+        if sib_manifest.exists():
+            fallback_manifests.append(json.loads(sib_manifest.read_text(encoding="utf-8")))
+
+    # 3. 逐套校验归属当前素体的角色配方兼容性与组合资源预算
+    preset_roles = [r for r in roles if r.get("bodyPreset") == preset]
+    for role in preset_roles:
+        check = validate_role_recipe(
+            role,
+            catalog,
+            contract,
+            manifest=manifest_obj,
+            fallback_manifests=fallback_manifests,
+        )
         if not check["ok"]:
             raise RuntimeError(f"角色配方 {role['id']} 组合校验失败: {check['errors']}")
         manifest_obj["roles"][role["id"]] = {
@@ -768,7 +933,7 @@ def main() -> None:
 
     manifest_path = pub_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest_obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[modular] All {len(part_manifest)} parts & {len(roles)} roles exported and verified -> {manifest_path}")
+    print(f"[modular:{preset}] All {len(part_manifest)} parts & {len(preset_roles)} roles exported and verified -> {manifest_path}")
 
 
 if __name__ == "__main__":

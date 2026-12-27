@@ -2,18 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+  ALL_PRESET_CHARACTER_RECIPES,
   cloneCharacterRecipe,
   EQUIPMENT_CATALOG,
   findRecipesUsingPart,
-  listPartsForSlot,
-  MODULAR_MANIFEST,
-  PRESET_CHARACTER_RECIPES,
+  getModularManifest,
+  listPartsForBodyAndSlot,
   SLOT_LABELS,
-  validateCharacterRecipe,
+  validateModularRecipe,
   type CharacterRecipeV1,
+  type ModularBodyPresetId,
   type ModularSlotId,
   type WeaponFamilyId,
-} from '../../data/characterModular';
+} from '../../data/modularCatalog';
 import {
   assembleModularCharacter,
   type AssembledModularCharacter,
@@ -51,7 +52,7 @@ const POSE_LABELS: Record<WorkbenchPoseMode, string> = {
 export function CharacterWorkbench() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [recipe, setRecipe] = useState<CharacterRecipeV1>(() =>
-    cloneCharacterRecipe(PRESET_CHARACTER_RECIPES[0])
+    cloneCharacterRecipe(ALL_PRESET_CHARACTER_RECIPES[0])
   );
   const [poseMode, setPoseMode] = useState<WorkbenchPoseMode>('idle');
   const [clay, setClay] = useState(false);
@@ -64,8 +65,13 @@ export function CharacterWorkbench() {
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [selectedReversePart, setSelectedReversePart] = useState('hat_bamboo_douli');
 
-  const validation = useMemo(() => validateCharacterRecipe(recipe), [recipe]);
-  const reverseHits = useMemo(() => findRecipesUsingPart(selectedReversePart), [selectedReversePart]);
+  const bodyPreset: ModularBodyPresetId = recipe.bodyPreset === 'female_01' ? 'female_01' : 'male_01';
+  const activeManifest = useMemo(() => getModularManifest(bodyPreset), [bodyPreset]);
+  const validation = useMemo(() => validateModularRecipe(recipe), [recipe]);
+  const reverseHits = useMemo(
+    () => findRecipesUsingPart(selectedReversePart, ALL_PRESET_CHARACTER_RECIPES),
+    [selectedReversePart]
+  );
 
   const poseRef = useRef(poseMode);
   poseRef.current = poseMode;
@@ -218,7 +224,7 @@ export function CharacterWorkbench() {
           showSockets: displayRef.current.showSockets,
         });
         setStatusText(
-          `已装配「${recipe.name}」· 共享 ${assembled.boneMap.size} 骨 / ${assembled.sockets.size} 挂点 · ${assembled.validation.activePartIds.length} 有效部件`
+          `已装配「${recipe.name}」· ${bodyPreset === 'female_01' ? 'Female_01' : 'Male_01'} · 共享 ${assembled.boneMap.size} 骨 / ${assembled.sockets.size} 挂点 · ${assembled.validation.activePartIds.length} 有效部件`
         );
       })
       .catch((err) => {
@@ -251,13 +257,15 @@ export function CharacterWorkbench() {
   }
 
   function clearAllEquipment() {
+    const preset: ModularBodyPresetId = recipe.bodyPreset === 'female_01' ? 'female_01' : 'male_01';
     setRecipe((prev) => ({
       ...cloneCharacterRecipe(prev),
-      id: 'bare_male_01_check',
+      id: `bare_${preset}_check`,
       name: '裸素体全卸清零检视',
+      bodyPreset: preset,
       weaponFamily: 'unarmed',
       slots: {
-        body: 'body_male_01',
+        body: preset === 'female_01' ? 'body_female_01' : 'body_male_01',
         hair: null,
         hat: null,
         robe: null,
@@ -273,7 +281,7 @@ export function CharacterWorkbench() {
   function applyImportedJson() {
     try {
       const parsed = JSON.parse(jsonText) as CharacterRecipeV1;
-      const check = validateCharacterRecipe(parsed);
+      const check = validateModularRecipe(parsed);
       if (!check.ok) {
         setJsonError(`契约拒绝导入：${check.errors.join('；')}`);
         return;
@@ -287,12 +295,12 @@ export function CharacterWorkbench() {
   }
 
   return (
-    <div className="cw-root">
+    <div className="cw-root" data-body-preset={bodyPreset} data-recipe-id={recipe.id}>
       <header className="cw-header">
         <div>
           <h1>Legendary Online · 模块化角色换装工作台</h1>
           <p className="cw-sub">
-            唯一素体 <code>Male_01</code>（MPFB2 CC0 · {MODULAR_MANIFEST.boneCount} 骨）· 零代码 JSON 配方装配与契约质检
+            多素体标准 <code>{bodyPreset === 'female_01' ? 'Female_01' : 'Male_01'}</code>（MPFB2 CC0 · {activeManifest.boneCount} 骨）· 零代码 JSON 配方装配与契约质检
           </p>
         </div>
         <div className="cw-status">{statusText}</div>
@@ -301,13 +309,14 @@ export function CharacterWorkbench() {
       <div className="cw-body">
         <aside className="cw-panel cw-left">
           <section className="cw-card">
-            <h2>1. 五套预设角色（同素体一键换装）</h2>
+            <h2>1. 全素体预设角色（{ALL_PRESET_CHARACTER_RECIPES.length} 套一键换装）</h2>
             <div className="cw-preset-grid">
-              {PRESET_CHARACTER_RECIPES.map((item) => (
+              {ALL_PRESET_CHARACTER_RECIPES.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   className={recipe.id === item.id ? 'cw-btn active' : 'cw-btn'}
+                  data-preset-body={item.bodyPreset}
                   onClick={() => setRecipe(cloneCharacterRecipe(item))}
                 >
                   {item.name}
@@ -323,7 +332,7 @@ export function CharacterWorkbench() {
             <h2>2. 槽位自由拼装</h2>
             <div className="cw-slot-list">
               {EDITABLE_SLOTS.map((slot) => {
-                const options = listPartsForSlot(slot);
+                const options = listPartsForBodyAndSlot(bodyPreset, slot);
                 const occluded = validation.occludedSlots.includes(slot);
                 return (
                   <label key={slot} className="cw-slot-row">
@@ -462,7 +471,7 @@ export function CharacterWorkbench() {
               <div>
                 <dt>共享骨架</dt>
                 <dd>
-                  {recipe.rigPreset}（{MODULAR_MANIFEST.boneCount} 骨）
+                  {recipe.rigPreset}（{activeManifest.boneCount} 骨）
                 </dd>
               </div>
               <div>

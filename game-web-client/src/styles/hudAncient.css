@@ -1,0 +1,529 @@
+/* ==========================================================================
+ * Legendary Online · 古风低遮挡交互 HUD 样式表（Wave 1 · E 线）
+ * 视觉基线：玄墨旧铜 / 素笺清雅扁平无框端游美学，对标 1.mp4
+ * 空间红线：严格避让 wuxiaHud.css 的 6 个主锚位，保持中央 ~90%+ 无遮挡视野
+ * ========================================================================== */
+
+.ha-shell-root {
+  --ha-ink-bg: rgba(14, 12, 10, 0.74);
+  --ha-ink-soft: rgba(18, 15, 12, 0.58);
+  --ha-ink-deep: rgba(10, 9, 8, 0.88);
+  --ha-copper: rgba(196, 165, 108, 0.48);
+  --ha-copper-soft: rgba(196, 165, 108, 0.24);
+  --ha-copper-strong: rgba(224, 190, 118, 0.84);
+  --ha-gold: #e2be70;
+  --ha-text: #ede3cf;
+  --ha-text-sub: #c9b58d;
+  --ha-text-dim: #9c8a69;
+  --ha-vermilion: #9a241b;
+  --ha-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 8px rgba(0, 0, 0, 0.52);
+  --ha-serif: "STKaiti", "KaiTi", "Songti SC", "SimSun", Georgia, serif;
+  --ha-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ha-text);
+  font-family: var(--ha-sans);
+  font-size: 12px;
+  line-height: 1.35;
+  user-select: none;
+}
+
+.ha-shell-root *,
+.ha-shell-root *::before,
+.ha-shell-root *::after {
+  box-sizing: border-box;
+}
+
+.ha-shell-root button {
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+/* ================= 1. 晴雪与昼夜氛围控制条（左上角色框正下方） ================= */
+
+.ha-atmosphere-bar {
+  position: fixed;
+  top: 96px;
+  left: 16px;
+  z-index: 32;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: linear-gradient(90deg, rgba(16, 13, 10, 0.78) 0%, rgba(18, 15, 11, 0.6) 82%, rgba(16, 13, 10, 0.36) 100%);
+  border-top: 1px solid var(--ha-copper-soft);
+  border-bottom: 1px solid var(--ha-copper-soft);
+  border-left: 1.5px solid var(--ha-copper-strong);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+
+.ha-atmo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ha-atmo-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--ha-copper-soft);
+  flex-shrink: 0;
+}
+
+.ha-shell-root .ha-atmo-btn {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ha-serif);
+  font-size: 11px;
+  color: var(--ha-text-sub);
+  background: rgba(14, 12, 10, 0.62);
+  border: 1px solid var(--ha-copper-soft);
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.ha-shell-root .ha-atmo-btn:hover {
+  color: var(--ha-text);
+  border-color: var(--ha-copper-strong);
+  background: rgba(34, 27, 19, 0.82);
+}
+
+.ha-shell-root .ha-atmo-btn.is-active,
+.ha-shell-root .ha-atmo-btn[aria-pressed='true'] {
+  color: #f8eed9;
+  border-color: var(--ha-copper-strong);
+  background: linear-gradient(180deg, rgba(116, 86, 40, 0.62) 0%, rgba(56, 40, 18, 0.82) 100%);
+  box-shadow: inset 0 0 6px rgba(226, 190, 112, 0.25);
+}
+
+.ha-atmo-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 2px;
+}
+
+.ha-atmo-slider-label {
+  font-family: var(--ha-serif);
+  font-size: 11px;
+  color: var(--ha-text-sub);
+  text-shadow: var(--ha-shadow);
+}
+
+.ha-atmo-slider {
+  width: 68px;
+  height: 4px;
+  accent-color: #d9b263;
+  cursor: pointer;
+}
+
+.ha-atmo-snow-val {
+  min-width: 30px;
+  text-align: right;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ha-gold);
+  text-shadow: var(--ha-shadow);
+}
+
+/* ================= 2. 诗意节气印章题字（左下角，江湖传闻之上） ================= */
+
+.ha-poetic-banner {
+  position: fixed;
+  left: 16px;
+  bottom: 132px;
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: min(296px, 28vw);
+  padding: 2px 10px 2px 2px;
+  text-shadow: var(--ha-shadow);
+}
+
+.ha-poetic-headline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ha-poetic-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 4px;
+  background: linear-gradient(180deg, #9a241b 0%, #6e1712 100%);
+  border: 1px solid rgba(237, 227, 207, 0.45);
+  color: #f6efe0;
+  font-family: var(--ha-serif);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.ha-poetic-title {
+  font-family: var(--ha-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f5ebd4;
+}
+
+.ha-poetic-subtitle {
+  padding-left: 33px;
+  font-family: var(--ha-serif);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ha-text-sub);
+  opacity: 0.92;
+}
+
+/* ================= 3. 市井头顶对话气泡层（低于 HUD 控制层） ================= */
+
+.ha-speech-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+}
+
+.ha-speech-pill {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 196px;
+  padding: 4px 9px;
+  background: rgba(15, 13, 10, 0.78);
+  border: 1px solid rgba(196, 165, 108, 0.46);
+  border-radius: 3px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+  color: var(--ha-text);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ha-speech-pill[data-speech-kind='vendor'] {
+  border-color: rgba(226, 190, 112, 0.68);
+}
+
+.ha-speech-pill[data-speech-kind='weather'] {
+  border-color: rgba(156, 198, 218, 0.58);
+}
+
+.ha-speech-speaker {
+  font-family: var(--ha-serif);
+  color: var(--ha-gold);
+  margin-right: 4px;
+}
+
+.ha-speech-text {
+  color: var(--ha-text);
+}
+
+.ha-speech-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 6px;
+  height: 6px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(15, 13, 10, 0.84);
+  border-right: 1px solid rgba(196, 165, 108, 0.46);
+  border-bottom: 1px solid rgba(196, 165, 108, 0.46);
+}
+
+/* ================= 4. 低遮挡古风 NPC 对话框（底部武学栏上方） ================= */
+
+.ha-npc-dialogue {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 36;
+  pointer-events: auto;
+  width: min(520px, calc(100vw - 48px));
+  padding: 10px 14px 11px;
+  background: linear-gradient(180deg, rgba(19, 16, 12, 0.9) 0%, rgba(12, 10, 8, 0.94) 100%);
+  border: 1px solid var(--ha-copper);
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 190, 114, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ha-shell-root .ha-npc-dialogue-head {
+  position: static;
+  left: auto;
+  top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 8px;
+  margin-bottom: 7px;
+  letter-spacing: normal;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(204, 170, 108, 0.28);
+  box-shadow: none;
+}
+
+.ha-npc-dialogue-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ha-npc-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  background: linear-gradient(180deg, #9a241b 0%, #6e1712 100%);
+  border: 1px solid rgba(237, 227, 207, 0.42);
+  color: #f6efe0;
+  font-family: var(--ha-serif);
+  font-size: 10px;
+}
+
+.ha-npc-name {
+  font-family: var(--ha-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ha-text);
+  letter-spacing: 0.06em;
+}
+
+.ha-npc-title {
+  font-size: 11px;
+  color: var(--ha-text-sub);
+}
+
+.ha-shell-root .ha-npc-close {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--ha-text-sub);
+  border: 1px solid var(--ha-copper-soft);
+  background: rgba(20, 17, 13, 0.72);
+}
+
+.ha-shell-root .ha-npc-close:hover {
+  color: var(--ha-text);
+  border-color: var(--ha-copper-strong);
+  background: rgba(42, 32, 20, 0.88);
+}
+
+.ha-npc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 9px;
+}
+
+.ha-npc-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--ha-text);
+}
+
+.ha-npc-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ha-shell-root .ha-npc-opt-btn {
+  height: 26px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ha-sans);
+  font-size: 11px;
+  color: var(--ha-text);
+  background: rgba(28, 22, 16, 0.86);
+  border: 1px solid var(--ha-copper);
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.ha-shell-root .ha-npc-opt-btn:hover {
+  color: #fff6e0;
+  border-color: var(--ha-copper-strong);
+  background: rgba(94, 34, 24, 0.72);
+}
+
+.ha-shell-root .ha-npc-opt-btn.is-primary {
+  border-color: var(--ha-copper-strong);
+  color: #f9ebc6;
+  background: linear-gradient(180deg, rgba(116, 84, 36, 0.65) 0%, rgba(56, 39, 16, 0.85) 100%);
+}
+
+/* ================= 5. 右下快捷换装与工作台入口（系统菜单上方） ================= */
+
+.ha-quick-entry {
+  position: fixed;
+  right: 18px;
+  bottom: 56px;
+  z-index: 32;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ha-quick-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ha-shell-root .ha-quick-btn {
+  height: 25px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--ha-serif);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ha-text);
+  background: rgba(16, 13, 10, 0.78);
+  border: 1px solid var(--ha-copper);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.ha-shell-root .ha-quick-btn:hover,
+.ha-shell-root .ha-quick-btn.is-open {
+  color: #f9ebc6;
+  border-color: var(--ha-copper-strong);
+  background: rgba(42, 32, 20, 0.88);
+}
+
+.ha-shell-root .ha-quick-btn--dev {
+  font-family: var(--ha-sans);
+  font-size: 10px;
+  color: var(--ha-text-sub);
+  border-style: dashed;
+}
+
+.ha-dressing-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 176px;
+  padding: 7px 8px;
+  background: var(--ha-ink-deep);
+  border: 1px solid var(--ha-copper);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+}
+
+.ha-dressing-head {
+  font-family: var(--ha-serif);
+  font-size: 11px;
+  color: var(--ha-gold);
+  letter-spacing: 0.08em;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ha-copper-soft);
+}
+
+.ha-shell-root .ha-dressing-item {
+  height: 24px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--ha-sans);
+  font-size: 11px;
+  color: var(--ha-text);
+  border: 1px solid transparent;
+  background: rgba(24, 20, 16, 0.6);
+}
+
+.ha-shell-root .ha-dressing-item:hover {
+  border-color: var(--ha-copper);
+  background: rgba(42, 33, 22, 0.82);
+}
+
+.ha-shell-root .ha-dressing-item.is-active,
+.ha-shell-root .ha-dressing-item[aria-pressed='true'] {
+  border-color: var(--ha-copper-strong);
+  color: #f9ebc6;
+  background: rgba(102, 74, 32, 0.45);
+}
+
+.ha-dressing-tag {
+  font-size: 10px;
+  color: var(--ha-text-sub);
+}
+
+/* ================= 6. 可选槽位辅助锚位 ================= */
+
+.ha-slot-minimap {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 32;
+  pointer-events: auto;
+}
+
+.ha-slot-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 33;
+  pointer-events: auto;
+}
+
+@media (max-width: 960px) {
+  .ha-poetic-banner {
+    display: none;
+  }
+
+  .ha-atmosphere-bar {
+    top: 88px;
+    left: 10px;
+    gap: 5px;
+    padding: 4px 7px;
+  }
+
+  .ha-atmo-slider {
+    width: 50px;
+  }
+
+  .ha-quick-entry {
+    right: 10px;
+  }
+}

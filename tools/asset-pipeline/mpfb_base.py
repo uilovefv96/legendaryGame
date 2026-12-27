@@ -274,11 +274,12 @@ def main() -> None:
     human_srv = importlib.import_module(f"{mod_name}.services.humanservice").HumanService
 
     clear_scene()
-    # 注意：此处必须传 feet_on_ground=False，保证素体与 MPFB2 内置骨架在原点同轴对齐；
-    # 再由 calibrate_height_and_ground 带动骨架+素体一起落地 Z=0，彻底避免骨架下沉 ~0.85m 错位。
+    # 注意：必须传 detailed_helpers=True 以生成 joint-* 定位辅助立方体，使 MPFB2 CUBE 策略
+    # 能把骨骼精确贴合到当前性别/体型（如 female_01）；同时传 feet_on_ground=False 保证素体与骨架同轴，
+    # 再由后续 MASK 剥离辅助几何并由 calibrate_height_and_ground 统一标定身高与脚底落地 Z=0。
     basemesh = human_srv.create_human(
         mask_helpers=True,
-        detailed_helpers=False,
+        detailed_helpers=True,
         extra_vertex_groups=False,
         feet_on_ground=False,
         scale=0.1,
@@ -291,13 +292,19 @@ def main() -> None:
         raise RuntimeError(f"MPFB2 挂载骨架失败: {args.rig}")
     rig.name = f"Rig_{args.preset}"
 
-    # 1. 烘焙形态键并应用 MASK 修改器，彻底剔除 MakeHuman 辅助壳
+    # 1. 烘焙形态键并应用 MASK 修改器，彻底剔除 MakeHuman 辅助壳与辅助顶点组
     bpy.context.view_layer.objects.active = basemesh
     if basemesh.data.shape_keys:
         bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
     for mod in list(basemesh.modifiers):
         if mod.type == "MASK":
+            if len(basemesh.modifiers) > 1:
+                bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
             bpy.ops.object.modifier_apply(modifier=mod.name)
+    bone_names = {b.name for b in rig.data.bones}
+    for vg in list(basemesh.vertex_groups):
+        if vg.name not in bone_names:
+            basemesh.vertex_groups.remove(vg)
 
     # 2. 单顶点蒙皮影响数限幅 ≤ 4 并归一化
     bpy.ops.object.mode_set(mode="WEIGHT_PAINT")

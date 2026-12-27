@@ -62,6 +62,7 @@ def validate_catalog(
     valid_slots = set(c["slots"]["order"])
     valid_sockets = set(c["sockets"].keys())
     valid_weapons = set(c["weaponFamilies"])
+    valid_presets = set(c["bodyPresets"].keys())
     expected_rig = c["skeleton"]["rigPreset"]
 
     parts = catalog.get("parts")
@@ -82,6 +83,12 @@ def validate_catalog(
         rigs = part.get("rigPresets") or []
         if expected_rig not in rigs:
             errors.append(f"部件 {part_id} 未声明兼容契约骨架 {expected_rig}")
+        body_presets = part.get("bodyPresets") or ["male_01"]
+        if not isinstance(body_presets, list) or not body_presets or not set(body_presets).issubset(valid_presets):
+            errors.append(f"部件 {part_id} 素体预设 bodyPresets 非法: {body_presets}")
+        home_preset = part.get("homePreset")
+        if home_preset is not None and home_preset not in body_presets:
+            errors.append(f"部件 {part_id} homePreset({home_preset}) 必须包含在 bodyPresets({body_presets}) 中")
         wf = part.get("weaponFamily")
         if wf is not None and wf not in valid_weapons:
             errors.append(f"部件 {part_id} 武器族非法: {wf}")
@@ -98,6 +105,7 @@ def validate_role_recipe(
     catalog: dict[str, Any] | None = None,
     contract: dict[str, Any] | None = None,
     manifest: dict[str, Any] | None = None,
+    fallback_manifests: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """严格校验单份角色配方；返回 errors、occludedSlots 与可选预算统计。"""
     c = contract or load_character_contract()
@@ -145,6 +153,9 @@ def validate_role_recipe(
             continue
         if rig_preset not in (part.get("rigPresets") or []):
             errors.append(f"部件 {part_id} 不兼容骨架 {rig_preset}")
+        part_presets = part.get("bodyPresets") or ["male_01"]
+        if body_preset in c["bodyPresets"] and body_preset not in part_presets:
+            errors.append(f"素体不兼容: 部件 {part_id} 仅支持 {part_presets}，不能用于 {body_preset}")
         equipped[slot_name] = part
 
     # 显式部件互斥冲突检查
@@ -197,6 +208,11 @@ def validate_role_recipe(
             if slot_name in occluded:
                 continue
             info = manifest["parts"].get(part["id"])
+            if not info and part.get("kind") == "socket" and fallback_manifests:
+                for fb in fallback_manifests:
+                    if isinstance(fb.get("parts"), dict) and part["id"] in fb["parts"]:
+                        info = fb["parts"][part["id"]]
+                        break
             if not info:
                 errors.append(f"导出清单缺少部件统计: {part['id']}")
                 continue

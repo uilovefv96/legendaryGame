@@ -1,0 +1,26 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "town_woman",
+  "name": "临川女眷",
+  "archetype": "npc",
+  "bodyPreset": "female_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "unarmed",
+  "slots": {
+    "body": "body_female_01",
+    "hair": "hair_female_chignon",
+    "hat": null,
+    "robe": "robe_female_town",
+    "pants": "pants_female_slim",
+    "boots": "boots_female_cloth",
+    "cape": null,
+    "weapon": null,
+    "sheath": null
+  },
+  "dye": {
+    "skin": "#d9b398",
+    "primary": "#7c5860",
+    "secondary": "#dfd4c8",
+    "trim": "#9f8458"
+  }
+}
