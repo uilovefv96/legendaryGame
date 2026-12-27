@@ -52,6 +52,7 @@ import {
 import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
+import { buildTrailRibbon, sampleGripTip, type MotionTrailPoint } from './motionTrail';
 import { WorldHudOverlay, type ProjectedFloater, type ProjectedNameplate } from './WorldHudOverlay';
 import '../../styles/court.css';
 
@@ -444,6 +445,7 @@ export function WorldStreamStage() {
     let qingshanDrawn = false;
     let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | 'Liuyun' | undefined;
     let liuyunReady = false;
+    const trailPoints: MotionTrailPoint[] = [];
     let qingshanElapsed = 0;
     let qingshanCycle = 0;
     let qingshanSeconds = 0;
@@ -528,6 +530,33 @@ export function WorldStreamStage() {
       scene.add(mesh);
       return mesh;
     });
+    const trailGeometry = new THREE.BufferGeometry();
+    const trailMaterial = new THREE.MeshBasicMaterial({
+      color: 0xb9f4ff,
+      transparent: true,
+      opacity: .72,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const trailMesh = new THREE.Mesh(trailGeometry, trailMaterial);
+    trailMesh.visible = false;
+    trailMesh.renderOrder = 955;
+    scene.add(trailMesh);
+    const trailSample = { grip: new THREE.Vector3(), tip: new THREE.Vector3() };
+    const blockGeometry = new THREE.RingGeometry(22, 30, 24);
+    const blockMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffd379,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const blockMesh = new THREE.Mesh(blockGeometry, blockMaterial);
+    blockMesh.rotation.x = Math.PI / 2;
+    blockMesh.renderOrder = 952;
+    scene.add(blockMesh);
 
     // 战利品掉落金色光柱复用池（8 枚）
     const lootGeo = new THREE.CylinderGeometry(4, 10, 56, 8, 1, true);
@@ -969,6 +998,13 @@ export function WorldStreamStage() {
               if (!qingshanAction && pendingStrike) pendingStrike = null;
             }
           }
+          if ((qingshanAction === 'Attack' || qingshanAction === 'Liuyun') && qingshanDrawn) {
+            const sample = sampleGripTip(qingshanHero.sword, qingshanSpec.tip, trailSample);
+            trailPoints.unshift({ grip: sample.grip.clone(), tip: sample.tip.clone(), age: 0 });
+            trailPoints.splice(10);
+          } else {
+            trailPoints.length = 0;
+          }
         } else {
           qingshanHero.sample(
             gait,
@@ -978,13 +1014,29 @@ export function WorldStreamStage() {
             (qingshanSeconds / qingshanHero.duration('Idle')) % 1,
             qingshanGait.runWeight
           );
+          trailPoints.length = 0;
         }
         applyIndependentLightTint(qingshanHero.root, heroLight);
       } else {
         hero.rig.root.rotation.y = yaw;
         applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
         applyIndependentLightTint(hero.rig.root, heroLight);
+        trailPoints.length = 0;
       }
+
+      for (const point of trailPoints) point.age = Math.min(1, point.age + dt * 4.5);
+      if (trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
+        const vertices = buildTrailRibbon(trailPoints, 7);
+        trailGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        trailGeometry.computeBoundingSphere();
+        trailMesh.visible = true;
+        trailMaterial.opacity = qingshanAction === 'Liuyun' ? .84 : .58;
+      } else {
+        trailMesh.visible = false;
+      }
+      blockMesh.position.set(px, -py, 42 + py * .01);
+      blockMesh.scale.setScalar(1 + (1 - combat.blockFlash / .24) * .5);
+      blockMaterial.opacity = Math.max(0, combat.blockFlash / .24) * .82;
       hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
 
       // 更新跨块巡逻 NPC（各自独立受光 + 收集脚点参与 A01 前景遮挡）
@@ -1301,6 +1353,10 @@ export function WorldStreamStage() {
       }
       slashGeo.dispose();
       for (const sm of slashMeshes) sm.material.dispose();
+      trailGeometry.dispose();
+      trailMaterial.dispose();
+      blockGeometry.dispose();
+      blockMaterial.dispose();
       lootGeo.dispose();
       for (const lm of lootMeshes) lm.material.dispose();
       stressBodyGeo.dispose();
