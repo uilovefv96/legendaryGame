@@ -201,7 +201,9 @@ export function WorldStreamStage() {
     scene.add(chunkGroup);
 
     // 阶段 2 古风动态氛围层（清单驱动水域波纹 Shader + 酒旗/竹木芦苇行波风动 + 桥栏只遮下身 + 分层夜灯）
-    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones, manifest.waterZones);
+    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns, manifest.windZones, manifest.waterZones, {
+      hideB01Placeholder: Boolean(manifest.chunks['c1_r1']?.sceneUrl),
+    });
     scene.add(atmosphere.group);
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
@@ -303,9 +305,12 @@ export function WorldStreamStage() {
                 float radius = length((delta + vec2(0., .42)) / vec2(1.15, 1.32));
                 if (radius < 1.6) {
                   if (lift < 0.) lift = texture2D(heightMap, tex).r * rise;
-                  if (lift > 3. && delta.y * stature + lift > 1.5) {
+                  vec2 footUv = clamp(vec2(feet[i].x / size.x, 1. - feet[i].y / size.y), 0., 1.);
+                  float footLift = texture2D(heightMap, footUv).r * rise;
+                  float relLift = lift - footLift;
+                  if (relLift > 10. && delta.y * stature + relLift > 4.) {
                     occluded = true;
-                    float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, lift / stature);
+                    float actorFade = (1. - smoothstep(.45, 1., radius)) * smoothstep(.48, 1.25, relLift / stature);
                     fade = max(fade, actorFade);
                   }
                 }
@@ -373,7 +378,16 @@ export function WorldStreamStage() {
     const propGeos: THREE.PlaneGeometry[] = [];
     const windSwayProps: Array<{ mesh: THREE.Mesh; wx: number; wy: number; phase: number }> = [];
 
+    const b01HasRealArt = Boolean(manifest.chunks['c1_r1']?.sceneUrl);
     for (const item of manifest.props) {
+      // 当 B01 已挂载真实三层写实底图时，隐藏 B01 区域及紧贴边缘的旧程序化占位摆件（避免探入 B01 镜头）
+      if (
+        b01HasRealArt &&
+        (item.id.startsWith('wp-b01-') ||
+          (item.id.startsWith('wp-') && item.x >= 960 && item.x <= 3140 && item.y >= 980 && item.y <= 2260))
+      ) {
+        continue;
+      }
       const def = getPropPrefab(item.prefabId);
       let mat = propMaterials.get(def.id);
       if (!mat) {
@@ -1295,8 +1309,8 @@ export function WorldStreamStage() {
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
         </button>
         <button onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
-        <button onClick={() => teleportRef.current(1535, 1580)}>竹溪石桥 (c1_r1)</button>
-        <button onClick={() => teleportRef.current(1555, 1930)}>南桥遇敌 (B01)</button>
+        <button onClick={() => teleportRef.current(1595, 1695)}>竹溪石桥 (c1_r1)</button>
+        <button onClick={() => teleportRef.current(2065, 1525)}>南桥遇敌 (B01)</button>
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current('sheathe')}>拔收 · F</button>}
         <button onClick={() => heroActionRef.current('combo')}>连击 · J</button>

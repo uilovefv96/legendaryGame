@@ -3,7 +3,6 @@ import {
   exportDualPayloads,
   isPointInPolygon,
   projectWorldToPixel,
-  rectToPolygon,
   segmentsIntersect,
   type ClientMapExport,
 } from '../../editor/mapEditorModel';
@@ -293,7 +292,7 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
       }
 
       const entry: WorldChunkManifestEntry = { col, row, biome, title };
-      // 将已验收的 A01 真实分层贴图直接挂载到 c0_r0，后续 B01 烘图按同格式填入即可
+      // 将已验收的 A01 与 B01 真实分层贴图直接挂载到对应标准块
       if (col === 0 && row === 0) {
         entry.sceneUrl = `${a01AssetDir}/scene.png`;
         entry.heightUrl = `${a01AssetDir}/height.png`;
@@ -306,57 +305,88 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
           (a01Client.projection.width / a01Client.projection.worldWidth) *
           a01Client.projection.heightRange /
           Math.SQRT2;
+      } else if (col === 1 && row === 1) {
+        // B01 竹溪石桥 V3（2048×1024 覆盖 c1_r1 ~ c2_r1，Blender 精确遮挡/受光 + 写实精绘底图）
+        entry.sceneUrl = '/visual-a01/b01-v3/scene.webp';
+        entry.heightUrl = '/visual-a01/b01-v3/height.png';
+        entry.lightUrl = '/visual-a01/b01-v3/light.png';
+        entry.sourceWidth = 2048;
+        entry.sourceHeight = 1024;
+        entry.sourceOffsetX = 1024;
+        entry.sourceOffsetY = 1024;
+        entry.heightRisePx = 484;
       }
       chunks[key] = entry;
     }
   }
 
-  // B01 竹溪不可涉水区（东西两段溪流阻挡，中间留出石桥通道 x ∈ [1410, 1660]）
+  // B01 真实斜向山溪不可涉水区与东南黛瓦老宅阻挡（严丝合缝贴合 b01-v3 画面，中间留足拱桥与三岔路通道）
   const b01StreamBlocks: WorldPixelBlock[] = [
     {
-      id: 'B01:stream-west',
+      id: 'B01:stream-upstream',
       regionId: 'B01',
-      label: '竹溪西段深水区',
-      points: rectToPolygon(1024, 1480, 1410, 1720),
+      label: '竹溪上游深水区',
+      points: [
+        [1024, 1024],
+        [1255, 1024],
+        [1520, 1465],
+        [1185, 1655],
+        [1024, 1510],
+      ],
     },
     {
-      id: 'B01:stream-east',
+      id: 'B01:stream-downstream',
       regionId: 'B01',
-      label: '竹溪东段深水区',
-      points: rectToPolygon(1660, 1440, 2980, 1680),
+      label: '竹溪下游桥洞水区',
+      points: [
+        [1440, 1825],
+        [1795, 1790],
+        [1925, 2048],
+        [1455, 2048],
+      ],
+    },
+    {
+      id: 'B01:cottage',
+      regionId: 'B01',
+      label: '竹溪东南黛瓦老宅',
+      points: [
+        [2580, 1530],
+        [3072, 1365],
+        [3072, 2048],
+        [2740, 2048],
+      ],
     },
   ];
 
-  // 连接 A01 → 城郊官道 → B01 石桥南北桥头 → 远郊练级区的跨块主干路点
+  // 连接 A01 → 城郊官道 → B01 拱桥与三岔泥路 → 远郊练级区的跨块主干路点
   const crossChunkJunctions: StreetPoint[] = [
     { x: 860, y: 480 },   // A01 主街广场
     { x: 1180, y: 860 },  // A01 城南出口过渡点
-    { x: 1535, y: 1320 }, // B01 北桥头
-    { x: 1535, y: 1580 }, // B01 青石桥面中段
-    { x: 1535, y: 1840 }, // B01 南桥头
+    { x: 1715, y: 1090 }, // B01 北竹林入口
+    { x: 1945, y: 1595 }, // B01 桥东北口老青石板
+    { x: 1595, y: 1695 }, // B01 青石拱桥中段
+    { x: 1295, y: 1855 }, // B01 桥西南阶口
+    { x: 2110, y: 1515 }, // B01 中央阳光三岔口
+    { x: 2330, y: 1935 }, // B01 东南屋前小径出口
     { x: 2450, y: 2150 }, // 寒林古道
     { x: 3520, y: 2580 }, // 远郊练级区
   ];
 
   const landmarks: WorldLandmarkPoint[] = [
     { id: 'world-a01-street', name: '城门区 (c0_r0)', x: 860, y: 480, chunkKey: 'c0_r0' },
-    { id: 'world-b01-bridge', name: '竹溪石桥 (c1_r1)', x: 1535, y: 1580, chunkKey: 'c1_r1' },
+    { id: 'world-b01-bridge', name: '竹溪石桥 (c1_r1)', x: 1595, y: 1695, chunkKey: 'c1_r1' },
     { id: 'world-wild-camp', name: '远郊练级 (c3_r2)', x: 3520, y: 2580, chunkKey: 'c3_r2' },
   ];
 
   const b01Lanterns: WorldLanternSource[] = [
-    { id: 'B01:bridge-lantern-north', x: 1438, y: 1420, lampX: 1438, lampY: 1356, radiusPx: 165, intensity: 0.85 },
-    { id: 'B01:bridge-lantern-south', x: 1632, y: 1742, lampX: 1632, lampY: 1678, radiusPx: 165, intensity: 0.85 },
+    { id: 'B01:cottage-lantern', x: 2895, y: 1910, lampX: 2925, lampY: 1872, radiusPx: 210, intensity: 0.94 },
     { id: 'CAMP:campfire-glow', x: 3425, y: 2495, lampX: 3425, lampY: 2465, radiusPx: 230, intensity: 0.98 },
   ];
   const b01WindZones: LocalWindZone[] = [
-    { id: 'B01:stream-breeze', x: 1535, y: 1580, radiusPx: 520, intensity: 0.78 },
+    { id: 'B01:stream-breeze', x: 1860, y: 1560, radiusPx: 580, intensity: 0.78 },
   ];
-  // B01 溪流东西两段水域（严格排除青石桥面 x ∈ [1410, 1660]）
-  const b01WaterZones: WorldWaterZone[] = [
-    { id: 'B01:water-west', minX: 1024, maxX: 1410, minY: 1480, maxY: 1715 },
-    { id: 'B01:water-east', minX: 1660, maxX: 2980, minY: 1455, maxY: 1690 },
-  ];
+  // 真实 B01 底图已含写实湍急山溪浪花，不再叠放程序化矩形水带
+  const b01WaterZones: WorldWaterZone[] = [];
 
   return {
     worldId: 'jianghu-suburb-01',

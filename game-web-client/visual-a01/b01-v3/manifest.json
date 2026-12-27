@@ -1,0 +1,23 @@
+{
+  "schema": "legendary.map.baked-layer.v1",
+  "width": 1344,
+  "height": 756,
+  "webpQuality": 88,
+  "files": {
+    "scene": {
+      "path": "scene.webp",
+      "bytes": 280662,
+      "sha256": "05ac9457b238adb5abf981046e6688c4773a55be5dad170eedbde994a98132e8"
+    },
+    "height": {
+      "path": "height.png",
+      "bytes": 393600,
+      "sha256": "3715aeddda839e4229b17d2b63dcca02e345d175661d56e33ceef667df648fdf"
+    },
+    "light": {
+      "path": "light.png",
+      "bytes": 410837,
+      "sha256": "9082d4c24969c6c6c8796f45499b87612cff94dde58a7cde8c6082c28ccb43af"
+    }
+  }
+}
