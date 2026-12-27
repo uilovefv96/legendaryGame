@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { StreetPoint } from '../../state/streetNavigation';
+import { rehearsal, swordsman as qingshanSpec } from '../../data/qingshan';
 import { applyIndependentLightTint, computeActorLightTint } from './courtCrowd';
+import { rehearsalGait } from './courtHero';
 import { MAX_COURT_ACTORS, sampleLightFromBuffer } from './courtLayers';
+import type { Swordsman } from './qingshan';
 import { mapVelocityToYaw } from './ThreeActorLayer';
 import { createSlantedShadowTexture } from './ThreeWorldActors';
 import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
@@ -19,6 +22,7 @@ import {
   createWorldRouter,
   isWorldPointWalkable,
   isWorldSegmentClear,
+  type WorldA01ArtRevision,
   type WorldChunkManifestEntry,
   type WorldStreamManifest,
   type WorldZoneBiome,
@@ -137,7 +141,11 @@ interface RoamingNpc {
  * - 支持跨块多边形避障寻路、WASD 防穿墙、LRU 纹理回收、LOD 精度切换与暮色天光。
  */
 export function WorldStreamStage() {
-  const manifest = useMemo<WorldStreamManifest>(() => createDefaultWorldManifest(), []);
+  const a01Art: WorldA01ArtRevision = useMemo(() => {
+    if (!import.meta.env.DEV) return 'props';
+    return new URLSearchParams(location.search).get('a01') === 'props' ? 'props' : 'v2';
+  }, []);
+  const manifest = useMemo<WorldStreamManifest>(() => createDefaultWorldManifest({ a01Art }), [a01Art]);
   const router = useMemo(() => createWorldRouter(manifest), [manifest]);
   const a01NavVersion = manifest.navVersions.A01 ?? '';
 
@@ -148,6 +156,7 @@ export function WorldStreamStage() {
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
+  const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
   const [stats, setStats] = useState<ChunkStreamStats>({
     lod: 'standard',
     lodPixels: 1024,
@@ -157,7 +166,7 @@ export function WorldStreamStage() {
     totalEvicted: 0,
     activeKeys: [],
   });
-  const [currentZone, setCurrentZone] = useState('A01 · 古城门主街');
+  const [currentZone, setCurrentZone] = useState(a01Art === 'v2' ? 'A01 · 古城门 V2' : 'A01 · 古城门主街');
 
   const lodRef = useRef<ChunkLod>(lod);
   const showGridRef = useRef(showGrid);
@@ -166,6 +175,7 @@ export function WorldStreamStage() {
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
   const routeToRef = useRef<(x: number, y: number) => void>(() => {});
+  const heroActionRef = useRef<(attack: boolean) => void>(() => {});
 
   lodRef.current = lod;
   showGridRef.current = showGrid;
@@ -363,6 +373,53 @@ export function WorldStreamStage() {
     };
 
     const hero = createActorNode('hero');
+    // 开发态动态接入青衫剑客 V5 写实模型（生产包死代码消除，失败时自动保留默认剑客模型）。
+    let qingshanHero: Swordsman | null = null;
+    let qingshanDisposed = false;
+    let qingshanDrawn = false;
+    let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | undefined;
+    let qingshanQueued = false;
+    let qingshanElapsed = 0;
+    let qingshanCycle = 0;
+    let qingshanSeconds = 0;
+    const qingshanGait = rehearsalGait();
+    const qingshanHolder = new THREE.Group();
+    qingshanHolder.rotation.x = Math.PI / 4;
+    qingshanHolder.scale.setScalar(57.6);
+    hero.anchor.add(qingshanHolder);
+
+    if (import.meta.env.DEV) {
+      void import('./qingshan')
+        .then((m) => m.loadSwordsman('hero', 'v5'))
+        .then((instance) => {
+          if (qingshanDisposed) {
+            instance.destroy();
+            return;
+          }
+          qingshanHero = instance;
+          qingshanHolder.add(instance.root);
+          hero.rig.root.visible = false;
+          setHeroModelLabel('青衫剑客 V5');
+          canvas.dataset.hero = 'qingshan-v5';
+        })
+        .catch(() => {
+          if (!qingshanDisposed) {
+            setHeroModelLabel('默认剑客');
+            canvas.dataset.hero = 'fallback';
+          }
+        });
+    } else {
+      canvas.dataset.hero = 'fallback';
+    }
+    canvas.dataset.a01Art = a01Art;
+
+    heroActionRef.current = (attack: boolean) => {
+      if (!qingshanHero || qingshanAction) return;
+      heroPath = [];
+      qingshanQueued = attack && !qingshanDrawn;
+      qingshanAction = !qingshanDrawn ? 'Draw' : attack ? 'Attack' : 'Sheathe';
+      qingshanElapsed = 0;
+    };
     const npcs: RoamingNpc[] = [
       {
         ...createActorNode('enemy'),
@@ -463,6 +520,9 @@ export function WorldStreamStage() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code.startsWith('Shift')) keys.add(e.code);
+      if (e.code === 'KeyF' && !e.repeat) heroActionRef.current(false);
+      if (e.code === 'KeyJ' && !e.repeat) heroActionRef.current(true);
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         keys.add(e.code);
         heroPath = [];
@@ -499,7 +559,8 @@ export function WorldStreamStage() {
         cache.clear(disposeChunk);
       }
 
-      const speed = 340;
+      const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || cruiseRef.current;
+      const speed = running ? 420 : 250;
       let vx = 0;
       let vy = 0;
       if (keys.has('KeyD') || keys.has('ArrowRight')) vx += 1;
@@ -507,7 +568,9 @@ export function WorldStreamStage() {
       if (keys.has('KeyS') || keys.has('ArrowDown')) vy += 1;
       if (keys.has('KeyW') || keys.has('ArrowUp')) vy -= 1;
 
-      if (vx !== 0 || vy !== 0) {
+      const prevX = px;
+      const prevY = py;
+      if (!qingshanAction && (vx !== 0 || vy !== 0)) {
         const len = Math.hypot(vx, vy);
         const stepX = (vx / len) * speed * dt;
         const stepY = (vy / len) * speed * dt;
@@ -522,7 +585,7 @@ export function WorldStreamStage() {
           px = valid.x;
           py = valid.y;
         }
-      } else {
+      } else if (!qingshanAction) {
         if (cruiseRef.current && heroPath.length === 0) {
           const dest = px < 2200 ? { x: 3520, y: 2580 } : { x: 860, y: 480 };
           heroPath = router({ x: px, y: py }, dest);
@@ -546,10 +609,11 @@ export function WorldStreamStage() {
         }
       }
 
-      const moving = Math.hypot(vx, vy) > 0.01;
+      const moveDistPx = Math.hypot(px - prevX, py - prevY);
+      const moving = moveDistPx > 0.05;
       if (moving) {
-        yaw = mapVelocityToYaw(vx, vy, yaw);
-        walkPhase += dt * 8.4;
+        yaw = mapVelocityToYaw(px - prevX, (py - prevY) * Math.SQRT2, yaw);
+        walkPhase += dt * (running ? 10.5 : 8.4);
       } else {
         idlePhase += dt * 2.2;
       }
@@ -557,9 +621,55 @@ export function WorldStreamStage() {
       const blend = 1 - Math.exp(-dt * 9);
       heroLight += (sampleWorldLight(px, py) - heroLight) * blend;
       hero.anchor.position.set(px, -py, 20 + py * 0.01);
-      hero.rig.root.rotation.y = yaw;
-      applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
-      applyIndependentLightTint(hero.rig.root, heroLight);
+      if (qingshanHero) {
+        qingshanSeconds += dt;
+        const delta = yaw - qingshanHero.root.rotation.y;
+        const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+        const follow = 1 - Math.exp(-dt * rehearsal.turnRate);
+        qingshanHero.root.rotation.y += turn * follow;
+        qingshanGait.advance(dt, moving, running);
+        const meters = moveDistPx / 57.6;
+        const stepMeters = THREE.MathUtils.lerp(qingshanSpec.cycle.Walk, qingshanSpec.cycle.Run, qingshanGait.runWeight);
+        qingshanCycle = (qingshanCycle + meters / stepMeters) % 1;
+        qingshanHero.root.rotation.order = 'YXZ';
+        qingshanHero.root.rotation.z +=
+          (-Math.sin(turn) * qingshanGait.stride * rehearsal.lean - qingshanHero.root.rotation.z) * follow;
+        const gait = running ? 'Run' : 'Walk';
+        if (qingshanAction && qingshanGait.stride > 0) {
+          qingshanHero.sample(
+            gait,
+            qingshanCycle,
+            qingshanDrawn,
+            qingshanGait.stride,
+            (qingshanSeconds / qingshanHero.duration('Idle')) % 1,
+            qingshanGait.runWeight
+          );
+        } else if (qingshanAction) {
+          qingshanElapsed += dt;
+          const phase = Math.min(1, qingshanElapsed / qingshanHero.duration(qingshanAction));
+          qingshanHero.sample(qingshanAction, phase);
+          if (phase === 1) {
+            qingshanDrawn = qingshanAction !== 'Sheathe';
+            qingshanAction = qingshanQueued ? 'Attack' : undefined;
+            qingshanQueued = false;
+            qingshanElapsed = 0;
+          }
+        } else {
+          qingshanHero.sample(
+            gait,
+            qingshanCycle,
+            qingshanDrawn,
+            qingshanGait.stride,
+            (qingshanSeconds / qingshanHero.duration('Idle')) % 1,
+            qingshanGait.runWeight
+          );
+        }
+        applyIndependentLightTint(qingshanHero.root, heroLight);
+      } else {
+        hero.rig.root.rotation.y = yaw;
+        applyWuxiaPose(hero.rig, moving ? 'walk' : 'idle', moving ? walkPhase : idlePhase);
+        applyIndependentLightTint(hero.rig.root, heroLight);
+      }
       hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
 
       // 更新跨块巡逻 NPC（各自独立受光 + 收集脚点参与 A01 前景遮挡）
@@ -675,6 +785,8 @@ export function WorldStreamStage() {
 
     return () => {
       cancelAnimationFrame(raf);
+      qingshanDisposed = true;
+      qingshanHero?.destroy();
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
@@ -693,25 +805,26 @@ export function WorldStreamStage() {
       moteMat.dispose();
       renderer.dispose();
     };
-  }, [a01NavVersion, manifest, router]);
+  }, [a01Art, a01NavVersion, manifest, router]);
 
   return (
     <main className="court">
       <canvas ref={canvasRef} aria-label="大世界分块流式漫游" />
       <header>
         大世界 1024 分块流式引擎
-        <a href="?preview=a01&art=props">返回古城门</a>
+        <a href="?preview=a01&art=props&hero=qingshan&rev=v5&v02=1">古城门 V2 · V5 双人明暗</a>
         {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
+        {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
         <small>
           {' '}
-          · {currentZone} · 可见 {stats.visibleCount} 块 / 缓存 {stats.cachedCount} / 淘汰 {stats.totalEvicted} · 导航{' '}
-          {a01NavVersion}
+          · {heroModelLabel} · {currentZone} · 可见 {stats.visibleCount} 块 / 缓存 {stats.cachedCount} / 淘汰{' '}
+          {stats.totalEvicted} · 导航 {a01NavVersion}
         </small>
       </header>
       <nav aria-label="大世界流式控制">
         <div role="status">
           {blockedHint ||
-            `当前精度 ${stats.lodPixels}px · 活跃块 [${stats.activeKeys.join(', ')}] · 点击地面自动跨块避障寻路`}
+            `当前精度 ${stats.lodPixels}px · Shift 疾跑 / F 拔收 / J 演武 · 点击地面跨块避障寻路`}
         </div>
         <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
@@ -719,6 +832,8 @@ export function WorldStreamStage() {
         <button onClick={() => teleportRef.current(860, 480)}>城门区 (c0_r0)</button>
         <button onClick={() => routeToRef.current(1535, 1580)}>寻路至石桥 (c1_r1)</button>
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
+        {import.meta.env.DEV && <button onClick={() => heroActionRef.current(false)}>拔收 · F</button>}
+        {import.meta.env.DEV && <button onClick={() => heroActionRef.current(true)}>演武 · J</button>}
         <button aria-pressed={zoomPreset === 0.8} onClick={() => setZoomPreset(0.8)}>0.8×</button>
         <button aria-pressed={zoomPreset === 1} onClick={() => setZoomPreset(1)}>1.0×</button>
         <button aria-pressed={zoomPreset === 1.3} onClick={() => setZoomPreset(1.3)}>1.3×</button>

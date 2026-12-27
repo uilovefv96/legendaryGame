@@ -147,6 +147,8 @@ test('大世界 1024 分块流式加载与跨区 LRU 回收', async ({page}, inf
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c0_r0');
   await expect(canvas).toHaveAttribute('data-nav-version', /^A01-props-r4-[0-9a-f]{8}$/);
+  await expect(canvas).toHaveAttribute('data-a01-art', 'v2');
+  await expect(canvas).toHaveAttribute('data-hero', 'qingshan-v5', {timeout: 15000});
 
   // 初始只按视口流式缓存，不一次性加载全部 12 块
   const initialCached = Number(await canvas.getAttribute('data-cached-chunks'));
@@ -159,6 +161,23 @@ test('大世界 1024 分块流式加载与跨区 LRU 回收', async ({page}, inf
   await expect(canvas).toHaveAttribute('data-active-chunk', 'c3_r2');
   await expect.poll(async () => Number(await canvas.getAttribute('data-evicted-chunks'))).toBeGreaterThan(0);
   await page.screenshot({path:info.outputPath('world-chunk-streaming.jpg'),quality:92});
+
+  expect(errors).toEqual([]);
+});
+
+test('青衫剑客 V5 + 古城门 V2 + V02 双人明暗合流验证', async ({page}, info) => {
+  await page.setViewportSize({width:1280, height:720});
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+
+  await page.goto('/?preview=a01&art=props&hero=qingshan&rev=v5&v02=1', {waitUntil:'networkidle'});
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveAttribute('data-revision', 'v5');
+  await expect(canvas).toHaveAttribute('data-action', 'idle', {timeout: 15000});
+  await expect(canvas).toHaveAttribute('data-light-a', /.+/);
+  await expect(canvas).toHaveAttribute('data-light-b', /.+/);
+  await page.screenshot({path:info.outputPath('v02-qingshan-v5-court-v2.jpg'),quality:92});
 
   expect(errors).toEqual([]);
 });

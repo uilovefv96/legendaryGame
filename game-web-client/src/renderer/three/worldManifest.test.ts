@@ -15,6 +15,13 @@ describe('大世界清单与跨块多边形避障寻路', () => {
     expect(manifest.chunks['c0_r0'].lightUrl).toBe('/visual-a01/props/light.png');
     // 包含 A01 挂载的 7 个阻挡 + B01 东西溪水 2 个阻挡
     expect(manifest.blocks.length).toBeGreaterThanOrEqual(9);
+
+    // 切换至古城门 V2 底图时保持 navVersion 同源，仅替换三层渲染图路径
+    const v2Manifest = createDefaultWorldManifest({ a01Art: 'v2' });
+    expect(v2Manifest.navVersions.A01).toBe(manifest.navVersions.A01);
+    expect(v2Manifest.chunks['c0_r0'].sceneUrl).toBe('/visual-a01/court-v2/scene.png');
+    expect(v2Manifest.chunks['c0_r0'].heightUrl).toBe('/visual-a01/court-v2/height.png');
+    expect(v2Manifest.chunks['c0_r0'].lightUrl).toBe('/visual-a01/court-v2/light.png');
   });
 
   it('B01 溪水不可涉水，但青石桥面双向可通行', () => {

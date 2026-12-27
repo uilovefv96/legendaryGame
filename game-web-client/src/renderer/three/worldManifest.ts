@@ -131,12 +131,21 @@ export function createWorldRouter(manifest: WorldStreamManifest) {
     solver({ x: start.x, y: start.y }, { x: end.x, y: end.y });
 }
 
+export type WorldA01ArtRevision = 'props' | 'v2';
+
+export interface WorldManifestOptions {
+  /** A01 区域底图修订：'v2' 为最新风化与生活物件版，'props' 为首版石狮灯笼。 */
+  a01Art?: WorldA01ArtRevision;
+}
+
 /**
  * 构建默认连续城郊大世界清单（4×3 共 12 个 1024 标准块）：
  * - 直接消费地图编辑器 P0 导出的 A01 同源客户端包挂载于 c0_r0 / c1_r0；
  * - 预置 B01 竹溪石桥（c1_r1 / c2_r1）的溪水阻挡与石桥通行路点，等待 6800 烘图直接填 URL 替换。
  */
-export function createDefaultWorldManifest(): WorldStreamManifest {
+export function createDefaultWorldManifest(options: WorldManifestOptions = {}): WorldStreamManifest {
+  const a01Art: WorldA01ArtRevision = options.a01Art ?? 'props';
+  const a01AssetDir = a01Art === 'v2' ? '/visual-a01/court-v2' : '/visual-a01/props';
   const grid: WorldChunkGridConfig = {
     chunkSize: 1024,
     cols: 4,
@@ -160,7 +169,7 @@ export function createDefaultWorldManifest(): WorldStreamManifest {
       let title = '寒林练级区';
       if (col <= 1 && row === 0) {
         biome = 'city-gate';
-        title = 'A01 · 古城门主街';
+        title = a01Art === 'v2' ? 'A01 · 古城门 V2' : 'A01 · 古城门主街';
       } else if (col >= 2 && row === 0) {
         biome = 'official-road';
         title = '城郊官道';
@@ -172,9 +181,9 @@ export function createDefaultWorldManifest(): WorldStreamManifest {
       const entry: WorldChunkManifestEntry = { col, row, biome, title };
       // 将已验收的 A01 真实分层贴图直接挂载到 c0_r0，后续 B01 烘图按同格式填入即可
       if (col === 0 && row === 0) {
-        entry.sceneUrl = a01Client.assets.scene;
-        entry.heightUrl = a01Client.assets.height;
-        entry.lightUrl = a01Client.assets.light;
+        entry.sceneUrl = `${a01AssetDir}/scene.png`;
+        entry.heightUrl = `${a01AssetDir}/height.png`;
+        entry.lightUrl = `${a01AssetDir}/light.png`;
         entry.sourceWidth = a01Client.projection.reviewWidth;
         entry.sourceHeight = a01Client.projection.height;
         entry.sourceOffsetX = 0;
