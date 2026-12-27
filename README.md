@@ -28,9 +28,9 @@ mvn -f game-server/game-server-bootstrap/pom.xml exec:java
 
 ## 文档导航
 
-全套文档已按工作线分类归档至 **[文档总索引（docs/README.md）](docs/README.md)**，常用直达入口：
+全套文档已按权威层级（L0/L1/L2）收口至 **[文档总索引（docs/README.md）](docs/README.md)**，常用直达入口：
 
-- **总纲与分工**：[大世界区块规划与双机总分工](docs/大世界区块规划与双机总分工.md) · [四轮设计决策](docs/游戏系统设计决策清单.md) · [S0～S7 实施计划](plan/实施计划.md) · [产品设计](docs/产品设计.md)
-- **地图与大世界线（RTX 4060）**：[实景联调与参考](docs/地图实景联调与参考.md) · [地图生产规范](docs/地图资产生产规范.md) · [地图编辑器设计](docs/地图编辑器设计.md) · [协作约定](docs/地图编辑器与角色协作约定.md) · [美术协作指南](docs/城镇与郊外美术协作指南.md)
+- **L0 目标与当前主线**：[产品设计](docs/产品设计.md) · [S0～S7 实施计划（先看顶部当前主线）](plan/实施计划.md) · [四轮设计决策](docs/游戏系统设计决策清单.md)
+- **地图与主城建筑线（RTX 4060）**：[唯一地图硬契约](tools/map-pipeline/world-contract.json) · [模块化生产方案](docs/模块化美术资产生产方案.md) · [地图生产规范](docs/地图资产生产规范.md) · [地图编辑器设计](docs/地图编辑器设计.md) · [区块规划与分工](docs/大世界区块规划与双机总分工.md)
 - **角色与武学线（RX 6800）**：[3D角色与动画管线](docs/3D角色资产与动画管线方案.md) · [模块化生产方案](docs/模块化美术资产生产方案.md) · [共享动作库与武学设计](docs/共享动作库与武学系统设计.md) · [青衫剑客 V5 实录](docs/art-review/S1-heroes/README.md)
 - **运行、架构与验收**：[本地运行](docs/本地运行.md) · [技术架构](docs/技术架构.md) · [协议规划](docs/协议规划.md) · [性能与压测标准](docs/性能与压测验收标准.md) · [ADR-008](docs/adr/ADR-008-客户端主线切换为Web.md) / [ADR-009](docs/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md)

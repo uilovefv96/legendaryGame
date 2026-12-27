@@ -1,0 +1,54 @@
+{
+  "schema": "legendary.world.contract.v1",
+  "description": "Legendary Online 全大世界唯一空间、相机、高度、切片与地图管线硬契约（所有 Blender 脚本、ComfyUI 精绘器、地图编辑器与 Three.js 运行态必须直接读取或严格校验此文件，禁止各脚本私自硬编码覆盖）。",
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [45.0, 0.0, 45.0],
+    "azimuthDeg": 45.0,
+    "elevationDeg": 45.0,
+    "allowPlayerRotate": false,
+    "zoomRange": [0.8, 1.3],
+    "note": "以 A01 古城门与 B01-v1 基准图一致的斜 45° 方位角 + 45° 俯角为唯一正交视角；严禁改用 0° 正南俯视或 42° 临时俯角。"
+  },
+  "scale": {
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "heroReferenceHeightM": 1.75,
+    "a01ReferenceWidthPx": 1440,
+    "a01ReferenceHeightPx": 720,
+    "a01ReferenceOrthoWidthM": 25.0
+  },
+  "heightMap": {
+    "encoding": "linear-8bit-gray",
+    "minM": 0.0,
+    "maxM": 12.0,
+    "note": "覆盖大主城城楼、牌楼与双层客栈（8~11m），禁止擅自缩窄为 6.5m 导致高层屋檐被截断。"
+  },
+  "chunk": {
+    "sizePx": 1024,
+    "lodPixels": [512, 1024, 2048],
+    "boundsRule": "left-closed-right-open, top-closed-bottom-open",
+    "strictAspectMatch": true,
+    "maxSceneWebpBytesPerChunk": 512000,
+    "note": "先连续渲染含重叠边的大图，再严格按 1024×1024 裁切；严禁输出 16:9 图像并拉伸挂载为 2:1 分块。"
+  },
+  "pipeline": {
+    "geometryAndLightingAuthority": "blender-cycles-pbr",
+    "aiRefinePolicy": "optional-parameterized-low-denoise",
+    "aiRefineDenoiseRange": [0.2, 0.35],
+    "requireStyleReference": true,
+    "requireRegionMetaExport": true,
+    "forbidPerMapMonolithScript": true,
+    "forbidHardcodedManifestCoords": true,
+    "groundPassSelection": "collection-or-custom-property",
+    "note": "禁止新建类似 b01_v3.py / b00_road.py 的单图硬编码脚本，禁止按 B01_/B00_ 对象名前缀筛选地表，禁止在 worldManifest.ts 手写新区块碰撞或灯源像素坐标。"
+  },
+  "buildPriority": {
+    "activeMilestone": "city-core-and-modular-workbench",
+    "primaryBatch": ["A01", "A02", "A03", "A04", "A05", "A06"],
+    "transitionLegacy": ["B00", "B01"],
+    "frozenUntilCityCoreDone": ["B02", "B03", "B04", "B05"],
+    "note": "依据 docs/产品设计.md（决策 04）与 plan/实施计划.md：先完成建筑模块化工作台与大主城核心区（广场/主街/东门/西市/东市/客栈），主城闭环后再按本契约将 B00/B01 重烘焙对齐并续扩城郊。"
+  }
+}
