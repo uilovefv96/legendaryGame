@@ -93,7 +93,7 @@ export function createWuxiaChunkTexture(
     'bamboo-stream': [66, 84, 68],
     'wild-woods': [64, 76, 60],
   };
-  const [br, bg, bb] = biomeBase[entry.biome];
+  const [br, bg, bb] = biomeBase[entry.biome] ?? biomeBase['official-road'];
 
   for (let py = 0; py < px; py++) {
     const wy = worldOriginY + py * stepWorld;

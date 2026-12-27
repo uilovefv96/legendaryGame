@@ -1,0 +1,88 @@
+{
+  "schema": "legendary.city.atlas.v1",
+  "atlasId": "linchuan_suburb_east",
+  "name": "临川城郊东线（B00～B01）",
+  "description": "Legendary Online 阶段 3 城郊回正 2×2（4 个 1024×1024 标准分块，2048×2048 px）唯一空间总图。严格对齐 world-contract.json 斜 45° 正交相机与 57.6 px/m 尺度，西接 A01 古城东门出城口，北为 B00 城外官道驿亭，南为 B01 竹溪石桥与翠竹山林。",
+  "contractRef": "../world-contract.json",
+  "defaultEntryRegion": "B00",
+  "grid": {
+    "cols": 2,
+    "rows": 2,
+    "chunkSizePx": 1024,
+    "totalChunks": 4,
+    "totalWidthPx": 2048,
+    "totalHeightPx": 2048,
+    "referenceCenterPx": [1024.0, 1024.0],
+    "pxPerMeter": 57.6
+  },
+  "borderPortalsConventionM": {
+    "north": [-7.8, 7.8],
+    "south": [7.8, -7.8]
+  },
+  "regions": [
+    {
+      "code": "B00",
+      "regionId": "suburb_b00_official_road",
+      "slug": "suburb-b00",
+      "name": "B00 · 城外官道",
+      "role": "西接 A01 古城东门出城官道，设古风驿道茶棚、青石指路碑、拴马桩饮马槽与南折岔口下接 B01 竹溪石桥",
+      "recipe": "regions/suburb_b00_official_road.json",
+      "publishDir": "game-web-client/visual-a01/regions/suburb-b00",
+      "baseUrl": "/visual-a01/regions/suburb-b00",
+      "grid": {
+        "baseCol": 0,
+        "baseRow": 0,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [0, 0, 2048, 1024],
+      "atlasCenterPx": [1024.0, 512.0],
+      "atlasCenterWorldM": [-8.888889, 8.888889],
+      "neighbors": {
+        "north": null,
+        "south": "B01",
+        "west": null,
+        "east": null
+      },
+      "borderJunctions": {
+        "south": "jnc_b00_border_south"
+      }
+    },
+    {
+      "code": "B01",
+      "regionId": "suburb_b01_bamboo_bridge",
+      "slug": "suburb-b01",
+      "name": "B01 · 竹溪石桥",
+      "role": "对标 B01-v1 视觉标杆的竹溪古桥与三岔林道：斜向湍急山溪、青石单孔拱桥、茂密翠竹林、淡粉野桃花与东南黛瓦老宅",
+      "recipe": "regions/suburb_b01_bamboo_bridge.json",
+      "publishDir": "game-web-client/visual-a01/regions/suburb-b01",
+      "baseUrl": "/visual-a01/regions/suburb-b01",
+      "grid": {
+        "baseCol": 0,
+        "baseRow": 1,
+        "cols": 2,
+        "rows": 1
+      },
+      "pixelBounds": [0, 1024, 2048, 2048],
+      "atlasCenterPx": [1024.0, 1536.0],
+      "atlasCenterWorldM": [8.888889, -8.888889],
+      "neighbors": {
+        "north": "B00",
+        "south": null,
+        "west": null,
+        "east": null
+      },
+      "borderJunctions": {
+        "north": "jnc_b01_border_north"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "link_b00_b01",
+      "axis": "north-south",
+      "from": {"region": "B00", "edge": "south", "junctionId": "jnc_b00_border_south"},
+      "to": {"region": "B01", "edge": "north", "junctionId": "jnc_b01_border_north"}
+    }
+  ]
+}

@@ -5,11 +5,15 @@ import realCityA03Raw from '../../visual-a01/regions/city-a03/region.meta.json';
 import realCityA04Raw from '../../visual-a01/regions/city-a04/region.meta.json';
 import realCityA05Raw from '../../visual-a01/regions/city-a05/region.meta.json';
 import realCityA06Raw from '../../visual-a01/regions/city-a06/region.meta.json';
+import realSuburbB00Raw from '../../visual-a01/regions/suburb-b00/region.meta.json';
+import realSuburbB01Raw from '../../visual-a01/regions/suburb-b01/region.meta.json';
 import realWorkbenchMetaRaw from '../../visual-a01/regions/workbench-street/region.meta.json';
 import {
   CITY_CORE_REGION_URLS,
+  SUBURB_EAST_REGION_URLS,
   loadCityCoreWorldManifest,
   loadSingleRegionWorldManifest,
+  loadSuburbEastWorldManifest,
 } from '../data/cityCoreAtlas';
 import {
   createWorldManifestFromRegionMetas,
@@ -544,5 +548,65 @@ describe('大主城 A01~A06 多区域自动拼装清单与跨区寻路', () => {
         prev = pt;
       }
     }
+  });
+
+  it('阶段 3 城郊回正联调：真实 B00 城外官道 + B01 竹溪石桥拼装为 2×2 无缝城郊，官道过拱桥直通南岸且溪流非桥段禁涉水', async () => {
+    expect(SUBURB_EAST_REGION_URLS).toEqual([
+      '/visual-a01/regions/suburb-b00/region.meta.json',
+      '/visual-a01/regions/suburb-b01/region.meta.json',
+    ]);
+
+    const realSuburbMetas = [realSuburbB00Raw, realSuburbB01Raw] as unknown as RegionMetaV1[];
+    for (const meta of realSuburbMetas) {
+      expect(validateRegionMetaAgainstContract(meta)).toEqual([]);
+    }
+
+    const fetcher = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('suburb-b00')) return new Response(JSON.stringify(realSuburbB00Raw), { status: 200 });
+      if (url.includes('suburb-b01')) return new Response(JSON.stringify(realSuburbB01Raw), { status: 200 });
+      return new Response('Not Found', { status: 404 });
+    }) as typeof fetch;
+
+    const loaded = await loadSuburbEastWorldManifest({ fetcher });
+    expect(loaded.errors).toEqual([]);
+    expect(loaded.loadedCount).toBe(2);
+    const manifest = loaded.manifest!;
+    expect(manifest.grid.cols).toBe(2);
+    expect(manifest.grid.rows).toBe(2);
+    expect(Object.keys(manifest.chunks).sort()).toEqual(['c0_r0', 'c0_r1', 'c1_r0', 'c1_r1']);
+
+    const b00Fork = manifest.landmarks.find((lm) => lm.id === 'suburb_b00_official_road:lm_b00_fork_spawn')!;
+    const b01Cross = manifest.landmarks.find((lm) => lm.id === 'suburb_b01_bamboo_bridge:lm_b01_crossroads_spawn')!;
+    const b01SouthBank = manifest.landmarks.find((lm) => lm.id === 'suburb_b01_bamboo_bridge:lm_b01_south_bank_fork')!;
+    expect(b00Fork).toBeDefined();
+    expect(b01Cross).toBeDefined();
+    expect(b01SouthBank).toBeDefined();
+
+    // 1. B00 官道驿亭岔口 → B01 三岔口 → 过青石单孔拱桥抵达南岸岔口全线畅通
+    const router = createWorldRouter(manifest);
+    for (const [from, to] of [
+      [b00Fork, b01Cross],
+      [b01Cross, b01SouthBank],
+      [b00Fork, b01SouthBank],
+    ]) {
+      const path = router(from, to);
+      expect(path.length).toBeGreaterThan(0);
+      let prev = { x: from.x, y: from.y };
+      for (const pt of path) {
+        expect(isWorldPointWalkable(manifest, pt)).toBe(true);
+        expect(isWorldSegmentClear(manifest, prev, pt)).toBe(true);
+        prev = pt;
+      }
+    }
+
+    // 2. 溪流上游深水河道必须被阻挡，禁止玩家不走拱桥直接涉水穿河
+    const streamBlock = manifest.blocks.find((b) => b.id.includes('blk_b01_stream_upper'))!;
+    expect(streamBlock).toBeDefined();
+    const streamCenter = {
+      x: streamBlock.points.reduce((s, p) => s + p[0], 0) / streamBlock.points.length,
+      y: streamBlock.points.reduce((s, p) => s + p[1], 0) / streamBlock.points.length,
+    };
+    expect(isWorldPointWalkable(manifest, streamCenter)).toBe(false);
   });
 });

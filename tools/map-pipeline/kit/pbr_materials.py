@@ -376,10 +376,10 @@ def build_blended_terrain_material(name: str = "B01_PBR_BlendedGround") -> bpy.t
 
         return hsv.outputs["Color"], rough.outputs["Color"], norm.outputs["Color"]
 
-    # 三层真实 PBR：林下腐殖地（深墨绿棕）、三岔土路（暖灰褐踩实泥土）、桥头石板（大块青苔旧石）
-    f_col, f_rgh, f_nrm = load_layer("forest_ground_04", 0.34, 0.86, 0.68, 80)
-    r_col, r_rgh, r_nrm = load_layer("brown_mud_leaves_01", 0.38, 0.78, 1.32, -520)
-    s_col, s_rgh, s_nrm = load_layer("mossy_cobblestone", 0.24, 0.62, 0.96, -1120)
+    # 三层真实 PBR：林下腐殖地（深墨苔绿棕）、三岔土路（暖灰褐踩实泥土）、桥头石板（大块青苔旧石）
+    f_col, f_rgh, f_nrm = load_layer("forest_ground_04", 0.34, 0.86, 0.46, 80)
+    r_col, r_rgh, r_nrm = load_layer("brown_mud_leaves_01", 0.38, 0.78, 1.24, -520)
+    s_col, s_rgh, s_nrm = load_layer("mossy_cobblestone", 0.24, 0.62, 0.94, -1120)
 
     def mix_rgba(fac, a, b, x, y):
         m = nt.nodes.new("ShaderNodeMix")
@@ -523,25 +523,25 @@ def build_realistic_stream_material(
 
     foam_ramp = nt.nodes.new("ShaderNodeValToRGB")
     foam_ramp.location = (-120, 420)
-    foam_ramp.color_ramp.elements[0].position = 0.56
+    foam_ramp.color_ramp.elements[0].position = 0.66
     foam_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    foam_ramp.color_ramp.elements[1].position = 0.78
+    foam_ramp.color_ramp.elements[1].position = 0.86
     foam_ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
     links.new(foam_comb.outputs["Value"], foam_ramp.inputs["Fac"])
 
-    # 水面颜色：深潭墨青 ↔ 浅青蓝 ↔ 激流白沫
+    # 水面颜色：深潭墨青 ↔ 幽青溪水 ↔ 细碎激流白沫（对标 B01-v1.png）
     water_ramp = nt.nodes.new("ShaderNodeValToRGB")
     water_ramp.location = (-120, 140)
-    water_ramp.color_ramp.elements[0].position = 0.22
-    water_ramp.color_ramp.elements[0].color = (0.022, 0.056, 0.068, 1.0)
-    water_ramp.color_ramp.elements[1].position = 0.76
-    water_ramp.color_ramp.elements[1].color = (0.062, 0.132, 0.148, 1.0)
+    water_ramp.color_ramp.elements[0].position = 0.20
+    water_ramp.color_ramp.elements[0].color = (0.012, 0.032, 0.042, 1.0)
+    water_ramp.color_ramp.elements[1].position = 0.78
+    water_ramp.color_ramp.elements[1].color = (0.032, 0.072, 0.086, 1.0)
     links.new(wave_main.outputs["Fac"], water_ramp.inputs["Fac"])
 
     col_mix = nt.nodes.new("ShaderNodeMix")
     col_mix.data_type = "RGBA"
     col_mix.location = (380, 260)
-    col_mix.inputs["B"].default_value = (0.82, 0.88, 0.90, 1.0)
+    col_mix.inputs["B"].default_value = (0.76, 0.82, 0.84, 1.0)
     links.new(foam_ramp.outputs["Color"], col_mix.inputs["Factor"])
     links.new(water_ramp.outputs["Color"], col_mix.inputs["A"])
     links.new(col_mix.outputs["Result"], bsdf.inputs["Base Color"])

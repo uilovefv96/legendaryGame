@@ -180,24 +180,12 @@ def build_unified_atlas(
 
     mats = build_region_material_library()
 
-    # 1) 全城铺设一张无缝大青石底坪（彻底消除跨区底板接缝），随后叠放全部子区的街道条带、车辙与墙根野草
-    unified_ground_cfg: dict[str, Any] = {
-        "baseMaterial": (ref_recipe.get("ground") or {}).get("baseMaterial", "stone_street"),
-        "baseSizeM": [180.0, 180.0],
-        "baseZ": 0.0,
-        "streetStrips": [],
-        "curbs": [],
-        "wheelRuts": [],
-        "wallWeeds": [],
-    }
-    for entry, _, recipe, _ in loaded_regions:
-        ox, oy = float(entry["atlasCenterWorldM"][0]), float(entry["atlasCenterWorldM"][1])
-        shifted = _offset_ground_cfg(recipe.get("ground") or {}, ox, oy)
-        unified_ground_cfg["streetStrips"].extend(shifted.get("streetStrips") or [])
-        unified_ground_cfg["curbs"].extend(shifted.get("curbs") or [])
-        unified_ground_cfg["wheelRuts"].extend(shifted.get("wheelRuts") or [])
-        unified_ground_cfg["wallWeeds"].extend(shifted.get("wallWeeds") or [])
-
+    # 1) 根据底图模式铺设全区无缝地表：支持主城大青石底坪 或 城郊三层融合微地形+山溪水体+CC0植被散布
+    is_nature_atlas = any(
+        isinstance((r.get("ground") or {}).get("terrain"), dict)
+        and (r.get("ground") or {}).get("terrain", {}).get("mode") == "blended_nature"
+        for _, _, r, _ in loaded_regions
+    )
     dummy_render_spec = {
         "worldOriginM": [0.0, 0.0],
         "bounds": [-65.0, -65.0, 65.0, 65.0],
@@ -205,7 +193,92 @@ def build_unified_atlas(
         "renderHeightPx": render_h,
         "aimHeightM": aim_height_m,
     }
-    build_region_ground(col_ground, unified_ground_cfg, dummy_render_spec, mats)
+    if is_nature_atlas:
+        from kit.suburb_kit import build_suburb_terrain
+
+        merged_terrain: dict[str, Any] = {
+            "mode": "blended_nature",
+            "sizeM": [150.0, 150.0],
+            "subdivisions": 180,
+            "roads": [],
+            "streams": [],
+            "stoneZones": [],
+            "flatZones": [],
+            "scatter": {
+                "enabled": True,
+                "streamBoulders": 0,
+                "shrubCount": 0,
+                "bounds": [-48.0, -48.0, 48.0, 48.0],
+                "blossomTrees": [],
+                "forestTrees": [],
+            },
+        }
+        avoid_circles: list[tuple[float, float, float]] = []
+        for entry, _, recipe, _ in loaded_regions:
+            ox, oy = float(entry["atlasCenterWorldM"][0]), float(entry["atlasCenterWorldM"][1])
+            tcfg = (recipe.get("ground") or {}).get("terrain") or {}
+            for r_item in tcfg.get("roads") or []:
+                rc = copy.deepcopy(r_item)
+                rc["points"] = [[float(p[0]) + ox, float(p[1]) + oy] for p in r_item.get("points") or []]
+                merged_terrain["roads"].append(rc)
+            for s_item in tcfg.get("streams") or []:
+                sc = copy.deepcopy(s_item)
+                sc["points"] = [[float(p[0]) + ox, float(p[1]) + oy] for p in s_item.get("points") or []]
+                merged_terrain["streams"].append(sc)
+            for sz_item in tcfg.get("stoneZones") or []:
+                szc = copy.deepcopy(sz_item)
+                szc["center"] = [float(sz_item["center"][0]) + ox, float(sz_item["center"][1]) + oy]
+                merged_terrain["stoneZones"].append(szc)
+            for fz_item in tcfg.get("flatZones") or []:
+                fzc = copy.deepcopy(fz_item)
+                fzc["center"] = [float(fz_item["center"][0]) + ox, float(fz_item["center"][1]) + oy]
+                merged_terrain["flatZones"].append(fzc)
+            sc_cfg = tcfg.get("scatter") or {}
+            merged_terrain["scatter"]["streamBoulders"] += int(sc_cfg.get("streamBoulders", 0))
+            merged_terrain["scatter"]["shrubCount"] += int(sc_cfg.get("shrubCount", 0))
+            for bt in sc_cfg.get("blossomTrees") or []:
+                btc = copy.deepcopy(bt)
+                btc["pos"] = [float(bt["pos"][0]) + ox, float(bt["pos"][1]) + oy]
+                merged_terrain["scatter"]["blossomTrees"].append(btc)
+            for ft in sc_cfg.get("forestTrees") or []:
+                ftc = copy.deepcopy(ft)
+                ftc["pos"] = [float(ft["pos"][0]) + ox, float(ft["pos"][1]) + oy]
+                merged_terrain["scatter"]["forestTrees"].append(ftc)
+            for b_spec in recipe.get("buildings") or []:
+                bp = b_spec.get("pos") or [0.0, 0.0]
+                avoid_circles.append((float(bp[0]) + ox, float(bp[1]) + oy, 4.8))
+            for f_spec in collect_region_feature_specs(recipe):
+                fp = f_spec.get("pos") or [0.0, 0.0]
+                r_avoid = 5.4 if f_spec.get("kind") in ("arch_bridge", "roadside_pavilion") else 2.2
+                avoid_circles.append((float(fp[0]) + ox, float(fp[1]) + oy, r_avoid))
+
+        build_suburb_terrain(
+            scene,
+            col_ground,
+            col_props,
+            merged_terrain,
+            dummy_render_spec,
+            avoid_circles,
+            random.Random(202630),
+        )
+    else:
+        unified_ground_cfg: dict[str, Any] = {
+            "baseMaterial": (ref_recipe.get("ground") or {}).get("baseMaterial", "stone_street"),
+            "baseSizeM": [180.0, 180.0],
+            "baseZ": 0.0,
+            "streetStrips": [],
+            "curbs": [],
+            "wheelRuts": [],
+            "wallWeeds": [],
+        }
+        for entry, _, recipe, _ in loaded_regions:
+            ox, oy = float(entry["atlasCenterWorldM"][0]), float(entry["atlasCenterWorldM"][1])
+            shifted = _offset_ground_cfg(recipe.get("ground") or {}, ox, oy)
+            unified_ground_cfg["streetStrips"].extend(shifted.get("streetStrips") or [])
+            unified_ground_cfg["curbs"].extend(shifted.get("curbs") or [])
+            unified_ground_cfg["wheelRuts"].extend(shifted.get("wheelRuts") or [])
+            unified_ground_cfg["wallWeeds"].extend(shifted.get("wallWeeds") or [])
+        build_region_ground(col_ground, unified_ground_cfg, dummy_render_spec, mats)
 
     # 2) 按各自 atlasCenterWorldM 偏移，将 6 个区的全部建筑、地标、古槐与树荫代理装入同一 3D 世界
     catalog = load_building_catalog()

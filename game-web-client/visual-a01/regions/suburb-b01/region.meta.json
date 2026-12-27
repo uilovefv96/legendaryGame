@@ -1,0 +1,974 @@
+{
+  "schema": "legendary.region.meta.v1",
+  "contractSchema": "legendary.world.contract.v1",
+  "regionId": "suburb_b01_bamboo_bridge",
+  "revision": "r1",
+  "name": "B01 · 竹溪石桥",
+  "biome": "bamboo-stream",
+  "generatedAt": "2026-12-27T13:55:38.160404Z",
+  "seed": 20261301,
+  "withMannequin": false,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
+  "bounds": [
+    -18.0,
+    -18.0,
+    18.0,
+    18.0
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "eulerOrder": "XYZ",
+    "eulerDeg": [
+      45.0,
+      0.0,
+      45.0
+    ],
+    "pxPerMeter": 57.6
+  },
+  "projection": {
+    "width": 2048,
+    "height": 1024,
+    "reviewWidth": 2048,
+    "worldWidth": 35.555556,
+    "pxPerMeter": 57.6,
+    "logicUnitsPerMeter": 100,
+    "aimHeight": 0.8,
+    "heightMinM": 0.0,
+    "heightMaxM": 12.0,
+    "heightRange": 12.0,
+    "heroHeight": 1.75,
+    "speed": 3.2
+  },
+  "chunkGrid": {
+    "chunkSize": 1024,
+    "cols": 2,
+    "rows": 1,
+    "baseCol": 0,
+    "baseRow": 1,
+    "overlapPx": 64,
+    "renderWidthPx": 2176,
+    "renderHeightPx": 1152
+  },
+  "calibrationAnchors": [
+    {
+      "label": "原点",
+      "world": [
+        0.0,
+        0.0
+      ],
+      "pixel": [
+        1024.0,
+        544.583
+      ],
+      "purpose": "区域世界原点，含相机瞄准高度"
+    },
+    {
+      "label": "X 轴基准",
+      "world": [
+        1.0,
+        0.0
+      ],
+      "pixel": [
+        1064.729,
+        573.383
+      ],
+      "purpose": "世界 +X 方向 1m 标定点"
+    },
+    {
+      "label": "Y 轴基准",
+      "world": [
+        0.0,
+        1.0
+      ],
+      "pixel": [
+        1064.729,
+        515.783
+      ],
+      "purpose": "世界 +Y 方向 1m 标定点"
+    },
+    {
+      "label": "独立第四复核点",
+      "world": [
+        -1.5,
+        3.5
+      ],
+      "pixel": [
+        1105.459,
+        400.583
+      ],
+      "purpose": "独立第四点，复核负坐标与仿射零漂移"
+    }
+  ],
+  "assets": {
+    "baseUrl": "/visual-a01/regions/suburb-b01",
+    "scene": "scene.webp",
+    "height": "height.png",
+    "light": "light.png",
+    "bakedShadows": true,
+    "files": {
+      "scene": {
+        "path": "scene.webp",
+        "bytes": 575828,
+        "sha256": "4d564e4e500b4a88fbe2bf1fba6379b2e571620817723807ecd66e9e3c7e1388"
+      },
+      "height": {
+        "path": "height.png",
+        "bytes": 575138,
+        "sha256": "5d94a263d855dfa2fab39beec0ae1e530c0a9921ca3cbbdb285a71cf68ce9ffb"
+      },
+      "light": {
+        "path": "light.png",
+        "bytes": 481620,
+        "sha256": "64c640cbc9c1f581562dfac62c35619bfc6db67db96c5ef993d5b387ed88dd5d"
+      }
+    },
+    "webpQuality": 90
+  },
+  "chunks": [
+    {
+      "col": 0,
+      "row": 0,
+      "globalCol": 0,
+      "globalRow": 1,
+      "key": "c0_r1",
+      "scene": "chunks/c0_r1_scene.webp",
+      "height": "chunks/c0_r1_height.png",
+      "light": "chunks/c0_r1_light.png",
+      "sceneBytes": 254552,
+      "sha256": {
+        "scene": "d5922066d57a9519e4cbff83574bca9448509a9a6e5a27a182a06c9a742bfcb3",
+        "height": "53792c064b95371d3aa59f858e78f7dd5f5673eb5823e745dfc03728204c9615",
+        "light": "ff9d25faca801faf35f01d941ba1329b7abc3422c6a38d5a0048d2b8cde16e10"
+      }
+    },
+    {
+      "col": 1,
+      "row": 0,
+      "globalCol": 1,
+      "globalRow": 1,
+      "key": "c1_r1",
+      "scene": "chunks/c1_r1_scene.webp",
+      "height": "chunks/c1_r1_height.png",
+      "light": "chunks/c1_r1_light.png",
+      "sceneBytes": 326004,
+      "sha256": {
+        "scene": "a1ee1707900acd22921f14f8100475a574eb027fa75ee8a1fb33523f3a181d7c",
+        "height": "fcb3f890001b3f8d3d0623c6288b8d515c46ace29523e75d8a31f79025fe3ddb",
+        "light": "1dc92d9ba64c23513acae11842426cfd29d3f17236687cdb2fec449b1bf398dd"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "instanceId": "bldg_b01_se_cottage",
+      "recipe": "minju_courtyard",
+      "pos": [
+        12.0,
+        -0.6,
+        0.1
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.14,
+      "eaveBounds": {
+        "minX": 7.67,
+        "maxX": 16.33,
+        "minY": -3.32,
+        "maxY": 2.12,
+        "minZ": 0.1,
+        "maxZ": 5.24,
+        "corners": [
+          [
+            7.67,
+            -3.32
+          ],
+          [
+            16.33,
+            -3.32
+          ],
+          [
+            16.33,
+            2.12
+          ],
+          [
+            7.67,
+            2.12
+          ]
+        ]
+      },
+      "partsUsed": [
+        "door_double",
+        "frame_timber_courtyard",
+        "lantern_silk_red",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_yingshan_tiles",
+        "wall_brick"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "instanceId": "feat_b01_arch_bridge",
+      "kind": "arch_bridge",
+      "name": "竹溪青石单孔拱桥",
+      "pos": [
+        -3.4,
+        -9.8,
+        0.04
+      ],
+      "rotDeg": 57.0,
+      "params": {
+        "spanLenM": 8.6,
+        "deckWidthM": 3.2,
+        "archRiseM": 1.55,
+        "archOpeningSpanM": 4.4,
+        "seed": 31001
+      },
+      "totalHeightM": 2.6,
+      "eaveBounds": {
+        "minX": -7.2096,
+        "maxX": 0.4096,
+        "minY": -14.3594,
+        "maxY": -5.2406,
+        "corners": [
+          [
+            -4.2743,
+            -14.3594
+          ],
+          [
+            0.4096,
+            -7.1468
+          ],
+          [
+            -2.5257,
+            -5.2406
+          ],
+          [
+            -7.2096,
+            -12.4532
+          ]
+        ]
+      },
+      "partsUsed": [
+        "arch_bridge_bluestone",
+        "feature:arch_bridge"
+      ]
+    },
+    {
+      "instanceId": "feat_b01_bamboo_nw",
+      "kind": "bamboo_grove",
+      "name": "竹溪北岸高密翠竹林",
+      "pos": [
+        -12.2,
+        4.6,
+        0.12
+      ],
+      "rotDeg": 12.0,
+      "params": {
+        "radiusXM": 3.6,
+        "radiusYM": 3.4,
+        "count": 56,
+        "minHeightM": 6.8,
+        "maxHeightM": 10.2,
+        "seed": 31011,
+        "blocking": true
+      },
+      "totalHeightM": 10.6,
+      "eaveBounds": {
+        "minX": -17.3771,
+        "maxX": -7.0229,
+        "minY": -0.423,
+        "maxY": 9.623,
+        "corners": [
+          [
+            -15.6306,
+            -0.423
+          ],
+          [
+            -7.0229,
+            1.4066
+          ],
+          [
+            -8.7694,
+            9.623
+          ],
+          [
+            -17.3771,
+            7.7934
+          ]
+        ]
+      },
+      "partsUsed": [
+        "bamboo_grove_cluster",
+        "feature:bamboo_grove"
+      ]
+    },
+    {
+      "instanceId": "feat_b01_bamboo_north",
+      "kind": "bamboo_grove",
+      "name": "北径东侧修竹坡",
+      "pos": [
+        -3.4,
+        11.4,
+        0.12
+      ],
+      "rotDeg": -18.0,
+      "params": {
+        "radiusXM": 3.2,
+        "radiusYM": 2.6,
+        "count": 46,
+        "minHeightM": 6.6,
+        "maxHeightM": 9.8,
+        "seed": 31012,
+        "blocking": true
+      },
+      "totalHeightM": 10.2,
+      "eaveBounds": {
+        "minX": -8.2549,
+        "maxX": 1.4549,
+        "minY": 6.9304,
+        "maxY": 15.8697,
+        "corners": [
+          [
+            -8.2549,
+            9.4025
+          ],
+          [
+            -0.6464,
+            6.9304
+          ],
+          [
+            1.4549,
+            13.3975
+          ],
+          [
+            -6.1536,
+            15.8697
+          ]
+        ]
+      },
+      "partsUsed": [
+        "bamboo_grove_cluster",
+        "feature:bamboo_grove"
+      ]
+    },
+    {
+      "instanceId": "feat_b01_tree_west",
+      "kind": "ancient_tree",
+      "name": "溪西南岸苍槐",
+      "pos": [
+        -12.4,
+        -14.0,
+        0.12
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "heightM": 7.4,
+        "canopyRadiusM": 3.5,
+        "trunkRadiusM": 0.4,
+        "leanDeg": 35.0,
+        "leanM": 0.85,
+        "seed": 31021
+      },
+      "totalHeightM": 7.4,
+      "eaveBounds": {
+        "minX": -17.1,
+        "maxX": -7.7,
+        "minY": -18.7,
+        "maxY": -9.3,
+        "minZ": 0.12,
+        "maxZ": 7.52,
+        "corners": [
+          [
+            -17.1,
+            -18.7
+          ],
+          [
+            -7.7,
+            -18.7
+          ],
+          [
+            -7.7,
+            -9.3
+          ],
+          [
+            -17.1,
+            -9.3
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:ancient_tree",
+        "foliage:ancient_sophora_canopy"
+      ]
+    },
+    {
+      "instanceId": "feat_b01_lantern_fork",
+      "kind": "roadside_props",
+      "name": "竹溪岔口青石灯",
+      "pos": [
+        4.4,
+        -0.4,
+        0.08
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "variant": "stone_lantern"
+      },
+      "totalHeightM": 2.35,
+      "eaveBounds": {
+        "minX": 3.872,
+        "maxX": 4.928,
+        "minY": -0.928,
+        "maxY": 0.128,
+        "corners": [
+          [
+            3.872,
+            -0.928
+          ],
+          [
+            4.928,
+            -0.928
+          ],
+          [
+            4.928,
+            0.128
+          ],
+          [
+            3.872,
+            0.128
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:roadside_props",
+        "roadside_prop:stone_lantern"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bldg_b01_se_cottage:body",
+      "label": "竹溪东南黛瓦老宅",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "bldg_b01_se_cottage",
+      "points": [
+        [
+          8.03,
+          -2.82
+        ],
+        [
+          15.97,
+          -2.82
+        ],
+        [
+          15.97,
+          1.62
+        ],
+        [
+          8.03,
+          1.62
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_arch_bridge:rail_south",
+      "label": "竹溪青石单孔拱桥石栏",
+      "layer": 0,
+      "paddingMode": "pre-padded",
+      "sourceInstanceId": "feat_b01_arch_bridge",
+      "points": [
+        [
+          -4.4001,
+          -14.2777
+        ],
+        [
+          0.2838,
+          -7.0651
+        ],
+        [
+          -0.0013,
+          -6.88
+        ],
+        [
+          -4.6852,
+          -14.0925
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_arch_bridge:rail_north",
+      "label": "竹溪青石单孔拱桥石栏",
+      "layer": 0,
+      "paddingMode": "pre-padded",
+      "sourceInstanceId": "feat_b01_arch_bridge",
+      "points": [
+        [
+          -6.7987,
+          -12.72
+        ],
+        [
+          -2.1148,
+          -5.5075
+        ],
+        [
+          -2.3999,
+          -5.3223
+        ],
+        [
+          -7.0838,
+          -12.5348
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_bamboo_nw:grove_core",
+      "label": "竹溪北岸高密翠竹林密竹林",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_b01_bamboo_nw",
+      "points": [
+        [
+          -14.2405,
+          1.6462
+        ],
+        [
+          -9.1345,
+          2.7315
+        ],
+        [
+          -10.1595,
+          7.5538
+        ],
+        [
+          -15.2655,
+          6.4685
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_bamboo_north:grove_core",
+      "label": "北径东侧修竹坡密竹林",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_b01_bamboo_north",
+      "points": [
+        [
+          -6.189,
+          10.3242
+        ],
+        [
+          -1.7761,
+          8.8904
+        ],
+        [
+          -0.6111,
+          12.4758
+        ],
+        [
+          -5.024,
+          13.9097
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_tree_west:trunk",
+      "label": "古槐树干根基",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_b01_tree_west",
+      "points": [
+        [
+          -12.86,
+          -14.46
+        ],
+        [
+          -11.94,
+          -14.46
+        ],
+        [
+          -11.94,
+          -13.54
+        ],
+        [
+          -12.86,
+          -13.54
+        ]
+      ]
+    },
+    {
+      "id": "feat_b01_lantern_fork:stone_lantern",
+      "label": "竹溪岔口青石灯",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_b01_lantern_fork",
+      "points": [
+        [
+          3.96,
+          -0.84
+        ],
+        [
+          4.84,
+          -0.84
+        ],
+        [
+          4.84,
+          0.04
+        ],
+        [
+          3.96,
+          0.04
+        ]
+      ]
+    },
+    {
+      "id": "blk_b01_stream_upper",
+      "label": "竹溪上游深水河道",
+      "layer": 0,
+      "paddingMode": "pre-padded",
+      "points": [
+        [
+          -17.2,
+          1.4
+        ],
+        [
+          -5.6,
+          -6.1
+        ],
+        [
+          -7.8,
+          -9.5
+        ],
+        [
+          -18.0,
+          -2.8
+        ]
+      ]
+    },
+    {
+      "id": "blk_b01_stream_lower",
+      "label": "竹溪下游深水河道",
+      "layer": 0,
+      "paddingMode": "pre-padded",
+      "points": [
+        [
+          -1.0,
+          -9.4
+        ],
+        [
+          9.6,
+          -16.4
+        ],
+        [
+          7.4,
+          -18.0
+        ],
+        [
+          -3.2,
+          -12.6
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jnc_bldg_b01_se_cottage:door_0",
+      "x": 12.0,
+      "y": -3.87,
+      "layer": 0,
+      "sourceInstanceId": "bldg_b01_se_cottage"
+    },
+    {
+      "id": "jnc_feat_b01_arch_bridge:bridge_west",
+      "x": -6.2049,
+      "y": -14.1191,
+      "layer": 0,
+      "sourceInstanceId": "feat_b01_arch_bridge"
+    },
+    {
+      "id": "jnc_feat_b01_arch_bridge:bridge_east",
+      "x": -0.5951,
+      "y": -5.4808,
+      "layer": 0,
+      "sourceInstanceId": "feat_b01_arch_bridge"
+    },
+    {
+      "id": "jnc_b01_border_north",
+      "x": -7.8,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_north_path",
+      "x": -4.0,
+      "y": 4.0,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_crossroads",
+      "x": 0.0,
+      "y": 0.0,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_bridge_east",
+      "x": -0.6,
+      "y": -5.5,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_bridge_center",
+      "x": -3.4,
+      "y": -9.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_bridge_west",
+      "x": -6.2,
+      "y": -14.1,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_east_trail",
+      "x": 8.4,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_cottage_lane",
+      "x": 5.6,
+      "y": -4.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_b01_cottage_front",
+      "x": 11.8,
+      "y": -4.6,
+      "layer": 0
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "lm_bldg_b01_se_cottage:door_0",
+      "name": "竹溪东南黛瓦老宅入口1",
+      "kind": "landmark",
+      "x": 12.0,
+      "y": -3.87,
+      "doorWorld": [
+        12.0,
+        -2.6
+      ],
+      "layer": 0,
+      "sourceInstanceId": "bldg_b01_se_cottage"
+    },
+    {
+      "id": "lm_feat_b01_arch_bridge:bridge_west",
+      "name": "竹溪青石单孔拱桥西桥头",
+      "kind": "landmark",
+      "x": -6.2049,
+      "y": -14.1191,
+      "doorWorld": [
+        -6.2049,
+        -14.1191
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_b01_arch_bridge"
+    },
+    {
+      "id": "lm_feat_b01_arch_bridge:bridge_east",
+      "name": "竹溪青石单孔拱桥东桥头",
+      "kind": "landmark",
+      "x": -0.5951,
+      "y": -5.4808,
+      "doorWorld": [
+        -0.5951,
+        -5.4808
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_b01_arch_bridge"
+    },
+    {
+      "id": "lm_b01_crossroads_spawn",
+      "name": "竹溪三岔口",
+      "kind": "spawn",
+      "x": 0.0,
+      "y": 0.0,
+      "layer": 0
+    },
+    {
+      "id": "lm_b01_stone_bridge",
+      "name": "竹溪青石拱桥",
+      "kind": "landmark",
+      "x": -3.4,
+      "y": -9.8,
+      "layer": 0
+    },
+    {
+      "id": "lm_b01_south_bank_fork",
+      "name": "南岸过桥岔口",
+      "kind": "landmark",
+      "x": -6.2,
+      "y": -14.1,
+      "layer": 0
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spn_b01_bridge_bandit",
+      "name": "拦路黑风山贼",
+      "kind": "monster",
+      "templateId": "bandit_scout",
+      "x": -6.6,
+      "y": -14.8,
+      "radius": 1.6,
+      "count": 2,
+      "layer": 0
+    },
+    {
+      "id": "spn_b01_cottage_elder",
+      "name": "竹溪隐士",
+      "kind": "npc",
+      "templateId": "npc_villager_elder",
+      "x": 9.8,
+      "y": -4.8,
+      "radius": 1.0,
+      "count": 1,
+      "layer": 0
+    }
+  ],
+  "atmosphereZones": [
+    {
+      "id": "atm_bldg_b01_se_cottage:lantern_0",
+      "name": "bldg_b01_se_cottage 檐下灯笼 1",
+      "kind": "lantern",
+      "x": 13.05,
+      "y": -2.94,
+      "radius": 4.8,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "bldg_b01_se_cottage"
+    },
+    {
+      "id": "atm_feat_b01_lantern_fork:stone_lamp",
+      "name": "竹溪岔口青石灯古道石灯",
+      "kind": "lantern",
+      "x": 4.4,
+      "y": -0.4,
+      "radius": 4.6,
+      "intensity": 0.88,
+      "layer": 0,
+      "sourceInstanceId": "feat_b01_lantern_fork"
+    }
+  ],
+  "dependencies": {
+    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\suburb_b01_bamboo_bridge.json",
+    "buildings": [
+      {
+        "instanceId": "bldg_b01_se_cottage",
+        "recipeId": "minju_courtyard",
+        "revision": "v1",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+      }
+    ],
+    "features": [
+      {
+        "instanceId": "feat_b01_arch_bridge",
+        "kind": "arch_bridge",
+        "partsUsed": [
+          "arch_bridge_bluestone",
+          "feature:arch_bridge"
+        ]
+      },
+      {
+        "instanceId": "feat_b01_bamboo_nw",
+        "kind": "bamboo_grove",
+        "partsUsed": [
+          "bamboo_grove_cluster",
+          "feature:bamboo_grove"
+        ]
+      },
+      {
+        "instanceId": "feat_b01_bamboo_north",
+        "kind": "bamboo_grove",
+        "partsUsed": [
+          "bamboo_grove_cluster",
+          "feature:bamboo_grove"
+        ]
+      },
+      {
+        "instanceId": "feat_b01_tree_west",
+        "kind": "ancient_tree",
+        "partsUsed": [
+          "feature:ancient_tree",
+          "foliage:ancient_sophora_canopy"
+        ]
+      },
+      {
+        "instanceId": "feat_b01_lantern_fork",
+        "kind": "roadside_props",
+        "partsUsed": [
+          "feature:roadside_props",
+          "roadside_prop:stone_lantern"
+        ]
+      }
+    ],
+    "partsUsed": [
+      "arch_bridge_bluestone",
+      "bamboo_grove_cluster",
+      "door_double",
+      "feature:ancient_tree",
+      "feature:arch_bridge",
+      "feature:bamboo_grove",
+      "feature:roadside_props",
+      "foliage:ancient_sophora_canopy",
+      "frame_timber_courtyard",
+      "lantern_silk_red",
+      "lantern_silk_warm",
+      "lattice_window",
+      "plinth_bluestone_std",
+      "prop_ceramic_jar",
+      "roadside_prop:stone_lantern",
+      "roof_yingshan_tiles",
+      "wall_brick"
+    ],
+    "regionRecipe": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\suburb_b01_bamboo_bridge.json",
+      "sha256": "3f3cfe46f1bc381d73c6b67b0b0fb7d55ba80279797ee2d7ee04239cb417b702"
+    },
+    "worldContract": {
+      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
+    },
+    "buildingRecipes": [
+      {
+        "recipe": "minju_courtyard",
+        "version": "v1",
+        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "instances": [
+          "bldg_b01_se_cottage"
+        ]
+      }
+    ]
+  },
+  "unifiedAtlasSource": {
+    "atlasId": "linchuan_suburb_east",
+    "atlasSchema": "legendary.city.atlas.v1",
+    "atlasCenterWorldM": [
+      8.888889,
+      -8.888889
+    ],
+    "pixelBounds": [
+      0,
+      1024,
+      2048,
+      2048
+    ]
+  }
+}

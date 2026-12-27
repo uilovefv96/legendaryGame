@@ -106,21 +106,26 @@ function validateContract(contract, args) {
     console.log('[map-pipeline] 未发现 test_city_atlas.py，跳过大主城总图单测');
   }
 
+  const suburbAtlasTest = join(import.meta.dirname, 'test_suburb_atlas.py');
+  if (existsSync(suburbAtlasTest)) {
+    run('python', ['-m', 'unittest', suburbAtlasTest]);
+  }
+
   if (!args.includes('--skip-kit')) {
     validateKit();
   }
   console.log('[map-pipeline] validate-contract 全部校验通过');
 }
 
-function buildCity(args) {
-  const atlasPath = join(import.meta.dirname, 'recipes', 'city-atlas.json');
+function buildAtlasByFile(atlasFilename, args) {
+  const atlasPath = join(import.meta.dirname, 'recipes', atlasFilename);
   if (!existsSync(atlasPath)) {
-    throw new Error(`未找到大主城空间总图: ${atlasPath}`);
+    throw new Error(`未找到空间总图: ${atlasPath}`);
   }
   const atlas = JSON.parse(readFileSync(atlasPath, 'utf8'));
   const allRegions = Array.isArray(atlas.regions) ? atlas.regions : [];
   if (allRegions.length === 0) {
-    throw new Error(`city-atlas.json 未配置任何区域: ${atlasPath}`);
+    throw new Error(`${atlasFilename} 未配置任何区域: ${atlasPath}`);
   }
 
   let onlyTokens = null;
@@ -279,7 +284,10 @@ function main() {
     ]);
   }
   if (command === 'build-city') {
-    return buildCity(args);
+    return buildAtlasByFile('city-atlas.json', args);
+  }
+  if (command === 'build-suburb') {
+    return buildAtlasByFile('suburb-atlas.json', args);
   }
   if (command === 'fetch') {
     run('python', [join(import.meta.dirname, 'fetch_cc0_kit.py'), ...args]);

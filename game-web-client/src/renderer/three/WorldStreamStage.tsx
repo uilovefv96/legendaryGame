@@ -49,6 +49,7 @@ import {
 import {
   loadCityCoreWorldManifest,
   loadSingleRegionWorldManifest,
+  loadSuburbEastWorldManifest,
 } from '../../data/cityCoreAtlas';
 import {
   createProceduralPropTexture,
@@ -112,6 +113,7 @@ export function WorldStreamStage() {
     const regionMeta = params.get('regionMeta')?.trim() || '';
     if (regionMeta) return { kind: 'region' as const, url: regionMeta };
     if (params.get('atlas') === 'city') return { kind: 'city' as const, url: '' };
+    if (params.get('atlas') === 'suburb') return { kind: 'suburb' as const, url: '' };
     return { kind: 'default' as const, url: '' };
   }, []);
   const [overrideNonce, setOverrideNonce] = useState(0);
@@ -124,7 +126,7 @@ export function WorldStreamStage() {
     };
   }, [a01Art, overrideNonce]);
   const [customManifest, setCustomManifest] = useState<WorldStreamManifest | null>(null);
-  const [atlasMode, setAtlasMode] = useState<'default' | 'city' | 'region'>('default');
+  const [atlasMode, setAtlasMode] = useState<'default' | 'city' | 'suburb' | 'region'>('default');
   const [atlasLoading, setAtlasLoading] = useState(false);
   const [atlasNotice, setAtlasNotice] = useState('');
   const manifest = customManifest ?? defaultWorld.manifest;
@@ -158,6 +160,24 @@ export function WorldStreamStage() {
     }
   };
 
+  const switchToSuburbEastAtlas = async () => {
+    setAtlasLoading(true);
+    setAtlasNotice('正在加载城郊东线 (B00~B01)…');
+    try {
+      const res = await loadSuburbEastWorldManifest();
+      if (res.manifest) {
+        setCustomManifest(res.manifest);
+        setAtlasMode('suburb');
+        setAtlasNotice('');
+        setBlockedHint('');
+      } else {
+        setAtlasNotice(res.errors[0] || `城郊东线加载失败（已就绪 ${res.loadedCount}/2）`);
+      }
+    } finally {
+      setAtlasLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (initialAtlasRequest.kind === 'default') return;
     let cancelled = false;
@@ -174,6 +194,20 @@ export function WorldStreamStage() {
           setBlockedHint('');
         } else {
           setAtlasNotice(res.errors[0] || `临川大主城加载失败（已就绪 ${res.loadedCount}/6）`);
+        }
+      });
+    } else if (initialAtlasRequest.kind === 'suburb') {
+      setAtlasNotice('正在加载城郊东线 (B00~B01)…');
+      void loadSuburbEastWorldManifest().then((res) => {
+        if (cancelled) return;
+        setAtlasLoading(false);
+        if (res.manifest) {
+          setCustomManifest(res.manifest);
+          setAtlasMode('suburb');
+          setAtlasNotice('');
+          setBlockedHint('');
+        } else {
+          setAtlasNotice(res.errors[0] || `城郊东线加载失败（已就绪 ${res.loadedCount}/2）`);
         }
       });
     } else if (initialAtlasRequest.kind === 'region') {
@@ -1657,6 +1691,14 @@ export function WorldStreamStage() {
                 onClick={() => void switchToCityCoreAtlas()}
               >
                 临川大主城 (A01~A06)
+              </button>
+              <button
+                type="button"
+                aria-pressed={atlasMode === 'suburb'}
+                disabled={atlasLoading}
+                onClick={() => void switchToSuburbEastAtlas()}
+              >
+                城郊东线 (B00~B01)
               </button>
               <button
                 type="button"

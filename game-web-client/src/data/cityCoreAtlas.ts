@@ -21,6 +21,15 @@ export const CITY_CORE_REGION_URLS = [
   '/visual-a01/regions/city-a01/region.meta.json',
 ] as const;
 
+/**
+ * 临川城郊东线（B00 城外官道 + B01 竹溪石桥，2×2 共 4 个 1024×1024 标准分块）元数据注册表。
+ * 与主城共用同一套斜 45° 契约与零接缝整图合烘管线，零手抄像素坐标。
+ */
+export const SUBURB_EAST_REGION_URLS = [
+  '/visual-a01/regions/suburb-b00/region.meta.json',
+  '/visual-a01/regions/suburb-b01/region.meta.json',
+] as const;
+
 export interface CityCoreAtlasLoadResult {
   manifest?: WorldStreamManifest;
   loadedCount: number;
@@ -119,6 +128,48 @@ export async function loadCityCoreWorldManifest(
     return {
       loadedCount,
       errors: [`临川大主城拼装失败：${reason}`],
+    };
+  }
+}
+
+/**
+ * 并发拉取临川城郊东线（B00 城外官道 + B01 竹溪石桥）2 份 region.meta.json，
+ * 自动拼装为 2×2（4 块）连续城郊大世界清单。
+ */
+export async function loadSuburbEastWorldManifest(
+  options: RegionFetchOptions & { urls?: ReadonlyArray<string> } = {}
+): Promise<CityCoreAtlasLoadResult> {
+  const urls = options.urls ?? SUBURB_EAST_REGION_URLS;
+  const fetcher = options.fetcher ?? globalThis.fetch;
+  if (typeof fetcher !== 'function') {
+    return { loadedCount: 0, errors: ['当前运行环境不支持 fetch，无法拉取城郊东线区域清单'] };
+  }
+
+  const results = await Promise.all(urls.map((url) => fetchAndValidateRegionMeta(url, fetcher)));
+  const metas: RegionMetaV1[] = [];
+  const errors: string[] = [];
+  for (const item of results) {
+    if (item.meta) metas.push(item.meta);
+    else if (item.error) errors.push(item.error);
+  }
+  const loadedCount = metas.length;
+  if (loadedCount < urls.length || errors.length > 0) {
+    return {
+      loadedCount,
+      errors: [`临川城郊东线未齐备（已就绪 ${loadedCount}/${urls.length}）`, ...errors],
+    };
+  }
+  try {
+    const manifest = createWorldManifestFromRegionMetas(metas, {
+      worldId: 'linchuan-suburb-east',
+      name: '临川城郊东线 (B00~B01)',
+    });
+    return { manifest, loadedCount, errors: [] };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return {
+      loadedCount,
+      errors: [`临川城郊东线拼装失败：${reason}`],
     };
   }
 }

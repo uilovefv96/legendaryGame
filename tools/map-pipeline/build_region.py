@@ -382,7 +382,7 @@ def assemble_region_meta(
         contract=cfg,
     )
 
-    blocks = _dedupe_by_id(derived_blocks + list(recipe.get("extraBlocks") or []), "blk")
+    blocks = _dedupe_by_id(derived_blocks + list(recipe.get("extraBlocks") or []) + list(recipe.get("blocks") or []), "blk")
     junctions = _dedupe_by_id(derived_junctions + list(recipe.get("junctions") or []), "jnc")
     landmarks = _dedupe_by_id(derived_landmarks + list(recipe.get("landmarks") or []), "lm")
     spawns = _dedupe_by_id(list(recipe.get("spawns") or []), "spn")
@@ -1311,7 +1311,22 @@ def build_region_from_recipe(
         scene.collection.children.link(col)
 
     mats = build_region_material_library()
-    build_region_ground(col_ground, recipe.get("ground") or {}, render_spec, mats)
+    ground_cfg = recipe.get("ground") or {}
+    terrain_cfg = ground_cfg.get("terrain")
+    if isinstance(terrain_cfg, dict) and terrain_cfg.get("mode") == "blended_nature":
+        from kit.suburb_kit import build_suburb_terrain
+
+        avoid_circles: list[tuple[float, float, float]] = []
+        for b_spec in recipe.get("buildings") or []:
+            bp = b_spec.get("pos") or [0.0, 0.0]
+            avoid_circles.append((float(bp[0]), float(bp[1]), 4.8))
+        for f_spec in collect_region_feature_specs(recipe):
+            fp = f_spec.get("pos") or [0.0, 0.0]
+            r_avoid = 5.4 if f_spec.get("kind") in ("arch_bridge", "roadside_pavilion") else 2.2
+            avoid_circles.append((float(fp[0]), float(fp[1]), r_avoid))
+        build_suburb_terrain(scene, col_ground, col_props, terrain_cfg, render_spec, avoid_circles, rng)
+    else:
+        build_region_ground(col_ground, ground_cfg, render_spec, mats)
 
     # 加载建筑部件目录与主城建筑材质预设，逐栋装配模块化建筑
     catalog = load_building_catalog()

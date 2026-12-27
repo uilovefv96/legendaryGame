@@ -830,6 +830,12 @@ def _parse_city_feature_spec(feature_spec: dict[str, Any]) -> tuple[str, str, tu
 
 def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """同时返回对外元数据字典与内部几何计算字典（供 3D 装配复用，确保 100% 数值一致）。"""
+    from kit.suburb_kit import SUBURB_FEATURE_KINDS, derive_suburb_feature_metadata
+
+    raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    if raw_kind in SUBURB_FEATURE_KINDS:
+        return derive_suburb_feature_metadata(feature_spec)
+
     iid, kind, origin, rot_deg, params = _parse_city_feature_spec(feature_spec)
     footprint_blocks: list[dict[str, Any]] = []
     door_anchors: list[dict[str, Any]] = []
@@ -3394,7 +3400,14 @@ def assemble_city_feature(
     mats: dict[str, Any] | None = None,
     rng: random.Random | None = None,
 ) -> dict[str, Any]:
-    """按规格字典装配 5 类高质感主城地标/基础设施并返回与建筑同构的元数据字典。"""
+    """按规格字典装配主城与城郊高质感地标/基础设施并返回与建筑同构的元数据字典。"""
+    from kit.suburb_kit import SUBURB_FEATURE_KINDS, assemble_suburb_feature
+
+    raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    if raw_kind in SUBURB_FEATURE_KINDS:
+        local_rng = rng if rng is not None else random.Random(hash((feature_spec.get("instanceId"), raw_kind)) & 0xFFFFFFFF)
+        return assemble_suburb_feature(col, feature_spec, mats=mats or {}, rng=local_rng)
+
     import bpy
     from mathutils import Matrix, Vector
     from kit.arch_modules import Parts
