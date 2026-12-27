@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  A01_CALIBRATION_ANCHORS,
   createA01EditorDocument,
   exportDualPayloads,
   findEditorRoute,
@@ -8,6 +9,7 @@ import {
   quantizeMeter,
   unprojectPixelToWorld,
   validateMapDocument,
+  verifyA01CollaborationChecks,
 } from './mapEditorModel';
 
 describe('地图编辑器 P0 内核与双端同源导出', () => {
@@ -129,5 +131,31 @@ describe('地图编辑器 P0 内核与双端同源导出', () => {
 
     // 墙体内部点不可达
     expect(findEditorRoute(doc, street, { x: 0, y: 7 }, 0)).toEqual([]);
+  });
+
+  it('对齐《地图编辑器与角色协作约定》：6 点对表、宽画幅零漂移、门洞通过/墙体拒绝与 A01 往返闭环', () => {
+    const doc = createA01EditorDocument();
+    expect(A01_CALIBRATION_ANCHORS.length).toBe(6);
+    expect(doc.blocks.every((b) => b.paddingMode === 'pre-padded')).toBe(true);
+
+    const summary = verifyA01CollaborationChecks(doc);
+    expect(summary.maxPixelError).toBeLessThan(0.01);
+    expect(summary.maxWideDriftMeters).toBeLessThan(0.00001);
+    expect(summary.gatePassable).toBe(true);
+    expect(summary.wallRejected).toBe(true);
+    expect(summary.roundTripPassed).toBe(true);
+    expect(summary.failedLegs).toEqual([]);
+
+    // P1 氛围区域仅导出给客户端，不影响服务端逻辑 navVersion
+    const baseRes = exportDualPayloads(doc);
+    expect(baseRes.client?.atmosphereZones.length).toBeGreaterThanOrEqual(3);
+    doc.atmosphereZones = [
+      ...(doc.atmosphereZones ?? []),
+      { id: 'atm-test-water', name: '测试水波区', kind: 'water', x: 0.5, y: 0.5, radius: 1.5, intensity: 0.8, layer: 0 },
+    ];
+    const withAtmRes = exportDualPayloads(doc);
+    expect(withAtmRes.ok).toBe(true);
+    expect(withAtmRes.navVersion).toBe(baseRes.navVersion);
+    expect('atmosphereZones' in (withAtmRes.server ?? {})).toBe(false);
   });
 });

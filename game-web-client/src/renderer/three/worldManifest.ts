@@ -8,6 +8,7 @@ import {
   type ClientMapExport,
 } from '../../editor/mapEditorModel';
 import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
+import type { WorldLanternSource } from './worldAtmosphere';
 import { chunkKey, type WorldChunkGridConfig } from './worldChunkManager';
 
 export type WorldZoneBiome = 'city-gate' | 'official-road' | 'bamboo-stream' | 'wild-woods';
@@ -58,6 +59,8 @@ export interface WorldStreamManifest {
   blocks: WorldPixelBlock[];
   junctions: StreetPoint[];
   landmarks: WorldLandmarkPoint[];
+  /** 来自编辑器氛围区与桥头预置的夜间灯笼暖光光源。 */
+  lanterns: WorldLanternSource[];
 }
 
 /**
@@ -72,6 +75,7 @@ export function mountClientMapIntoWorld(
   blocks: WorldPixelBlock[];
   junctions: StreetPoint[];
   landmarks: Array<{ id: string; name: string; x: number; y: number }>;
+  lanterns: WorldLanternSource[];
 } {
   const reviewPadX = ((clientMap.projection.reviewWidth || clientMap.projection.width) - clientMap.projection.width) / 2;
   const toWorldPx = (x: number, y: number): [number, number] => {
@@ -96,7 +100,21 @@ export function mountClientMapIntoWorld(
     return { id: `${clientMap.sceneId}:${lm.id}`, name: lm.name, x: wx, y: wy };
   });
 
-  return { blocks, junctions, landmarks };
+  const ppm = clientMap.projection.width / clientMap.projection.worldWidth;
+  const lanterns: WorldLanternSource[] = (clientMap.atmosphereZones ?? [])
+    .filter((az) => az.kind === 'lantern')
+    .map((az) => {
+      const [wx, wy] = toWorldPx(az.x, az.y);
+      return {
+        id: `${clientMap.sceneId}:${az.id}`,
+        x: wx,
+        y: wy,
+        radiusPx: Math.round(az.radius * ppm),
+        intensity: az.intensity,
+      };
+    });
+
+  return { blocks, junctions, landmarks, lanterns };
 }
 
 /** 判断大世界全局像素点是否可通行（在边界内且不落入任何阻挡多边形）。 */
@@ -230,6 +248,11 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     { id: 'world-wild-camp', name: '远郊练级 (c3_r2)', x: 3520, y: 2580, chunkKey: 'c3_r2' },
   ];
 
+  const b01Lanterns: WorldLanternSource[] = [
+    { id: 'B01:bridge-lantern-north', x: 1455, y: 1425, radiusPx: 185, intensity: 0.92 },
+    { id: 'B01:bridge-lantern-south', x: 1615, y: 1735, radiusPx: 185, intensity: 0.92 },
+  ];
+
   return {
     worldId: 'jianghu-suburb-01',
     name: '古城门至竹溪郊外（连续大世界）',
@@ -241,5 +264,6 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
     blocks: [...a01Mounted.blocks, ...b01StreamBlocks],
     junctions: [...a01Mounted.junctions, ...crossChunkJunctions],
     landmarks,
+    lanterns: [...a01Mounted.lanterns, ...b01Lanterns],
   };
 }

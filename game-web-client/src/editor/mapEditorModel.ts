@@ -9,7 +9,8 @@ export type EditorLayerId =
   | 'blocks'
   | 'junctions'
   | 'landmarks'
-  | 'spawns';
+  | 'spawns'
+  | 'atmosphere';
 
 export interface MapProjectionConfig {
   width: number;
@@ -33,6 +34,8 @@ export interface EditorBlock {
   id: string;
   label: string;
   layer: number;
+  /** 区分导入的已留脚点半径障碍（pre-padded，不再扩张）与新绘原始障碍（raw）。 */
+  paddingMode?: 'pre-padded' | 'raw';
   /** 顺时针或逆时针世界坐标顶点（米），至少 3 个点。 */
   points: Array<[number, number]>;
 }
@@ -67,6 +70,18 @@ export interface EditorSpawnZone {
   layer: number;
 }
 
+/** P1 客户端视觉氛围区域（水域波纹 / 植被风动 / 夜间灯笼暖光），仅导出至客户端，不进入服务端碰撞。 */
+export interface EditorAtmosphereZone {
+  id: string;
+  name: string;
+  kind: 'water' | 'wind' | 'lantern';
+  x: number;
+  y: number;
+  radius: number;
+  intensity: number;
+  layer: number;
+}
+
 export interface MapEditorDocument {
   sceneId: string;
   revision: string;
@@ -79,6 +94,7 @@ export interface MapEditorDocument {
   junctions: EditorJunction[];
   landmarks: EditorLandmark[];
   spawns: EditorSpawnZone[];
+  atmosphereZones?: EditorAtmosphereZone[];
 }
 
 export interface ValidationIssue {
@@ -109,6 +125,7 @@ export interface ClientMapExport {
   junctions: EditorJunction[];
   landmarks: EditorLandmark[];
   spawns: EditorSpawnZone[];
+  atmosphereZones: EditorAtmosphereZone[];
 }
 
 export interface ServerMapExport {
@@ -180,6 +197,101 @@ export function unprojectPixelToWorld(proj: MapProjectionConfig, mx: number, my:
   const sum = (mx - proj.width / 2) / ppm / Math.SQRT2;
   const diff = (my - originY) / ppm;
   return { x: sum + diff, y: sum - diff };
+}
+
+/** 宽画幅预览补宽单侧偏移（如 1720 相对 1440 为 +140px）。 */
+export function reviewWidthOffsetX(proj: MapProjectionConfig, wide: boolean): number {
+  return wide ? (proj.reviewWidth - proj.width) / 2 : 0;
+}
+
+/** 将显示画幅像素坐标（基准 1440 或宽图 1720）无漂移地反投影为地面米制坐标。 */
+export function unprojectDisplayToWorld(
+  proj: MapProjectionConfig,
+  displayX: number,
+  displayY: number,
+  wide: boolean
+): StreetPoint {
+  return unprojectPixelToWorld(proj, displayX - reviewWidthOffsetX(proj, wide), displayY);
+}
+
+/** 《地图编辑器与角色协作约定》P0 六点精准对表基准。 */
+export interface CalibrationAnchor {
+  label: string;
+  world: [number, number];
+  expectedBasePx: [number, number];
+  purpose: string;
+}
+
+export const A01_CALIBRATION_ANCHORS: ReadonlyArray<CalibrationAnchor> = [
+  { label: '青石街', world: [0, 0], expectedBasePx: [720, 392.583], purpose: '原点，包含相机瞄准高度' },
+  { label: 'X 轴', world: [1, 0], expectedBasePx: [760.729, 421.383], purpose: '向右下' },
+  { label: 'Y 轴', world: [0, 1], expectedBasePx: [760.729, 363.783], purpose: '向右上' },
+  { label: '狮前', world: [-1.35, 3.8], expectedBasePx: [819.787, 244.263], purpose: '独立第四点，复核负坐标' },
+  { label: '门洞', world: [2.35, 7.15], expectedBasePx: [1106.929, 254.343], purpose: '可停留、可双向通过' },
+  { label: '同 Y 墙体', world: [0, 7.15], expectedBasePx: [1011.215, 186.663], purpose: '禁止落脚、禁止穿越' },
+];
+
+/** 《地图编辑器与角色协作约定》A01 首轮往返路线。 */
+export const A01_ROUND_TRIP_WAYPOINTS: ReadonlyArray<{ name: string; at: StreetPoint }> = [
+  { name: '青石街', at: { x: 0, y: 0 } },
+  { name: '狮前', at: { x: -1.35, y: 3.8 } },
+  { name: '狮后', at: { x: -2.48, y: 5.4 } },
+  { name: '门洞', at: { x: 2.35, y: 7.15 } },
+  { name: '城外墙后', at: { x: 2.35, y: 11.85 } },
+  { name: '门洞（返程）', at: { x: 2.35, y: 7.15 } },
+  { name: '狮后（返程）', at: { x: -2.48, y: 5.4 } },
+  { name: '狮前（返程）', at: { x: -1.35, y: 3.8 } },
+  { name: '青石街（返程）', at: { x: 0, y: 0 } },
+];
+
+export interface CalibrationCheckSummary {
+  maxPixelError: number;
+  maxWideDriftMeters: number;
+  gatePassable: boolean;
+  wallRejected: boolean;
+  roundTripPassed: boolean;
+  failedLegs: string[];
+}
+
+/** 自动核对协作约定中的 6 点标定误差、宽画幅零漂移、门洞通过/墙体拒绝与 A01 往返闭环。 */
+export function verifyA01CollaborationChecks(doc: MapEditorDocument): CalibrationCheckSummary {
+  let maxPixelError = 0;
+  let maxWideDriftMeters = 0;
+  const wideOffset = reviewWidthOffsetX(doc.projection, true);
+  for (const anchor of A01_CALIBRATION_ANCHORS) {
+    const p = projectWorldToPixel(doc.projection, { x: anchor.world[0], y: anchor.world[1] });
+    const err = Math.hypot(p.x - anchor.expectedBasePx[0], p.y - anchor.expectedBasePx[1]);
+    if (err > maxPixelError) maxPixelError = err;
+    const wideBack = unprojectDisplayToWorld(doc.projection, p.x + wideOffset, p.y, true);
+    const drift = Math.hypot(wideBack.x - anchor.world[0], wideBack.y - anchor.world[1]);
+    if (drift > maxWideDriftMeters) maxWideDriftMeters = drift;
+  }
+
+  const gate = { x: 2.35, y: 7.15 };
+  const wall = { x: 0, y: 7.15 };
+  const gatePassable =
+    isPointWalkable(doc, gate, 0) &&
+    findEditorRoute(doc, { x: 0, y: 0 }, gate, 0).length > 0 &&
+    findEditorRoute(doc, gate, { x: 2.35, y: 11.85 }, 0).length > 0;
+  const wallRejected = !isPointWalkable(doc, wall, 0) && findEditorRoute(doc, { x: 0, y: 0 }, wall, 0).length === 0;
+
+  const failedLegs: string[] = [];
+  for (let i = 0; i < A01_ROUND_TRIP_WAYPOINTS.length - 1; i++) {
+    const a = A01_ROUND_TRIP_WAYPOINTS[i];
+    const b = A01_ROUND_TRIP_WAYPOINTS[i + 1];
+    if (findEditorRoute(doc, a.at, b.at, 0).length === 0) {
+      failedLegs.push(`${a.name} → ${b.name}`);
+    }
+  }
+
+  return {
+    maxPixelError: Number(maxPixelError.toFixed(4)),
+    maxWideDriftMeters: Number(maxWideDriftMeters.toFixed(6)),
+    gatePassable,
+    wallRejected,
+    roundTripPassed: failedLegs.length === 0,
+    failedLegs,
+  };
 }
 
 /** 将轴对齐矩形 [left, top, right, bottom] 转为 4 顶点多边形。 */
@@ -471,6 +583,18 @@ export function validateMapDocument(doc: MapEditorDocument): ValidationIssue[] {
     }
   }
 
+  for (const az of doc.atmosphereZones ?? []) {
+    checkId(az.id, [az.x, az.y]);
+    if (!isPointInsideBounds(doc, az)) {
+      issues.push({
+        code: 'OUT_OF_BOUNDS',
+        objectId: az.id,
+        message: `氛围区「${az.name}」(${az.id}) 超出地图边界`,
+        coord: [az.x, az.y],
+      });
+    }
+  }
+
   // 导航连通性校验：同层所有合法地标之间必须可达（避免门洞/桥头断路）
   const validLandmarks = doc.landmarks.filter((lm) => isPointWalkable(doc, lm, lm.layer));
   if (validLandmarks.length >= 2) {
@@ -552,6 +676,7 @@ export function exportDualPayloads(doc: MapEditorDocument): DualExportResult {
     junctions: doc.junctions.map((j) => ({ ...j })),
     landmarks: doc.landmarks.map((lm) => ({ ...lm })),
     spawns: doc.spawns.map((sp) => ({ ...sp })),
+    atmosphereZones: (doc.atmosphereZones ?? []).map((az) => ({ ...az })),
   };
 
   return { ok: true, issues: [], navVersion, client, server };
@@ -593,6 +718,7 @@ export function createA01EditorDocument(): MapEditorDocument {
       id: `blk-a01-${idx + 1}`,
       label: A01_BLOCK_LABELS[idx] ?? `阻挡区 ${idx + 1}`,
       layer: 0,
+      paddingMode: 'pre-padded',
       points: rectToPolygon(l, t, r, b),
     })),
     junctions: a01Raw.junctions.map(([x, y], idx) => ({
@@ -630,6 +756,38 @@ export function createA01EditorDocument(): MapEditorDocument {
         radius: 1.0,
         templateId: 'npc-street-pedestrian',
         count: 1,
+        layer: 0,
+      },
+    ],
+    atmosphereZones: [
+      {
+        id: 'atm-a01-lantern-gate',
+        name: '院门暖光灯笼',
+        kind: 'lantern',
+        x: -3.2,
+        y: 2.2,
+        radius: 2.8,
+        intensity: 0.9,
+        layer: 0,
+      },
+      {
+        id: 'atm-a01-lantern-arch',
+        name: '城门洞夜灯',
+        kind: 'lantern',
+        x: 2.35,
+        y: 6.4,
+        radius: 2.4,
+        intensity: 0.75,
+        layer: 0,
+      },
+      {
+        id: 'atm-a01-wind-street',
+        name: '古城门穿堂微风',
+        kind: 'wind',
+        x: 0.2,
+        y: 1.5,
+        radius: 3.6,
+        intensity: 0.55,
         layer: 0,
       },
     ],

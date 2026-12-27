@@ -5,10 +5,22 @@ import { rehearsal, swordsman as qingshanSpec } from '../../data/qingshan';
 import { applyIndependentLightTint, computeActorLightTint } from './courtCrowd';
 import { rehearsalGait } from './courtHero';
 import { MAX_COURT_ACTORS, sampleLightFromBuffer } from './courtLayers';
+import {
+  getGraphicsQualityProfile,
+  GRAPHICS_QUALITY_ORDER,
+  type GraphicsQualityPresetId,
+} from './graphicsQuality';
 import type { Swordsman } from './qingshan';
 import { mapVelocityToYaw } from './ThreeActorLayer';
 import { createSlantedShadowTexture } from './ThreeWorldActors';
 import { applyWuxiaPose, createWuxiaRig, type ActorRigTheme, type WuxiaRig } from './wuxiaRig';
+import {
+  computeTimeOfDayLighting,
+  createWorldAtmosphereLayer,
+  sampleLanternWarmth,
+  TIME_OF_DAY_TARGETS,
+  type WorldTimeOfDay,
+} from './worldAtmosphere';
 import {
   CHUNK_LOD_PIXELS,
   WorldChunkStreamCache,
@@ -150,13 +162,15 @@ export function WorldStreamStage() {
   const a01NavVersion = manifest.navVersions.A01 ?? '';
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [quality, setQuality] = useState<GraphicsQualityPresetId>('high');
   const [lod, setLod] = useState<ChunkLod>('standard');
   const [showGrid, setShowGrid] = useState(true);
-  const [dusk, setDusk] = useState(false);
+  const [timeOfDay, setTimeOfDay] = useState<WorldTimeOfDay>('day');
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
   const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
+  const [perf, setPerf] = useState({ fps: 60, frameMs: 16.7, drawCalls: 0, triangles: 0 });
   const [stats, setStats] = useState<ChunkStreamStats>({
     lod: 'standard',
     lodPixels: 1024,
@@ -168,20 +182,27 @@ export function WorldStreamStage() {
   });
   const [currentZone, setCurrentZone] = useState(a01Art === 'v2' ? 'A01 · 古城门 V2' : 'A01 · 古城门主街');
 
+  const qualityRef = useRef<GraphicsQualityPresetId>(quality);
   const lodRef = useRef<ChunkLod>(lod);
   const showGridRef = useRef(showGrid);
-  const duskRef = useRef(dusk);
+  const timeOfDayRef = useRef<WorldTimeOfDay>(timeOfDay);
   const cruiseRef = useRef(cruise);
   const zoomRef = useRef(zoomPreset);
   const teleportRef = useRef<(x: number, y: number) => void>(() => {});
   const routeToRef = useRef<(x: number, y: number) => void>(() => {});
   const heroActionRef = useRef<(attack: boolean) => void>(() => {});
 
+  qualityRef.current = quality;
   lodRef.current = lod;
   showGridRef.current = showGrid;
-  duskRef.current = dusk;
+  timeOfDayRef.current = timeOfDay;
   cruiseRef.current = cruise;
   zoomRef.current = zoomPreset;
+
+  const applyQualityPreset = (next: GraphicsQualityPresetId) => {
+    setQuality(next);
+    setLod(getGraphicsQualityProfile(next).chunkLod);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -204,6 +225,11 @@ export function WorldStreamStage() {
 
     const chunkGroup = new THREE.Group();
     scene.add(chunkGroup);
+
+    // 阶段 2 古风动态氛围层（竹溪流动水波 Shader + 竹林风动摇曳 + 夜间灯笼暖光晕）
+    const atmosphere = createWorldAtmosphereLayer(manifest.lanterns);
+    scene.add(atmosphere.group);
+    let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
     const chunkGeo = new THREE.PlaneGeometry(manifest.grid.chunkSize, manifest.grid.chunkSize);
     const cache = new WorldChunkStreamCache<ChunkMeshResource>(manifest.grid, lodRef.current);
@@ -453,16 +479,17 @@ export function WorldStreamStage() {
       },
     ];
 
-    // 轻量化微风飘尘粒子
-    const moteCount = 48;
-    const motePos = new Float32Array(moteCount * 3);
-    for (let i = 0; i < moteCount; i++) {
+    // 轻量化微风飘尘粒子（按四档画质 drawRange 动态调节粒子密度）
+    const maxMotes = 72;
+    const motePos = new Float32Array(maxMotes * 3);
+    for (let i = 0; i < maxMotes; i++) {
       motePos[i * 3] = (Math.random() - 0.5) * 1400;
       motePos[i * 3 + 1] = (Math.random() - 0.5) * 900;
       motePos[i * 3 + 2] = 120 + Math.random() * 140;
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    moteGeo.setDrawRange(0, getGraphicsQualityProfile(qualityRef.current).moteCount);
     const moteMat = new THREE.PointsMaterial({ color: 0xe9dec4, size: 4, transparent: true, opacity: 0.45 });
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
@@ -491,7 +518,10 @@ export function WorldStreamStage() {
     let walkPhase = 0;
     let idlePhase = 0;
     let heroLight = 1;
-    let duskBlend = 0;
+    let timePhase = TIME_OF_DAY_TARGETS[timeOfDayRef.current];
+    let elapsedSec = 0;
+    let frameCount = 0;
+    let perfWindowStart = performance.now();
     const keys = new Set<string>();
 
     const planHeroRoute = (destX: number, destY: number) => {
@@ -550,6 +580,15 @@ export function WorldStreamStage() {
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      elapsedSec += dt;
+      frameCount++;
+
+      const activeProfile = getGraphicsQualityProfile(qualityRef.current);
+      if (appliedQuality !== qualityRef.current) {
+        appliedQuality = qualityRef.current;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeProfile.maxPixelRatio));
+        moteGeo.setDrawRange(0, activeProfile.moteCount);
+      }
 
       if (cache.currentLod !== lodRef.current) {
         cache.setLod(lodRef.current, disposeChunk);
@@ -558,6 +597,10 @@ export function WorldStreamStage() {
         appliedGridFlag = showGridRef.current;
         cache.clear(disposeChunk);
       }
+
+      const targetTimePhase = TIME_OF_DAY_TARGETS[timeOfDayRef.current];
+      timePhase += (targetTimePhase - timePhase) * (1 - Math.exp(-dt * 3.8));
+      const todLighting = computeTimeOfDayLighting(timePhase);
 
       const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || cruiseRef.current;
       const speed = running ? 420 : 250;
@@ -619,7 +662,12 @@ export function WorldStreamStage() {
       }
 
       const blend = 1 - Math.exp(-dt * 9);
-      heroLight += (sampleWorldLight(px, py) - heroLight) * blend;
+      const heroTargetLight = Math.min(
+        1,
+        sampleWorldLight(px, py) * (0.48 + 0.52 * (1 - timePhase * 0.35)) +
+          sampleLanternWarmth(px, py, manifest.lanterns, activeProfile.enableLanternGlow ? todLighting.lanternFactor : 0)
+      );
+      heroLight += (heroTargetLight - heroLight) * blend;
       hero.anchor.position.set(px, -py, 20 + py * 0.01);
       if (qingshanHero) {
         qingshanSeconds += dt;
@@ -747,14 +795,21 @@ export function WorldStreamStage() {
         disposeChunk
       );
 
-      duskBlend += ((duskRef.current ? 1 : 0) - duskBlend) * (1 - Math.exp(-dt * 4));
-      sun.color.setRGB(1, 0.94 - duskBlend * 0.24, 0.86 - duskBlend * 0.36);
-      sun.intensity = 1.6 - duskBlend * 0.55;
-      sky.intensity = 1.35 - duskBlend * 0.45;
+      sun.color.setRGB(todLighting.sunColor[0], todLighting.sunColor[1], todLighting.sunColor[2]);
+      sun.intensity = todLighting.sunIntensity;
+      sky.intensity = todLighting.skyIntensity;
+      if (a01BackMat) {
+        a01BackMat.color.setRGB(todLighting.ambientTint[0], todLighting.ambientTint[1], todLighting.ambientTint[2]);
+      }
+      atmosphere.update(elapsedSec, todLighting, {
+        water: activeProfile.enableWaterShader,
+        wind: activeProfile.enableWindSway,
+        lantern: activeProfile.enableLanternGlow,
+      });
 
       motes.position.set(camX, -camY, 0);
       const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < moteCount; i++) {
+      for (let i = 0; i < activeProfile.moteCount; i++) {
         let mx = posAttr.getX(i) + dt * (28 + (i % 5) * 6);
         let my = posAttr.getY(i) - dt * (14 + (i % 3) * 4);
         if (mx > 700) mx = -700;
@@ -765,17 +820,30 @@ export function WorldStreamStage() {
 
       renderer.render(scene, camera);
 
-      if (now - lastStatsReport > 120) {
+      if (now - lastStatsReport > 220) {
+        const elapsedMs = Math.max(1, now - perfWindowStart);
+        const fps = Math.round((frameCount * 1000) / elapsedMs);
+        const frameMs = Number((elapsedMs / Math.max(1, frameCount)).toFixed(1));
+        frameCount = 0;
+        perfWindowStart = now;
         lastStatsReport = now;
         const cur = worldPointToChunk(px, py, manifest.grid.chunkSize);
         const entry = manifest.chunks[cur.key];
         setCurrentZone(`${entry?.title ?? cur.key} (${cur.key})`);
         setStats(nextStats);
+        setPerf({
+          fps,
+          frameMs,
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+        });
         canvas.dataset.visibleChunks = String(nextStats.visibleCount);
         canvas.dataset.cachedChunks = String(nextStats.cachedCount);
         canvas.dataset.evictedChunks = String(nextStats.totalEvicted);
         canvas.dataset.activeChunk = cur.key;
         canvas.dataset.navVersion = a01NavVersion;
+        canvas.dataset.quality = qualityRef.current;
+        canvas.dataset.timeOfDay = timeOfDayRef.current;
       }
 
       raf = requestAnimationFrame(frame);
@@ -792,6 +860,7 @@ export function WorldStreamStage() {
       window.removeEventListener('keyup', onKeyUp);
       canvas.removeEventListener('click', onClick);
       cache.clear(disposeChunk);
+      atmosphere.dispose();
       a01SceneTex?.dispose();
       a01HeightTex?.dispose();
       a01LightTex?.dispose();
@@ -817,14 +886,17 @@ export function WorldStreamStage() {
         {import.meta.env.DEV && <a href="?preview=asset-lab&rev=v5&focus=run">角色工作台</a>}
         <small>
           {' '}
-          · {heroModelLabel} · {currentZone} · 可见 {stats.visibleCount} 块 / 缓存 {stats.cachedCount} / 淘汰{' '}
-          {stats.totalEvicted} · 导航 {a01NavVersion}
+          · {heroModelLabel} · {currentZone} · 可见 {stats.visibleCount} / 缓存 {stats.cachedCount} / 淘汰{' '}
+          {stats.totalEvicted}
+          {import.meta.env.DEV &&
+            ` · ${perf.fps} FPS (${perf.frameMs}ms) · DC ${perf.drawCalls} · Tri ${perf.triangles}`}{' '}
+          · 导航 {a01NavVersion}
         </small>
       </header>
       <nav aria-label="大世界流式控制">
         <div role="status">
           {blockedHint ||
-            `当前精度 ${stats.lodPixels}px · Shift 疾跑 / F 拔收 / J 演武 · 点击地面跨块避障寻路`}
+            `画质 ${getGraphicsQualityProfile(quality).label} (${stats.lodPixels}px) · Shift 疾跑 / F 拔收 / J 演武 · 点击地面跨块避障寻路`}
         </div>
         <button aria-pressed={cruise} onClick={() => setCruise((v) => !v)}>
           {cruise ? '停止跨块巡游' : '斜向跨块巡游'}
@@ -834,18 +906,20 @@ export function WorldStreamStage() {
         <button onClick={() => teleportRef.current(3520, 2580)}>远郊练级 (c3_r2)</button>
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current(false)}>拔收 · F</button>}
         {import.meta.env.DEV && <button onClick={() => heroActionRef.current(true)}>演武 · J</button>}
+        {GRAPHICS_QUALITY_ORDER.map((q) => (
+          <button key={q} aria-pressed={quality === q} onClick={() => applyQualityPreset(q)}>
+            {getGraphicsQualityProfile(q).label}
+          </button>
+        ))}
         <button aria-pressed={zoomPreset === 0.8} onClick={() => setZoomPreset(0.8)}>0.8×</button>
         <button aria-pressed={zoomPreset === 1} onClick={() => setZoomPreset(1)}>1.0×</button>
         <button aria-pressed={zoomPreset === 1.3} onClick={() => setZoomPreset(1.3)}>1.3×</button>
-        <button aria-pressed={lod === 'low'} onClick={() => setLod('low')}>512</button>
-        <button aria-pressed={lod === 'standard'} onClick={() => setLod('standard')}>1024</button>
-        <button aria-pressed={lod === 'high'} onClick={() => setLod('high')}>2048</button>
         <button aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
           {showGrid ? '隐藏块边界' : '显示块边界'}
         </button>
-        <button aria-pressed={dusk} onClick={() => setDusk((v) => !v)}>
-          {dusk ? '切回白昼' : '暮色天光'}
-        </button>
+        <button aria-pressed={timeOfDay === 'day'} onClick={() => setTimeOfDay('day')}>白昼</button>
+        <button aria-pressed={timeOfDay === 'dusk'} onClick={() => setTimeOfDay('dusk')}>暮色</button>
+        <button aria-pressed={timeOfDay === 'night'} onClick={() => setTimeOfDay('night')}>夜灯</button>
       </nav>
     </main>
   );

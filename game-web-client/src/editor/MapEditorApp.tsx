@@ -6,19 +6,22 @@ import {
   findEditorRoute,
   projectWorldToPixel,
   quantizeMeter,
-  unprojectPixelToWorld,
+  reviewWidthOffsetX,
+  unprojectDisplayToWorld,
+  verifyA01CollaborationChecks,
   type DualExportResult,
   type EditorLayerId,
   type MapEditorDocument,
 } from './mapEditorModel';
 import './mapEditor.css';
 
-type EditorTool = 'select' | 'block' | 'junction' | 'landmark' | 'spawn' | 'route';
+type EditorTool = 'select' | 'block' | 'junction' | 'landmark' | 'spawn' | 'atmosphere' | 'route';
 type SelectedRef =
   | { kind: 'block'; id: string }
   | { kind: 'junction'; id: string }
   | { kind: 'landmark'; id: string }
   | { kind: 'spawn'; id: string }
+  | { kind: 'atmosphere'; id: string }
   | null;
 
 const LAYER_LABELS: Array<{ id: EditorLayerId; label: string }> = [
@@ -30,6 +33,7 @@ const LAYER_LABELS: Array<{ id: EditorLayerId; label: string }> = [
   { id: 'junctions', label: '导航路点' },
   { id: 'landmarks', label: '地标/出生' },
   { id: 'spawns', label: '刷新区' },
+  { id: 'atmosphere', label: '氛围区' },
 ];
 
 function downloadJson(filename: string, payload: unknown): void {
@@ -62,7 +66,12 @@ export function MapEditorApp() {
     junctions: true,
     landmarks: true,
     spawns: true,
+    atmosphere: true,
   });
+  const [wideFrame, setWideFrame] = useState(true);
+  const [dragVertex, setDragVertex] = useState<{ blockId: string; index: number; before: MapEditorDocument } | null>(
+    null
+  );
 
   // 视图变换（平移 + 缩放）
   const [view, setView] = useState({ x: 30, y: 24, scale: 0.72 });
@@ -83,9 +92,10 @@ export function MapEditorApp() {
   const [cursor, setCursor] = useState<{ px: number; py: number; wx: number; wy: number } | null>(null);
   const [exportResult, setExportResult] = useState<DualExportResult | null>(null);
 
-  const imgWidth = doc.projection.reviewWidth || doc.projection.width;
+  const imgWidth = wideFrame ? doc.projection.reviewWidth || doc.projection.width : doc.projection.width;
   const imgHeight = doc.projection.height;
-  const xOffset = (imgWidth - doc.projection.width) / 2;
+  const xOffset = reviewWidthOffsetX(doc.projection, wideFrame);
+  const collabCheck = useMemo(() => verifyA01CollaborationChecks(doc), [doc]);
 
   const commitDoc = useCallback((updater: (prev: MapEditorDocument) => MapEditorDocument) => {
     setDoc((prev) => {
@@ -154,10 +164,10 @@ export function MapEditorApp() {
       const sx = (clientX - rect.left - view.x) / view.scale;
       const sy = (clientY - rect.top - view.y) / view.scale;
       const logicalX = sx - xOffset;
-      const world = unprojectPixelToWorld(doc.projection, logicalX, sy);
+      const world = unprojectDisplayToWorld(doc.projection, sx, sy, wideFrame);
       return { sx, sy, logicalX, world };
     },
-    [doc.projection, view.scale, view.x, view.y, xOffset]
+    [doc.projection, view.scale, view.x, view.y, wideFrame, xOffset]
   );
 
   const finishDraftPolygon = useCallback(() => {
@@ -171,6 +181,7 @@ export function MapEditorApp() {
           id: newId,
           label: `新阻挡 ${prev.blocks.length + 1}`,
           layer: 0,
+          paddingMode: 'raw',
           points: draftPoly.map(([x, y]) => [Number(x.toFixed(2)), Number(y.toFixed(2))]),
         },
       ],
@@ -248,6 +259,25 @@ export function MapEditorApp() {
         ],
       }));
       setSelected({ kind: 'spawn', id });
+    } else if (tool === 'atmosphere') {
+      const id = `atm-${doc.sceneId.toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
+      commitDoc((prev) => ({
+        ...prev,
+        atmosphereZones: [
+          ...(prev.atmosphereZones ?? []),
+          {
+            id,
+            name: `新氛围区 ${(prev.atmosphereZones?.length ?? 0) + 1}`,
+            kind: 'lantern',
+            x: wx,
+            y: wy,
+            radius: 2.2,
+            intensity: 0.85,
+            layer: 0,
+          },
+        ],
+      }));
+      setSelected({ kind: 'atmosphere', id });
     } else if (tool === 'route') {
       if (!routeStart || routeEnd) {
         setRouteStart({ x: wx, y: wy });
@@ -265,6 +295,25 @@ export function MapEditorApp() {
   };
 
   const handleViewportMouseMove = (e: React.MouseEvent) => {
+    if (dragVertex) {
+      const hit = clientToStage(e.clientX, e.clientY);
+      if (hit) {
+        const nx = Number(hit.world.x.toFixed(2));
+        const ny = Number(hit.world.y.toFixed(2));
+        setDoc((prev) => ({
+          ...prev,
+          blocks: prev.blocks.map((b) =>
+            b.id === dragVertex.blockId
+              ? {
+                  ...b,
+                  points: b.points.map((pt, idx) => (idx === dragVertex.index ? [nx, ny] : pt)),
+                }
+              : b
+          ),
+        }));
+      }
+      return;
+    }
     if (panning && panStartRef.current) {
       const p = panStartRef.current;
       setView((v) => ({ ...v, x: p.vx + (e.clientX - p.mx), y: p.vy + (e.clientY - p.my) }));
@@ -277,6 +326,12 @@ export function MapEditorApp() {
   };
 
   const handleViewportMouseUp = () => {
+    if (dragVertex) {
+      setUndoStack((stack) => [...stack.slice(-39), dragVertex.before]);
+      setRedoStack([]);
+      setExportResult(null);
+      setDragVertex(null);
+    }
     setPanning(false);
     panStartRef.current = null;
   };
@@ -325,6 +380,8 @@ export function MapEditorApp() {
         return { ...prev, junctions: prev.junctions.filter((j) => j.id !== selected.id) };
       if (selected.kind === 'landmark')
         return { ...prev, landmarks: prev.landmarks.filter((l) => l.id !== selected.id) };
+      if (selected.kind === 'atmosphere')
+        return { ...prev, atmosphereZones: (prev.atmosphereZones ?? []).filter((a) => a.id !== selected.id) };
       return { ...prev, spawns: prev.spawns.filter((s) => s.id !== selected.id) };
     });
     setSelected(null);
@@ -334,30 +391,37 @@ export function MapEditorApp() {
   const selectedJunction = selected?.kind === 'junction' ? doc.junctions.find((j) => j.id === selected.id) : null;
   const selectedLandmark = selected?.kind === 'landmark' ? doc.landmarks.find((l) => l.id === selected.id) : null;
   const selectedSpawn = selected?.kind === 'spawn' ? doc.spawns.find((s) => s.id === selected.id) : null;
+  const selectedAtmosphere =
+    selected?.kind === 'atmosphere' ? (doc.atmosphereZones ?? []).find((a) => a.id === selected.id) : null;
 
   return (
     <div className="map-editor">
       <header className="map-editor-topbar">
-        <h1>地图编辑器 P0</h1>
+        <h1>地图编辑器 P1</h1>
         <span>{doc.sceneId} · {doc.revision}</span>
         <span className="sep" />
-        <button aria-pressed={tool === 'select'} onClick={() => setTool('select')}>选择 / 平移</button>
+        <button aria-pressed={tool === 'select'} onClick={() => setTool('select')}>选择 / 拖顶点</button>
         <button aria-pressed={tool === 'block'} onClick={() => setTool('block')}>画阻挡多边形</button>
         <button aria-pressed={tool === 'junction'} onClick={() => setTool('junction')}>放路点</button>
         <button aria-pressed={tool === 'landmark'} onClick={() => setTool('landmark')}>放地标/出生</button>
         <button aria-pressed={tool === 'spawn'} onClick={() => setTool('spawn')}>放刷新区</button>
+        <button aria-pressed={tool === 'atmosphere'} onClick={() => setTool('atmosphere')}>放氛围区</button>
         <button aria-pressed={tool === 'route'} onClick={() => setTool('route')}>寻路测试</button>
         {tool === 'block' && draftPoly.length >= 3 && (
           <button onClick={finishDraftPolygon}>完成闭合 ({draftPoly.length}点)</button>
         )}
         <span className="sep" />
+        <button aria-pressed={wideFrame} onClick={() => setWideFrame((v) => !v)}>
+          {wideFrame ? '宽画幅 1720' : '基准画幅 1440'}
+        </button>
         <button disabled={undoStack.length === 0} onClick={handleUndo}>撤销</button>
         <button disabled={redoStack.length === 0} onClick={handleRedo}>重做</button>
         <span className="spacer" />
         <input ref={fileInputRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImportJson} />
         <button onClick={() => fileInputRef.current?.click()}>导入源 JSON</button>
         <button onClick={() => commitDoc(() => createA01EditorDocument())}>重置 A01</button>
-        <a className="btn-link" href="?preview=a01&art=props">返回 A01 预览</a>
+        <a className="btn-link" href="?preview=a01&art=props&hero=qingshan&rev=v5">V5 实走预览</a>
+        <a className="btn-link" href="?preview=world">大世界预览</a>
       </header>
 
       <div className="map-editor-body">
@@ -422,6 +486,22 @@ export function MapEditorApp() {
                 >
                   <span>{sp.name}</span>
                   <span className="tag">{sp.kind}×{sp.count}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="map-editor-section">
+            <h2>动态氛围区 ({(doc.atmosphereZones ?? []).length})</h2>
+            <div className="map-editor-list">
+              {(doc.atmosphereZones ?? []).map((az) => (
+                <button
+                  key={az.id}
+                  aria-pressed={selected?.kind === 'atmosphere' && selected.id === az.id}
+                  onClick={() => setSelected({ kind: 'atmosphere', id: az.id })}
+                >
+                  <span>{az.name}</span>
+                  <span className="tag">{az.kind}</span>
                 </button>
               ))}
             </div>
@@ -491,18 +571,85 @@ export function MapEditorApp() {
                     })
                     .join(' ');
                   return (
-                    <polygon
-                      key={b.id}
-                      points={pts}
-                      fill={isSel ? 'rgba(235, 92, 66, 0.42)' : 'rgba(204, 68, 52, 0.25)'}
-                      stroke={isSel ? '#ffd36e' : '#e46350'}
-                      strokeWidth={isSel ? 2.5 : 1.5}
+                    <g key={b.id}>
+                      <polygon
+                        points={pts}
+                        fill={isSel ? 'rgba(235, 92, 66, 0.42)' : 'rgba(204, 68, 52, 0.25)'}
+                        stroke={isSel ? '#ffd36e' : '#e46350'}
+                        strokeWidth={isSel ? 2.5 : 1.5}
+                        onClick={(ev) => {
+                          if (tool !== 'select') return;
+                          ev.stopPropagation();
+                          setSelected({ kind: 'block', id: b.id });
+                        }}
+                      />
+                      {isSel &&
+                        tool === 'select' &&
+                        b.points.map(([vx, vy], idx) => {
+                          const s = worldToSvg({ x: vx, y: vy });
+                          return (
+                            <circle
+                              key={`${b.id}-v-${idx}`}
+                              cx={s.x}
+                              cy={s.y}
+                              r={6}
+                              fill="#ffe27a"
+                              stroke="#26180a"
+                              strokeWidth={2}
+                              style={{ cursor: 'move' }}
+                              onMouseDown={(ev) => {
+                                ev.stopPropagation();
+                                setDragVertex({ blockId: b.id, index: idx, before: doc });
+                              }}
+                            />
+                          );
+                        })}
+                    </g>
+                  );
+                })}
+
+              {layers.atmosphere &&
+                (doc.atmosphereZones ?? []).map((az) => {
+                  const s = worldToSvg(az);
+                  const isSel = selected?.kind === 'atmosphere' && selected.id === az.id;
+                  const rx = az.radius * (doc.projection.width / doc.projection.worldWidth) * 0.7;
+                  const fill =
+                    az.kind === 'water'
+                      ? 'rgba(54, 168, 212, 0.24)'
+                      : az.kind === 'wind'
+                        ? 'rgba(130, 224, 170, 0.20)'
+                        : 'rgba(255, 196, 88, 0.24)';
+                  const stroke =
+                    isSel
+                      ? '#fff2a6'
+                      : az.kind === 'water'
+                        ? '#56c8f2'
+                        : az.kind === 'wind'
+                          ? '#7de0a8'
+                          : '#ffb84d';
+                  return (
+                    <g
+                      key={az.id}
                       onClick={(ev) => {
                         if (tool !== 'select') return;
                         ev.stopPropagation();
-                        setSelected({ kind: 'block', id: b.id });
+                        setSelected({ kind: 'atmosphere', id: az.id });
                       }}
-                    />
+                    >
+                      <ellipse
+                        cx={s.x}
+                        cy={s.y}
+                        rx={rx}
+                        ry={rx * 0.55}
+                        fill={fill}
+                        stroke={stroke}
+                        strokeDasharray="6 4"
+                        strokeWidth={isSel ? 2.5 : 1.5}
+                      />
+                      <text x={s.x} y={s.y + 4} textAnchor="middle" fill="#fff3d6" fontSize={11}>
+                        {az.name}
+                      </text>
+                    </g>
                   );
                 })}
 
@@ -676,7 +823,26 @@ export function MapEditorApp() {
                   />
                 </div>
                 <div className="map-editor-field">
-                  <label>顶点数：{selectedBlock.points.length}（通行层 {selectedBlock.layer}）</label>
+                  <label>余量模式（协作约定）</label>
+                  <select
+                    value={selectedBlock.paddingMode ?? 'raw'}
+                    onChange={(e) =>
+                      commitDoc((p) => ({
+                        ...p,
+                        blocks: p.blocks.map((b) =>
+                          b.id === selectedBlock.id
+                            ? { ...b, paddingMode: e.target.value as 'pre-padded' | 'raw' }
+                            : b
+                        ),
+                      }))
+                    }
+                  >
+                    <option value="pre-padded">已留脚点半径 (pre-padded)</option>
+                    <option value="raw">原始障碍 (raw)</option>
+                  </select>
+                </div>
+                <div className="map-editor-field">
+                  <label>顶点数：{selectedBlock.points.length}（选中时可直接在画布拖拽金色顶点微调）</label>
                 </div>
                 <button onClick={deleteSelected}>删除阻挡区</button>
               </div>
@@ -858,6 +1024,75 @@ export function MapEditorApp() {
                 <button onClick={deleteSelected}>删除刷新区</button>
               </div>
             )}
+
+            {selectedAtmosphere && (
+              <div>
+                <div className="map-editor-field">
+                  <label>氛围区名称</label>
+                  <input
+                    value={selectedAtmosphere.name}
+                    onChange={(e) =>
+                      commitDoc((p) => ({
+                        ...p,
+                        atmosphereZones: (p.atmosphereZones ?? []).map((a) =>
+                          a.id === selectedAtmosphere.id ? { ...a, name: e.target.value } : a
+                        ),
+                      }))
+                    }
+                  />
+                </div>
+                <div className="map-editor-row">
+                  <div className="map-editor-field">
+                    <label>类型</label>
+                    <select
+                      value={selectedAtmosphere.kind}
+                      onChange={(e) =>
+                        commitDoc((p) => ({
+                          ...p,
+                          atmosphereZones: (p.atmosphereZones ?? []).map((a) =>
+                            a.id === selectedAtmosphere.id
+                              ? { ...a, kind: e.target.value as 'water' | 'wind' | 'lantern' }
+                              : a
+                          ),
+                        }))
+                      }
+                    >
+                      <option value="lantern">夜灯暖光 (lantern)</option>
+                      <option value="water">水域波纹 (water)</option>
+                      <option value="wind">植被风动 (wind)</option>
+                    </select>
+                  </div>
+                  <div className="map-editor-field">
+                    <label>半径 (米)</label>
+                    <input
+                      type="number"
+                      step="0.2"
+                      min="0.5"
+                      value={selectedAtmosphere.radius}
+                      onChange={(e) =>
+                        commitDoc((p) => ({
+                          ...p,
+                          atmosphereZones: (p.atmosphereZones ?? []).map((a) =>
+                            a.id === selectedAtmosphere.id ? { ...a, radius: Math.max(0.5, Number(e.target.value)) } : a
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <button onClick={deleteSelected}>删除氛围区</button>
+              </div>
+            )}
+          </section>
+
+          <section className="map-editor-section">
+            <h2>协作约定对表复核</h2>
+            <div className="map-editor-summary" data-testid="collab-summary">
+              {`6 点标定最大误差：${collabCheck.maxPixelError}px\n` +
+                `宽画幅 1720 漂移：${collabCheck.maxWideDriftMeters}m\n` +
+                `门洞双向通过：${collabCheck.gatePassable ? '通过' : '失败'} · 墙体拒绝：${collabCheck.wallRejected ? '通过' : '失败'}\n` +
+                `A01 往返闭环：${collabCheck.roundTripPassed ? '通过' : `失败 (${collabCheck.failedLegs.join(', ')})`}`}
+            </div>
           </section>
 
           <section className="map-editor-section">
