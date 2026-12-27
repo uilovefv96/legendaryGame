@@ -7,6 +7,7 @@ import {
   formatCooldownSeconds,
   getEnemyStatusMeta,
   resolveComboStance,
+  resolveTargetPoisePercent,
   sliceRecentLogs,
   WUXIA_HUD_PALETTE,
   WUXIA_HUD_THEMES,
@@ -48,7 +49,7 @@ describe('WuxiaHudShowcase 核心纯逻辑', () => {
     expect(allDone[2].target).toBe(1);
   });
 
-  it('流云三式招式解析、冷却格式化与日志截断符合约束', () => {
+  it('流云三式招式解析、架势推导、冷却格式化与日志截断符合约束', () => {
     expect(resolveComboStance({ lastSkill: '一式·拂云' })).toEqual({ step: 1, activeLabel: '一式·拂云' });
     expect(resolveComboStance({ lastSkill: '二式·穿林' })).toEqual({ step: 2, activeLabel: '二式·穿林' });
     expect(resolveComboStance({ lastSkill: '三式·回风' })).toEqual({ step: 3, activeLabel: '三式·回风' });
@@ -64,6 +65,8 @@ describe('WuxiaHudShowcase 核心纯逻辑', () => {
 
     expect(getEnemyStatusMeta('windup')).toEqual({ label: '蓄力攻击', tone: 'windup' });
     expect(getEnemyStatusMeta('chase')).toEqual({ label: '追击交战', tone: 'hostile' });
+    expect(resolveTargetPoisePercent({ id: 'e1', name: '山贼', hp: 50, maxHp: 100, status: 'windup' })).toBe(92);
+    expect(resolveTargetPoisePercent({ id: 'e2', name: '山贼', hp: 50, maxHp: 100, poise: 30, maxPoise: 60 })).toBe(50);
 
     const sixLogs: WuxiaHudLogEntry[] = Array.from({ length: 6 }, (_, i) => ({
       id: `log-${i + 1}`,
@@ -76,8 +79,8 @@ describe('WuxiaHudShowcase 核心纯逻辑', () => {
   });
 });
 
-describe('WuxiaHudShowcase 双主题与六大锚位渲染契约', () => {
-  it('方案 A（玄木沉铜）渲染六大锚位、默认折叠联调抽屉且无目标时隐藏目标框', () => {
+describe('WuxiaHudShowcase 扁平复古无框双主题与全锚位渲染契约', () => {
+  it('默认玄墨旧铜主题：去厚盒去铆钉、圆形罗盘小地图、无目标不渲染顶部元素', () => {
     const html = renderToStaticMarkup(
       createElement(WuxiaHudShowcase, {
         theme: 'ebony-bronze',
@@ -92,43 +95,71 @@ describe('WuxiaHudShowcase 双主题与六大锚位渲染契约', () => {
     );
 
     expect(html).toContain('data-hud-theme="ebony-bronze"');
-    expect(html).toContain(WUXIA_HUD_THEMES['ebony-bronze'].label);
-    expect(html).toContain('wh-rivets');
-    expect(html).not.toContain('wh-cloud-corners');
+    expect(html).toContain('wh-vignette');
+    // 彻底去掉厚重面板与凸起铆钉
+    expect(html).not.toContain('wh-rivets');
+    expect(html).not.toContain('wh-panel');
+    expect(html).not.toContain('wh-top-strip');
 
-    // 左上角色状态框
-    expect(html).toContain('《临川游侠·青衫剑客》');
+    // 左上无框角色状态（圆形门派徽、等级、侠名、朱砂竖印、银两、三管斜切条）
+    expect(html).toContain('wh-emblem-ring');
+    expect(html).toContain('青衫剑客');
     expect(html).toContain('>剑<');
     expect(html).toContain('180 / 200');
     expect(html).toContain('96 / 120');
-    expect(html).toContain('80 / 100');
+    expect(html).toContain('wh-blade-track--stamina');
 
-    // 无目标时隐藏上中目标框
+    // 无目标时不渲染任何顶部目标元素
     expect(html).not.toContain('data-testid="wh-target-frame"');
 
-    // 右上小地图插槽与右侧中段江湖纪事
+    // 右上圆形古风罗盘小地图 + 角落极简 ⚙ 联调按钮与样式切换按钮
+    expect(html).toContain('wh-minimap--compass');
+    expect(html).toContain('wh-compass-dial');
+    expect(html).toContain('>北<');
     expect(html).toContain('data-testid="injected-minimap"');
+    expect(html).toContain('data-testid="wh-dev-drawer-toggle"');
+    expect(html).toContain('aria-label="联调工具"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('data-testid="wh-theme-switch"');
+    expect(html).toContain(WUXIA_HUD_THEMES['ebony-bronze'].label);
+
+    // 右中无框江湖纪事
     expect(html).toContain('江湖纪事');
+    expect(html).toContain('wh-quest-diamond');
     expect(html).toContain('出城东门');
     expect(html).toContain('过竹溪石桥');
     expect(html).toContain('击退拦路山贼');
 
-    // 底部正中武学快捷栏与冷却倒计时、暗金经验条
-    expect(html).toContain('流云三式');
+    // 正下方居中扁平切角技能栏（3 颗琥珀菱点 + 6 枚切角槽 + 冷却倒计时）
+    expect(html).toContain('wh-stance-gem is-lit');
     expect(html).toContain('二式·穿林');
-    expect(html).toContain('格挡');
-    expect(html).toContain('突进破阵');
+    expect(html).toContain('data-testid="wh-slot-combo"');
+    expect(html).toContain('data-testid="wh-slot-guard"');
+    expect(html).toContain('data-testid="wh-slot-dash"');
+    expect(html).toContain('data-testid="wh-slot-dodge"');
+    expect(html).toContain('data-testid="wh-slot-sheathe"');
+    expect(html).toContain('data-testid="wh-slot-potion"');
     expect(html).toContain('1.8s');
-    expect(html).toContain('拔收');
-    expect(html).toContain('闪避');
-    expect(html).toContain('金疮药');
+    expect(html).toContain('data-testid="wh-potion-count"');
+
+    // 右下角 5 枚线性系统菜单 + 呼吸淡隐切换
+    expect(html).toContain('data-testid="wh-system-menu"');
+    expect(html).toContain('data-testid="wh-sys-character"');
+    expect(html).toContain('data-testid="wh-sys-bag"');
+    expect(html).toContain('data-testid="wh-sys-skills"');
+    expect(html).toContain('data-testid="wh-sys-journal"');
+    expect(html).toContain('data-testid="wh-sys-map"');
+    expect(html).toContain('data-testid="wh-sys-ambient-fade"');
+
+    // 最底边满宽暗金经验细线与 hover 提示
+    expect(html).toContain('data-testid="wh-exp-bar"');
     expect(html).toContain('420 / 1000');
 
     // 联调抽屉默认折叠不渲染内容
     expect(html).not.toContain('传送竹溪石桥');
   });
 
-  it('方案 B（素笺墨铜）渲染四角云纹、锁定目标框、展开联调抽屉与日志 4 条上限', () => {
+  it('素笺清雅主题：极细方框小地图、极细目标血线与架势线、展开抽屉含呼吸淡隐与日志 4 条上限', () => {
     const fiveLogs: WuxiaHudLogEntry[] = [
       { id: '1', text: '旧传闻一条', kind: 'rumor' },
       { id: '2', text: '你挥剑施展一式·拂云', kind: 'combat' },
@@ -141,11 +172,13 @@ describe('WuxiaHudShowcase 双主题与六大锚位渲染契约', () => {
       createElement(WuxiaHudShowcase, {
         theme: 'ink-vellum',
         defaultDevDrawerOpen: true,
+        defaultAmbientFade: true,
         hero: { hp: 200, maxHp: 200, weaponDrawn: true },
         target: {
           id: 'bandit-bridge-south-1',
           name: '拦路山贼',
           title: '〈竹溪寨〉',
+          level: 14,
           hp: 72,
           maxHp: 120,
           status: 'windup',
@@ -159,59 +192,64 @@ describe('WuxiaHudShowcase 双主题与六大锚位渲染契约', () => {
     );
 
     expect(html).toContain('data-hud-theme="ink-vellum"');
-    expect(html).toContain('素笺墨铜');
-    expect(html).toContain('wh-cloud-corners');
-    expect(html).not.toContain('wh-rivets');
+    expect(html).toContain('data-ambient-fade="true"');
+    expect(html).toContain('wh-minimap--frame');
+    expect(html).not.toContain('wh-compass-dial');
+    expect(html).toContain('素笺清雅');
 
-    // 上中目标框展示敌方称号、血量与蓄力攻击态
+    // 上中极细目标条展示敌方称号、等级、血量、架势线与蓄力攻击态
     expect(html).toContain('data-testid="wh-target-frame"');
     expect(html).toContain('〈竹溪寨〉');
     expect(html).toContain('拦路山贼');
+    expect(html).toContain('Lv.14');
     expect(html).toContain('蓄力攻击');
     expect(html).toContain('72 / 120');
+    expect(html).toContain('wh-target-poise-track');
 
-    // 联调抽屉展开后呈现传入插槽
+    // 联调抽屉展开后呈现呼吸淡隐开关与传入插槽
     expect(html).toContain('data-testid="wh-dev-drawer"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('探索呼吸淡隐');
     expect(html).toContain('压测 50 人');
 
     // 日志严格最多显示最近 4 条（第 1 条被截断）
     expect(html).not.toContain('旧传闻一条');
     expect(html).toContain('拾取碎银 18 两');
-    expect(html).toContain('近 4 条');
 
-    // 任务三步全部完成标记
+    // 任务三步全部完成标记与格挡/拔剑激活态
     expect(html).toContain('已成');
+    expect(html).toContain('is-guarding');
     expect(html).toContain('已拔剑');
-    expect(html).toContain('架招中');
   });
 
-  it('严格锁定写实古风色板常量，并支持折叠江湖纪事与自定义任务步骤', () => {
+  it('严格锁定扁平写实色板常量，支持探索呼吸淡隐、折叠江湖纪事与自定义任务步骤', () => {
     expect(WUXIA_HUD_PALETTE).toEqual({
-      hp: '#8e221b',
-      hpHighlight: '#b83227',
-      mp: '#1f4a7a',
-      mpHighlight: '#2f6da8',
-      stamina: '#2d6a54',
+      hp: '#6e1712',
+      hpHighlight: '#b02d22',
+      mp: '#16385e',
+      mpHighlight: '#2e6aa5',
+      stamina: '#215241',
       staminaHighlight: '#429476',
       exp: '#b58c3e',
       expHighlight: '#d9b263',
-      textPrimary: '#e9dec7',
-      textSecondary: '#bfa980',
+      textPrimary: '#ede3cf',
+      textSecondary: '#c4a56c',
     });
 
-    const collapsedHtml = renderToStaticMarkup(
+    const restingFadeHtml = renderToStaticMarkup(
       createElement(WuxiaHudShowcase, {
         defaultTheme: 'ink-vellum',
         defaultQuestCollapsed: true,
+        defaultAmbientFade: true,
         hero: { hp: 200, maxHp: 200 },
         combat: { dashCooldownSec: 0 },
       })
     );
-    expect(collapsedHtml).toContain('data-hud-theme="ink-vellum"');
-    expect(collapsedHtml).toContain('展开');
-    expect(collapsedHtml).not.toContain('出城东门');
-    expect(collapsedHtml).not.toContain('data-testid="wh-dash-cd-mask"');
-    expect(collapsedHtml).toContain('就绪');
+    expect(restingFadeHtml).toContain('data-hud-theme="ink-vellum"');
+    expect(restingFadeHtml).toContain('is-ambient-fade');
+    expect(restingFadeHtml).toContain('展开');
+    expect(restingFadeHtml).not.toContain('出城东门');
+    expect(restingFadeHtml).not.toContain('data-testid="wh-dash-cd-mask"');
 
     const customQuestHtml = renderToStaticMarkup(
       createElement(WuxiaHudShowcase, {

@@ -560,13 +560,248 @@ def _make_procedural_fallback_material(
     return mat
 
 
+def _build_ancient_flagstone_material(
+    name: str,
+    *,
+    slab_w: float = 0.96,
+    slab_l: float = 0.58,
+    mortar_size: float = 0.024,
+    rot_deg: float = 0.0,
+    color1: tuple[float, float, float] = (0.27, 0.27, 0.255),
+    color2: tuple[float, float, float] = (0.40, 0.39, 0.365),
+    mortar_rgb: tuple[float, float, float] = (0.09, 0.09, 0.085),
+    moss_strength: float = 0.16,
+    rough_base: float = 0.78,
+):
+    """古城大块错缝手工青石板风化路面材质（告别机械小方格，对标 A01-v1 历史厚重石街）。"""
+    import bpy
+
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    links = nt.links
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (1280, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (960, 0)
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    geom.location = (-1500, 0)
+
+    # 1) 按街道走向旋转世界坐标 + 极轻微噪点扰动，模拟百年手工凿石微歪缝隙
+    mp_rot = nt.nodes.new("ShaderNodeMapping")
+    mp_rot.location = (-1260, 220)
+    mp_rot.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(-rot_deg))
+    links.new(geom.outputs["Position"], mp_rot.inputs["Vector"])
+
+    warp = nt.nodes.new("ShaderNodeTexNoise")
+    warp.location = (-1040, 440)
+    warp.inputs["Scale"].default_value = 1.85
+    warp.inputs["Detail"].default_value = 5.0
+    warp.inputs["Roughness"].default_value = 0.65
+    links.new(geom.outputs["Position"], warp.inputs["Vector"])
+
+    warp_mix = nt.nodes.new("ShaderNodeMix")
+    warp_mix.data_type = "VECTOR"
+    warp_mix.inputs["Factor"].default_value = 0.018
+    warp_mix.location = (-820, 260)
+    links.new(mp_rot.outputs["Vector"], warp_mix.inputs["A"])
+    links.new(warp.outputs["Color"], warp_mix.inputs["B"])
+
+    # 大尺度错缝青石板阵列（宽 ~0.96m × 长 ~0.58m，单块色泽深浅自然起伏）
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.location = (-540, 260)
+    brick.offset = 0.5
+    brick.offset_frequency = 2
+    brick.squash = 1.0
+    brick.inputs["Scale"].default_value = 1.0
+    brick.inputs["Brick Width"].default_value = slab_w
+    brick.inputs["Row Height"].default_value = slab_l
+    brick.inputs["Mortar Size"].default_value = mortar_size
+    brick.inputs["Mortar Smooth"].default_value = 0.28
+    brick.inputs["Bias"].default_value = -0.04
+    brick.inputs["Color1"].default_value = (*color1, 1.0)
+    brick.inputs["Color2"].default_value = (*color2, 1.0)
+    brick.inputs["Mortar"].default_value = (*mortar_rgb, 1.0)
+    links.new(warp_mix.outputs["Result"], brick.inputs["Vector"])
+
+    col_sock = brick.outputs["Color"]
+    normal_sock = None
+    rough_tex_sock = None
+
+    # 2) 叠乘 Poly Haven CC0 stone_tiles_02 / mossy_rock 真实石面微肌理、粗糙度与法线
+    try:
+        from kit.pbr_materials import _load_image, get_polyhaven_root, load_registry
+
+        root = get_polyhaven_root()
+        reg = load_registry()
+        tex_entry = reg.get("textures", {}).get("mossy_rock") or reg.get("textures", {}).get("stone_tiles_02")
+        if tex_entry:
+            maps = tex_entry["maps"]
+            mp_tex = nt.nodes.new("ShaderNodeMapping")
+            mp_tex.location = (-1040, -280)
+            mp_tex.inputs["Scale"].default_value = (0.32, 0.32, 0.32)
+            links.new(geom.outputs["Position"], mp_tex.inputs["Vector"])
+
+            if "diffuse" in maps:
+                td = nt.nodes.new("ShaderNodeTexImage")
+                td.location = (-740, -140)
+                td.image = _load_image(root / maps["diffuse"]["relativePath"], "sRGB")
+                td.projection = "BOX"
+                td.projection_blend = 0.30
+                links.new(mp_tex.outputs["Vector"], td.inputs["Vector"])
+
+                hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                hsv.location = (-460, -140)
+                hsv.inputs["Saturation"].default_value = 0.26
+                hsv.inputs["Value"].default_value = 1.24
+                links.new(td.outputs["Color"], hsv.inputs["Color"])
+
+                mul_detail = nt.nodes.new("ShaderNodeMix")
+                mul_detail.data_type = "RGBA"
+                mul_detail.blend_type = "MULTIPLY"
+                mul_detail.inputs["Factor"].default_value = 0.44
+                mul_detail.location = (-180, 220)
+                links.new(col_sock, mul_detail.inputs["A"])
+                links.new(hsv.outputs["Color"], mul_detail.inputs["B"])
+                col_sock = mul_detail.outputs["Result"]
+
+            if "roughness" in maps:
+                tr = nt.nodes.new("ShaderNodeTexImage")
+                tr.location = (-740, -400)
+                tr.image = _load_image(root / maps["roughness"]["relativePath"], "Non-Color")
+                tr.projection = "BOX"
+                tr.projection_blend = 0.30
+                links.new(mp_tex.outputs["Vector"], tr.inputs["Vector"])
+                rough_tex_sock = tr.outputs["Color"]
+
+            if "normal" in maps:
+                tn = nt.nodes.new("ShaderNodeTexImage")
+                tn.location = (-740, -660)
+                tn.image = _load_image(root / maps["normal"]["relativePath"], "Non-Color")
+                tn.projection = "BOX"
+                tn.projection_blend = 0.30
+                links.new(mp_tex.outputs["Vector"], tn.inputs["Vector"])
+
+                nmap = nt.nodes.new("ShaderNodeNormalMap")
+                nmap.location = (-180, -620)
+                nmap.inputs["Strength"].default_value = 0.62
+                links.new(tn.outputs["Color"], nmap.inputs["Color"])
+                normal_sock = nmap.outputs["Normal"]
+    except Exception:
+        pass
+
+    # 3) 双层世界连续大尺度潮痕、风化脏迹与车马磨尘（彻底消除平铺感）
+    macro_dirt = nt.nodes.new("ShaderNodeTexNoise")
+    macro_dirt.location = (-360, 560)
+    macro_dirt.inputs["Scale"].default_value = 0.16
+    macro_dirt.inputs["Detail"].default_value = 7.0
+    macro_dirt.inputs["Roughness"].default_value = 0.72
+    links.new(geom.outputs["Position"], macro_dirt.inputs["Vector"])
+
+    dirt_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    dirt_ramp.location = (-120, 560)
+    dirt_ramp.color_ramp.elements[0].position = 0.28
+    dirt_ramp.color_ramp.elements[0].color = (0.64, 0.64, 0.60, 1.0)
+    dirt_ramp.color_ramp.elements[1].position = 0.76
+    dirt_ramp.color_ramp.elements[1].color = (1.12, 1.09, 1.04, 1.0)
+    links.new(macro_dirt.outputs["Fac"], dirt_ramp.inputs["Fac"])
+
+    dirt_mul = nt.nodes.new("ShaderNodeMix")
+    dirt_mul.data_type = "RGBA"
+    dirt_mul.blend_type = "MULTIPLY"
+    dirt_mul.inputs["Factor"].default_value = 0.68
+    dirt_mul.location = (180, 260)
+    links.new(col_sock, dirt_mul.inputs["A"])
+    links.new(dirt_ramp.outputs["Color"], dirt_mul.inputs["B"])
+    col_sock = dirt_mul.outputs["Result"]
+
+    # 4) 石缝与局部潮湿区微苔点缀（集中在石缝凹槽处，克制写实）
+    if moss_strength > 0.0:
+        moss_n = nt.nodes.new("ShaderNodeTexNoise")
+        moss_n.location = (-120, 800)
+        moss_n.inputs["Scale"].default_value = 0.55
+        moss_n.inputs["Detail"].default_value = 8.0
+        links.new(geom.outputs["Position"], moss_n.inputs["Vector"])
+
+        moss_r = nt.nodes.new("ShaderNodeMapRange")
+        moss_r.location = (120, 800)
+        moss_r.inputs["From Min"].default_value = 0.48
+        moss_r.inputs["From Max"].default_value = 0.72
+        links.new(moss_n.outputs["Fac"], moss_r.inputs["Value"])
+
+        # 石缝处苔藓更浓，石面更淡
+        inv_brick = nt.nodes.new("ShaderNodeMath")
+        inv_brick.operation = "SUBTRACT"
+        inv_brick.inputs[0].default_value = 1.0
+        inv_brick.location = (120, 600)
+        links.new(brick.outputs["Fac"], inv_brick.inputs[1])
+
+        moss_fac = nt.nodes.new("ShaderNodeMath")
+        moss_fac.operation = "MULTIPLY"
+        moss_fac.location = (340, 720)
+        links.new(moss_r.outputs["Result"], moss_fac.inputs[0])
+        links.new(inv_brick.outputs["Value"], moss_fac.inputs[1])
+
+        moss_amt = nt.nodes.new("ShaderNodeMath")
+        moss_amt.operation = "MULTIPLY"
+        moss_amt.inputs[1].default_value = min(1.0, moss_strength * 2.2)
+        moss_amt.location = (520, 720)
+        links.new(moss_fac.outputs["Value"], moss_amt.inputs[0])
+
+        moss_mix = nt.nodes.new("ShaderNodeMix")
+        moss_mix.data_type = "RGBA"
+        moss_mix.location = (680, 260)
+        moss_mix.inputs["B"].default_value = (0.068, 0.095, 0.042, 1.0)
+        links.new(moss_amt.outputs["Value"], moss_mix.inputs["Factor"])
+        links.new(col_sock, moss_mix.inputs["A"])
+        col_sock = moss_mix.outputs["Result"]
+
+    links.new(col_sock, bsdf.inputs["Base Color"])
+
+    # 5) 粗糙度随大尺度潮痕起伏（干处哑光 0.86，略潮石面 0.60）
+    r_map = nt.nodes.new("ShaderNodeMapRange")
+    r_map.location = (380, -240)
+    r_map.inputs["From Min"].default_value = 0.30
+    r_map.inputs["From Max"].default_value = 0.74
+    r_map.inputs["To Min"].default_value = max(0.45, rough_base - 0.16)
+    r_map.inputs["To Max"].default_value = min(0.95, rough_base + 0.12)
+    links.new(macro_dirt.outputs["Fac"], r_map.inputs["Value"])
+    if rough_tex_sock is not None:
+        r_mix = nt.nodes.new("ShaderNodeMix")
+        r_mix.data_type = "FLOAT"
+        r_mix.inputs["Factor"].default_value = 0.35
+        r_mix.location = (640, -260)
+        links.new(r_map.outputs["Result"], r_mix.inputs["A"])
+        links.new(rough_tex_sock, r_mix.inputs["B"])
+        links.new(r_mix.outputs["Result"], bsdf.inputs["Roughness"])
+    else:
+        links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
+
+    # 6) 清晰深邃的青石板凹缝 Bump + CC0 颗粒法线叠加
+    bump_brick = nt.nodes.new("ShaderNodeBump")
+    bump_brick.location = (520, -560)
+    bump_brick.inputs["Strength"].default_value = 0.65
+    bump_brick.inputs["Distance"].default_value = 0.032
+    bump_brick.invert = True
+    links.new(brick.outputs["Fac"], bump_brick.inputs["Height"])
+    if normal_sock is not None:
+        links.new(normal_sock, bump_brick.inputs["Normal"])
+    links.new(bump_brick.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
 def build_region_material_library() -> dict[str, Any]:
-    """装配区域写实 PBR 材质包：优先使用本地 CC0 扫描贴图，缺贴图时优雅回退程序化 PBR 材质。"""
+    """装配区域写实 PBR 材质包：优先使用本地 CC0 扫描贴图与大尺度手工青石板着色器，缺贴图时优雅回退。"""
     mats: dict[str, Any] = {}
     pbr_specs = {
-        "stone_street": ("M_Region_StoneStreet", "mossy_cobblestone", dict(scale=0.45, sat=0.38, val=0.72, tint_rgb=(0.82, 0.83, 0.80), tint_strength=0.42, rough_bias=0.14, moss_strength=0.14)),
-        "flagstone_road": ("M_Region_FlagstoneRoad", "mossy_cobblestone", dict(scale=0.38, sat=0.36, val=0.78, tint_rgb=(0.86, 0.85, 0.80), tint_strength=0.38, rough_bias=0.12, moss_strength=0.10)),
-        "curb_stone": ("M_Region_CurbStone", "mossy_stone_wall", dict(scale=0.65, sat=0.40, val=0.80, tint_rgb=(0.88, 0.87, 0.82), tint_strength=0.35, rough_bias=0.12, moss_strength=0.18)),
+        "curb_stone": ("M_Region_CurbStone", "mossy_stone_wall", dict(scale=0.55, sat=0.38, val=0.80, tint_rgb=(0.86, 0.85, 0.80), tint_strength=0.38, rough_bias=0.14, moss_strength=0.18)),
         "dirt_road": ("M_Region_DirtRoad", "brown_mud_leaves_01", dict(scale=0.42, sat=0.62, val=0.66, rough_bias=0.14, moss_strength=0.06)),
         "stone_base": ("M_Region_StoneBase", "mossy_stone_wall", dict(scale=0.58, sat=0.42, val=0.76, tint_rgb=(0.86, 0.85, 0.81), tint_strength=0.36, rough_bias=0.10, moss_strength=0.22, damp_height=0.55)),
         "stone_cap": ("M_Region_StoneCap", "mossy_cobblestone", dict(scale=0.44, sat=0.42, val=0.84, tint_rgb=(0.90, 0.88, 0.82), tint_strength=0.32, rough_bias=0.10, moss_strength=0.18)),
@@ -580,8 +815,6 @@ def build_region_material_library() -> dict[str, Any]:
         "red_wood": ("M_Region_RedWood", "old_wooden_floor_01", dict(scale=0.82, sat=0.74, val=0.44, tint_rgb=(0.56, 0.16, 0.12), tint_strength=0.62, rough_bias=0.12)),
     }
     fallback_rgb = {
-        "stone_street": (0.28, 0.29, 0.27),
-        "flagstone_road": (0.34, 0.34, 0.31),
         "curb_stone": (0.40, 0.39, 0.36),
         "dirt_road": (0.32, 0.25, 0.18),
         "stone_base": (0.36, 0.36, 0.34),
@@ -595,6 +828,52 @@ def build_region_material_library() -> dict[str, Any]:
         "dark_wood": (0.15, 0.10, 0.06),
         "red_wood": (0.34, 0.09, 0.07),
     }
+
+    # 大尺度手工青石板风化路面（全主城街道共用，精准对标 A01-v1 人物脚下 ~0.75m×0.48m 百年青石板尺度）
+    mats["stone_street"] = _build_ancient_flagstone_material(
+        "M_Region_StoneStreet",
+        slab_w=0.72,
+        slab_l=0.46,
+        mortar_size=0.020,
+        rot_deg=0.0,
+        color1=(0.24, 0.24, 0.23),
+        color2=(0.37, 0.36, 0.335),
+        mortar_rgb=(0.085, 0.085, 0.080),
+        moss_strength=0.16,
+        rough_base=0.84,
+    )
+    mats["flagstone_road"] = _build_ancient_flagstone_material(
+        "M_Region_FlagstoneRoad",
+        slab_w=0.80,
+        slab_l=0.50,
+        mortar_size=0.019,
+        rot_deg=0.0,
+        color1=(0.28, 0.275, 0.258),
+        color2=(0.43, 0.415, 0.382),
+        mortar_rgb=(0.090, 0.090, 0.084),
+        moss_strength=0.11,
+        rough_base=0.78,
+    )
+    mats["ancient_flagstone"] = mats["flagstone_road"]
+    mats["rut_groove"] = _make_procedural_fallback_material(
+        "M_Region_RutGroove", (0.15, 0.148, 0.140), roughness=0.68, noise_scale=3.2
+    )
+    mats["rut_border"] = _build_ancient_flagstone_material(
+        "M_Region_RutBorder",
+        slab_w=1.65,
+        slab_l=0.38,
+        mortar_size=0.018,
+        rot_deg=90.0,
+        color1=(0.33, 0.32, 0.295),
+        color2=(0.45, 0.435, 0.405),
+        mortar_rgb=(0.10, 0.10, 0.095),
+        moss_strength=0.08,
+        rough_base=0.72,
+    )
+    mats["weed_grass_dark"] = _make_procedural_fallback_material("M_Region_WeedDark", (0.055, 0.088, 0.036), roughness=0.72, noise_scale=8.0)
+    mats["weed_grass_olive"] = _make_procedural_fallback_material("M_Region_WeedOlive", (0.125, 0.145, 0.058), roughness=0.68, noise_scale=8.0)
+    mats["moss_patch"] = _make_procedural_fallback_material("M_Region_MossPatch", (0.072, 0.105, 0.044), roughness=0.88, noise_scale=6.5)
+    mats["fallen_leaf"] = _make_procedural_fallback_material("M_Region_FallenLeaf", (0.24, 0.17, 0.085), roughness=0.78, noise_scale=10.0)
 
     pbr_available = True
     try:
@@ -813,6 +1092,128 @@ def build_region_ground(
         )
         mark_pass_role(ob, "ground")
         objs.append(ob)
+
+    # 可选平行微凹车辙石槽 / 顺条路缘石沟（对标 A01-v1 百年车马磨蚀青石御道）
+    wheel_ruts = ground_cfg.get("wheelRuts") or []
+    if wheel_ruts:
+        from mathutils import Matrix
+        from kit.arch_modules import Parts
+
+        for idx, rut in enumerate(wheel_ruts, start=1):
+            cx, cy = float(rut["center"][0]), float(rut["center"][1])
+            length_m = float(rut.get("lengthM", 26.0))
+            rot_deg = float(rut.get("rotDeg", 0.0))
+            spacing_m = float(rut.get("spacingM", 3.4))
+            groove_w = float(rut.get("grooveWidthM", 0.16))
+            border_w = float(rut.get("borderWidthM", 0.28))
+            z_top = float(rut.get("z", 0.014))
+            double_track = bool(rut.get("doubleTrack", True))
+
+            xf = Matrix.Translation((cx, cy, 0.0)) @ Matrix.Rotation(math.radians(rot_deg), 4, "Z")
+            rut_p = Parts(xf)
+            offsets = (-spacing_m * 0.5, spacing_m * 0.5) if double_track else (0.0,)
+            n_stones = max(6, int(length_m / 1.45))
+            stone_l = length_m / n_stones
+            for off_x in offsets:
+                # 微凹深暗磨蚀槽底条
+                rut_p.box((off_x, 0.0, z_top - 0.008), (groove_w, length_m, 0.020), mats["rut_groove"])
+                # 槽底两侧规整顺长条磨圆护槽青石（略高于槽底 1.8cm，斜阳下形成极清晰的石槽光影线！）
+                for side_b in (-1, 1):
+                    bx = off_x + side_b * (groove_w * 0.5 + border_w * 0.5)
+                    for iseg in range(n_stones):
+                        sy = -length_m * 0.5 + (iseg + 0.5) * stone_l
+                        rut_p.box(
+                            (bx, sy, z_top + 0.003),
+                            (border_w, stone_l - 0.022, 0.036),
+                            mats["rut_border"],
+                        )
+            ob_rut = rut_p.flush(f"Ground_WheelRut_{idx}", col_ground, bevel=0.009, smooth=False)
+            mark_pass_role(ob_rut, "ground")
+            objs.append(ob_rut)
+
+    # 可选墙根杂草、贴地苔藓斑块与枯黄落叶风化层（全部标记 pass_role="ground"）
+    wall_weeds = ground_cfg.get("wallWeeds") or []
+    if wall_weeds:
+        from mathutils import Vector
+        from kit.arch_modules import Parts
+
+        weed_p = Parts()
+        weed_mats = (mats["weed_grass_dark"], mats["weed_grass_olive"])
+        for idx, strip in enumerate(wall_weeds, start=1):
+            p0 = strip.get("start") or [0.0, 0.0]
+            p1 = strip.get("end") or [1.0, 0.0]
+            x0, y0 = float(p0[0]), float(p0[1])
+            x1, y1 = float(p1[0]), float(p1[1])
+            width_m = float(strip.get("widthM", 0.75))
+            density = max(0.2, float(strip.get("density", 1.0)))
+            w_seed = int(strip.get("seed", 1000 + idx * 37))
+            wrng = random.Random(w_seed)
+
+            dx, dy = x1 - x0, y1 - y0
+            seg_len = math.hypot(dx, dy)
+            if seg_len < 0.2:
+                continue
+            tx, ty = dx / seg_len, dy / seg_len
+            nx, ny = -ty, tx
+
+            # 1) 沿墙脚成簇生长贴地苔藓叶丛与自然杂草（完全采用有机叶片簇，杜绝任何几何方片！）
+            n_clumps = max(6, int(seg_len * 3.2 * density))
+            for _ in range(n_clumps):
+                t = wrng.random()
+                # 越靠近墙根杂草与苔藓越密，向外自然稀疏过渡
+                lat = wrng.gauss(0.0, width_m * 0.26)
+                lat = max(-width_m * 0.52, min(width_m * 0.52, lat))
+                cx = x0 + dx * t + nx * lat
+                cy = y0 + dy * t + ny * lat
+                # 贴地低矮细碎苔草垫（平铺微翘，形成自然有机绿晕）
+                for _ in range(wrng.randint(4, 7)):
+                    ang_m = wrng.uniform(0.0, 2.0 * math.pi)
+                    m_base = Vector((cx + wrng.uniform(-0.14, 0.14), cy + wrng.uniform(-0.14, 0.14), 0.012))
+                    m_dir = Vector((math.cos(ang_m), math.sin(ang_m), wrng.uniform(0.08, 0.22)))
+                    weed_p.leaf_blade(
+                        m_base,
+                        m_dir,
+                        length=wrng.uniform(0.09, 0.19),
+                        width=wrng.uniform(0.045, 0.085),
+                        droop=wrng.uniform(0.01, 0.04),
+                        mat=mats["moss_patch"],
+                    )
+                # 挺立微垂墙根野草丛（高 0.10~0.26m，贴地透气、不阻挡行走）
+                n_blades = wrng.randint(8, 14)
+                for _ in range(n_blades):
+                    ang = wrng.uniform(0.0, 2.0 * math.pi)
+                    b_base = Vector((cx + wrng.uniform(-0.09, 0.09), cy + wrng.uniform(-0.09, 0.09), 0.013))
+                    b_dir = Vector((math.cos(ang) * 0.72, math.sin(ang) * 0.72, wrng.uniform(0.42, 0.92)))
+                    weed_p.leaf_blade(
+                        b_base,
+                        b_dir,
+                        length=wrng.uniform(0.11, 0.26),
+                        width=wrng.uniform(0.024, 0.046),
+                        droop=wrng.uniform(0.03, 0.09),
+                        mat=wrng.choice(weed_mats),
+                    )
+
+            # 2) 少量细碎散落枯黄小叶（用微小有机叶片替代方块）
+            n_leaves = max(4, int(seg_len * 2.2 * density))
+            for _ in range(n_leaves):
+                t = wrng.random()
+                lat = wrng.uniform(-width_m * 0.75, width_m * 0.75)
+                lx = x0 + dx * t + nx * lat
+                ly = y0 + dy * t + ny * lat
+                ang_l = wrng.uniform(0.0, 2.0 * math.pi)
+                weed_p.leaf_blade(
+                    Vector((lx, ly, 0.014)),
+                    Vector((math.cos(ang_l), math.sin(ang_l), 0.04)),
+                    length=wrng.uniform(0.06, 0.10),
+                    width=wrng.uniform(0.03, 0.055),
+                    droop=0.01,
+                    mat=mats["fallen_leaf"],
+                )
+
+        if weed_p.verts:
+            ob_weeds = weed_p.flush("Ground_WallWeeds_Weathering", col_ground, bevel=0.0, smooth=False)
+            mark_pass_role(ob_weeds, "ground")
+            objs.append(ob_weeds)
 
     return objs
 

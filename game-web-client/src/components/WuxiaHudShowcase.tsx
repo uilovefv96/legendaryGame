@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import '../styles/wuxiaHud.css';
 
-/** 两套可实时切换评审的端游 HUD 视觉主题。 */
+/** 两套可实时切换评审的扁平复古无框端游 HUD 主题。 */
 export type WuxiaHudTheme = 'ebony-bronze' | 'ink-vellum';
 
 /** 武学快捷栏可触发操作标识。 */
 export type WuxiaHudActionId = 'combo' | 'dash' | 'sheathe' | 'dodge' | 'potion';
+
+/** 右下极简系统菜单标识。 */
+export type WuxiaHudMenuId = 'character' | 'bag' | 'skills' | 'journal' | 'map';
 
 /** 当前锁定敌目标的行为态（兼容 WorldEnemyState）。 */
 export type WuxiaHudEnemyStatus = 'idle' | 'chase' | 'windup' | 'recover' | 'engaged';
@@ -19,28 +22,28 @@ export interface WuxiaHudThemeMeta {
 export const WUXIA_HUD_THEMES: Record<WuxiaHudTheme, WuxiaHudThemeMeta> = {
   'ebony-bronze': {
     id: 'ebony-bronze',
-    label: '玄木沉铜',
-    subtitle: '深黑胡桃木底板 · 铆钉旧铜边框 · 暗金细线压边',
+    label: '玄墨旧铜',
+    subtitle: '扁平无框 · 圆形古风罗盘小地图 · 1px 淡旧铜细线',
   },
   'ink-vellum': {
     id: 'ink-vellum',
-    label: '素笺墨铜',
-    subtitle: '微透烟墨暗底 · 极细旧铜四角云纹 · 低遮挡清雅视野',
+    label: '素笺清雅',
+    subtitle: '扁平极细 · 极细方框小地图 · 轻透浅金线性',
   },
 };
 
-/** 严守《产品设计》与《美术协作指南》的固定写实色板常量。 */
+/** 严守《产品设计》与拍板扁平复古规范的固定写实色板常量。 */
 export const WUXIA_HUD_PALETTE = {
-  hp: '#8e221b',
-  hpHighlight: '#b83227',
-  mp: '#1f4a7a',
-  mpHighlight: '#2f6da8',
-  stamina: '#2d6a54',
+  hp: '#6e1712',
+  hpHighlight: '#b02d22',
+  mp: '#16385e',
+  mpHighlight: '#2e6aa5',
+  stamina: '#215241',
   staminaHighlight: '#429476',
   exp: '#b58c3e',
   expHighlight: '#d9b263',
-  textPrimary: '#e9dec7',
-  textSecondary: '#bfa980',
+  textPrimary: '#ede3cf',
+  textSecondary: '#c4a56c',
 } as const;
 
 export const LIUYUN_STANCE_NAMES = ['一式·拂云', '二式·穿林', '三式·回风'] as const;
@@ -69,6 +72,8 @@ export interface WuxiaHudTargetState {
   level?: number;
   hp: number;
   maxHp: number;
+  poise?: number;
+  maxPoise?: number;
   status?: WuxiaHudEnemyStatus;
 }
 
@@ -106,14 +111,14 @@ export interface WuxiaHudLogEntry {
 export interface WuxiaHudShowcaseProps {
   /** 受控样式主题；不传时由组件内部状态管理，支持一键实时切换对比。 */
   theme?: WuxiaHudTheme;
-  /** 非受控模式下的默认主题，默认 'ebony-bronze'（玄木沉铜）。 */
+  /** 非受控模式下的默认主题，默认 'ebony-bronze'（玄墨旧铜·扁平无框）。 */
   defaultTheme?: WuxiaHudTheme;
   /** 主题切换回调。 */
   onThemeChange?: (next: WuxiaHudTheme) => void;
 
   /** 左上角主角状态与三管资源。 */
   hero: WuxiaHudHeroState;
-  /** 上中当前锁定或交战目标；为 null/undefined 时自动隐藏保持画面清爽。 */
+  /** 上中当前锁定或交战目标；为 null/undefined 时完全隐藏保持视野清爽。 */
   target?: WuxiaHudTargetState | null;
   /** 底部武学快捷栏与战斗连招状态。 */
   combat?: WuxiaHudCombatState;
@@ -121,7 +126,7 @@ export interface WuxiaHudShowcaseProps {
   /** 右上舆图坐标区提示：区域名与世界坐标。 */
   zoneName?: string;
   heroPos?: { x: number; y: number };
-  /** 顶部极简条辅助提示（如帧率、模型名或不可达提示）。 */
+  /** 联调抽屉内辅助状态提示（帧率、模型名或不可达提示，不占顶部中央视野）。 */
   statusHint?: string;
 
   /** 右侧中段「江湖纪事」任务标题与步骤；不传时自动推导 30 秒实景闭环主线。 */
@@ -129,19 +134,23 @@ export interface WuxiaHudShowcaseProps {
   questSteps?: ReadonlyArray<WuxiaHudQuestStep>;
   defaultQuestCollapsed?: boolean;
 
-  /** 左下「江湖传闻 / 战斗纪要」日志，组件严格最多展示最近 4 条。 */
+  /** 左下无框轻透「江湖传闻 / 战斗纪要」日志，组件严格最多展示最近 4 条。 */
   logs?: ReadonlyArray<WuxiaHudLogEntry>;
 
   /** 右上小地图插槽，直接挂载现有可点击小地图而不破坏寻路。 */
   minimapSlot?: ReactNode;
-  /** 顶部「联调工具」可折叠抽屉插槽，用于收纳传送/画质/时辰/风场/压测/编辑器入口。 */
+  /** 联调工具折叠抽屉插槽，收纳传送/画质/时辰/风场/压测/编辑器入口。 */
   devDrawerSlot?: ReactNode;
   /** 联调抽屉默认是否展开，默认 false（折叠）。 */
   defaultDevDrawerOpen?: boolean;
+  /** 探索呼吸淡隐默认状态，默认 false。 */
+  defaultAmbientFade?: boolean;
 
   /** 武学快捷栏交互回调。 */
   onAction?: (action: WuxiaHudActionId) => void;
   onGuardChange?: (guarding: boolean) => void;
+  /** 右下极简系统菜单点击回调。 */
+  onMenuAction?: (menuId: WuxiaHudMenuId) => void;
 }
 
 export const DEFAULT_WUXIA_LOGS: ReadonlyArray<WuxiaHudLogEntry> = [
@@ -216,6 +225,25 @@ export function getEnemyStatusMeta(status: WuxiaHudEnemyStatus | undefined): {
   }
 }
 
+/** 依据敌方架势字段或行为态推导目标 2px 浅金架势条比例。 */
+export function resolveTargetPoisePercent(target: WuxiaHudTargetState): number {
+  if (target.poise !== undefined && target.maxPoise !== undefined) {
+    return clampPercent(target.poise, target.maxPoise);
+  }
+  switch (target.status) {
+    case 'windup':
+      return 92;
+    case 'recover':
+      return 28;
+    case 'chase':
+    case 'engaged':
+      return 64;
+    case 'idle':
+    default:
+      return 78;
+  }
+}
+
 export interface VerticalSliceQuestInput {
   heroPos?: { x: number; y: number };
   zoneName?: string;
@@ -269,96 +297,215 @@ export function deriveVerticalSliceQuestSteps(input: VerticalSliceQuestInput): W
   ];
 }
 
-/** 根据当前主题渲染面板角饰：玄木沉铜用铜铆钉，素笺墨铜用极细旧铜四角云纹。 */
-function PanelCornerOrnament({ theme }: { theme: WuxiaHudTheme }) {
+/* ================= 精致扁平线性武侠矢量图标（绝不使用 Emoji） ================= */
+
+/** 左上圆形旧铜门派剑徽（细线古剑纹） */
+function SectSwordEmblemSvg() {
+  return (
+    <svg viewBox="0 0 28 28" className="wh-emblem-svg" aria-hidden="true">
+      <path d="M14 3.5 L15.6 7.5 L14.8 18.6 H13.2 L12.4 7.5 Z" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+      <path d="M14 5.5 V18.5" stroke="#c4a56c" strokeWidth="0.9" opacity="0.85" />
+      <path d="M9.6 18.6 C11.4 17.6 16.6 17.6 18.4 18.6" fill="none" stroke="#d9b263" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M14 19 V23.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="14" cy="24.2" r="1.2" fill="#d9b263" />
+    </svg>
+  );
+}
+
+/** 银两方孔钱微标 */
+function CoinIcon() {
+  return (
+    <svg viewBox="0 0 14 14" className="wh-coin-svg" aria-hidden="true">
+      <circle cx="7" cy="7" r="5.3" fill="none" stroke="currentColor" strokeWidth="1.15" />
+      <rect x="5.2" y="5.2" width="3.6" height="3.6" fill="none" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  );
+}
+
+/** 极简齿轮图标（右上角联调抽屉触发器） */
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M8 2.1 V3.7 M8 12.3 V13.9 M2.1 8 H3.7 M12.3 8 H13.9 M3.8 3.8 L4.9 4.9 M11.1 11.1 L12.2 12.2 M12.2 3.8 L11.1 4.9 M4.9 11.1 L3.8 12.2"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** 主题样式极简切换图标（圆罗盘 ⇄ 方舆图） */
+function ThemeToggleIcon({ theme }: { theme: WuxiaHudTheme }) {
   if (theme === 'ebony-bronze') {
     return (
-      <span className="wh-rivets" aria-hidden="true">
-        <i className="wh-rivet wh-rivet--tl" />
-        <i className="wh-rivet wh-rivet--tr" />
-        <i className="wh-rivet wh-rivet--bl" />
-        <i className="wh-rivet wh-rivet--br" />
-      </span>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M8 4.4 L9.4 8 L8 11.6 L6.6 8 Z" fill="none" stroke="currentColor" strokeWidth="1.05" />
+      </svg>
     );
   }
-
   return (
-    <span className="wh-cloud-corners" aria-hidden="true">
-      {(['tl', 'tr', 'bl', 'br'] as const).map((pos) => (
-        <svg key={pos} viewBox="0 0 14 14" className={`wh-cloud-corner wh-cloud-corner--${pos}`}>
-          <path
-            d="M1 13 V3 C1 1.8 1.8 1 3 1 H13 M4 9 V4.8 C4 4.3 4.3 4 4.8 4 H9"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeLinecap="square"
-          />
-        </svg>
-      ))}
-    </span>
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3" y="3.5" width="10" height="9" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3 6.2 H5.6 M10.4 9.8 H13" stroke="currentColor" strokeWidth="1.05" />
+    </svg>
   );
 }
 
-/* ================= 六枚正统国风武学矢量图标（绝不使用 Emoji） ================= */
+/* 六枚切角技能槽线性武侠矢量图标 */
 
+/** J：长剑劈斩 */
 function ComboIcon() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 25 C12 22, 19 14, 27 5" stroke="#e9dec7" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      <path d="M7 18 C14 17, 20 12, 25 7" stroke="#d9b263" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-      <path d="M10 26 C16 25, 22 21, 27 16" stroke="#bfa980" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.82" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.5 19.5 L18.8 5.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M14.2 5.2 H18.8 V9.8" fill="none" stroke="#d9b263" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6.8 14.4 L9.6 17.2" stroke="#d9b263" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5.5 11 C9.5 10.6 14 8.4 17.2 4.8" fill="none" stroke="#c4a56c" strokeWidth="1.05" strokeLinecap="round" opacity="0.72" />
     </svg>
   );
 }
 
+/** K：圆盾格挡 */
 function GuardIcon() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path
-        d="M16 4 L26 8 V16 C26 22 21.5 26.2 16 28.5 C10.5 26.2 6 22 6 16 V8 Z"
-        fill="rgba(45, 106, 84, 0.28)"
-        stroke="#d9b263"
-        strokeWidth="1.6"
-      />
-      <path d="M16 8 V24 M11 15 H21" stroke="#e9dec7" strokeWidth="1.6" strokeLinecap="square" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="7.4" fill="none" stroke="#d9b263" strokeWidth="1.35" />
+      <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.85" />
+      <path d="M12 4.6 V8 M12 16 V19.4 M4.6 12 H8 M16 12 H19.4" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="1.2" fill="#d9b263" />
     </svg>
   );
 }
 
+/** 1：飞燕突进 */
 function DashIcon() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 23 L26 8 L22 18 L15 21 Z" fill="rgba(217, 178, 99, 0.34)" stroke="#e9dec7" strokeWidth="1.5" />
-      <path d="M4 16 L15 11 M7 27 L19 22" stroke="#d9b263" strokeWidth="1.4" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 17.5 L19.5 6.5 L14.8 14.2 L10.2 14.8 Z" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+      <path d="M4.5 12.2 L11.5 8.8 M6.5 19.6 L14.5 16.4" stroke="#d9b263" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   );
 }
 
-function SheatheIcon({ drawn }: { drawn: boolean }) {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M7 25 L23 9" stroke={drawn ? '#e9dec7' : '#bfa980'} strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M10 18 L14 22" stroke="#d9b263" strokeWidth="2" strokeLinecap="round" />
-      <path d="M18 6 L26 6 L26 14" stroke={drawn ? '#d9b263' : '#7a694c'} strokeWidth="1.3" fill="none" />
-    </svg>
-  );
-}
-
+/** Space：凌波闪避 */
 function DodgeIcon() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 21 C11 19, 15 13, 24 10" stroke="#429476" strokeWidth="2.1" fill="none" strokeLinecap="round" />
-      <path d="M8 26 C15 24, 21 20, 27 15" stroke="#e9dec7" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      <circle cx="24" cy="10" r="2.2" fill="#e9dec7" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 16 C8.5 15.2 11.5 10 18.8 7.6" fill="none" stroke="#6cc4a2" strokeWidth="1.45" strokeLinecap="round" />
+      <path d="M5.5 19.5 C10.8 18.6 14.8 14.8 20 11.4" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" opacity="0.88" />
+      <path d="M16.2 6.5 L19.4 7.5 L17.6 10.2" fill="none" stroke="#d9b263" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
+/** F：青锋拔收 */
+function SheatheIcon({ drawn }: { drawn: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5.5 18.5 L16.5 7.5" stroke={drawn ? '#ede3cf' : '#c4a56c'} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M8.2 13.2 L10.8 15.8" stroke="#d9b263" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d={drawn ? 'M14 5.5 H18.5 V10' : 'M18.5 10 H14 V5.5'}
+        fill="none"
+        stroke={drawn ? '#d9b263' : '#9c865b'}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** R：青瓷药葫芦 */
 function PotionIcon() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M13 5 H19 V8 L17.5 10 C21 11.5 22.5 14 21 17 C23.5 19 23.5 24.5 19.5 26.5 H12.5 C8.5 24.5 8.5 19 11 17 C9.5 14 11 11.5 14.5 10 L13 8 Z" fill="rgba(142, 34, 27, 0.52)" stroke="#d9b263" strokeWidth="1.5" />
-      <path d="M12 18 H20" stroke="#e9dec7" strokeWidth="1.2" opacity="0.82" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M10.2 4.5 H13.8 L13.1 7.2 C15.2 8 15.8 9.8 14.4 11.4 C16.6 12.8 16.8 17.5 13.8 19.2 H10.2 C7.2 17.5 7.4 12.8 9.6 11.4 C8.2 9.8 8.8 8 10.9 7.2 Z"
+        fill="rgba(66, 148, 118, 0.22)"
+        stroke="#d9b263"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <path d="M9.4 11.6 H14.6" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* 右下角极简淡金线性系统菜单图标 */
+
+function CharacterMenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="6.6" r="2.7" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M4.8 16.2 C5.4 12.8 7.5 11.2 10 11.2 C12.5 11.2 14.6 12.8 15.2 16.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function BagMenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M7.2 6.8 C7.2 5 8.4 4 10 4 C11.6 4 12.8 5 12.8 6.8" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M5.2 7.2 H14.8 L15.8 15.8 H4.2 Z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M8.5 10.2 H11.5" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SkillsMenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M5 4.2 H14.6 V15.8 H5 Z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M7.6 4.2 V15.8 M10 7.6 H12.6 M10 10.6 H12.6" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function JournalMenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4.6 5.2 H15.4 V14.8 H4.6 Z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M7.5 5.2 V14.8 M10 5.2 V14.8 M12.5 5.2 V14.8" stroke="currentColor" strokeWidth="1" opacity="0.72" />
+    </svg>
+  );
+}
+
+function MapMenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M3.8 5.6 L7.8 4.4 L12.2 5.8 L16.2 4.6 V14.4 L12.2 15.6 L7.8 14.2 L3.8 15.4 Z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M7.8 4.4 V14.2 M12.2 5.8 V15.6" stroke="currentColor" strokeWidth="1" opacity="0.78" />
+    </svg>
+  );
+}
+
+function AmbientFadeIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M3.2 10 C5.2 6.8 7.6 5.4 10 5.4 C12.4 5.4 14.8 6.8 16.8 10 C14.8 13.2 12.4 14.6 10 14.6 C7.6 14.6 5.2 13.2 3.2 10 Z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="10" cy="10" r="2" fill={active ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.15" />
+    </svg>
+  );
+}
+
+/** 圆形古风罗盘外环极细刻度（仅默认玄墨旧铜圆形罗盘模式渲染） */
+function CompassDialOverlay() {
+  return (
+    <svg viewBox="0 0 144 144" className="wh-compass-dial" aria-hidden="true">
+      <circle cx="72" cy="72" r="70" fill="none" stroke="rgba(196, 165, 108, 0.28)" strokeWidth="0.8" strokeDasharray="2 4" />
+      <circle cx="72" cy="72" r="65" fill="none" stroke="rgba(196, 165, 108, 0.54)" strokeWidth="1" />
+      {/* 经纬微刻度线 */}
+      <path
+        d="M72 3 V9 M72 135 V141 M3 72 H9 M135 72 H141 M24 24 L28 28 M120 24 L116 28 M24 120 L28 116 M120 120 L116 116"
+        stroke="rgba(217, 178, 99, 0.56)"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -370,11 +517,38 @@ const LOG_KIND_LABEL: Record<NonNullable<WuxiaHudLogEntry['kind']>, string> = {
   system: '提示',
 };
 
+const SYSTEM_MENU_ITEMS: ReadonlyArray<{
+  id: WuxiaHudMenuId;
+  keyLabel: string;
+  label: string;
+}> = [
+  { id: 'character', keyLabel: 'C', label: '角色' },
+  { id: 'bag', keyLabel: 'B', label: '行囊' },
+  { id: 'skills', keyLabel: 'N', label: '武学' },
+  { id: 'journal', keyLabel: 'L', label: '江湖志' },
+  { id: 'map', keyLabel: 'M', label: '大地图' },
+];
+
+function renderSystemMenuIcon(id: WuxiaHudMenuId) {
+  switch (id) {
+    case 'character':
+      return <CharacterMenuIcon />;
+    case 'bag':
+      return <BagMenuIcon />;
+    case 'skills':
+      return <SkillsMenuIcon />;
+    case 'journal':
+      return <JournalMenuIcon />;
+    case 'map':
+      return <MapMenuIcon />;
+  }
+}
+
 /**
- * Legendary Online 传统写实武侠端游正式 HUD 组件：
- * - 支持「玄木沉铜（ebony-bronze）」与「素笺墨铜（ink-vellum）」一键实时切换；
- * - 严格按传统 PC 端游六大锚位布局，外层 pointer-events: none，绝不拦截画布点击寻路；
- * - 通过 minimapSlot 与 devDrawerSlot 零侵入对接 WorldStreamStage.tsx。
+ * Legendary Online 扁平复古无框端游正式 HUD：
+ * - 彻底去除厚重矩形底盒、双层硬边框与浮雕铆钉，仅保留极轻自然暗角与 1px 淡旧铜线性；
+ * - 两套主题同为无框低遮挡：默认 `ebony-bronze`（玄墨旧铜·圆形罗盘）与 `ink-vellum`（素笺清雅·极细方框）；
+ * - 严格保留端游锚位与全部 `data-testid` / `aria-*` 契约，零侵入对接 WorldStreamStage 与 E2E。
  */
 export function WuxiaHudShowcase({
   theme,
@@ -393,12 +567,15 @@ export function WuxiaHudShowcase({
   minimapSlot,
   devDrawerSlot,
   defaultDevDrawerOpen = false,
+  defaultAmbientFade = false,
   onAction,
   onGuardChange,
+  onMenuAction,
 }: WuxiaHudShowcaseProps) {
   const [internalTheme, setInternalTheme] = useState<WuxiaHudTheme>(defaultTheme);
   const [questCollapsed, setQuestCollapsed] = useState(defaultQuestCollapsed);
   const [devDrawerOpen, setDevDrawerOpen] = useState(defaultDevDrawerOpen);
+  const [ambientFade, setAmbientFade] = useState(defaultAmbientFade);
 
   // 记录 30 秒闭环主线的单调完成状态，避免玩家短暂折返时已达成节点回退
   const [milestones, setMilestones] = useState({ exitedGate: false, crossedBridge: false });
@@ -406,6 +583,7 @@ export function WuxiaHudShowcase({
   const activeTheme: WuxiaHudTheme = theme ?? internalTheme;
   const activeThemeMeta = WUXIA_HUD_THEMES[activeTheme];
   const nextTheme: WuxiaHudTheme = activeTheme === 'ebony-bronze' ? 'ink-vellum' : 'ebony-bronze';
+  const isCompassMode = activeTheme === 'ebony-bronze';
 
   const handleToggleTheme = () => {
     if (theme === undefined) {
@@ -484,172 +662,122 @@ export function WuxiaHudShowcase({
   const visibleLogs = sliceRecentLogs(logs, 4);
   const enemyStatus = target ? getEnemyStatusMeta(target.status) : null;
   const targetHpPct = target ? clampPercent(target.hp, target.maxHp) : 0;
+  const targetPoisePct = target ? resolveTargetPoisePercent(target) : 0;
+
+  // 交战态（锁定目标、格挡或连击中）自动唤醒呼吸淡隐
+  const inCombat = Boolean(target) || isGuarding || comboCount > 0;
+  const isAmbientResting = ambientFade && !inCombat && !devDrawerOpen;
 
   return (
     <div
-      className="wuxia-hud"
+      className={`wuxia-hud ${isAmbientResting ? 'is-ambient-fade' : ''}`}
       data-hud-theme={activeTheme}
+      data-ambient-fade={ambientFade ? 'true' : 'false'}
       data-testid="wuxia-hud-root"
       aria-label="武侠端游正式 HUD"
     >
-      {/* 顶部极简收口栏：联调工具折叠抽屉 + HUD 样式一键切换 */}
-      <div className="wh-top-strip" role="region" aria-label="界面样式与联调工具栏">
-        <div className="wh-top-bar">
-          <button
-            type="button"
-            className={`wh-top-btn ${devDrawerOpen ? 'is-active' : ''}`}
-            aria-expanded={devDrawerOpen}
-            aria-controls="wh-dev-drawer-panel"
-            data-testid="wh-dev-drawer-toggle"
-            onClick={() => setDevDrawerOpen((open) => !open)}
-          >
-            <span>联调工具</span>
-            <span>{devDrawerOpen ? '▲' : '▼'}</span>
-          </button>
+      {/* 四周极轻自然电影暗角（绝不拦截点击寻路） */}
+      <div className="wh-vignette" aria-hidden="true" />
 
-          <span className="wh-top-divider" aria-hidden="true" />
-
-          <button
-            type="button"
-            className="wh-top-btn"
-            data-testid="wh-theme-switch"
-            title={`当前：${activeThemeMeta.label}（${activeThemeMeta.subtitle}），点击切换至${WUXIA_HUD_THEMES[nextTheme].label}`}
-            onClick={handleToggleTheme}
-          >
-            <span>HUD 样式：</span>
-            <span className="wh-theme-badge">{activeThemeMeta.label}</span>
-            <span>⇄ {WUXIA_HUD_THEMES[nextTheme].label}</span>
-          </button>
-
-          {statusHint ? (
-            <>
-              <span className="wh-top-divider" aria-hidden="true" />
-              <span className="wh-status-hint" title={statusHint}>
-                {statusHint}
-              </span>
-            </>
-          ) : null}
-        </div>
-
-        {devDrawerOpen ? (
-          <div
-            id="wh-dev-drawer-panel"
-            className="wh-panel wh-dev-drawer"
-            data-testid="wh-dev-drawer"
-            role="region"
-            aria-label="联调工具抽屉"
-          >
-            <PanelCornerOrnament theme={activeTheme} />
-            <div className="wh-dev-drawer-head">
-              <span className="wh-dev-drawer-title">开发联调工具</span>
-              <button
-                type="button"
-                className="wh-top-btn"
-                onClick={() => setDevDrawerOpen(false)}
-              >
-                收起
-              </button>
-            </div>
-            <div className="wh-dev-drawer-body">
-              {devDrawerSlot ?? (
-                <span className="wh-dev-drawer-empty">
-                  可通过 devDrawerSlot 注入传送、画质、时辰、风场、50人压测与编辑器入口。
-                </span>
-              )}
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* 1. 左上：角色状态框 */}
+      {/* 1. 左上角：扁平无框角色状态（圆形旧铜门派剑徽 + 错阶锋刃三细条） */}
       <section className="wh-hero-anchor" aria-label="角色状态" data-testid="wh-hero-frame">
-        <div className="wh-panel wh-hero-panel">
-          <PanelCornerOrnament theme={activeTheme} />
-
-          <div className="wh-portrait-wrap" aria-label={`门派徽记 ${heroSect}，等级 ${heroLevel}`}>
-            <div className="wh-portrait-outer">
-              <div className="wh-portrait-inner">
-                <span className="wh-sect-emblem">{heroSect}</span>
-              </div>
+        <div className="wh-hero-cluster">
+          <div className="wh-emblem-wrap" aria-label={`门派徽记 ${heroSect}，等级 ${heroLevel}`}>
+            <div className="wh-emblem-ring">
+              <SectSwordEmblemSvg />
             </div>
-            <span className="wh-level-seal">{heroLevel}级</span>
+            <span className="wh-level-badge" title={`等级 ${heroLevel}`}>
+              {heroLevel}
+            </span>
           </div>
 
-          <div className="wh-hero-meta">
-            <div className="wh-hero-head">
-              <span className="wh-hero-title">《{heroTitle}·{heroName}》</span>
-              <span className="wh-hero-silver">银 {heroSilver}</span>
+          <div className="wh-hero-info">
+            <div className="wh-hero-topline">
+              <span className="wh-hero-name" title={`${heroTitle}·${heroName}`}>
+                {heroName}
+              </span>
+              <span className="wh-sect-seal" aria-label={`门派：${heroSect}`}>
+                {heroSect}
+              </span>
+              <span className="wh-hero-silver" title={`银两 ${heroSilver}`}>
+                <CoinIcon />
+                <span>{heroSilver}</span>
+              </span>
             </div>
 
-            <div className="wh-bars-stack">
-              <div className="wh-meter-row">
-                <span className="wh-meter-label">气血</span>
+            <div className="wh-blade-bars">
+              {/* 气血：7px 暗朱砂斜切锋刃细条 + 右侧等宽数值 */}
+              <div className="wh-blade-row wh-blade-row--hp">
                 <div
-                  className="wh-meter-track"
+                  className="wh-blade-track wh-blade-track--hp"
                   role="progressbar"
                   aria-label="气血"
                   aria-valuenow={Math.round(hero.hp)}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(hero.maxHp)}
                 >
-                  <div className="wh-meter-fill wh-meter-fill--hp" style={{ width: `${hpPct.toFixed(1)}%` }} />
-                  <div className="wh-meter-ticks" aria-hidden="true" />
-                  <span className="wh-meter-val">
-                    {Math.round(hero.hp)} / {Math.round(hero.maxHp)}
-                  </span>
+                  <div className="wh-blade-fill wh-blade-fill--hp" style={{ width: `${hpPct.toFixed(1)}%` }} />
                 </div>
+                <span className="wh-blade-val">
+                  {Math.round(hero.hp)} / {Math.round(hero.maxHp)}
+                </span>
               </div>
 
-              <div className="wh-meter-row">
-                <span className="wh-meter-label">内力</span>
+              {/* 内力：5px 黛蓝斜切锋刃细条（微错阶缩进） */}
+              <div className="wh-blade-row wh-blade-row--mp">
                 <div
-                  className="wh-meter-track wh-meter-track--compact"
+                  className="wh-blade-track wh-blade-track--mp"
                   role="progressbar"
                   aria-label="内力"
                   aria-valuenow={Math.round(heroMp)}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(heroMaxMp)}
                 >
-                  <div className="wh-meter-fill wh-meter-fill--mp" style={{ width: `${mpPct.toFixed(1)}%` }} />
-                  <div className="wh-meter-ticks" aria-hidden="true" />
-                  <span className="wh-meter-val">
-                    {Math.round(heroMp)} / {Math.round(heroMaxMp)}
-                  </span>
+                  <div className="wh-blade-fill wh-blade-fill--mp" style={{ width: `${mpPct.toFixed(1)}%` }} />
                 </div>
+                <span className="wh-blade-val wh-blade-val--sub">
+                  {Math.round(heroMp)} / {Math.round(heroMaxMp)}
+                </span>
               </div>
 
-              <div className="wh-meter-row">
-                <span className="wh-meter-label">体力</span>
+              {/* 体力：3px 青玉绿细线（微错阶缩进） */}
+              <div className="wh-blade-row wh-blade-row--stamina">
                 <div
-                  className="wh-meter-track wh-meter-track--compact"
+                  className="wh-blade-track wh-blade-track--stamina"
                   role="progressbar"
                   aria-label="体力"
                   aria-valuenow={Math.round(heroStamina)}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(heroMaxStamina)}
                 >
-                  <div className="wh-meter-fill wh-meter-fill--stamina" style={{ width: `${staminaPct.toFixed(1)}%` }} />
-                  <div className="wh-meter-ticks" aria-hidden="true" />
-                  <span className="wh-meter-val">
-                    {Math.round(heroStamina)} / {Math.round(heroMaxStamina)}
-                  </span>
+                  <div className="wh-blade-fill wh-blade-fill--stamina" style={{ width: `${staminaPct.toFixed(1)}%` }} />
                 </div>
+                <span className="wh-blade-val wh-blade-val--tiny">
+                  {Math.round(heroStamina)}
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. 上中：当前目标框（无锁定/交战敌人时完全隐藏保持清爽） */}
+      {/* 2. 上中：极细无框目标条（无锁定目标时完全不渲染任何顶部元素！） */}
       {target && enemyStatus ? (
-        <section className="wh-target-anchor" aria-label="当前目标" data-testid="wh-target-frame">
-          <div className={`wh-panel wh-target-panel ${enemyStatus.tone === 'windup' ? 'is-windup' : ''}`}>
-            <PanelCornerOrnament theme={activeTheme} />
-            <div className="wh-target-head">
-              <div className="wh-target-identity">
-                {target.title ? <span className="wh-target-title">{target.title}</span> : null}
-                <span className="wh-target-name">{target.name}</span>
-              </div>
+        <section
+          className={`wh-target-anchor ${enemyStatus.tone === 'windup' ? 'is-windup' : ''}`}
+          aria-label="当前目标"
+          data-testid="wh-target-frame"
+        >
+          <div className="wh-target-topline">
+            <div className="wh-target-identity">
+              {target.title ? <span className="wh-target-title">{target.title}</span> : null}
+              <span className="wh-target-name">{target.name}</span>
+              {target.level !== undefined ? <span className="wh-target-lvl">Lv.{target.level}</span> : null}
+            </div>
+            <div className="wh-target-right">
+              <span className="wh-target-hp-text">
+                {Math.round(target.hp)} / {Math.round(target.maxHp)}
+              </span>
               <span
                 className={`wh-target-status ${
                   enemyStatus.tone === 'windup'
@@ -662,29 +790,85 @@ export function WuxiaHudShowcase({
                 {enemyStatus.label}
               </span>
             </div>
-            <div
-              className="wh-target-track"
-              role="progressbar"
-              aria-label={`${target.name}气血`}
-              aria-valuenow={Math.round(target.hp)}
-              aria-valuemin={0}
-              aria-valuemax={Math.round(target.maxHp)}
-            >
-              <div className="wh-meter-fill wh-meter-fill--hp" style={{ width: `${targetHpPct.toFixed(1)}%` }} />
-              <div className="wh-meter-ticks" aria-hidden="true" />
-              <span className="wh-meter-val">
-                {Math.round(target.hp)} / {Math.round(target.maxHp)} ({Math.round(targetHpPct)}%)
-              </span>
-            </div>
+          </div>
+
+          <div
+            className="wh-target-hp-track"
+            role="progressbar"
+            aria-label={`${target.name}气血`}
+            aria-valuenow={Math.round(target.hp)}
+            aria-valuemin={0}
+            aria-valuemax={Math.round(target.maxHp)}
+          >
+            <div className="wh-target-hp-fill" style={{ width: `${targetHpPct.toFixed(1)}%` }} />
+          </div>
+
+          <div
+            className="wh-target-poise-track"
+            role="progressbar"
+            aria-label={`${target.name}架势`}
+            aria-valuenow={Math.round(targetPoisePct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="wh-target-poise-fill" style={{ width: `${targetPoisePct.toFixed(1)}%` }} />
           </div>
         </section>
       ) : null}
 
-      {/* 3 & 4. 右侧纵轨：右上古风舆图坐标区 + 右侧中段「江湖纪事」任务追踪 */}
+      {/* 3 & 4. 右上角：圆形罗盘/极细方框小地图 + 极简 ⚙ 联调抽屉 + 右中无框江湖纪事 */}
       <div className="wh-right-rail">
-        <section className="wh-panel wh-minimap-panel" aria-label="舆图与坐标" data-testid="wh-minimap-frame">
-          <PanelCornerOrnament theme={activeTheme} />
-          <div className="wh-minimap-head">
+        <section
+          className={`wh-minimap-wrap ${isCompassMode ? 'wh-minimap--compass' : 'wh-minimap--frame'}`}
+          aria-label="舆图与坐标"
+          data-testid="wh-minimap-frame"
+        >
+          <div className="wh-minimap-stage">
+            {/* 角落极简工具簇：⚙ 联调工具 + 样式快速切换微图标（零顶部占位，兼容既有 E2E 选择器） */}
+            <div className="wh-minimap-tools">
+              <button
+                type="button"
+                className={`wh-micro-btn ${devDrawerOpen ? 'is-active' : ''}`}
+                aria-label="联调工具"
+                title="联调工具"
+                aria-expanded={devDrawerOpen}
+                aria-controls="wh-dev-drawer-panel"
+                data-testid="wh-dev-drawer-toggle"
+                onClick={() => setDevDrawerOpen((open) => !open)}
+              >
+                <GearIcon />
+              </button>
+              <button
+                type="button"
+                className="wh-micro-btn"
+                aria-label={`切换 HUD 样式（当前：${activeThemeMeta.label}）`}
+                title={`当前：${activeThemeMeta.label}（${activeThemeMeta.subtitle}），点击切换至${WUXIA_HUD_THEMES[nextTheme].label}`}
+                data-testid="wh-theme-switch"
+                onClick={handleToggleTheme}
+              >
+                <ThemeToggleIcon theme={activeTheme} />
+              </button>
+            </div>
+
+            <span className="wh-compass-north" aria-hidden="true">
+              北
+            </span>
+            {isCompassMode ? <CompassDialOverlay /> : null}
+
+            <div className="wh-minimap-viewport">
+              {minimapSlot ? (
+                <div className="wh-minimap-slot" data-testid="wh-minimap-slot">
+                  {minimapSlot}
+                </div>
+              ) : (
+                <div className="wh-minimap-placeholder">
+                  <span>舆图</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="wh-minimap-caption">
             <span className="wh-minimap-zone" title={zoneName}>
               {zoneName}
             </span>
@@ -692,27 +876,62 @@ export function WuxiaHudShowcase({
               {Math.round(heroPos.x)}, {Math.round(heroPos.y)}
             </span>
           </div>
-          {minimapSlot ? (
-            <div className="wh-minimap-slot" data-testid="wh-minimap-slot">
-              {minimapSlot}
-            </div>
-          ) : (
-            <div className="wh-minimap-placeholder">
-              <span>舆图坐标</span>
-              <span>点击小地图可跨块寻路</span>
-            </div>
-          )}
         </section>
 
-        <aside className="wh-panel wh-quest-panel" aria-label="江湖纪事" data-testid="wh-quest-panel">
-          <PanelCornerOrnament theme={activeTheme} />
-          <div className="wh-quest-head">
-            <div className="wh-quest-heading-wrap">
-              <span className="wh-quest-seal" aria-hidden="true">
-                纪
-              </span>
-              <span className="wh-quest-heading">江湖纪事</span>
+        {/* 联调抽屉：展开后悬浮在右上小地图下方，绝不遮挡画面中央主角 */}
+        {devDrawerOpen ? (
+          <div
+            id="wh-dev-drawer-panel"
+            className="wh-dev-drawer"
+            data-testid="wh-dev-drawer"
+            role="region"
+            aria-label="联调工具抽屉"
+          >
+            <div className="wh-dev-drawer-head">
+              <span className="wh-dev-drawer-title">联调工具 · {activeThemeMeta.label}</span>
+              <button
+                type="button"
+                className="wh-drawer-close"
+                onClick={() => setDevDrawerOpen(false)}
+              >
+                收起
+              </button>
             </div>
+
+            <div className="wh-dev-drawer-prefs">
+              <label className="wh-drawer-check">
+                <input
+                  type="checkbox"
+                  checked={ambientFade}
+                  data-testid="wh-ambient-fade-toggle"
+                  onChange={(e) => setAmbientFade(e.target.checked)}
+                />
+                <span>探索呼吸淡隐</span>
+              </label>
+              <button type="button" className="wh-drawer-chip" onClick={handleToggleTheme}>
+                样式：{activeThemeMeta.label} ⇄ {WUXIA_HUD_THEMES[nextTheme].label}
+              </button>
+            </div>
+
+            {statusHint ? (
+              <div className="wh-dev-status-hint" title={statusHint}>
+                {statusHint}
+              </div>
+            ) : null}
+
+            <div className="wh-dev-drawer-body">
+              {devDrawerSlot ?? (
+                <span className="wh-dev-drawer-empty">
+                  可通过 devDrawerSlot 注入传送、画质、时辰、风场、50人压测与编辑器入口。
+                </span>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* 右中：无框「江湖纪事」任务追踪（右侧 1.5px 旧铜竖线 + 朱砂小菱点 + 干净阴影字） */}
+        <aside className="wh-quest-rail" aria-label="江湖纪事" data-testid="wh-quest-panel">
+          <div className="wh-quest-head">
             <button
               type="button"
               className="wh-quest-toggle"
@@ -722,13 +941,15 @@ export function WuxiaHudShowcase({
             >
               {questCollapsed ? '展开' : '收起'}
             </button>
+            <span className="wh-quest-heading">江湖纪事</span>
+            <i className="wh-quest-diamond" aria-hidden="true" />
           </div>
 
           {!questCollapsed ? (
             <div className="wh-quest-body">
               <div className="wh-quest-subtitle">
-                <span>{questTitle}</span>
                 {allQuestsDone ? <span className="wh-quest-done-tag">已成</span> : null}
+                <span>{questTitle}</span>
               </div>
               <ol className="wh-quest-list">
                 {resolvedQuestSteps.map((step, index) => {
@@ -740,20 +961,18 @@ export function WuxiaHudShowcase({
                       data-quest-step={step.id}
                       data-completed={step.completed ? 'true' : 'false'}
                     >
-                      <span className="wh-quest-check" aria-hidden="true">
-                        {step.completed ? '✓' : index + 1}
-                      </span>
-                      <div className="wh-quest-text">
-                        <div className="wh-quest-step-row">
-                          <span className="wh-quest-step-label">{step.label}</span>
-                          {step.target !== undefined ? (
-                            <span className="wh-quest-step-progress">
-                              {step.current ?? 0}/{step.target}
-                            </span>
-                          ) : null}
-                        </div>
-                        {step.detail ? <div className="wh-quest-step-detail">{step.detail}</div> : null}
+                      <div className="wh-quest-step-row">
+                        {step.target !== undefined ? (
+                          <span className="wh-quest-step-progress">
+                            {step.current ?? 0}/{step.target}
+                          </span>
+                        ) : null}
+                        <span className="wh-quest-step-label">{step.label}</span>
+                        <span className="wh-quest-dot" aria-hidden="true">
+                          {step.completed ? '✓' : ''}
+                        </span>
                       </div>
+                      {step.detail && isActive ? <div className="wh-quest-step-detail">{step.detail}</div> : null}
                     </li>
                   );
                 })}
@@ -763,98 +982,91 @@ export function WuxiaHudShowcase({
         </aside>
       </div>
 
-      {/* 5. 左下：淡雅半透明「江湖传闻 / 战斗纪要」滚屏日志（最多 4 条，不拦截点击） */}
+      {/* 5. 左下角：彻底无框轻透聊天 / 战斗纪要（3~4 行渐隐流，零底盒） */}
       <section className="wh-log-anchor" aria-label="江湖传闻与战斗纪要" data-testid="wh-log-panel">
-        <div className="wh-log-panel">
-          <div className="wh-log-head">
-            <span className="wh-log-title">江湖传闻 · 战斗纪要</span>
-            <span>近 {visibleLogs.length} 条</span>
-          </div>
-          <ul className="wh-log-list">
-            {visibleLogs.map((entry) => {
-              const kind = entry.kind ?? 'rumor';
-              return (
-                <li key={entry.id} className={`wh-log-item wh-log-item--${kind}`}>
-                  <span className="wh-log-tag">[{LOG_KIND_LABEL[kind]}]</span>
-                  <span className="wh-log-msg">{entry.text}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <ul className="wh-log-list">
+          {visibleLogs.map((entry, idx) => {
+            const kind = entry.kind ?? 'rumor';
+            const fadeStep = visibleLogs.length <= 1 ? 3 : Math.min(3, Math.floor((idx / (visibleLogs.length - 1)) * 3));
+            return (
+              <li key={entry.id} className={`wh-log-item wh-log-item--${kind} wh-log-fade--${fadeStep}`}>
+                <span className="wh-log-tag">[{LOG_KIND_LABEL[kind]}]</span>
+                <span className="wh-log-msg">{entry.text}</span>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      {/* 6. 底部正中：正统端游武学快捷栏 + 底部横贯式暗金经验条 */}
-      <section className="wh-dock-anchor" aria-label="武学快捷栏与修为经验" data-testid="wh-action-dock">
-        <div className="wh-panel wh-dock-panel">
-          <PanelCornerOrnament theme={activeTheme} />
+      {/* 6. 正下方居中：极致扁平无外框切角技能栏（3 颗琥珀小菱点 + 6 枚 38×38 八角微透槽，总高 ~50px） */}
+      <section className="wh-dock-anchor" aria-label="武学快捷栏" data-testid="wh-action-dock">
+        <div
+          className="wh-stance-diamonds"
+          title={`流云三式 · ${stance.activeLabel}${comboCount > 0 ? ` · ${comboCount} 连击` : ''}`}
+        >
+          <span className="wh-sr-only" data-testid="wh-active-stance">
+            {stance.activeLabel}
+          </span>
+          {([1, 2, 3] as const).map((idx) => (
+            <i key={idx} className={`wh-stance-gem ${stance.step >= idx ? 'is-lit' : ''}`} aria-hidden="true" />
+          ))}
+          {comboCount > 0 ? <span className="wh-combo-mini">×{comboCount}</span> : null}
+        </div>
 
-          <div className="wh-dock-stance-bar">
-            <div className="wh-stance-pill">
-              <span>流云三式</span>
-              <span className="wh-stance-name" data-testid="wh-active-stance">
-                {stance.activeLabel}
-              </span>
-              <span className="wh-stance-pips" aria-hidden="true">
-                {([1, 2, 3] as const).map((idx) => (
-                  <i key={idx} className={`wh-stance-pip ${stance.step >= idx ? 'is-lit' : ''}`} />
-                ))}
-              </span>
-            </div>
-            <span className="wh-combo-badge">
-              {comboCount > 0 ? `${comboCount} 连击` : weaponDrawn ? '青锋出鞘' : '敛锋归鞘'}
-            </span>
-          </div>
-
-          <div className="wh-slots-row" role="toolbar" aria-label="武学招式快捷栏">
-            {/* J：流云三式 */}
-            <button
-              type="button"
-              className={`wh-slot ${stance.step > 0 ? 'is-active' : ''}`}
-              data-testid="wh-slot-combo"
-              onClick={() => onAction?.('combo')}
-            >
+        <div className="wh-slots-row" role="toolbar" aria-label="武学招式快捷栏">
+          {/* J：流云三式（长剑劈斩） */}
+          <button
+            type="button"
+            className={`wh-slot ${stance.step > 0 ? 'is-active' : ''}`}
+            data-testid="wh-slot-combo"
+            aria-label={`流云三式（J）：${stance.activeLabel}`}
+            title={`流云三式 [J] · ${stance.activeLabel}`}
+            onClick={() => onAction?.('combo')}
+          >
+            <span className="wh-slot-inner">
               <span className="wh-slot-key">J</span>
               <span className="wh-slot-icon">
                 <ComboIcon />
               </span>
-              <span className="wh-slot-name">流云三式</span>
-              <span className="wh-slot-sub">{stance.step > 0 ? stance.activeLabel : '拂云起手'}</span>
-            </button>
+            </span>
+          </button>
 
-            {/* K：格挡 */}
-            <button
-              type="button"
-              className={`wh-slot ${isGuarding ? 'is-guarding' : ''}`}
-              aria-pressed={isGuarding}
-              data-testid="wh-slot-guard"
-              onMouseDown={() => onGuardChange?.(true)}
-              onMouseUp={() => onGuardChange?.(false)}
-              onMouseLeave={() => {
-                if (isGuarding) onGuardChange?.(false);
-              }}
-            >
+          {/* K：格挡（圆盾格挡） */}
+          <button
+            type="button"
+            className={`wh-slot ${isGuarding ? 'is-guarding' : ''}`}
+            aria-pressed={isGuarding}
+            data-testid="wh-slot-guard"
+            aria-label={`格挡（K）：${isGuarding ? '架招中' : '按住守势'}`}
+            title={`格挡 [K] · ${isGuarding ? '架招中' : '按住守势'}`}
+            onMouseDown={() => onGuardChange?.(true)}
+            onMouseUp={() => onGuardChange?.(false)}
+            onMouseLeave={() => {
+              if (isGuarding) onGuardChange?.(false);
+            }}
+          >
+            <span className="wh-slot-inner">
               <span className="wh-slot-key">K</span>
               <span className="wh-slot-icon">
                 <GuardIcon />
               </span>
-              <span className="wh-slot-name">格挡</span>
-              <span className="wh-slot-sub">{isGuarding ? '架招中' : '按住守势'}</span>
-            </button>
+            </span>
+          </button>
 
-            {/* 1：突进破阵（含实时冷却遮罩与倒计时） */}
-            <button
-              type="button"
-              className={`wh-slot ${dashCdPct > 0 ? 'is-cooldown' : ''}`}
-              data-testid="wh-slot-dash"
-              onClick={() => onAction?.('dash')}
-            >
+          {/* 1：突进破阵（飞燕突进） */}
+          <button
+            type="button"
+            className={`wh-slot ${dashCdPct > 0 ? 'is-cooldown' : ''}`}
+            data-testid="wh-slot-dash"
+            aria-label={`突进破阵（1）：${dashCdPct > 0 ? `冷却 ${dashCdText}` : '就绪'}`}
+            title={`突进破阵 [1] · ${dashCdPct > 0 ? `调息 ${dashCdText}` : '就绪'}`}
+            onClick={() => onAction?.('dash')}
+          >
+            <span className="wh-slot-inner">
               <span className="wh-slot-key">1</span>
               <span className="wh-slot-icon">
                 <DashIcon />
               </span>
-              <span className="wh-slot-name">突进破阵</span>
-              <span className="wh-slot-sub">{dashCdPct > 0 ? '调息中' : '就绪'}</span>
               {dashCdPct > 0 ? (
                 <>
                   <span
@@ -868,91 +1080,134 @@ export function WuxiaHudShowcase({
                   </span>
                 </>
               ) : null}
-            </button>
+            </span>
+          </button>
 
-            {/* F：拔收 */}
-            <button
-              type="button"
-              className={`wh-slot ${weaponDrawn ? 'is-active' : ''}`}
-              aria-pressed={weaponDrawn}
-              data-testid="wh-slot-sheathe"
-              onClick={() => onAction?.('sheathe')}
-            >
-              <span className="wh-slot-key">F</span>
-              <span className="wh-slot-icon">
-                <SheatheIcon drawn={weaponDrawn} />
-              </span>
-              <span className="wh-slot-name">拔收</span>
-              <span className="wh-slot-sub">{weaponDrawn ? '已拔剑' : '已入鞘'}</span>
-            </button>
-
-            {/* Space：闪避 */}
-            <button
-              type="button"
-              className={`wh-slot ${dodgeCdPct > 0 ? 'is-cooldown' : ''}`}
-              data-testid="wh-slot-dodge"
-              onClick={() => onAction?.('dodge')}
-            >
-              <span className="wh-slot-key">Space</span>
+          {/* Space：凌波闪避 */}
+          <button
+            type="button"
+            className={`wh-slot ${dodgeCdPct > 0 ? 'is-cooldown' : ''}`}
+            data-testid="wh-slot-dodge"
+            aria-label={`闪避（Space）：${dodgeCdPct > 0 ? `冷却 ${dodgeCdText}` : '就绪'}`}
+            title={`凌波闪避 [Space] · ${dodgeCdPct > 0 ? `换气 ${dodgeCdText}` : '就绪'}`}
+            onClick={() => onAction?.('dodge')}
+          >
+            <span className="wh-slot-inner">
+              <span className="wh-slot-key wh-slot-key--wide">Space</span>
               <span className="wh-slot-icon">
                 <DodgeIcon />
               </span>
-              <span className="wh-slot-name">闪避</span>
-              <span className="wh-slot-sub">{dodgeCdPct > 0 ? '换气中' : '身法'}</span>
               {dodgeCdPct > 0 ? (
                 <>
                   <span className="wh-slot-cd-mask" style={{ height: `${dodgeCdPct.toFixed(1)}%` }} aria-hidden="true" />
                   <span className="wh-slot-cd-text">{dodgeCdText}</span>
                 </>
               ) : null}
-            </button>
+            </span>
+          </button>
 
-            {/* R：金疮药 */}
-            <button
-              type="button"
-              className={`wh-slot ${potionCdPct > 0 ? 'is-cooldown' : ''}`}
-              data-testid="wh-slot-potion"
-              onClick={() => onAction?.('potion')}
-            >
+          {/* F：青锋拔收 */}
+          <button
+            type="button"
+            className={`wh-slot ${weaponDrawn ? 'is-active' : ''}`}
+            aria-pressed={weaponDrawn}
+            data-testid="wh-slot-sheathe"
+            aria-label={`拔收（F）：${weaponDrawn ? '已拔剑' : '已入鞘'}`}
+            title={`青锋拔收 [F] · ${weaponDrawn ? '已拔剑' : '已入鞘'}`}
+            onClick={() => onAction?.('sheathe')}
+          >
+            <span className="wh-slot-inner">
+              <span className="wh-slot-key">F</span>
+              <span className="wh-slot-icon">
+                <SheatheIcon drawn={weaponDrawn} />
+              </span>
+            </span>
+          </button>
+
+          {/* R：金疮药（青瓷药葫芦 + 右下数量角标） */}
+          <button
+            type="button"
+            className={`wh-slot ${potionCdPct > 0 ? 'is-cooldown' : ''}`}
+            data-testid="wh-slot-potion"
+            aria-label={`金疮药（R）：剩余 ${potionCount} 瓶`}
+            title={`金疮药 [R] · 剩余 ${potionCount} 瓶`}
+            onClick={() => onAction?.('potion')}
+          >
+            <span className="wh-slot-inner">
               <span className="wh-slot-key">R</span>
-              <span className="wh-slot-count">×{potionCount}</span>
               <span className="wh-slot-icon">
                 <PotionIcon />
               </span>
-              <span className="wh-slot-name">金疮药</span>
-              <span className="wh-slot-sub">{potionCdPct > 0 ? '药效中' : '回血'}</span>
+              <span className="wh-slot-count" data-testid="wh-potion-count">
+                {potionCount}
+              </span>
               {potionCdPct > 0 ? (
                 <>
                   <span className="wh-slot-cd-mask" style={{ height: `${potionCdPct.toFixed(1)}%` }} aria-hidden="true" />
                   <span className="wh-slot-cd-text">{potionCdText}</span>
                 </>
               ) : null}
-            </button>
-          </div>
-
-          {/* 底部横贯式暗金经验条 */}
-          <div className="wh-exp-wrap">
-            <div
-              className="wh-exp-track"
-              role="progressbar"
-              aria-label="修为经验"
-              aria-valuenow={Math.round(heroExp)}
-              aria-valuemin={0}
-              aria-valuemax={Math.round(heroMaxExp)}
-              data-testid="wh-exp-bar"
-            >
-              <div className="wh-exp-fill" style={{ width: `${expPct.toFixed(1)}%` }} />
-              <div className="wh-exp-ticks" aria-hidden="true" />
-            </div>
-            <div className="wh-exp-meta">
-              <span>修为历练</span>
-              <span>
-                {Math.round(heroExp)} / {Math.round(heroMaxExp)} ({Math.round(expPct)}%)
-              </span>
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
       </section>
+
+      {/* 7. 右下角：极简淡金线性系统菜单（零底框，5 枚线性小图标 + 呼吸淡隐切换；使用 role="navigation" 免疫外部 .court nav 全局样式） */}
+      <div role="navigation" className="wh-system-menu" aria-label="系统功能入口" data-testid="wh-system-menu">
+        {SYSTEM_MENU_ITEMS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="wh-sys-btn"
+            data-testid={`wh-sys-${item.id}`}
+            aria-label={`${item.label}（${item.keyLabel}）`}
+            title={`${item.label} [${item.keyLabel}]`}
+            onClick={() => {
+              if (item.id === 'journal' && !onMenuAction) {
+                setQuestCollapsed((c) => !c);
+              }
+              onMenuAction?.(item.id);
+            }}
+          >
+            <span className="wh-sys-icon">{renderSystemMenuIcon(item.id)}</span>
+            <span className="wh-sys-key">{item.keyLabel}</span>
+          </button>
+        ))}
+
+        <span className="wh-sys-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          className={`wh-sys-btn ${ambientFade ? 'is-active' : ''}`}
+          data-testid="wh-sys-ambient-fade"
+          aria-pressed={ambientFade}
+          aria-label="探索呼吸淡隐"
+          title={ambientFade ? '关闭探索呼吸淡隐' : '开启探索呼吸淡隐'}
+          onClick={() => setAmbientFade((v) => !v)}
+        >
+          <span className="wh-sys-icon">
+            <AmbientFadeIcon active={ambientFade} />
+          </span>
+        </button>
+      </div>
+
+      {/* 8. 屏幕最底边：2.5px 满宽暗金经验细线（hover 显示精简经验百分比） */}
+      <div
+        className="wh-exp-edge"
+        role="progressbar"
+        aria-label="修为经验"
+        aria-valuenow={Math.round(heroExp)}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(heroMaxExp)}
+        data-testid="wh-exp-bar"
+      >
+        <div className="wh-exp-tooltip" data-testid="wh-exp-tooltip">
+          修为 {Math.round(heroExp)} / {Math.round(heroMaxExp)} · {Math.round(expPct)}%
+        </div>
+        <div className="wh-exp-line">
+          <div className="wh-exp-fill" style={{ width: `${expPct.toFixed(1)}%` }} />
+        </div>
+      </div>
     </div>
   );
 }

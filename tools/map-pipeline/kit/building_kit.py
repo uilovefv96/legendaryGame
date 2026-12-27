@@ -717,6 +717,7 @@ CITY_FEATURE_KINDS = (
     "courtyard_wall",
     "plaza_monument",
 )
+ALL_CITY_FEATURE_KINDS = CITY_FEATURE_KINDS + ("ancient_tree",)
 CITY_FEATURE_MAX_HEIGHT_M = 11.4
 
 
@@ -815,8 +816,8 @@ def _parse_city_feature_spec(feature_spec: dict[str, Any]) -> tuple[str, str, tu
     if not isinstance(feature_spec, dict):
         raise ValueError("feature_spec 必须为字典对象")
     kind = str(feature_spec.get("kind") or "").strip()
-    if kind not in CITY_FEATURE_KINDS:
-        raise ValueError(f"不支持的主城地标类型 kind={kind!r}（允许: {', '.join(CITY_FEATURE_KINDS)}）")
+    if kind not in ALL_CITY_FEATURE_KINDS:
+        raise ValueError(f"不支持的主城地标类型 kind={kind!r}（允许: {', '.join(ALL_CITY_FEATURE_KINDS)}）")
     instance_id = str(feature_spec.get("instanceId") or f"feat_{kind}").strip()
     pos_raw = feature_spec.get("pos") or [0.0, 0.0, 0.0]
     ox = float(pos_raw[0]) if len(pos_raw) >= 1 else 0.0
@@ -844,31 +845,41 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
         gate_h = float(params.get("gateHeightM", 3.6))
         with_lions = bool(params.get("withLions", True))
         with_notice = bool(params.get("withNoticeBoard", True))
+        has_tower = bool(params.get("hasTower", True))
+        with_buttresses = bool(params.get("withButtresses", False))
+        with_lanterns = bool(params.get("withLanterns", True))
+        lion_scale = max(0.65, min(1.65, float(params.get("lionScale", 1.0))))
+        wall_mat_style = str(params.get("wallMaterialStyle", "auto")).strip().lower()
 
         if gate_w >= wall_len - 1.2:
             raise ValueError(f"city_gate_fortress 城门洞宽 gateWidthM={gate_w} 必须小于城墙总长 wallLengthM - 1.2")
 
-        # 箭楼重檐高度分配，并严格锁定总高 <= 11.4m（落入 0~12m 契约）
+        # 箭楼重檐或纯粹雄伟城垣垛口高度分配，严格锁定总高 <= 11.4m（落入 0~12m 契约）
         tower_plinth_h = 0.35
         tower_lower_h = 2.20
         tower_upper_h = 1.30
         tower_ridge_rise = 1.57
         tower_ridge_cap = 0.38
-        raw_total = wall_h + tower_plinth_h + tower_lower_h + tower_upper_h + tower_ridge_rise + tower_ridge_cap
-        if raw_total > CITY_FEATURE_MAX_HEIGHT_M:
-            avail = max(2.2, CITY_FEATURE_MAX_HEIGHT_M - wall_h - tower_plinth_h - tower_ridge_cap)
-            scale_t = avail / (tower_lower_h + tower_upper_h + tower_ridge_rise)
-            tower_lower_h *= scale_t
-            tower_upper_h *= scale_t
-            tower_ridge_rise *= scale_t
-        total_h = min(
-            CITY_FEATURE_MAX_HEIGHT_M,
-            wall_h + tower_plinth_h + tower_lower_h + tower_upper_h + tower_ridge_rise + tower_ridge_cap,
-        )
+        if has_tower:
+            raw_total = wall_h + tower_plinth_h + tower_lower_h + tower_upper_h + tower_ridge_rise + tower_ridge_cap
+            if raw_total > CITY_FEATURE_MAX_HEIGHT_M:
+                avail = max(2.2, CITY_FEATURE_MAX_HEIGHT_M - wall_h - tower_plinth_h - tower_ridge_cap)
+                scale_t = avail / (tower_lower_h + tower_upper_h + tower_ridge_rise)
+                tower_lower_h *= scale_t
+                tower_upper_h *= scale_t
+                tower_ridge_rise *= scale_t
+            total_h = min(
+                CITY_FEATURE_MAX_HEIGHT_M,
+                wall_h + tower_plinth_h + tower_lower_h + tower_upper_h + tower_ridge_rise + tower_ridge_cap,
+            )
+        else:
+            total_h = min(CITY_FEATURE_MAX_HEIGHT_M, wall_h + 1.08)
 
         half_len = wall_len * 0.5
         half_d = wall_d * 0.5
         half_gate = gate_w * 0.5
+        buttress_out = 0.46 if with_buttresses else 0.0
+        buttress_w = 2.55 if with_buttresses else 0.0
 
         # 左右独立城墙阻挡，中央 gateWidthM 全通道 100% 畅通
         footprint_blocks.append(
@@ -889,9 +900,26 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                 "points": _rect_poly_world(half_gate, half_len, -half_d, half_d, origin, rot_deg),
             }
         )
+        if with_buttresses:
+            parts_used.append("feature_prop:gate_buttress_piers")
+            for side_x, tag, zh in ((-1, "buttress_left", "城门左突墩"), (1, "buttress_right", "城门右突墩")):
+                bx0 = side_x * half_gate
+                bx1 = side_x * min(half_len, half_gate + buttress_w)
+                xa, xb = min(bx0, bx1), max(bx0, bx1)
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:{tag}",
+                        "label": zh,
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(xa, xb, -half_d - buttress_out, -half_d, origin, rot_deg),
+                    }
+                )
 
-        lion_cx = half_gate + 1.05
-        lion_cy = -half_d - 0.88
+        lion_cx = half_gate + (1.28 * lion_scale if with_buttresses else 1.05)
+        lion_cy = -half_d - buttress_out - (0.98 * lion_scale if with_buttresses else 0.88)
+        lion_hx = 0.45 * lion_scale
+        lion_hy = 0.50 * lion_scale
         if with_lions:
             parts_used.append("feature_prop:stone_lion_pair")
             for side_x, tag, zh in ((-1, "lion_left", "城门左石狮座"), (1, "lion_right", "城门右石狮座")):
@@ -902,13 +930,16 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                         "label": zh,
                         "layer": 0,
                         "paddingMode": "raw",
-                        "points": _rect_poly_world(lx - 0.45, lx + 0.45, lion_cy - 0.50, lion_cy + 0.50, origin, rot_deg),
+                        "points": _rect_poly_world(lx - lion_hx, lx + lion_hx, lion_cy - lion_hy, lion_cy + lion_hy, origin, rot_deg),
                     }
                 )
         if with_notice:
             parts_used.append("feature_prop:city_notice_board")
 
-        parts_used.extend(["roof_xieshan_double_eave", "sign_plaque_horizontal", "lantern_silk_red"])
+        if has_tower:
+            parts_used.extend(["roof_xieshan_double_eave", "sign_plaque_horizontal"])
+        if with_lanterns:
+            parts_used.append("lantern_silk_red")
 
         # 门洞南外口与北内口双向穿行锚点
         door_anchors.append(
@@ -916,7 +947,7 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                 anchor_id=f"{iid}:gate_south",
                 label="古城门南侧外口",
                 local_xy=(0.0, -half_d),
-                outside_xy=(0.0, -half_d - 1.45),
+                outside_xy=(0.0, -half_d - buttress_out - 1.45),
                 clear_width_m=gate_w,
                 local_facing_deg=-90.0,
                 origin=origin,
@@ -936,24 +967,25 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
             )
         )
 
-        lan_z = min(wall_h - 0.55, gate_h + 0.12)
-        for idx_l, side_x in enumerate((-1, 1)):
-            lantern_anchors.append(
-                _make_lantern_anchor(
-                    anchor_id=f"{iid}:lantern_{idx_l}",
-                    local_pos=(side_x * (half_gate + 0.42), -half_d - 0.34, lan_z),
-                    radius=6.2,
-                    intensity=1.05,
-                    origin=origin,
-                    rot_deg=rot_deg,
-                    color_tone="crimson_warm",
-                    is_red=True,
+        if with_lanterns:
+            lan_z = min(wall_h - 0.55, gate_h + 0.12)
+            for idx_l, side_x in enumerate((-1, 1)):
+                lantern_anchors.append(
+                    _make_lantern_anchor(
+                        anchor_id=f"{iid}:lantern_{idx_l}",
+                        local_pos=(side_x * (half_gate + 0.42), -half_d - buttress_out - 0.34, lan_z),
+                        radius=6.2,
+                        intensity=1.05,
+                        origin=origin,
+                        rot_deg=rot_deg,
+                        color_tone="crimson_warm",
+                        is_red=True,
+                    )
                 )
-            )
 
         eave_bounds = _make_eave_bounds_world(
             ex=half_len + 0.55,
-            ey=half_d + (1.45 if with_lions else 1.05),
+            ey=half_d + buttress_out + (1.45 * lion_scale if with_lions else 1.05),
             total_h=total_h,
             origin=origin,
             rot_deg=rot_deg,
@@ -967,6 +999,13 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                 "gateHeightM": gate_h,
                 "withLions": with_lions,
                 "withNoticeBoard": with_notice,
+                "hasTower": has_tower,
+                "withButtresses": with_buttresses,
+                "buttressOut": buttress_out,
+                "buttressW": buttress_w,
+                "withLanterns": with_lanterns,
+                "lionScale": lion_scale,
+                "wallMaterialStyle": wall_mat_style,
                 "lionCx": lion_cx,
                 "lionCy": lion_cy,
                 "towerPlinthH": tower_plinth_h,
@@ -1131,40 +1170,103 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
     elif kind == "courtyard_wall":
         length_m = float(params.get("lengthM", 10.0))
         thick_m = float(params.get("thicknessM", 0.48))
-        height_m = min(CITY_FEATURE_MAX_HEIGHT_M - 1.6, float(params.get("heightM", 2.85)))
+        height_m = min(CITY_FEATURE_MAX_HEIGHT_M - 1.8, float(params.get("heightM", 2.85)))
         gate_w = float(params.get("gateWidthM", 0.0))
+        wall_style = str(params.get("style", "brick")).strip().lower()
+        if wall_style not in ("brick", "vermilion_mansion"):
+            wall_style = "brick"
+        gate_roof_style = str(params.get("gateRoofStyle", "yingshan")).strip().lower()
+        if gate_roof_style not in ("yingshan", "mansion_grand"):
+            gate_roof_style = "yingshan"
+        with_lions = bool(params.get("withLions", False))
+        with_end_piers = bool(params.get("withEndPiers", False))
+        gate_offset = float(params.get("gateOffsetM", 0.0))
 
         hl = length_m * 0.5
         ht = thick_m * 0.5 + 0.06
+        pier_w = 1.65 if with_end_piers else 0.0
+        pier_d = 1.55 if with_end_piers else 0.0
+        pier_hd = pier_d * 0.5
+
+        if with_end_piers:
+            parts_used.append("feature_prop:mansion_corner_piers")
+        if wall_style == "vermilion_mansion":
+            parts_used.append("wall_style:vermilion_mansion")
+
         if gate_w > 0.0:
             if gate_w >= length_m - 0.8:
                 raise ValueError(f"courtyard_wall 院门宽 gateWidthM={gate_w} 必须小于墙长 lengthM - 0.8")
             hg = gate_w * 0.5
-            total_h = min(CITY_FEATURE_MAX_HEIGHT_M, height_m + 1.52)
-            footprint_blocks.append(
-                {
-                    "id": f"{iid}:wall_left",
-                    "label": "青砖院墙左段",
-                    "layer": 0,
-                    "paddingMode": "raw",
-                    "points": _rect_poly_world(-hl, -hg, -ht, ht, origin, rot_deg),
-                }
-            )
-            footprint_blocks.append(
-                {
-                    "id": f"{iid}:wall_right",
-                    "label": "青砖院墙右段",
-                    "layer": 0,
-                    "paddingMode": "raw",
-                    "points": _rect_poly_world(hg, hl, -ht, ht, origin, rot_deg),
-                }
-            )
+            max_off = max(0.0, hl - hg - (pier_w + 0.5 if with_end_piers else 0.4))
+            gate_cx = max(-max_off, min(max_off, gate_offset))
+            is_grand = gate_roof_style == "mansion_grand"
+            total_h = min(CITY_FEATURE_MAX_HEIGHT_M, height_m + (2.35 if is_grand else 1.52))
+            gate_proj_front = 0.52 if is_grand else 0.0
+
+            left_x0 = -hl + (pier_w if with_end_piers else 0.0)
+            right_x1 = hl - (pier_w if with_end_piers else 0.0)
+            if gate_cx - hg > left_x0 + 0.08:
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:wall_left",
+                        "label": "朱红院墙左段" if wall_style == "vermilion_mansion" else "青砖院墙左段",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(left_x0, gate_cx - hg, -ht, ht, origin, rot_deg),
+                    }
+                )
+            if right_x1 > gate_cx + hg + 0.08:
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:wall_right",
+                        "label": "朱红院墙右段" if wall_style == "vermilion_mansion" else "青砖院墙右段",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(gate_cx + hg, right_x1, -ht, ht, origin, rot_deg),
+                    }
+                )
+            if with_end_piers:
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:pier_left",
+                        "label": "院墙左石砌角台",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(-hl, -hl + pier_w, -pier_hd, pier_hd, origin, rot_deg),
+                    }
+                )
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:pier_right",
+                        "label": "院墙右石砌角台",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(hl - pier_w, hl, -pier_hd, pier_hd, origin, rot_deg),
+                    }
+                )
+
+            lion_cx_off = hg + 0.92
+            lion_cy = -ht - gate_proj_front - 0.52
+            if with_lions:
+                parts_used.append("feature_prop:mansion_stone_lions")
+                for side_x, tag, zh in ((-1, "lion_left", "宅门左石狮"), (1, "lion_right", "宅门右石狮")):
+                    lx = gate_cx + side_x * lion_cx_off
+                    footprint_blocks.append(
+                        {
+                            "id": f"{iid}:{tag}",
+                            "label": zh,
+                            "layer": 0,
+                            "paddingMode": "raw",
+                            "points": _rect_poly_world(lx - 0.36, lx + 0.36, lion_cy - 0.40, lion_cy + 0.40, origin, rot_deg),
+                        }
+                    )
+
             door_anchors.append(
                 _make_door_anchor(
                     anchor_id=f"{iid}:gate_south",
-                    label="院门南外口",
-                    local_xy=(0.0, -ht),
-                    outside_xy=(0.0, -ht - 1.15),
+                    label="宅门楼南外口" if is_grand else "院门南外口",
+                    local_xy=(gate_cx, -ht - gate_proj_front),
+                    outside_xy=(gate_cx, -ht - gate_proj_front - 1.35),
                     clear_width_m=gate_w,
                     local_facing_deg=-90.0,
                     origin=origin,
@@ -1174,49 +1276,101 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
             door_anchors.append(
                 _make_door_anchor(
                     anchor_id=f"{iid}:gate_north",
-                    label="院门北内口",
-                    local_xy=(0.0, ht),
-                    outside_xy=(0.0, ht + 1.15),
+                    label="宅门楼北内口" if is_grand else "院门北内口",
+                    local_xy=(gate_cx, ht),
+                    outside_xy=(gate_cx, ht + 1.15),
                     clear_width_m=gate_w,
                     local_facing_deg=90.0,
                     origin=origin,
                     rot_deg=rot_deg,
                 )
             )
-            lantern_anchors.append(
-                _make_lantern_anchor(
-                    anchor_id=f"{iid}:lantern_0",
-                    local_pos=(hg + 0.22, -ht - 0.26, max(2.1, height_m - 0.24)),
-                    radius=4.4,
-                    intensity=0.80,
-                    origin=origin,
-                    rot_deg=rot_deg,
-                    color_tone="warm_amber",
-                    is_red=False,
+
+            if is_grand:
+                for l_idx, side_x in enumerate((-1, 1)):
+                    lantern_anchors.append(
+                        _make_lantern_anchor(
+                            anchor_id=f"{iid}:lantern_{l_idx}",
+                            local_pos=(gate_cx + side_x * (hg + 0.14), -ht - gate_proj_front - 0.18, max(2.2, height_m - 0.12)),
+                            radius=5.2,
+                            intensity=0.92,
+                            origin=origin,
+                            rot_deg=rot_deg,
+                            color_tone="crimson_warm",
+                            is_red=True,
+                        )
+                    )
+                parts_used.extend(["roof_xieshan_double_eave", "lantern_silk_red"])
+            else:
+                lantern_anchors.append(
+                    _make_lantern_anchor(
+                        anchor_id=f"{iid}:lantern_0",
+                        local_pos=(gate_cx + hg + 0.22, -ht - 0.26, max(2.1, height_m - 0.24)),
+                        radius=4.4,
+                        intensity=0.80,
+                        origin=origin,
+                        rot_deg=rot_deg,
+                        color_tone="warm_amber",
+                        is_red=False,
+                    )
                 )
-            )
-            parts_used.extend(["roof_yingshan_tiles", "lantern_silk_warm"])
+                parts_used.extend(["roof_yingshan_tiles", "lantern_silk_warm"])
+
             eave_bounds = _make_eave_bounds_world(
-                ex=hl + 0.22,
-                ey=max(ht + 0.42, 1.12),
+                ex=hl + 0.35,
+                ey=max(ht + gate_proj_front + 0.85, pier_hd + 0.30, 1.12),
                 total_h=total_h,
                 origin=origin,
                 rot_deg=rot_deg,
             )
         else:
-            total_h = min(CITY_FEATURE_MAX_HEIGHT_M, height_m + 0.34)
-            footprint_blocks.append(
-                {
-                    "id": f"{iid}:wall",
-                    "label": "青砖黛瓦坊墙",
-                    "layer": 0,
-                    "paddingMode": "raw",
-                    "points": _rect_poly_world(-hl, hl, -ht, ht, origin, rot_deg),
-                }
-            )
+            gate_cx = 0.0
+            gate_proj_front = 0.0
+            lion_cx_off = 0.0
+            lion_cy = 0.0
+            total_h = min(CITY_FEATURE_MAX_HEIGHT_M, height_m + (0.95 if with_end_piers else 0.34))
+            if with_end_piers:
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:pier_left",
+                        "label": "院墙左石砌角台",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(-hl, -hl + pier_w, -pier_hd, pier_hd, origin, rot_deg),
+                    }
+                )
+                if hl - pier_w > -hl + pier_w + 0.1:
+                    footprint_blocks.append(
+                        {
+                            "id": f"{iid}:wall",
+                            "label": "朱红黛瓦院墙" if wall_style == "vermilion_mansion" else "青砖黛瓦坊墙",
+                            "layer": 0,
+                            "paddingMode": "raw",
+                            "points": _rect_poly_world(-hl + pier_w, hl - pier_w, -ht, ht, origin, rot_deg),
+                        }
+                    )
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:pier_right",
+                        "label": "院墙右石砌角台",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(hl - pier_w, hl, -pier_hd, pier_hd, origin, rot_deg),
+                    }
+                )
+            else:
+                footprint_blocks.append(
+                    {
+                        "id": f"{iid}:wall",
+                        "label": "朱红黛瓦院墙" if wall_style == "vermilion_mansion" else "青砖黛瓦坊墙",
+                        "layer": 0,
+                        "paddingMode": "raw",
+                        "points": _rect_poly_world(-hl, hl, -ht, ht, origin, rot_deg),
+                    }
+                )
             eave_bounds = _make_eave_bounds_world(
-                ex=hl + 0.22,
-                ey=ht + 0.32,
+                ex=hl + 0.28,
+                ey=max(ht + 0.32, pier_hd + 0.22),
                 total_h=total_h,
                 origin=origin,
                 rot_deg=rot_deg,
@@ -1227,6 +1381,55 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
                 "thicknessM": thick_m,
                 "heightM": height_m,
                 "gateWidthM": gate_w,
+                "gateCx": gate_cx,
+                "gateProjFront": gate_proj_front,
+                "style": wall_style,
+                "gateRoofStyle": gate_roof_style,
+                "withLions": with_lions,
+                "withEndPiers": with_end_piers,
+                "pierW": pier_w,
+                "pierD": pier_d,
+                "lionCxOff": lion_cx_off,
+                "lionCy": lion_cy,
+            }
+        )
+
+    elif kind == "ancient_tree":
+        height_m = min(CITY_FEATURE_MAX_HEIGHT_M, max(3.6, float(params.get("heightM", 7.2))))
+        canopy_r = max(1.6, min(6.2, float(params.get("canopyRadiusM", 3.4))))
+        trunk_r = max(0.24, min(0.75, float(params.get("trunkRadiusM", 0.42))))
+        lean_deg = float(params.get("leanDeg", 0.0))
+        lean_m = float(params.get("leanM", 0.75))
+        tree_seed = int(params.get("seed", 42))
+
+        total_h = height_m
+        # 仅树干根盘落地阻挡，高悬枝叶不占地面通行
+        tr_blk = max(0.36, trunk_r * 1.15)
+        footprint_blocks.append(
+            {
+                "id": f"{iid}:trunk",
+                "label": "古槐树干根基",
+                "layer": 0,
+                "paddingMode": "raw",
+                "points": _rect_poly_world(-tr_blk, tr_blk, -tr_blk, tr_blk, origin, rot_deg),
+            }
+        )
+        parts_used.append("foliage:ancient_sophora_canopy")
+        eave_bounds = _make_eave_bounds_world(
+            ex=canopy_r + abs(lean_m) + 0.35,
+            ey=canopy_r + abs(lean_m) + 0.35,
+            total_h=total_h,
+            origin=origin,
+            rot_deg=rot_deg,
+        )
+        geom_ctx.update(
+            {
+                "heightM": height_m,
+                "canopyRadiusM": canopy_r,
+                "trunkRadiusM": trunk_r,
+                "leanDeg": lean_deg,
+                "leanM": lean_m,
+                "seed": tree_seed,
             }
         )
 
@@ -1514,11 +1717,342 @@ def _ensure_city_extra_materials(mats: dict[str, Any]) -> dict[str, Any]:
         ("notice_paper", "City_Notice_Paper", (0.72, 0.66, 0.52), {"roughness": 0.86, "noise_scale": 11.0, "noise_contrast": 0.14}),
         ("herb_green", "City_Herb_Green", (0.18, 0.30, 0.14), {"roughness": 0.84, "noise_scale": 14.0, "noise_contrast": 0.24}),
         ("cloth_crimson", "City_Cloth_Crimson", (0.46, 0.13, 0.10), {"roughness": 0.84, "noise_scale": 12.0, "noise_contrast": 0.16}),
+        ("gate_arch_interior", "City_Gate_ArchInterior", (0.085, 0.085, 0.082), {"roughness": 0.90, "noise_scale": 5.5, "noise_contrast": 0.24}),
+        ("ancient_leaf_dark", "City_AncientTree_LeafDark", (0.042, 0.072, 0.030), {"roughness": 0.62, "noise_scale": 9.0, "noise_contrast": 0.22}),
+        ("ancient_leaf_mid", "City_AncientTree_LeafMid", (0.082, 0.125, 0.048), {"roughness": 0.56, "noise_scale": 9.0, "noise_contrast": 0.22}),
+        ("ancient_leaf_olive", "City_AncientTree_LeafOlive", (0.148, 0.176, 0.068), {"roughness": 0.52, "noise_scale": 9.0, "noise_contrast": 0.20}),
     ]
     for key, mat_name, rgb, kwargs in extra_defs:
         if key not in mats:
             mats[key] = _make_procedural_mat(mat_name, rgb, **kwargs)
+    if "city_wall_masonry" not in mats:
+        mats["city_wall_masonry"] = _build_city_wall_masonry_material()
+    if "vermilion_plaster_wall" not in mats:
+        mats["vermilion_plaster_wall"] = _build_vermilion_plaster_material()
+    if "ancient_bark" not in mats:
+        mats["ancient_bark"] = _build_ancient_bark_material()
     return mats
+
+
+def _build_city_wall_masonry_material(name: str = "City_Fortress_WallMasonry"):
+    """古城巨石/大青砖收分城墙专属 PBR 材质（对标 A01-v1 温润沧桑大块规整城砖与墙根潮痕）。"""
+    import bpy
+
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    links = nt.links
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (1150, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (840, 0)
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    geom.location = (-1350, 0)
+
+    # 1) 轻微噪声扰动世界坐标，使大城砖缝略带百年手工凿砌与风化微歪
+    warp = nt.nodes.new("ShaderNodeTexNoise")
+    warp.location = (-1080, 260)
+    warp.inputs["Scale"].default_value = 1.65
+    warp.inputs["Detail"].default_value = 5.0
+    links.new(geom.outputs["Position"], warp.inputs["Vector"])
+
+    warp_mix = nt.nodes.new("ShaderNodeMix")
+    warp_mix.data_type = "VECTOR"
+    warp_mix.inputs["Factor"].default_value = 0.022
+    warp_mix.location = (-860, 200)
+    links.new(geom.outputs["Position"], warp_mix.inputs["A"])
+    links.new(warp.outputs["Color"], warp_mix.inputs["B"])
+
+    # 将 3D 世界坐标映射为沿墙面水平+竖直的砌砖坐标（X+Y 合成水平轴，Z 为竖直层高）
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sep.location = (-660, 200)
+    links.new(warp_mix.outputs["Result"], sep.inputs["Vector"])
+
+    add_xy = nt.nodes.new("ShaderNodeMath")
+    add_xy.operation = "ADD"
+    add_xy.location = (-460, 280)
+    links.new(sep.outputs["X"], add_xy.inputs[0])
+    links.new(sep.outputs["Y"], add_xy.inputs[1])
+
+    comb_brick = nt.nodes.new("ShaderNodeCombineXYZ")
+    comb_brick.location = (-280, 240)
+    links.new(add_xy.outputs["Value"], comb_brick.inputs["X"])
+    links.new(sep.outputs["Z"], comb_brick.inputs["Y"])
+
+    # 大块古城条砖（宽 ~0.70m × 高 ~0.28m，砖色冷暖深浅随机变化）
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    brick.location = (-80, 260)
+    brick.offset = 0.5
+    brick.offset_frequency = 2
+    brick.squash = 1.0
+    brick.inputs["Scale"].default_value = 1.0
+    brick.inputs["Brick Width"].default_value = 0.70
+    brick.inputs["Row Height"].default_value = 0.28
+    brick.inputs["Mortar Size"].default_value = 0.020
+    brick.inputs["Mortar Smooth"].default_value = 0.28
+    brick.inputs["Bias"].default_value = -0.06
+    brick.inputs["Color1"].default_value = (0.25, 0.245, 0.228, 1.0)
+    brick.inputs["Color2"].default_value = (0.39, 0.375, 0.342, 1.0)
+    brick.inputs["Mortar"].default_value = (0.095, 0.095, 0.088, 1.0)
+    links.new(comb_brick.outputs["Vector"], brick.inputs["Vector"])
+
+    # 2) 叠乘 Poly Haven CC0 石材微肌理与法线（无资产库时自动退化为程序化细腻石纹）
+    col_sock = brick.outputs["Color"]
+    normal_sock = None
+    try:
+        from kit.pbr_materials import _load_image, get_polyhaven_root, load_registry
+
+        root = get_polyhaven_root()
+        reg = load_registry()
+        tex_entry = reg.get("textures", {}).get("stone_tiles_02") or reg.get("textures", {}).get("mossy_stone_wall")
+        if tex_entry:
+            maps = tex_entry["maps"]
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.location = (-860, -240)
+            mp.inputs["Scale"].default_value = (0.48, 0.48, 0.48)
+            links.new(geom.outputs["Position"], mp.inputs["Vector"])
+
+            if "diffuse" in maps:
+                td = nt.nodes.new("ShaderNodeTexImage")
+                td.location = (-580, -140)
+                td.image = _load_image(root / maps["diffuse"]["relativePath"], "sRGB")
+                td.projection = "BOX"
+                td.projection_blend = 0.25
+                links.new(mp.outputs["Vector"], td.inputs["Vector"])
+
+                hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                hsv.location = (-300, -140)
+                hsv.inputs["Saturation"].default_value = 0.32
+                hsv.inputs["Value"].default_value = 1.22
+                links.new(td.outputs["Color"], hsv.inputs["Color"])
+
+                mul_tex = nt.nodes.new("ShaderNodeMix")
+                mul_tex.data_type = "RGBA"
+                mul_tex.blend_type = "MULTIPLY"
+                mul_tex.inputs["Factor"].default_value = 0.52
+                mul_tex.location = (180, 180)
+                links.new(col_sock, mul_tex.inputs["A"])
+                links.new(hsv.outputs["Color"], mul_tex.inputs["B"])
+                col_sock = mul_tex.outputs["Result"]
+
+            if "normal" in maps:
+                tn = nt.nodes.new("ShaderNodeTexImage")
+                tn.location = (-580, -440)
+                tn.image = _load_image(root / maps["normal"]["relativePath"], "Non-Color")
+                tn.projection = "BOX"
+                tn.projection_blend = 0.25
+                links.new(mp.outputs["Vector"], tn.inputs["Vector"])
+
+                nmap = nt.nodes.new("ShaderNodeNormalMap")
+                nmap.location = (180, -400)
+                nmap.inputs["Strength"].default_value = 0.82
+                links.new(tn.outputs["Color"], nmap.inputs["Color"])
+                normal_sock = nmap.outputs["Normal"]
+    except Exception:
+        pass
+
+    # 3) 世界连续风化脏迹与雨水纵痕（打破大片城墙的均匀感）
+    macro = nt.nodes.new("ShaderNodeTexNoise")
+    macro.location = (160, 460)
+    macro.inputs["Scale"].default_value = 0.24
+    macro.inputs["Detail"].default_value = 7.0
+    macro.inputs["Roughness"].default_value = 0.72
+    links.new(geom.outputs["Position"], macro.inputs["Vector"])
+
+    macro_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    macro_ramp.location = (360, 460)
+    macro_ramp.color_ramp.elements[0].position = 0.30
+    macro_ramp.color_ramp.elements[0].color = (0.68, 0.68, 0.64, 1.0)
+    macro_ramp.color_ramp.elements[1].position = 0.74
+    macro_ramp.color_ramp.elements[1].color = (1.10, 1.07, 1.02, 1.0)
+    links.new(macro.outputs["Fac"], macro_ramp.inputs["Fac"])
+
+    macro_mul = nt.nodes.new("ShaderNodeMix")
+    macro_mul.data_type = "RGBA"
+    macro_mul.blend_type = "MULTIPLY"
+    macro_mul.inputs["Factor"].default_value = 0.65
+    macro_mul.location = (440, 200)
+    links.new(col_sock, macro_mul.inputs["A"])
+    links.new(macro_ramp.outputs["Color"], macro_mul.inputs["B"])
+    col_sock = macro_mul.outputs["Result"]
+
+    # 4) 墙根 1.25m 潮气与微苔压暗
+    sep_z = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sep_z.location = (220, 680)
+    links.new(geom.outputs["Position"], sep_z.inputs["Vector"])
+
+    damp_r = nt.nodes.new("ShaderNodeMapRange")
+    damp_r.location = (420, 680)
+    damp_r.inputs["From Min"].default_value = 0.0
+    damp_r.inputs["From Max"].default_value = 1.25
+    damp_r.inputs["To Min"].default_value = 0.52
+    damp_r.inputs["To Max"].default_value = 0.0
+    links.new(sep_z.outputs["Z"], damp_r.inputs["Value"])
+
+    damp_mix = nt.nodes.new("ShaderNodeMix")
+    damp_mix.data_type = "RGBA"
+    damp_mix.blend_type = "MULTIPLY"
+    damp_mix.location = (630, 220)
+    damp_mix.inputs["B"].default_value = (0.34, 0.38, 0.30, 1.0)
+    links.new(damp_r.outputs["Result"], damp_mix.inputs["Factor"])
+    links.new(col_sock, damp_mix.inputs["A"])
+    links.new(damp_mix.outputs["Result"], bsdf.inputs["Base Color"])
+
+    bsdf.inputs["Roughness"].default_value = 0.86
+
+    # 5) 砖缝凹槽 Bump + CC0 颗粒法线叠加
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.location = (540, -320)
+    bump.inputs["Strength"].default_value = 0.58
+    bump.inputs["Distance"].default_value = 0.035
+    bump.invert = True
+    links.new(brick.outputs["Fac"], bump.inputs["Height"])
+    if normal_sock is not None:
+        links.new(normal_sock, bump.inputs["Normal"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def _build_vermilion_plaster_material(name: str = "City_Mansion_VermilionWall"):
+    """朱红斑驳古宅院墙材质（暗朱砂灰泥 + 大片剥落暖灰底泥斑块 + 墙根潮痕，对标 A01-v1）。"""
+    import bpy
+
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    links = nt.links
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (1050, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (740, 0)
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    geom.location = (-1250, 0)
+
+    # 1) 剥落底泥斑块噪点（世界连续，低频斑块 + 中频边缘侵蚀）
+    peel_macro = nt.nodes.new("ShaderNodeTexNoise")
+    peel_macro.location = (-950, 320)
+    peel_macro.inputs["Scale"].default_value = 0.62
+    peel_macro.inputs["Detail"].default_value = 8.0
+    peel_macro.inputs["Roughness"].default_value = 0.76
+    links.new(geom.outputs["Position"], peel_macro.inputs["Vector"])
+
+    peel_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    peel_ramp.location = (-680, 320)
+    peel_ramp.color_ramp.elements[0].position = 0.54
+    peel_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    peel_ramp.color_ramp.elements[1].position = 0.66
+    peel_ramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+    links.new(peel_macro.outputs["Fac"], peel_ramp.inputs["Fac"])
+
+    # 2) 褪色暗朱砂面漆色域变化
+    paint_var = nt.nodes.new("ShaderNodeTexNoise")
+    paint_var.location = (-950, 40)
+    paint_var.inputs["Scale"].default_value = 1.45
+    paint_var.inputs["Detail"].default_value = 6.0
+    links.new(geom.outputs["Position"], paint_var.inputs["Vector"])
+
+    red_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    red_ramp.location = (-680, 40)
+    red_ramp.color_ramp.elements[0].position = 0.25
+    red_ramp.color_ramp.elements[0].color = (0.20, 0.068, 0.052, 1.0)
+    red_ramp.color_ramp.elements[1].position = 0.78
+    red_ramp.color_ramp.elements[1].color = (0.34, 0.118, 0.088, 1.0)
+    links.new(paint_var.outputs["Fac"], red_ramp.inputs["Fac"])
+
+    # 混合暗朱面漆与灰褐剥落底泥
+    peel_mix = nt.nodes.new("ShaderNodeMix")
+    peel_mix.data_type = "RGBA"
+    peel_mix.location = (-340, 180)
+    peel_mix.inputs["B"].default_value = (0.38, 0.34, 0.29, 1.0)
+    links.new(peel_ramp.outputs["Color"], peel_mix.inputs["Factor"])
+    links.new(red_ramp.outputs["Color"], peel_mix.inputs["A"])
+    col_sock = peel_mix.outputs["Result"]
+
+    # 3) 墙根 0.95m 潮气与水渍压暗
+    sep_z = nt.nodes.new("ShaderNodeSeparateXYZ")
+    sep_z.location = (-340, 440)
+    links.new(geom.outputs["Position"], sep_z.inputs["Vector"])
+
+    damp_r = nt.nodes.new("ShaderNodeMapRange")
+    damp_r.location = (-120, 440)
+    damp_r.inputs["From Min"].default_value = 0.0
+    damp_r.inputs["From Max"].default_value = 1.05
+    damp_r.inputs["To Min"].default_value = 0.62
+    damp_r.inputs["To Max"].default_value = 0.0
+    links.new(sep_z.outputs["Z"], damp_r.inputs["Value"])
+
+    damp_mix = nt.nodes.new("ShaderNodeMix")
+    damp_mix.data_type = "RGBA"
+    damp_mix.blend_type = "MULTIPLY"
+    damp_mix.location = (220, 220)
+    damp_mix.inputs["B"].default_value = (0.34, 0.30, 0.26, 1.0)
+    links.new(damp_r.outputs["Result"], damp_mix.inputs["Factor"])
+    links.new(col_sock, damp_mix.inputs["A"])
+    links.new(damp_mix.outputs["Result"], bsdf.inputs["Base Color"])
+
+    bsdf.inputs["Roughness"].default_value = 0.87
+
+    # 4) 灰泥微颗粒 + 剥落阶差凹凸法线
+    grain = nt.nodes.new("ShaderNodeTexNoise")
+    grain.location = (-340, -260)
+    grain.inputs["Scale"].default_value = 16.0
+    grain.inputs["Detail"].default_value = 8.0
+    links.new(geom.outputs["Position"], grain.inputs["Vector"])
+
+    bump_peel = nt.nodes.new("ShaderNodeBump")
+    bump_peel.location = (180, -180)
+    bump_peel.inputs["Strength"].default_value = 0.34
+    bump_peel.inputs["Distance"].default_value = 0.02
+    bump_peel.invert = True
+    links.new(peel_ramp.outputs["Color"], bump_peel.inputs["Height"])
+
+    bump_fine = nt.nodes.new("ShaderNodeBump")
+    bump_fine.location = (440, -240)
+    bump_fine.inputs["Strength"].default_value = 0.22
+    bump_fine.inputs["Distance"].default_value = 0.01
+    links.new(grain.outputs["Fac"], bump_fine.inputs["Height"])
+    links.new(bump_peel.outputs["Normal"], bump_fine.inputs["Normal"])
+    links.new(bump_fine.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def _build_ancient_bark_material(name: str = "City_AncientTree_Bark"):
+    """古槐苍劲树皮 PBR 材质：优先复用 Poly Haven CC0 bark_willow_02，缺失时回退程序化老树皮。"""
+    try:
+        from kit.pbr_materials import build_pbr_material, load_registry
+
+        reg = load_registry()
+        if "bark_willow_02" in reg.get("textures", {}):
+            return build_pbr_material(
+                name=name,
+                texture_id="bark_willow_02",
+                scale=1.15,
+                sat=0.52,
+                val=0.38,
+                tint_rgb=(0.58, 0.50, 0.40),
+                tint_strength=0.45,
+                rough_bias=0.14,
+                normal_strength=1.25,
+                moss_strength=0.28,
+                damp_height=1.1,
+            )
+    except Exception:
+        pass
+    return _make_procedural_mat(name, (0.14, 0.11, 0.08), roughness=0.88, noise_scale=11.0, noise_contrast=0.26)
 
 
 # ---------------------------------------------------------------------------
@@ -2716,6 +3250,9 @@ def _resolve_feature_materials(mats: dict[str, Any] | None) -> dict[str, Any]:
     return {
         "wall": pick("bank_noble_stone:wall", "jiangnan_grey_brick:wall", "brick_wall", "wall", fallback_rgb=(0.30, 0.31, 0.32)),
         "wall_dark": pick("forge_soot_brick:wall", "inn_dark_lacquer:wall", "brick_wall", fallback_rgb=(0.24, 0.25, 0.26)),
+        "fortress_wall": palette["city_wall_masonry"],
+        "vermilion_wall": palette["vermilion_plaster_wall"],
+        "gate_interior": palette["gate_arch_interior"],
         "plinth": pick("bank_noble_stone:plinth", "jiangnan_grey_brick:plinth", "stone_base", "stone", fallback_rgb=(0.38, 0.40, 0.40)),
         "stone": pick("bank_noble_stone:stoneTrim", "jiangnan_grey_brick:stoneTrim", "stone_cap", "curb_stone", fallback_rgb=(0.44, 0.45, 0.43)),
         "wood": pick("old_timber_shop:wood", "jiangnan_grey_brick:wood", "old_wood", "wood", fallback_rgb=(0.24, 0.15, 0.09)),
@@ -2741,7 +3278,57 @@ def _resolve_feature_materials(mats: dict[str, Any] | None) -> dict[str, Any]:
         "herb_green": palette["herb_green"],
         "cloth_crimson": palette["cloth_crimson"],
         "banner_tea": palette["banner_tea_cloth"],
+        "ancient_bark": palette["ancient_bark"],
+        "ancient_leaf_dark": palette["ancient_leaf_dark"],
+        "ancient_leaf_mid": palette["ancient_leaf_mid"],
+        "ancient_leaf_olive": palette["ancient_leaf_olive"],
     }
+
+
+def _add_carved_stone_lion(
+    stone_p: Any,
+    lx: float,
+    ly: float,
+    side_x: int,
+    scale: float,
+    fm: dict[str, Any],
+) -> None:
+    """可复用威严须弥座蹲踞青石狮（供古城门与府邸宅门楼共用，面朝局部 -Y）。"""
+    s = float(scale)
+    # 三级带线脚须弥青石狮座（底座 + 束腰 + 莲瓣台面）
+    stone_p.box((lx, ly, 0.18 * s), (0.96 * s, 1.06 * s, 0.36 * s), fm["plinth"])
+    stone_p.box((lx, ly, 0.42 * s), (0.84 * s, 0.94 * s, 0.14 * s), fm["stone"])
+    stone_p.box((lx, ly, 0.62 * s), (0.74 * s, 0.84 * s, 0.28 * s), fm["plinth"])
+    stone_p.box((lx, ly, 0.80 * s), (0.86 * s, 0.96 * s, 0.11 * s), fm["stone"])
+
+    # 蹲踞石狮主体（饱满分段造型：后臀、昂胸、粗壮前肢、阔口狮首、卷曲狮鬃与绣球）
+    zb = 0.855 * s
+    # 后臀与蜷腿
+    stone_p.box((lx, ly + 0.16 * s, zb + 0.24 * s), (0.48 * s, 0.46 * s, 0.46 * s), fm["lion_stone"])
+    for sx_h in (-1, 1):
+        stone_p.box((lx + sx_h * 0.22 * s, ly + 0.14 * s, zb + 0.16 * s), (0.14 * s, 0.38 * s, 0.30 * s), fm["stone"])
+    # 昂胸与肩胛
+    stone_p.box((lx, ly - 0.06 * s, zb + 0.48 * s), (0.52 * s, 0.44 * s, 0.54 * s), fm["lion_stone"])
+    # 狮首、阔吻与双耳
+    stone_p.box((lx, ly - 0.16 * s, zb + 0.84 * s), (0.40 * s, 0.40 * s, 0.36 * s), fm["lion_stone"])
+    stone_p.box((lx, ly - 0.30 * s, zb + 0.78 * s), (0.28 * s, 0.16 * s, 0.18 * s), fm["stone"])
+    # 卷曲厚重鬃毛（包裹颈背与耳侧）
+    stone_p.box((lx, ly - 0.02 * s, zb + 0.82 * s), (0.52 * s, 0.30 * s, 0.46 * s), fm["stone"])
+    stone_p.box((lx, ly - 0.08 * s, zb + 1.04 * s), (0.38 * s, 0.28 * s, 0.14 * s), fm["stone"])
+    # 挺立双前爪
+    for px_l in (-0.16 * s, 0.16 * s):
+        stone_p.box((lx + px_l, ly - 0.26 * s, zb + 0.26 * s), (0.14 * s, 0.18 * s, 0.50 * s), fm["lion_stone"])
+        stone_p.box((lx + px_l, ly - 0.31 * s, zb + 0.06 * s), (0.15 * s, 0.14 * s, 0.12 * s), fm["stone"])
+    # 脚踏绣球
+    _add_turned(
+        stone_p,
+        lx - side_x * 0.14 * s,
+        ly - 0.30 * s,
+        zb + 0.02 * s,
+        [(0.0, 0.04 * s), (0.07 * s, 0.12 * s), (0.14 * s, 0.13 * s), (0.20 * s, 0.09 * s), (0.23 * s, 0.02 * s)],
+        fm["stone"],
+        sides=10,
+    )
 
 
 def _add_hanging_lantern_with_light(
@@ -2837,47 +3424,107 @@ def assemble_city_feature(
         gate_h = ctx["gateHeightM"]
         with_lions = ctx["withLions"]
         with_notice = ctx["withNoticeBoard"]
+        has_tower = ctx["hasTower"]
+        with_buttresses = ctx["withButtresses"]
+        buttress_out = ctx["buttressOut"]
+        buttress_w = ctx["buttressW"]
+        lion_scale = ctx["lionScale"]
+        wall_mat_style = ctx["wallMaterialStyle"]
+
+        use_fortress_mat = (
+            wall_mat_style == "fortress_block"
+            or (wall_mat_style == "auto" and (wall_len >= 22.0 or wall_h >= 5.5))
+        )
+        wall_mat = fm["fortress_wall"] if use_fortress_mat else fm["wall"]
+        inner_mat = fm["gate_interior"] if use_fortress_mat else fm["stone"]
 
         half_len = wall_len * 0.5
         half_d = wall_d * 0.5
         half_gate = gate_w * 0.5
-        top_half_d = max(1.2, half_d - 0.28)  # 城墙收分梯形截面
+        batter = 0.44 if wall_h >= 5.5 else 0.28
+        top_half_d = max(1.25, half_d - batter)  # 古城墙收分梯形截面
 
-        # 1) 左右厚重青砖收分城墙 + 底部青石条基 + 顶面青石压沿
+        # 1) 左右厚重青砖收分城墙 + 两级青石条基 + 顶缘双层挑石压沿
         for side_x in (-1, 1):
             x_in = side_x * half_gate
             x_out = side_x * half_len
             xa, xb = min(x_in, x_out), max(x_in, x_out)
-            bot_ring = [(xa, -half_d, -0.06), (xb, -half_d, -0.06), (xb, half_d, -0.06), (xa, half_d, -0.06)]
+            bot_ring = [(xa, -half_d, -0.08), (xb, -half_d, -0.08), (xb, half_d, -0.08), (xa, half_d, -0.08)]
             top_ring = [(xa, -top_half_d, wall_h), (xb, -top_half_d, wall_h), (xb, top_half_d, wall_h), (xa, top_half_d, wall_h)]
-            wall_p.loft([bot_ring, top_ring], fm["wall"], caps=True)
-            # 青石勒脚
-            stone_p.box((0.5 * (xa + xb), 0.0, 0.38), (xb - xa + 0.08, wall_d + 0.14, 0.80), fm["plinth"])
-            # 顶缘挑出青石压沿
-            stone_p.box((0.5 * (xa + xb), 0.0, wall_h - 0.06), (xb - xa + 0.10, top_half_d * 2.0 + 0.22, 0.16), fm["stone"])
+            wall_p.loft([bot_ring, top_ring], wall_mat, caps=True)
+            # 两级厚重青石基脚（底部外拓防冲刷）
+            stone_p.box((0.5 * (xa + xb), 0.0, 0.24), (xb - xa + 0.12, wall_d + 0.24, 0.52), fm["plinth"])
+            stone_p.box((0.5 * (xa + xb), 0.0, 0.64), (xb - xa + 0.08, wall_d + 0.12, 0.36), fm["stone"])
+            # 顶缘双层外挑青石线脚压沿
+            stone_p.box((0.5 * (xa + xb), 0.0, wall_h - 0.22), (xb - xa + 0.10, top_half_d * 2.0 + 0.18, 0.14), fm["plinth"])
+            stone_p.box((0.5 * (xa + xb), 0.0, wall_h - 0.06), (xb - xa + 0.12, top_half_d * 2.0 + 0.34, 0.18), fm["stone"])
 
-        # 2) 中央真半圆石拱券城门洞（门洞全通透，内壁+铺地+拱券石圈清晰立体）
+            # 城门两侧外凸厚重收分门墩（对标 A01-v1 门洞两侧巨型石壁突墩）
+            if with_buttresses:
+                bx0 = side_x * half_gate
+                bx1 = side_x * min(half_len, half_gate + buttress_w)
+                bxa, bxb = min(bx0, bx1), max(bx0, bx1)
+                bf_bot = -half_d - buttress_out
+                bf_top = -top_half_d - buttress_out * 0.72
+                bb_ring = [(bxa, bf_bot, -0.08), (bxb, bf_bot, -0.08), (bxb, -half_d + 0.20, -0.08), (bxa, -half_d + 0.20, -0.08)]
+                bt_ring = [(bxa, bf_top, wall_h + 0.06), (bxb, bf_top, wall_h + 0.06), (bxb, -top_half_d + 0.20, wall_h + 0.06), (bxa, -top_half_d + 0.20, wall_h + 0.06)]
+                wall_p.loft([bb_ring, bt_ring], wall_mat, caps=True)
+                stone_p.box((0.5 * (bxa + bxb), 0.5 * (bf_bot - half_d), 0.32), (bxb - bxa + 0.10, buttress_out + 0.26, 0.68), fm["plinth"])
+                stone_p.box((0.5 * (bxa + bxb), 0.5 * (bf_top - top_half_d), wall_h + 0.04), (bxb - bxa + 0.16, buttress_out * 0.85 + 0.26, 0.20), fm["stone"])
+
+            # 长城墙周期性微凸收分马面壁柱（打破超长墙面单调感）
+            span_wing = abs(x_out - x_in)
+            if span_wing >= 10.0:
+                offset_start = (buttress_w + 5.2) if with_buttresses else 5.8
+                cur_d = offset_start
+                while cur_d < span_wing - 1.5:
+                    px = side_x * (half_gate + cur_d)
+                    pw_m = 1.65
+                    p_bot = [
+                        (px - pw_m * 0.5, -half_d - 0.24, -0.06),
+                        (px + pw_m * 0.5, -half_d - 0.24, -0.06),
+                        (px + pw_m * 0.5, -half_d + 0.12, -0.06),
+                        (px - pw_m * 0.5, -half_d + 0.12, -0.06),
+                    ]
+                    p_top = [
+                        (px - pw_m * 0.44, -top_half_d - 0.16, wall_h),
+                        (px + pw_m * 0.44, -top_half_d - 0.16, wall_h),
+                        (px + pw_m * 0.44, -top_half_d + 0.12, wall_h),
+                        (px - pw_m * 0.44, -top_half_d + 0.12, wall_h),
+                    ]
+                    wall_p.loft([p_bot, p_top], wall_mat, caps=True)
+                    cur_d += 7.4
+
+        # 2) 中央真半圆双层石拱券城门洞（门洞全通透、深暗幽邃、拱券立体，主街青石与车辙无缝贯通门洞）
         arch_r = half_gate
-        z_spring = max(1.15, gate_h - arch_r * 0.68)
+        z_spring = max(1.35, gate_h - arch_r * 0.72)
         arch_cz = gate_h - arch_r
-        arch_segs = 18
-        arch_thick = 0.42
-        # 门洞青石铺地（薄板贴地，绝不阻挡）
-        stone_p.box((0.0, 0.0, 0.015), (gate_w + 0.20, wall_d + 0.40, 0.04), fm["plinth"])
-        # 门洞直墙内衬（两侧到起拱线）
+        arch_segs = 22
+        arch_thick = 0.48
+        y_arch_front = -half_d - buttress_out
+        if not use_fortress_mat:
+            # 仅旧版小型箭楼城门保留独立门垫板；大型古城门让青石大街与双车辙无缝穿入城门洞！
+            stone_p.box((0.0, -buttress_out * 0.35, 0.012), (gate_w + 0.24, wall_d + buttress_out + 0.40, 0.03), fm["plinth"])
+        # 门洞直墙内衬（深暗内壁，营造幽邃洞深）+ 敞开贴壁的重木铜钉城门扇
         for side_x in (-1, 1):
-            stone_p.box((side_x * (half_gate + 0.14), 0.0, z_spring * 0.5), (0.30, wall_d + 0.04, z_spring), fm["stone"])
-            # 敞开并紧贴内壁的重木铜钉城门扇（不挡 4.6m 净宽）
-            wood_p.box((side_x * (half_gate - 0.10), 0.25, gate_h * 0.40), (0.14, 1.85, gate_h * 0.78), fm["accent"])
+            stone_p.box(
+                (side_x * (half_gate + 0.14), -buttress_out * 0.45, z_spring * 0.5),
+                (0.30, wall_d + buttress_out + 0.04, z_spring),
+                inner_mat,
+            )
+            # 外口石门框条石
+            stone_p.box((side_x * (half_gate + 0.18), y_arch_front + 0.18, z_spring * 0.5), (0.38, 0.42, z_spring), fm["stone"])
+            # 敞开并紧贴内壁深处的重木铜钉城门扇（绝不侵占 4.6m 净宽）
+            wood_p.box((side_x * (half_gate - 0.11), 0.55, gate_h * 0.42), (0.15, 2.05, gate_h * 0.80), fm["accent"])
             for rz_i in range(4):
                 for ry_i in range(4):
                     detail_p.box(
-                        (side_x * (half_gate - 0.18), -0.45 + ry_i * 0.46, 0.48 + rz_i * 0.62),
-                        (0.04, 0.05, 0.05),
+                        (side_x * (half_gate - 0.20), -0.18 + ry_i * 0.48, 0.52 + rz_i * 0.68),
+                        (0.04, 0.055, 0.055),
                         fm["brass"],
                     )
-        # 多段真半圆石拱券石块（voussoirs）+ 拱上实墙（仅在拱顶之上填满至 wall_h）
-        sin_min = max(-0.2, min(0.65, (z_spring - arch_cz) / max(0.2, arch_r)))
+        # 多段真半圆石拱券石块（外圈精雕券脸石 + 深暗筒形内拱顶）+ 拱上实墙
+        sin_min = max(-0.22, min(0.68, (z_spring - arch_cz) / max(0.2, arch_r)))
         a_start = math.asin(sin_min)
         a_end = pi - a_start
         for i in range(arch_segs):
@@ -2886,178 +3533,170 @@ def assemble_city_feature(
             am = 0.5 * (a0 + a1)
             r_in = arch_r
             r_out = arch_r + arch_thick
-            pts_f = [
-                (r_in * cos(a0), -half_d - 0.04, arch_cz + r_in * sin(a0)),
-                (r_out * cos(a0), -half_d - 0.04, arch_cz + r_out * sin(a0)),
-                (r_out * cos(a1), -half_d - 0.04, arch_cz + r_out * sin(a1)),
-                (r_in * cos(a1), -half_d - 0.04, arch_cz + r_in * sin(a1)),
+            # 外口精雕双层交错券脸石（前缘清晰立体）
+            f_y0 = y_arch_front - 0.05
+            f_y1 = y_arch_front + 0.56
+            pts_f0 = [
+                (r_in * cos(a0), f_y0, arch_cz + r_in * sin(a0)),
+                (r_out * cos(a0), f_y0, arch_cz + r_out * sin(a0)),
+                (r_out * cos(a1), f_y0, arch_cz + r_out * sin(a1)),
+                (r_in * cos(a1), f_y0, arch_cz + r_in * sin(a1)),
             ]
-            pts_b = [(p[0], half_d + 0.04, p[2]) for p in pts_f]
-            stone_p.loft([pts_f, pts_b], fm["stone"] if i % 2 == 0 else fm["plinth"], caps=True)
+            pts_f1 = [(p[0], f_y1, p[2]) for p in pts_f0]
+            stone_p.loft([pts_f0, pts_f1], fm["stone"] if i % 2 == 0 else fm["plinth"], caps=True)
 
-            # 拱背到城墙顶面之间的过梁填墙（绝不落入拱洞）
+            # 深暗筒形拱洞内顶（从券脸石后延至城墙北口）
+            pts_in0 = [(p[0], f_y1 - 0.04, p[2]) for p in pts_f0]
+            pts_in1 = [(p[0], half_d + 0.04, p[2]) for p in pts_f0]
+            stone_p.loft([pts_in0, pts_in1], inner_mat, caps=True)
+
+            # 拱背到城墙顶面之间的实墙（自然随门墩/墙体收分，绝不落入拱洞）
             x0, x1 = r_out * cos(a1), r_out * cos(a0)
             xm = 0.5 * (x0 + x1)
             z_arch_out = arch_cz + r_out * sin(am) - 0.06
             if wall_h > z_arch_out + 0.04:
                 h_fill = wall_h - z_arch_out
                 seg_w = max(0.24, abs(x0 - x1) + 0.08)
-                wall_p.box((xm, 0.0, z_arch_out + h_fill * 0.5), (seg_w, top_half_d * 2.0 + 0.14, h_fill), fm["wall"])
+                y_fill_f = -top_half_d - (buttress_out * 0.72 if with_buttresses else 0.0)
+                y_fill_b = top_half_d
+                wall_p.box(
+                    (xm, 0.5 * (y_fill_f + y_fill_b), z_arch_out + h_fill * 0.5),
+                    (seg_w, (y_fill_b - y_fill_f) + 0.14, h_fill),
+                    wall_mat,
+                )
 
-        # 门洞上方顶面通长石板
-        stone_p.box((0.0, 0.0, wall_h - 0.06), (gate_w + 0.40, top_half_d * 2.0 + 0.22, 0.16), fm["stone"])
+        # 门洞上方顶面通长石板与双层挑檐线脚
+        y_cap_f = -top_half_d - (buttress_out * 0.72 if with_buttresses else 0.0)
+        y_cap_b = top_half_d
+        stone_p.box((0.0, 0.5 * (y_cap_f + y_cap_b), wall_h - 0.22), (gate_w + 0.44, (y_cap_b - y_cap_f) + 0.22, 0.14), fm["plinth"])
+        stone_p.box((0.0, 0.5 * (y_cap_f + y_cap_b), wall_h - 0.05), (gate_w + 0.48, (y_cap_b - y_cap_f) + 0.36, 0.18), fm["stone"])
 
-        # 3) 城墙顶部垛口女墙（南侧带箭垛，北侧矮宇墙）
-        merlon_step = 1.35
+        # 3) 城墙顶部垛口女墙（南侧带厚重箭垛，北侧矮宇墙）
+        merlon_step = 1.48 if wall_len >= 22.0 else 1.35
         n_merlons = max(6, int(wall_len / merlon_step))
+        m_cell = wall_len / n_merlons
         for im in range(n_merlons):
-            mx = -half_len + (im + 0.5) * (wall_len / n_merlons)
+            mx = -half_len + (im + 0.5) * m_cell
+            in_gate_zone = with_buttresses and abs(mx) <= (half_gate + buttress_w)
+            my_parapet = (-top_half_d - buttress_out * 0.72 + 0.20) if in_gate_zone else (-top_half_d + 0.20)
             # 女墙底座连续条
-            wall_p.box((mx, -top_half_d + 0.18, wall_h + 0.22), (wall_len / n_merlons + 0.02, 0.34, 0.44), fm["wall"])
+            wall_p.box((mx, my_parapet, wall_h + 0.24), (m_cell + 0.03, 0.40, 0.48), wall_mat)
             # 凸起垛口 + 青石压帽
-            wall_p.box((mx, -top_half_d + 0.18, wall_h + 0.64), (0.76, 0.34, 0.46), fm["wall"])
-            stone_p.box((mx, -top_half_d + 0.18, wall_h + 0.90), (0.84, 0.40, 0.08), fm["stone"])
+            wall_p.box((mx, my_parapet, wall_h + 0.70), (m_cell * 0.58, 0.40, 0.50), wall_mat)
+            stone_p.box((mx, my_parapet, wall_h + 0.99), (m_cell * 0.64, 0.48, 0.10), fm["stone"])
         # 北侧宇墙
-        wall_p.box((0.0, top_half_d - 0.16, wall_h + 0.42), (wall_len, 0.30, 0.84), fm["wall"])
-        stone_p.box((0.0, top_half_d - 0.16, wall_h + 0.86), (wall_len + 0.08, 0.36, 0.08), fm["stone"])
+        wall_p.box((0.0, top_half_d - 0.18, wall_h + 0.44), (wall_len, 0.34, 0.88), wall_mat)
+        stone_p.box((0.0, top_half_d - 0.18, wall_h + 0.91), (wall_len + 0.08, 0.40, 0.10), fm["stone"])
 
-        # 4) 门洞上方重檐歇山飞檐箭楼（严格控总高 <= 11.4m）
-        tower_w = min(wall_len - 3.6, max(gate_w + 4.4, 9.2))
-        tower_hx = tower_w * 0.5
-        tower_hy = top_half_d - 0.08
-        t_plinth_h = ctx["towerPlinthH"]
-        t_low_h = ctx["towerLowerH"]
-        t_up_h = ctx["towerUpperH"]
-        t_ridge_rise = ctx["towerRidgeRise"]
+        # 4) 可选门洞上方重檐歇山飞檐箭楼（hasTower=True 时生成，严格控总高 <= 11.4m）
+        if has_tower:
+            tower_w = min(wall_len - 3.6, max(gate_w + 4.4, 9.2))
+            tower_hx = tower_w * 0.5
+            tower_hy = top_half_d - 0.08
+            t_plinth_h = ctx["towerPlinthH"]
+            t_low_h = ctx["towerLowerH"]
+            t_up_h = ctx["towerUpperH"]
+            t_ridge_rise = ctx["towerRidgeRise"]
 
-        z_t0 = wall_h
-        z_t1 = z_t0 + t_plinth_h
-        z_t2 = z_t1 + t_low_h
-        z_t3 = z_t2 + t_up_h
-        z_ridge = z_t3 + t_ridge_rise
+            z_t0 = wall_h
+            z_t1 = z_t0 + t_plinth_h
+            z_t2 = z_t1 + t_low_h
+            z_t3 = z_t2 + t_up_h
+            z_ridge = z_t3 + t_ridge_rise
 
-        # 城楼须弥石台基
-        stone_p.box((0.0, 0.0, z_t0 + t_plinth_h * 0.5), (tower_w + 0.55, tower_hy * 2.0 + 0.45, t_plinth_h), fm["plinth"])
-        # 一层朱漆大柱网与殿身墙
-        t_bays = 4
-        t_bay_w = tower_w / t_bays
-        t_col_xs = [-tower_hx + i * t_bay_w for i in range(t_bays + 1)]
-        wall_p.box((0.0, 0.10, z_t1 + t_low_h * 0.5), (tower_w - 0.55, tower_hy * 1.55, t_low_h), fm["wall_dark"])
-        for cx in t_col_xs:
-            for sy in (-1, 1):
-                wood_p.rod((cx, sy * (tower_hy - 0.08), z_t1), (cx, sy * (tower_hy - 0.08), z_t2), 0.13, fm["accent"], sides=10)
-        wood_p.box((0.0, -tower_hy + 0.08, z_t2 - 0.16), (tower_w + 0.36, 0.24, 0.26), fm["accent"])
-        # 城楼一层箭窗与红木栏杆
-        for i in range(t_bays):
-            wx = -tower_hx + (i + 0.5) * t_bay_w
-            wood_p.box((wx, -tower_hy + 0.38, z_t1 + t_low_h * 0.55), (t_bay_w * 0.56, 0.12, t_low_h * 0.48), fm["accent"])
-            detail_p.box((wx, -tower_hy + 0.42, z_t1 + t_low_h * 0.55), (t_bay_w * 0.44, 0.04, t_low_h * 0.36), fm["paper"])
+            stone_p.box((0.0, 0.0, z_t0 + t_plinth_h * 0.5), (tower_w + 0.55, tower_hy * 2.0 + 0.45, t_plinth_h), fm["plinth"])
+            t_bays = 4
+            t_bay_w = tower_w / t_bays
+            t_col_xs = [-tower_hx + i * t_bay_w for i in range(t_bays + 1)]
+            wall_p.box((0.0, 0.10, z_t1 + t_low_h * 0.5), (tower_w - 0.55, tower_hy * 1.55, t_low_h), fm["wall_dark"])
+            for cx in t_col_xs:
+                for sy in (-1, 1):
+                    wood_p.rod((cx, sy * (tower_hy - 0.08), z_t1), (cx, sy * (tower_hy - 0.08), z_t2), 0.13, fm["accent"], sides=10)
+            wood_p.box((0.0, -tower_hy + 0.08, z_t2 - 0.16), (tower_w + 0.36, 0.24, 0.26), fm["accent"])
+            for i in range(t_bays):
+                wx = -tower_hx + (i + 0.5) * t_bay_w
+                wood_p.box((wx, -tower_hy + 0.38, z_t1 + t_low_h * 0.55), (t_bay_w * 0.56, 0.12, t_low_h * 0.48), fm["accent"])
+                detail_p.box((wx, -tower_hy + 0.42, z_t1 + t_low_h * 0.55), (t_bay_w * 0.44, 0.04, t_low_h * 0.36), fm["paper"])
 
-        # 重檐腰檐（环绕前侧与左右侧）
-        _build_waist_double_eave(
-            roof_p,
-            wood_p,
-            z_top=z_t2 + 0.04,
-            hx=tower_hx,
-            hy=tower_hy,
-            proj=0.88,
-            mat_tile=fm["tile"],
-            mat_tile_dark=fm["tile_dark"],
-            mat_cap=fm["stone"],
-            mat_wood=fm["wood"],
-            rng=local_rng,
-        )
+            _build_waist_double_eave(
+                roof_p,
+                wood_p,
+                z_top=z_t2 + 0.04,
+                hx=tower_hx,
+                hy=tower_hy,
+                proj=0.88,
+                mat_tile=fm["tile"],
+                mat_tile_dark=fm["tile_dark"],
+                mat_cap=fm["stone"],
+                mat_wood=fm["wood"],
+                rng=local_rng,
+            )
 
-        # 二层退台箭楼身 + 雕花格窗
-        u_hx = tower_hx - 0.42
-        u_hy = tower_hy - 0.24
-        wall_p.box((0.0, 0.0, z_t2 + t_up_h * 0.5), (u_hx * 2.0, u_hy * 2.0, t_up_h), fm["wall_dark"])
-        for i in range(t_bays + 1):
-            ux = -u_hx + i * (u_hx * 2.0 / t_bays)
-            wood_p.rod((ux, -u_hy - 0.02, z_t2), (ux, -u_hy - 0.02, z_t3), 0.10, fm["accent"], sides=8)
-        for i in range(t_bays):
-            ux = -u_hx + (i + 0.5) * (u_hx * 2.0 / t_bays)
-            wood_p.box((ux, -u_hy - 0.03, z_t2 + t_up_h * 0.52), (t_bay_w * 0.52, 0.09, t_up_h * 0.60), fm["accent"])
-            detail_p.box((ux, -u_hy - 0.01, z_t2 + t_up_h * 0.52), (t_bay_w * 0.40, 0.04, t_up_h * 0.46), fm["paper"])
-        wood_p.box((0.0, -u_hy - 0.03, z_t3 - 0.11), (u_hx * 2.0 + 0.30, 0.20, 0.20), fm["accent"])
+            u_hx = tower_hx - 0.42
+            u_hy = tower_hy - 0.24
+            wall_p.box((0.0, 0.0, z_t2 + t_up_h * 0.5), (u_hx * 2.0, u_hy * 2.0, t_up_h), fm["wall_dark"])
+            for i in range(t_bays + 1):
+                ux = -u_hx + i * (u_hx * 2.0 / t_bays)
+                wood_p.rod((ux, -u_hy - 0.02, z_t2), (ux, -u_hy - 0.02, z_t3), 0.10, fm["accent"], sides=8)
+            for i in range(t_bays):
+                ux = -u_hx + (i + 0.5) * (u_hx * 2.0 / t_bays)
+                wood_p.box((ux, -u_hy - 0.03, z_t2 + t_up_h * 0.52), (t_bay_w * 0.52, 0.09, t_up_h * 0.60), fm["accent"])
+                detail_p.box((ux, -u_hy - 0.01, z_t2 + t_up_h * 0.52), (t_bay_w * 0.40, 0.04, t_up_h * 0.46), fm["paper"])
+            wood_p.box((0.0, -u_hy - 0.03, z_t3 - 0.11), (u_hx * 2.0 + 0.30, 0.20, 0.20), fm["accent"])
 
-        # 顶层歇山飞檐大顶
-        _build_curved_tile_roof(
-            roof_p,
-            wood_p,
-            z_eave_base=z_t3,
-            ridge_z=z_ridge,
-            eave_x=u_hx + 1.05,
-            eave_y=u_hy + 0.96,
-            wall_hx=u_hx,
-            wall_hy=u_hy,
-            style="xieshan",
-            corner_lift=0.36,
-            tile_pitch=0.19,
-            mat_tile=fm["tile"],
-            mat_tile_dark=fm["tile_dark"],
-            mat_cap=fm["stone"],
-            mat_wood=fm["wood"],
-            rng=local_rng,
-        )
+            _build_curved_tile_roof(
+                roof_p,
+                wood_p,
+                z_eave_base=z_t3,
+                ridge_z=z_ridge,
+                eave_x=u_hx + 1.05,
+                eave_y=u_hy + 0.96,
+                wall_hx=u_hx,
+                wall_hy=u_hy,
+                style="xieshan",
+                corner_lift=0.36,
+                tile_pitch=0.19,
+                mat_tile=fm["tile"],
+                mat_tile_dark=fm["tile_dark"],
+                mat_cap=fm["stone"],
+                mat_wood=fm["wood"],
+                rng=local_rng,
+            )
 
-        # 暗金城楼大匾额（面向 -Y，位于腰檐正中下方）
-        pq_y = -tower_hy - 0.14
-        pq_z = z_t2 - 0.52
-        pq_tilt = math.radians(-10.0)
-        detail_p.box((0.0, pq_y, pq_z), (2.45, 0.10, 0.78), fm["plaque"], rot_euler=(pq_tilt, 0.0, 0.0))
-        detail_p.box((0.0, pq_y - 0.02, pq_z + 0.39), (2.56, 0.13, 0.07), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
-        detail_p.box((0.0, pq_y - 0.02, pq_z - 0.39), (2.56, 0.13, 0.07), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
-        for sx_p in (-1, 1):
-            detail_p.box((sx_p * 1.25, pq_y - 0.02, pq_z), (0.07, 0.13, 0.84), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
-        for gi in range(3):
-            detail_p.box(((gi - 1) * 0.62, pq_y - 0.06, pq_z), (0.34, 0.03, 0.38), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
+            pq_y = -tower_hy - 0.14
+            pq_z = z_t2 - 0.52
+            pq_tilt = math.radians(-10.0)
+            detail_p.box((0.0, pq_y, pq_z), (2.45, 0.10, 0.78), fm["plaque"], rot_euler=(pq_tilt, 0.0, 0.0))
+            detail_p.box((0.0, pq_y - 0.02, pq_z + 0.39), (2.56, 0.13, 0.07), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
+            detail_p.box((0.0, pq_y - 0.02, pq_z - 0.39), (2.56, 0.13, 0.07), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
+            for sx_p in (-1, 1):
+                detail_p.box((sx_p * 1.25, pq_y - 0.02, pq_z), (0.07, 0.13, 0.84), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
+            for gi in range(3):
+                detail_p.box(((gi - 1) * 0.62, pq_y - 0.06, pq_z), (0.34, 0.03, 0.38), fm["gold"], rot_euler=(pq_tilt, 0.0, 0.0))
 
-        # 5) 门洞两侧威严青石狮座与精雕抽象石狮
+        # 5) 门洞两侧威严青石狮座与精雕蹲踞石狮（复用 _add_carved_stone_lion）
         if with_lions:
             lion_cx = ctx["lionCx"]
             lion_cy = ctx["lionCy"]
             for side_x in (-1, 1):
-                lx = side_x * lion_cx
-                # 两级须弥石狮座
-                stone_p.box((lx, lion_cy, 0.22), (0.88, 0.98, 0.44), fm["plinth"])
-                stone_p.box((lx, lion_cy, 0.58), (0.72, 0.82, 0.30), fm["stone"])
-                stone_p.box((lx, lion_cy, 0.78), (0.80, 0.90, 0.10), fm["plinth"])
-                # 抽象蹲踞石狮（臀躯、昂胸、双前爪、狮首与鬃毛、脚踏绣球）
-                zb = 0.83
-                stone_p.box((lx, lion_cy + 0.14, zb + 0.22), (0.44, 0.42, 0.42), fm["lion_stone"])
-                stone_p.box((lx, lion_cy - 0.06, zb + 0.46), (0.48, 0.40, 0.50), fm["lion_stone"])
-                stone_p.box((lx, lion_cy - 0.14, zb + 0.80), (0.38, 0.36, 0.34), fm["lion_stone"])
-                stone_p.box((lx, lion_cy - 0.02, zb + 0.78), (0.46, 0.24, 0.42), fm["stone"])  # 鬃毛
-                for px_l in (-0.15, 0.15):
-                    stone_p.box((lx + px_l, lion_cy - 0.24, zb + 0.24), (0.13, 0.16, 0.46), fm["lion_stone"])
-                _add_turned(
-                    stone_p,
-                    lx - side_x * 0.14,
-                    lion_cy - 0.28,
-                    zb + 0.02,
-                    [(0.0, 0.04), (0.06, 0.11), (0.12, 0.12), (0.18, 0.08), (0.21, 0.02)],
-                    fm["stone"],
-                    sides=10,
-                )
+                _add_carved_stone_lion(stone_p, side_x * lion_cx, lion_cy, side_x, lion_scale, fm)
 
         # 6) 城墙旧木官府告示榜
         if with_notice:
             nb_x = min(half_len - 1.4, half_gate + 2.8)
-            nb_y = -half_d - 0.18
+            nb_y = -half_d - buttress_out - 0.18
             wood_p.box((nb_x, nb_y, 1.38), (1.72, 0.12, 1.24), fm["wood"])
             detail_p.box((nb_x, nb_y - 0.06, 1.38), (1.50, 0.03, 1.02), fm["plaque"])
             for ni in (-0.42, 0.02, 0.44):
                 detail_p.box((nb_x + ni, nb_y - 0.08, 1.40 + (0.05 if ni == 0.02 else -0.02)), (0.32, 0.02, 0.48), fm["notice_paper"])
             for sx_n in (-0.82, 0.82):
                 wood_p.rod((nb_x + sx_n, nb_y, 0.0), (nb_x + sx_n, nb_y, 2.22), 0.055, fm["accent"], sides=6)
-            # 榜顶小黛瓦挡雨檐
             roof_p.box((nb_x, nb_y - 0.08, 2.22), (2.02, 0.56, 0.10), fm["tile"], rot_euler=(math.radians(16.0), 0.0, 0.0))
 
-        # 7) 门洞两侧挂灯支架与大红灯笼 + 暖点光
+        # 7) 门洞两侧挂灯支架与大红灯笼 + 暖点光（受 withLanterns 控制）
         for l_idx, anchor in enumerate(meta["lanternAnchors"]):
             lx, ly, lz = anchor["_localPos"]
-            wood_p.rod((lx, -half_d, lz + 0.42), (lx, ly, lz + 0.42), 0.026, fm["iron"], sides=6)
+            wood_p.rod((lx, y_arch_front, lz + 0.42), (lx, ly, lz + 0.42), 0.026, fm["iron"], sides=6)
             _add_hanging_lantern_with_light(
                 col, wood_p, detail_p, xf,
                 instance_id=iid, l_idx=l_idx, lx=lx, ly=ly, lz=lz, hang_top_z=lz + 0.42,
@@ -3255,70 +3894,319 @@ def assemble_city_feature(
         thick_m = ctx["thicknessM"]
         h = ctx["heightM"]
         gate_w = ctx["gateWidthM"]
+        gate_cx = ctx["gateCx"]
+        gate_proj = ctx["gateProjFront"]
+        wall_style = ctx["style"]
+        gate_roof_style = ctx["gateRoofStyle"]
+        with_lions = ctx["withLions"]
+        with_end_piers = ctx["withEndPiers"]
+        pier_w = ctx["pierW"]
+        pier_d = ctx["pierD"]
         hl = length_m * 0.5
+
+        is_vermilion = wall_style == "vermilion_mansion"
+        body_mat = fm["vermilion_wall"] if is_vermilion else fm["wall"]
+        pillar_mat = fm["fortress_wall"] if is_vermilion else fm["wall"]
 
         def build_wall_segment(x0: float, x1: float) -> None:
             seg_len = x1 - x0
-            if seg_len <= 0.1:
+            if seg_len <= 0.12:
                 return
             cx = 0.5 * (x0 + x1)
-            # 青石勒脚 + 青砖墙身 + 顶部挑檐线脚
-            stone_p.box((cx, 0.0, 0.28), (seg_len + 0.04, thick_m + 0.12, 0.60), fm["plinth"])
-            wall_p.box((cx, 0.0, h * 0.5), (seg_len, thick_m, h), fm["wall"])
-            stone_p.box((cx, 0.0, h - 0.05), (seg_len + 0.08, thick_m + 0.18, 0.12), fm["stone"])
-            # 周期性墙柱
-            n_pil = max(2, int(seg_len / 3.2) + 1)
+            # 青石勒脚 + 墙身（朱红斑驳灰泥或江南青砖）+ 顶部挑檐线脚
+            dado_h = 0.68 if is_vermilion else 0.60
+            stone_p.box((cx, 0.0, dado_h * 0.48), (seg_len + 0.04, thick_m + 0.14, dado_h), fm["plinth"])
+            stone_p.box((cx, 0.0, dado_h + 0.03), (seg_len + 0.08, thick_m + 0.20, 0.08), fm["stone"])
+            wall_p.box((cx, 0.0, h * 0.5), (seg_len, thick_m, h), body_mat)
+            stone_p.box((cx, 0.0, h - 0.06), (seg_len + 0.10, thick_m + 0.22, 0.14), fm["stone"])
+            # 周期性砖石墙柱（分隔朱红墙面形成传统古建韵律）
+            n_pil = max(2, int(seg_len / 3.4) + 1)
             for ip in range(n_pil):
-                px = x0 + 0.16 + ip * ((seg_len - 0.32) / max(1, n_pil - 1))
-                wall_p.box((px, 0.0, h * 0.5), (0.28, thick_m + 0.12, h), fm["wall"])
-                stone_p.box((px, 0.0, 0.28), (0.34, thick_m + 0.18, 0.60), fm["stone"])
-            # 双坡黛瓦压顶脊
-            coping_w = thick_m * 0.5 + 0.24
+                px = x0 + 0.18 + ip * ((seg_len - 0.36) / max(1, n_pil - 1))
+                wall_p.box((px, 0.0, h * 0.5), (0.30, thick_m + 0.12, h), pillar_mat)
+                stone_p.box((px, 0.0, dado_h * 0.5), (0.36, thick_m + 0.20, dado_h + 0.06), fm["stone"])
+            # 黛瓦压顶墙檐（朱红府邸院墙铺逐垄半圆筒瓦压顶脊，普通坊墙用双坡黛瓦）
+            coping_w = thick_m * 0.5 + 0.28
             for sy in (-1, 1):
                 roof_p.box(
                     (cx, sy * (coping_w * 0.48), h + 0.12),
-                    (seg_len + 0.14, coping_w, 0.09),
-                    fm["tile"],
-                    rot_euler=(sy * math.radians(-22.0), 0.0, 0.0),
+                    (seg_len + 0.16, coping_w, 0.09),
+                    fm["tile_dark"],
+                    rot_euler=(sy * math.radians(-24.0), 0.0, 0.0),
                 )
-            roof_p.box((cx, 0.0, h + 0.24), (seg_len + 0.18, 0.16, 0.16), fm["stone"])
+            if is_vermilion:
+                n_tiles = max(4, int(seg_len / 0.21))
+                for it in range(n_tiles + 1):
+                    tx = x0 + it * (seg_len / n_tiles)
+                    tmat = fm["tile"] if it % 2 == 0 else fm["tile_dark"]
+                    for sy in (-1, 1):
+                        roof_p.rod(
+                            (tx, sy * 0.05, h + 0.25),
+                            (tx, sy * (coping_w * 0.96), h + 0.04),
+                            0.052,
+                            tmat,
+                            sides=6,
+                        )
+            roof_p.box((cx, 0.0, h + 0.27), (seg_len + 0.20, 0.18, 0.18), fm["stone"])
+
+        def build_corner_pier(px: float) -> None:
+            """院墙两端青砖石砌高台角墩（带勒脚、退凹暗木门、顶缘青石望柱矮栏，对标 A01-v1）。"""
+            pier_h = h + 0.52
+            stone_p.box((px, 0.0, 0.36), (pier_w + 0.14, pier_d + 0.14, 0.72), fm["plinth"])
+            wall_p.box((px, 0.0, pier_h * 0.5), (pier_w, pier_d, pier_h), fm["fortress_wall"])
+            stone_p.box((px, 0.0, pier_h - 0.06), (pier_w + 0.22, pier_d + 0.22, 0.16), fm["stone"])
+            # 面向街道一侧的沉稳暗木侧门与青石门框
+            stone_p.box((px, -pier_d * 0.5 - 0.02, 1.12), (0.96, 0.12, 1.88), fm["stone"])
+            wood_p.box((px, -pier_d * 0.5 + 0.02, 1.10), (0.76, 0.08, 1.72), fm["wood"])
+            # 台顶青石矮栏与四角望柱
+            rail_hx = pier_w * 0.5 - 0.06
+            rail_hy = pier_d * 0.5 - 0.06
+            for sx_r in (-1, 1):
+                for sy_r in (-1, 1):
+                    stone_p.box((px + sx_r * rail_hx, sy_r * rail_hy, pier_h + 0.36), (0.18, 0.18, 0.68), fm["stone"])
+            for sy_r in (-1, 1):
+                stone_p.box((px, sy_r * rail_hy, pier_h + 0.30), (pier_w - 0.26, 0.10, 0.44), fm["plinth"])
+            for sx_r in (-1, 1):
+                stone_p.box((px + sx_r * rail_hx, 0.0, pier_h + 0.30), (0.10, pier_d - 0.26, 0.44), fm["plinth"])
+
+        left_bound = -hl + (pier_w if with_end_piers else 0.0)
+        right_bound = hl - (pier_w if with_end_piers else 0.0)
+        if with_end_piers:
+            build_corner_pier(-hl + pier_w * 0.5)
+            build_corner_pier(hl - pier_w * 0.5)
 
         if gate_w > 0.0:
             hg = gate_w * 0.5
-            build_wall_segment(-hl, -hg)
-            build_wall_segment(hg, hl)
-            # 简雅院门框、青石门槛、敞开木门扇与黛瓦门楼顶
-            stone_p.box((0.0, 0.0, 0.07), (gate_w + 0.20, thick_m + 0.16, 0.14), fm["stone"])
-            door_h = min(h - 0.25, 2.45)
-            wood_p.box((0.0, 0.0, door_h + 0.08), (gate_w + 0.34, thick_m + 0.16, 0.18), fm["accent"])
-            for side_x in (-1, 1):
-                wood_p.box((side_x * (hg + 0.08), 0.0, door_h * 0.5), (0.16, thick_m + 0.14, door_h), fm["accent"])
-                # 微敞开的旧木院门扇（贴门柱内翻不挡道）
-                wood_p.box(
-                    (side_x * (hg - 0.14), 0.32, door_h * 0.48),
-                    (0.10, min(0.85, gate_w * 0.36), door_h - 0.16),
-                    fm["wood"],
+            build_wall_segment(left_bound, gate_cx - hg)
+            build_wall_segment(gate_cx + hg, right_bound)
+
+            if gate_roof_style == "mansion_grand":
+                # 气派古宅大门楼（对标 A01-v1：朱漆圆门柱 + 3级青石踏步 + 铜环深木府门 + 重脊飞檐黛瓦顶）
+                y_pf = -thick_m * 0.5 - gate_proj
+                y_pb = thick_m * 0.5 + 0.22
+                door_h = min(h + 0.28, 3.05)
+                # 门楼两侧厚实青砖抱壁
+                for side_x in (-1, 1):
+                    bx_w = gate_cx + side_x * (hg + 0.26)
+                    wall_p.box((bx_w, 0.5 * (y_pf + y_pb), (h + 0.30) * 0.5), (0.48, y_pb - y_pf, h + 0.30), fm["fortress_wall"])
+                    # 门前朱漆大圆门柱 + 青石柱础
+                    cx_col = gate_cx + side_x * (hg + 0.14)
+                    stone_p.box((cx_col, y_pf + 0.08, 0.20), (0.44, 0.44, 0.40), fm["stone"])
+                    wood_p.rod((cx_col, y_pf + 0.08, 0.36), (cx_col, y_pf + 0.08, door_h + 0.36), 0.15, fm["accent"], sides=12)
+                    # 柱顶雀替雕饰
+                    wood_p.box((cx_col - side_x * 0.24, y_pf + 0.08, door_h + 0.12), (0.34, 0.14, 0.18), fm["accent"])
+                # 门楣厚重朱漆大额枋与平板枋
+                wood_p.box((gate_cx, y_pf + 0.08, door_h + 0.26), (gate_w + 0.88, 0.28, 0.32), fm["accent"])
+                wood_p.box((gate_cx, 0.0, door_h + 0.22), (gate_w + 0.42, thick_m + 0.18, 0.24), fm["wood"])
+                # 门内青石槛台 + 3 级宽阔青石门前踏步（高度低缓紧贴门廊，不阻碍通道）
+                stone_p.box((gate_cx, 0.5 * (y_pf + y_pb), 0.14), (gate_w + 0.26, y_pb - y_pf + 0.16, 0.28), fm["plinth"])
+                for st_i in range(3):
+                    st_y = y_pf - 0.16 - st_i * 0.28
+                    st_h = 0.22 - st_i * 0.06
+                    stone_p.box((gate_cx, st_y, st_h * 0.5), (gate_w + 0.34 + st_i * 0.12, 0.30, st_h), fm["stone"] if st_i == 0 else fm["plinth"])
+                # 敞开贴壁的厚重深褐铜环府门（兼顾宅门厚重质感与 100% 穿行净空）
+                for side_x in (-1, 1):
+                    wood_p.box(
+                        (gate_cx + side_x * (hg - 0.14), 0.42, door_h * 0.48 + 0.14),
+                        (0.11, min(1.05, gate_w * 0.40), door_h - 0.16),
+                        fm["wood"],
+                    )
+                    detail_p.box((gate_cx + side_x * (hg - 0.21), 0.16, 1.32), (0.04, 0.11, 0.11), fm["brass"])
+                # 宅门楼高挑重脊悬山/歇山举折飞檐黛瓦顶
+                gate_roof_base = door_h + 0.36
+                gate_ridge_z = min(CITY_FEATURE_MAX_HEIGHT_M - 0.36, gate_roof_base + 1.48)
+                gate_xf = xf @ Matrix.Translation((gate_cx, 0.5 * (y_pf + y_pb), 0.0))
+                gp_roof = Parts(gate_xf)
+                gp_wood = Parts(gate_xf)
+                _build_curved_tile_roof(
+                    gp_roof, gp_wood,
+                    z_eave_base=gate_roof_base, ridge_z=gate_ridge_z,
+                    eave_x=hg + 1.18, eave_y=max(1.32, (y_pb - y_pf) * 0.5 + 0.74),
+                    wall_hx=hg + 0.48, wall_hy=(y_pb - y_pf) * 0.5,
+                    style="xieshan", corner_lift=0.34, tile_pitch=0.18,
+                    mat_tile=fm["tile"], mat_tile_dark=fm["tile_dark"], mat_cap=fm["stone"], mat_wood=fm["wood"], rng=local_rng,
                 )
-            # 门楼小硬山举折筒瓦顶
-            gate_roof_base = h + 0.18
-            gate_ridge_z = min(CITY_FEATURE_MAX_HEIGHT_M - 0.34, h + 1.18)
-            _build_curved_tile_roof(
-                roof_p, wood_p,
-                z_eave_base=gate_roof_base, ridge_z=gate_ridge_z,
-                eave_x=hg + 0.72, eave_y=max(0.86, thick_m * 0.5 + 0.62),
-                wall_hx=hg + 0.20, wall_hy=thick_m * 0.5 + 0.10,
-                style="yingshan", corner_lift=0.20, tile_pitch=0.19,
-                mat_tile=fm["tile"], mat_tile_dark=fm["tile_dark"], mat_cap=fm["stone"], mat_wood=fm["wood"], rng=local_rng,
-            )
-            for l_idx, anchor in enumerate(meta["lanternAnchors"]):
-                lx, ly, lz = anchor["_localPos"]
-                _add_hanging_lantern_with_light(
-                    col, wood_p, detail_p, xf,
-                    instance_id=iid, l_idx=l_idx, lx=lx, ly=ly, lz=lz, hang_top_z=gate_roof_base - 0.05,
-                    is_red=False, intensity=anchor["intensity"], fm=fm, created_objs=created_objs,
+                for b_p, nm in ((gp_roof, f"{iid}_GrandGateRoof"), (gp_wood, f"{iid}_GrandGateEaveWood")):
+                    if b_p.verts:
+                        ob = b_p.flush(nm, col, bevel=0.0)
+                        _tag_structure_role(ob)
+                        created_objs.append(ob)
+
+                # 宅门楼前一对精致威严府门青石蹲狮
+                if with_lions:
+                    for side_x in (-1, 1):
+                        lx = gate_cx + side_x * ctx["lionCxOff"]
+                        _add_carved_stone_lion(stone_p, lx, ctx["lionCy"], side_x, 0.76, fm)
+
+                # 檐下双大红灯笼 + 柔和暖点光
+                for l_idx, anchor in enumerate(meta["lanternAnchors"]):
+                    lx, ly, lz = anchor["_localPos"]
+                    _add_hanging_lantern_with_light(
+                        col, wood_p, detail_p, xf,
+                        instance_id=iid, l_idx=l_idx, lx=lx, ly=ly, lz=lz, hang_top_z=gate_roof_base - 0.06,
+                        is_red=True, intensity=anchor["intensity"], fm=fm, created_objs=created_objs,
+                    )
+            else:
+                # 简雅院门框、青石门槛、敞开木门扇与黛瓦门楼顶
+                stone_p.box((gate_cx, 0.0, 0.07), (gate_w + 0.20, thick_m + 0.16, 0.14), fm["stone"])
+                door_h = min(h - 0.25, 2.45)
+                wood_p.box((gate_cx, 0.0, door_h + 0.08), (gate_w + 0.34, thick_m + 0.16, 0.18), fm["accent"])
+                for side_x in (-1, 1):
+                    wood_p.box((gate_cx + side_x * (hg + 0.08), 0.0, door_h * 0.5), (0.16, thick_m + 0.14, door_h), fm["accent"])
+                    wood_p.box(
+                        (gate_cx + side_x * (hg - 0.14), 0.32, door_h * 0.48),
+                        (0.10, min(0.85, gate_w * 0.36), door_h - 0.16),
+                        fm["wood"],
+                    )
+                gate_roof_base = h + 0.18
+                gate_ridge_z = min(CITY_FEATURE_MAX_HEIGHT_M - 0.34, h + 1.18)
+                gate_xf = xf @ Matrix.Translation((gate_cx, 0.0, 0.0))
+                gp_roof = Parts(gate_xf)
+                gp_wood = Parts(gate_xf)
+                _build_curved_tile_roof(
+                    gp_roof, gp_wood,
+                    z_eave_base=gate_roof_base, ridge_z=gate_ridge_z,
+                    eave_x=hg + 0.72, eave_y=max(0.86, thick_m * 0.5 + 0.62),
+                    wall_hx=hg + 0.20, wall_hy=thick_m * 0.5 + 0.10,
+                    style="yingshan", corner_lift=0.20, tile_pitch=0.19,
+                    mat_tile=fm["tile"], mat_tile_dark=fm["tile_dark"], mat_cap=fm["stone"], mat_wood=fm["wood"], rng=local_rng,
                 )
+                for b_p, nm in ((gp_roof, f"{iid}_GateRoof"), (gp_wood, f"{iid}_GateEaveWood")):
+                    if b_p.verts:
+                        ob = b_p.flush(nm, col, bevel=0.0)
+                        _tag_structure_role(ob)
+                        created_objs.append(ob)
+                for l_idx, anchor in enumerate(meta["lanternAnchors"]):
+                    lx, ly, lz = anchor["_localPos"]
+                    _add_hanging_lantern_with_light(
+                        col, wood_p, detail_p, xf,
+                        instance_id=iid, l_idx=l_idx, lx=lx, ly=ly, lz=lz, hang_top_z=gate_roof_base - 0.05,
+                        is_red=False, intensity=anchor["intensity"], fm=fm, created_objs=created_objs,
+                    )
         else:
-            build_wall_segment(-hl, hl)
+            build_wall_segment(left_bound, right_bound)
+
+    elif kind == "ancient_tree":
+        # 苍劲古槐地标：扭曲老树干 + 探出院墙的自然分叉粗枝 + 多层写实深绿/橄榄绿槐叶羽簇
+        height_m = ctx["heightM"]
+        canopy_r = ctx["canopyRadiusM"]
+        trunk_r = ctx["trunkRadiusM"]
+        lean_rad = math.radians(ctx["leanDeg"])
+        lean_m = ctx["leanM"]
+        tree_rng = random.Random(ctx["seed"])
+
+        bark_p = Parts(xf)
+        leaf_p = Parts(xf)
+        mat_bark = fm["ancient_bark"]
+        leaf_mats = (fm["ancient_leaf_dark"], fm["ancient_leaf_mid"], fm["ancient_leaf_olive"])
+
+        # 1) 粗壮苍劲根盘（5 条抓地老根）
+        for ir in range(5):
+            ra = ir * (2.0 * pi / 5.0) + tree_rng.uniform(-0.28, 0.28)
+            root_len = trunk_r * tree_rng.uniform(2.1, 2.8)
+            p_top = Vector((cos(ra) * trunk_r * 0.45, sin(ra) * trunk_r * 0.45, 0.65))
+            p_mid = Vector((cos(ra) * root_len * 0.55, sin(ra) * root_len * 0.55, 0.22))
+            p_end = Vector((cos(ra) * root_len, sin(ra) * root_len, -0.05))
+            bark_p.rod(p_top, p_mid, trunk_r * 0.48, mat_bark, end=trunk_r * 0.30, sides=7)
+            bark_p.rod(p_mid, p_end, trunk_r * 0.30, mat_bark, end=trunk_r * 0.12, sides=6)
+
+        # 2) 自然扭曲老主干（分 6 段上升至主分叉点）
+        fork_z = height_m * 0.46
+        n_trunk_segs = 6
+        trunk_pts: list[Vector] = []
+        lean_vec = Vector((cos(lean_rad) * lean_m, sin(lean_rad) * lean_m, 0.0))
+        for s in range(n_trunk_segs + 1):
+            t = s / n_trunk_segs
+            wobble_x = sin(t * pi * 1.4 + tree_rng.uniform(-0.2, 0.2)) * 0.22 * t
+            wobble_y = cos(t * pi * 1.2) * 0.18 * t
+            pt = Vector((wobble_x, wobble_y, -0.08 + (fork_z + 0.08) * t)) + lean_vec * (t ** 1.35) * 0.55
+            trunk_pts.append(pt)
+        for s in range(n_trunk_segs):
+            t0 = s / n_trunk_segs
+            t1 = (s + 1) / n_trunk_segs
+            r0 = trunk_r * (1.16 if s == 0 else (1.0 - 0.34 * t0))
+            r1 = trunk_r * (1.0 - 0.34 * t1)
+            bark_p.rod(trunk_pts[s], trunk_pts[s + 1], r0, mat_bark, end=r1, sides=10)
+
+        # 3) 5 根苍劲主枝 + 28 根二级/三级小枝 + 分层写实槐叶羽簇
+        fork_origin = trunk_pts[-1]
+        n_limbs = 5
+        for ib in range(n_limbs):
+            # 第一、二根主枝偏向 leanDeg 方向，自然探出院墙外！
+            if ib == 0:
+                ang = lean_rad + tree_rng.uniform(-0.25, 0.25)
+                reach = canopy_r * tree_rng.uniform(0.95, 1.15)
+            elif ib == 1:
+                ang = lean_rad + tree_rng.uniform(0.55, 1.05)
+                reach = canopy_r * tree_rng.uniform(0.85, 1.05)
+            else:
+                ang = lean_rad + (ib - 1) * (2.0 * pi / n_limbs) + tree_rng.uniform(-0.35, 0.35)
+                reach = canopy_r * tree_rng.uniform(0.72, 1.02)
+
+            limb_h = height_m - fork_z
+            p0 = fork_origin - Vector((0.0, 0.0, tree_rng.uniform(0.0, 0.45)))
+            p1 = p0 + Vector((cos(ang) * reach * 0.48, sin(ang) * reach * 0.48, limb_h * tree_rng.uniform(0.36, 0.55)))
+            p2 = p0 + Vector((cos(ang) * reach * 0.92, sin(ang) * reach * 0.92, limb_h * tree_rng.uniform(0.62, 0.88)))
+            r_limb = trunk_r * tree_rng.uniform(0.42, 0.54)
+            bark_p.rod(p0, p1, r_limb, mat_bark, end=r_limb * 0.66, sides=8)
+            bark_p.rod(p1, p2, r_limb * 0.66, mat_bark, end=r_limb * 0.32, sides=7)
+
+            # 每根主枝衍生 5~7 根二级小枝，枝梢挂细腻槐叶簇
+            n_sub = tree_rng.randint(5, 7)
+            for isub in range(n_sub):
+                frac = tree_rng.uniform(0.35, 1.0)
+                sub_start = p0.lerp(p1, frac * 2.0) if frac < 0.5 else p1.lerp(p2, (frac - 0.5) * 2.0)
+                sub_ang = ang + tree_rng.uniform(-1.15, 1.15)
+                sub_len = canopy_r * tree_rng.uniform(0.34, 0.64)
+                sub_end = sub_start + Vector((
+                    cos(sub_ang) * sub_len,
+                    sin(sub_ang) * sub_len,
+                    tree_rng.uniform(0.15, limb_h * 0.42),
+                ))
+                # 严格限高不超过 height_m - 0.25
+                sub_end.z = min(sub_end.z, height_m - 0.28)
+                bark_p.rod(sub_start, sub_end, r_limb * 0.30, mat_bark, end=0.022, sides=6)
+
+                # 在枝梢与枝中生成 3 个疏密错落的槐叶云簇（每簇 18~26 片写实微垂叶片）
+                for cl_i in range(3):
+                    cl_center = sub_start.lerp(sub_end, tree_rng.uniform(0.55, 1.05)) + Vector((
+                        tree_rng.uniform(-0.48, 0.48),
+                        tree_rng.uniform(-0.48, 0.48),
+                        tree_rng.uniform(-0.22, 0.34),
+                    ))
+                    cl_center.z = min(cl_center.z, height_m - 0.14)
+                    # 按高度比例自动分层色泽：低背阴深墨绿 -> 中层苍翠 -> 顶梢暖阳橄榄绿
+                    z_norm = max(0.0, min(1.0, (cl_center.z - fork_z) / max(0.6, height_m - fork_z)))
+                    n_leaves = tree_rng.randint(18, 26)
+                    for _ in range(n_leaves):
+                        la = tree_rng.uniform(0.0, 2.0 * pi)
+                        lr = tree_rng.uniform(0.06, 0.72)
+                        lp = cl_center + Vector((cos(la) * lr, sin(la) * lr, tree_rng.uniform(-0.24, 0.26)))
+                        ldir = Vector((cos(la + tree_rng.uniform(-0.5, 0.5)), sin(la + tree_rng.uniform(-0.5, 0.5)), tree_rng.uniform(-0.25, 0.32)))
+                        pick_r = tree_rng.random() + (z_norm - 0.5) * 0.45
+                        if pick_r < 0.36:
+                            lmat = leaf_mats[0]
+                        elif pick_r < 0.76:
+                            lmat = leaf_mats[1]
+                        else:
+                            lmat = leaf_mats[2]
+                        leaf_p.leaf_blade(
+                            lp,
+                            ldir,
+                            length=tree_rng.uniform(0.26, 0.46),
+                            width=tree_rng.uniform(0.095, 0.165),
+                            droop=tree_rng.uniform(0.08, 0.18),
+                            mat=lmat,
+                        )
+
+        if bark_p.verts:
+            ob_bark = bark_p.flush(f"{iid}_AncientTreeBark", col, smooth=True)
+            _tag_structure_role(ob_bark)
+            created_objs.append(ob_bark)
+        if leaf_p.verts:
+            ob_leaf = leaf_p.flush(f"{iid}_AncientTreeCanopy", col, smooth=False)
+            _tag_structure_role(ob_leaf)
+            created_objs.append(ob_leaf)
 
     else:  # plaza_monument
         base_sz = ctx["baseSizeM"]

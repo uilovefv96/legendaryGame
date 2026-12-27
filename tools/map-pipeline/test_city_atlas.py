@@ -257,7 +257,7 @@ class CityAtlasValidationTestCase(unittest.TestCase):
                         f"{code} 中 {blk_a} 与 {blk_b} 发生实体占地重叠",
                     )
 
-        # 验证 7 种建筑配方与 5 种公共地标均已在 A01～A06 全城实装覆盖
+        # 验证 7 种建筑配方与 5 种核心公共地标（及新增古槐地标 ancient_tree）均已在 A01～A06 全城实装覆盖
         expected_buildings = {
             "minju_courtyard",
             "yaopu_shop",
@@ -273,6 +273,7 @@ class CityAtlasValidationTestCase(unittest.TestCase):
             "market_stall",
             "courtyard_wall",
             "plaza_monument",
+            "ancient_tree",
         }
         self.assertEqual(all_building_recipes_used, expected_buildings)
         self.assertEqual(all_feature_kinds_used, expected_features)
@@ -310,22 +311,22 @@ class CityAtlasValidationTestCase(unittest.TestCase):
                         f"{code} 点位 {label}={pt} 落入阻挡 {blk_id} 内",
                     )
 
-            # 2) 城门洞（A01）、牌坊中门（A03）与带门院墙（A06）双向穿行直通验证
+            # 2) 城门洞（A01）、牌坊中门（A03）与带门院墙（A01/A06）双向穿行直通验证
             for f_spec in collect_region_feature_specs(recipe):
                 kind = f_spec["kind"]
                 if kind in ("city_gate_fortress", "archway_paifang") or (
                     kind == "courtyard_wall" and float(f_spec["params"].get("gateWidthM", 0.0)) > 0.0
                 ):
-                    center = (float(f_spec["pos"][0]), float(f_spec["pos"][1]))
+                    f_meta = derive_city_feature_metadata(f_spec)
+                    self.assertEqual(len(f_meta["doorAnchors"]), 2)
+                    p_a = tuple(f_meta["doorAnchors"][0]["frontPos"])
+                    p_b = tuple(f_meta["doorAnchors"][1]["frontPos"])
+                    center = (0.5 * (p_a[0] + p_b[0]), 0.5 * (p_a[1] + p_b[1]))
                     for _, blk_id, poly in blocks:
                         self.assertFalse(
                             _point_in_convex_poly(center, poly, pad=0.20),
                             f"{code} 通行地标 {f_spec['instanceId']} 门洞中心 {center} 被 {blk_id} 堵塞",
                         )
-                    f_meta = derive_city_feature_metadata(f_spec)
-                    self.assertEqual(len(f_meta["doorAnchors"]), 2)
-                    p_a = tuple(f_meta["doorAnchors"][0]["frontPos"])
-                    p_b = tuple(f_meta["doorAnchors"][1]["frontPos"])
                     self.assertTrue(
                         _segment_clear(p_a, p_b, polys, pad=0.15),
                         f"{code} 通行地标 {f_spec['instanceId']} 南北门外点 {p_a} -> {p_b} 未保持畅通",
@@ -379,16 +380,34 @@ class CityAtlasValidationTestCase(unittest.TestCase):
                 self.assertIn(cell, visited, f"{code} 点位 {label} 与区域主路网不连通（形成孤岛）")
 
     def test_04_all_structures_within_2048x1024_safe_viewport(self) -> None:
-        """所有建筑与地标的占地与屋檐投影均完整落在 2048×1024 画幅可见安全区内，无跑出画面外或屋脊顶部截断。"""
+        """校验建筑与地标的 2048×1024 画幅投影：未启用自然延展出画的区域严格落在安全区内；启用 allowViewportBleed 的延展围合构图（如 A01）确保结构与画幅有效相交、不跑飞失踪。"""
         ppm = self.metrics["px_per_meter"]
         for entry in self.region_entries:
             code = entry["code"]
             recipe = self.region_recipes[code]
             origin = (float(recipe["worldOriginM"][0]), float(recipe["worldOriginM"][1]))
             aim_h = float(recipe.get("aimHeightM", 0.8))
+            region_bleed = bool(recipe.get("allowViewportBleed", False))
             structures, _ = self._derive_region_structures(code)
 
             for iid, meta in structures:
+                eb = meta["eaveBounds"]
+                if region_bleed:
+                    # 自然延展出画模式（对标 A01-v1.png 消除孤岛沙盘感）：验证其 3D 包围盒投影与 2048×1024 画幅有实质相交
+                    proj_pts = [
+                        world_to_pixel((corner[0], corner[1]), origin, 2048, 1024, aim_h, self.contract)
+                        for corner in eb["corners"]
+                    ]
+                    min_px = min(p[0] for p in proj_pts)
+                    max_px = max(p[0] for p in proj_pts)
+                    min_py = min(p[1] for p in proj_pts) - (float(meta["totalHeightM"]) - aim_h) * ppm / SQRT2
+                    max_py = max(p[1] for p in proj_pts)
+                    self.assertTrue(
+                        max_px >= 0.0 and min_px <= 2048.0 and max_py >= 0.0 and min_py <= 1024.0,
+                        f"{code}/{iid} 投影包围盒 ([{min_px:.1f},{max_px:.1f}] x [{min_py:.1f},{max_py:.1f}]) 完全落出 2048×1024 画幅外",
+                    )
+                    continue
+
                 # 1) 占地角点位于内部安全区 [120, 1928] x [100, 924]
                 for blk in meta["footprintBlocks"]:
                     for pt in blk["points"]:
@@ -399,7 +418,6 @@ class CityAtlasValidationTestCase(unittest.TestCase):
                         )
 
                 # 2) 屋檐外扩角点完整落在 2048×1024 画幅内 [40, 2008] x [40, 984]
-                eb = meta["eaveBounds"]
                 for corner in eb["corners"]:
                     px, py = world_to_pixel((corner[0], corner[1]), origin, 2048, 1024, aim_h, self.contract)
                     self.assertTrue(
