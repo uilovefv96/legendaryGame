@@ -14,11 +14,14 @@ describe('大世界清单与跨块多边形避障寻路', () => {
     expect(manifest.chunks['c0_r0'].sceneUrl).toBe('/visual-a01/props/scene.png');
     expect(manifest.chunks['c0_r0'].heightUrl).toBe('/visual-a01/props/height.png');
     expect(manifest.chunks['c0_r0'].lightUrl).toBe('/visual-a01/props/light.png');
+    expect(manifest.chunks['c2_r0'].sceneUrl).toBe('/visual-a01/b00-v1/scene.webp');
+    expect(manifest.chunks['c2_r0'].heightUrl).toBe('/visual-a01/b00-v1/height.png');
+    expect(manifest.chunks['c2_r0'].lightUrl).toBe('/visual-a01/b00-v1/light.png');
     expect(manifest.chunks['c1_r1'].sceneUrl).toBe('/visual-a01/b01-v3/scene.webp');
     expect(manifest.chunks['c1_r1'].heightUrl).toBe('/visual-a01/b01-v3/height.png');
     expect(manifest.chunks['c1_r1'].lightUrl).toBe('/visual-a01/b01-v3/light.png');
-    // 包含 A01 挂载的 7 个阻挡 + B01 斜溪与老宅 3 个阻挡
-    expect(manifest.blocks.length).toBeGreaterThanOrEqual(10);
+    // 包含 A01 挂载的 7 个阻挡 + B00 茶棚/石碑 2 个阻挡 + B01 斜溪与老宅 3 个阻挡
+    expect(manifest.blocks.length).toBeGreaterThanOrEqual(12);
 
     // 切换至古城门 V2 底图时保持 navVersion 同源，仅替换三层渲染图路径
     const v2Manifest = createDefaultWorldManifest({ a01Art: 'v2' });

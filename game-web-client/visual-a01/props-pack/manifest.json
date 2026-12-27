@@ -1,0 +1,81 @@
+{
+  "schema": "legendary.props.baked-pack.v1",
+  "renderResolution": 384,
+  "samples": 32,
+  "webpQuality": 84,
+  "cameraAngleDeg": 45,
+  "props": [
+    {
+      "id": "prop-pine-tree",
+      "file": "prop-pine-tree.webp",
+      "width": 292,
+      "height": 342,
+      "bytes": 44002,
+      "sha256": "c3c8eb031c0e9f8e4149d0173f33eaff552b803f80ecd481d43e9feccb49f20c",
+      "anchorBottomRatio": 0.1645
+    },
+    {
+      "id": "prop-bamboo-grove",
+      "file": "prop-bamboo-grove.webp",
+      "width": 220,
+      "height": 325,
+      "bytes": 32682,
+      "sha256": "4e4d0bdc94880ea50e1a259291916038b666e1eba67e66d8beeed98eb5c2fd59",
+      "anchorBottomRatio": 0.1372
+    },
+    {
+      "id": "prop-boulder",
+      "file": "prop-boulder.webp",
+      "width": 336,
+      "height": 170,
+      "bytes": 15524,
+      "sha256": "59998b433aa98040ae9c2c4b09beb71b408426f7d56b2bd99c24b8cfa08a8f91",
+      "anchorBottomRatio": 0.3944
+    },
+    {
+      "id": "prop-stone-stele",
+      "file": "prop-stone-stele.webp",
+      "width": 324,
+      "height": 297,
+      "bytes": 12568,
+      "sha256": "b85e70084953842ed082d6282ca11db6fc744495322a872e4aa2992acec7c084",
+      "anchorBottomRatio": 0.1828
+    },
+    {
+      "id": "prop-stone-lantern",
+      "file": "prop-stone-lantern.webp",
+      "width": 292,
+      "height": 333,
+      "bytes": 12756,
+      "sha256": "73cad1c80382cbffa18692640cda61645eca9a7e75ea8d8d7781038c7d8f042d",
+      "anchorBottomRatio": 0.2459
+    },
+    {
+      "id": "prop-wooden-stall",
+      "file": "prop-wooden-stall.webp",
+      "width": 342,
+      "height": 280,
+      "bytes": 19144,
+      "sha256": "c6d68b1d30acb001964ca345e9c1ce548b96832f9633de813fb94e7071557e48",
+      "anchorBottomRatio": 0.2735
+    },
+    {
+      "id": "prop-wooden-crate",
+      "file": "prop-wooden-crate.webp",
+      "width": 384,
+      "height": 218,
+      "bytes": 13078,
+      "sha256": "295c8b3dc77c3fd747e5e0592a889518d980196df6b4cc9f46ae593e93d68d4a",
+      "anchorBottomRatio": 0.2691
+    },
+    {
+      "id": "prop-campfire",
+      "file": "prop-campfire.webp",
+      "width": 362,
+      "height": 244,
+      "bytes": 19542,
+      "sha256": "1a9f613e3e663cd73f2ce4ed2a5cd6d85e27fbd4318406fd1e7df45f027a31d1",
+      "anchorBottomRatio": 0.4018
+    }
+  ]
+}

@@ -305,6 +305,16 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
           (a01Client.projection.width / a01Client.projection.worldWidth) *
           a01Client.projection.heightRange /
           Math.SQRT2;
+      } else if (col === 2 && row === 0) {
+        // B00 城外官道 V1（2048×1024 覆盖 c2_r0 ~ c3_r0，路边茶棚/指路碑/车辙官道）
+        entry.sceneUrl = '/visual-a01/b00-v1/scene.webp';
+        entry.heightUrl = '/visual-a01/b00-v1/height.png';
+        entry.lightUrl = '/visual-a01/b00-v1/light.png';
+        entry.sourceWidth = 2048;
+        entry.sourceHeight = 1024;
+        entry.sourceOffsetX = 2048;
+        entry.sourceOffsetY = 0;
+        entry.heightRisePx = 484;
       } else if (col === 1 && row === 1) {
         // B01 竹溪石桥 V3（2048×1024 覆盖 c1_r1 ~ c2_r1，Blender 精确遮挡/受光 + 写实精绘底图）
         entry.sceneUrl = '/visual-a01/b01-v3/scene.webp';
@@ -319,6 +329,32 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
       chunks[key] = entry;
     }
   }
+
+  // B00 城外官道建筑阻挡（北侧古风茶棚主体与石碑基座，官道与南折岔口全线畅通）
+  const b00Blocks: WorldPixelBlock[] = [
+    {
+      id: 'B00:tea-pavilion',
+      regionId: 'B00',
+      label: '城郊官道茶棚',
+      points: [
+        [2920, 120],
+        [3560, 175],
+        [3520, 505],
+        [2880, 455],
+      ],
+    },
+    {
+      id: 'B00:road-stele',
+      regionId: 'B00',
+      label: '官道指路石碑',
+      points: [
+        [2475, 395],
+        [2585, 395],
+        [2585, 485],
+        [2475, 485],
+      ],
+    },
+  ];
 
   // B01 真实斜向山溪不可涉水区与东南黛瓦老宅阻挡（严丝合缝贴合 b01-v3 画面，中间留足拱桥与三岔路通道）
   const b01StreamBlocks: WorldPixelBlock[] = [
@@ -374,11 +410,15 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
 
   const landmarks: WorldLandmarkPoint[] = [
     { id: 'world-a01-street', name: '城门区 (c0_r0)', x: 860, y: 480, chunkKey: 'c0_r0' },
+    { id: 'world-b00-road', name: '城外官道 (c2_r0)', x: 2923, y: 680, chunkKey: 'c2_r0' },
     { id: 'world-b01-bridge', name: '竹溪石桥 (c1_r1)', x: 1595, y: 1695, chunkKey: 'c1_r1' },
     { id: 'world-wild-camp', name: '远郊练级 (c3_r2)', x: 3520, y: 2580, chunkKey: 'c3_r2' },
   ];
 
   const b01Lanterns: WorldLanternSource[] = [
+    { id: 'B00:pavilion-lantern-west', x: 3086, y: 460, lampX: 3086, lampY: 383, radiusPx: 185, intensity: 0.9 },
+    { id: 'B00:pavilion-lantern-east', x: 3393, y: 498, lampX: 3393, lampY: 423, radiusPx: 185, intensity: 0.9 },
+    { id: 'B00:road-stone-lantern', x: 3133, y: 805, lampX: 3133, lampY: 755, radiusPx: 165, intensity: 0.86 },
     { id: 'B01:cottage-lantern', x: 2895, y: 1910, lampX: 2925, lampY: 1872, radiusPx: 210, intensity: 0.94 },
     { id: 'CAMP:campfire-glow', x: 3425, y: 2495, lampX: 3425, lampY: 2465, radiusPx: 230, intensity: 0.98 },
   ];
@@ -397,7 +437,7 @@ export function createDefaultWorldManifest(options: WorldManifestOptions = {}): 
       [a01Client.sceneId]: a01Client.navVersion,
     },
     chunks,
-    blocks: [...a01Mounted.blocks, ...b01StreamBlocks],
+    blocks: [...a01Mounted.blocks, ...b00Blocks, ...b01StreamBlocks],
     junctions: [...a01Mounted.junctions, ...crossChunkJunctions],
     landmarks,
     lanterns: [...a01Mounted.lanterns, ...b01Lanterns],

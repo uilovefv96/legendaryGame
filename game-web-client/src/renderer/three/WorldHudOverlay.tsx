@@ -39,10 +39,117 @@ export interface WorldHudOverlayProps {
     lastSkill: string;
   };
   onRouteTo: (wx: number, wy: number) => void;
+  /** 挂载正式端游 HUD 时隐藏旧独立小地图卡片，改由 WorldMinimapSvg 嵌入正式舆图槽位。 */
+  hideMinimap?: boolean;
 }
 
 const MAP_W = 192;
 const MAP_H = 144;
+
+export interface WorldMinimapSvgProps {
+  manifest: WorldStreamManifest;
+  heroPos: StreetPoint;
+  heroPath: ReadonlyArray<StreetPoint>;
+  npcPositions: ReadonlyArray<{ id: string; x: number; y: number }>;
+  enemyPositions?: ReadonlyArray<{ id: string; x: number; y: number }>;
+  onRouteTo: (wx: number, wy: number) => void;
+}
+
+/** 可嵌入正式端游 HUD 右上舆图框的古风可点击小地图 SVG。 */
+export function WorldMinimapSvg({
+  manifest,
+  heroPos,
+  heroPath,
+  npcPositions,
+  enemyPositions = [],
+  onRouteTo,
+}: WorldMinimapSvgProps) {
+  const worldW = manifest.grid.cols * manifest.grid.chunkSize;
+  const worldH = manifest.grid.rows * manifest.grid.chunkSize;
+  const toMiniX = (wx: number) => (wx / worldW) * MAP_W;
+  const toMiniY = (wy: number) => (wy / worldH) * MAP_H;
+
+  return (
+    <svg
+      width={MAP_W}
+      height={MAP_H}
+      aria-label="大世界小地图"
+      style={{ display: 'block', background: '#1e211c', borderRadius: 2, cursor: 'crosshair', width: '100%', height: 'auto' }}
+      viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+      onClick={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const wx = ((e.clientX - rect.left) / rect.width) * worldW;
+        const wy = ((e.clientY - rect.top) / rect.height) * worldH;
+        onRouteTo(wx, wy);
+      }}
+    >
+      {Array.from({ length: manifest.grid.cols }).map((_, c) =>
+        Array.from({ length: manifest.grid.rows }).map((__, r) => (
+          <rect
+            key={`mg-${c}-${r}`}
+            x={(c / manifest.grid.cols) * MAP_W}
+            y={(r / manifest.grid.rows) * MAP_H}
+            width={MAP_W / manifest.grid.cols}
+            height={MAP_H / manifest.grid.rows}
+            fill={
+              c <= 1 && r === 0
+                ? 'rgba(130, 114, 88, 0.24)'
+                : r === 1 && c >= 1 && c <= 2
+                  ? 'rgba(72, 118, 96, 0.22)'
+                  : 'transparent'
+            }
+            stroke="rgba(218, 188, 122, 0.24)"
+            strokeWidth={0.8}
+          />
+        ))
+      )}
+      {manifest.waterZones.map((wz) => (
+        <rect
+          key={wz.id}
+          x={toMiniX(wz.minX)}
+          y={toMiniY(wz.minY)}
+          width={Math.max(2, toMiniX(wz.maxX - wz.minX))}
+          height={Math.max(2, toMiniY(wz.maxY - wz.minY))}
+          fill="rgba(56, 148, 174, 0.65)"
+        />
+      ))}
+      {heroPath.length > 0 && (
+        <polyline
+          points={[heroPos, ...heroPath].map((pt) => `${toMiniX(pt.x).toFixed(1)},${toMiniY(pt.y).toFixed(1)}`).join(' ')}
+          fill="none"
+          stroke="#68f5a6"
+          strokeWidth={1.6}
+          strokeDasharray="3 2"
+        />
+      )}
+      {manifest.landmarks.map((lm) => (
+        <circle
+          key={lm.id}
+          cx={toMiniX(lm.x)}
+          cy={toMiniY(lm.y)}
+          r={2.8}
+          fill="#f3c669"
+          stroke="#1b150e"
+          strokeWidth={0.8}
+        />
+      ))}
+      {npcPositions.map((npc) => (
+        <circle key={npc.id} cx={toMiniX(npc.x)} cy={toMiniY(npc.y)} r={2.4} fill="#6ec6ff" />
+      ))}
+      {enemyPositions.map((en) => (
+        <circle key={en.id} cx={toMiniX(en.x)} cy={toMiniY(en.y)} r={2.6} fill="#ff6655" />
+      ))}
+      <circle
+        cx={toMiniX(heroPos.x)}
+        cy={toMiniY(heroPos.y)}
+        r={3.8}
+        fill="#5cff9d"
+        stroke="#0e2216"
+        strokeWidth={1.2}
+      />
+    </svg>
+  );
+}
 
 /**
  * 大世界轻量化 React HUD 叠层：
@@ -60,6 +167,7 @@ export function WorldHudOverlay({
   zoneBanner = '',
   combatSummary,
   onRouteTo,
+  hideMinimap = false,
 }: WorldHudOverlayProps) {
   const worldW = manifest.grid.cols * manifest.grid.chunkSize;
   const worldH = manifest.grid.rows * manifest.grid.chunkSize;
@@ -180,7 +288,8 @@ export function WorldHudOverlay({
         </div>
       )}
 
-      {/* 古风可点击小地图 */}
+      {/* 古风可点击小地图（挂载正式 HUD 时交由右上舆图槽渲染） */}
+      {!hideMinimap && (
       <div
         style={{
           position: 'fixed',
@@ -320,6 +429,7 @@ export function WorldHudOverlay({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
