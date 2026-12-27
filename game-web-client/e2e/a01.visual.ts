@@ -194,7 +194,7 @@ test('大世界 1024 分块流式加载、动态氛围昼夜灯笼、四档画�
   // 切至 B01 南桥遇敌点，释放突进斩 + 连击击退山贼并验证击杀计数递增
   await page.getByRole('button', {name:'南桥遇敌 (B01)'}).click();
   await page.waitForTimeout(250);
-  await page.getByRole('button', {name:'突进 · K'}).click();
+  await page.getByRole('button', {name:'突进 · 1'}).click();
   await page.waitForTimeout(150);
   await page.getByRole('button', {name:'连击 · J'}).click();
   await page.waitForTimeout(150);
