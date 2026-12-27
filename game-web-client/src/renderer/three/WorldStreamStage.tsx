@@ -938,9 +938,11 @@ export function WorldStreamStage() {
     let last = performance.now();
     let lastStatsReport = 0;
     let footstepAccum = 0;
+    const formatZoneLabel = (title: string, key: string): string =>
+      title.includes(`(${key})`) ? title : `${title} (${key})`;
     const spawnChunk = worldPointToChunk(px, py, manifest.grid.chunkSize);
     let lastZoneTitle = manifest.chunks[spawnChunk.key]?.title ?? manifest.name;
-    setCurrentZone(`${lastZoneTitle} (${spawnChunk.key})`);
+    setCurrentZone(formatZoneLabel(lastZoneTitle, spawnChunk.key));
     let zoneBannerText = '';
     let zoneBannerTimer = 0;
 
@@ -1383,7 +1385,7 @@ export function WorldStreamStage() {
           zoneBannerText = nextTitle;
           zoneBannerTimer = 2.6;
         }
-        setCurrentZone(`${nextTitle} (${cur.key})`);
+        setCurrentZone(formatZoneLabel(nextTitle, cur.key));
         setStats(nextStats);
         setPerf({
           fps,

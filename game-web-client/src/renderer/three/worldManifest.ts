@@ -230,10 +230,91 @@ export interface MountedRegionMetaWorldData {
 }
 
 /**
+ * 使用 Sutherland-Hodgman 算法将二维多边形裁剪到轴对齐矩形 [minX, maxX] × [minY, maxY] 内。
+ * 用于在 allowViewportBleed 延展出画模式下，把各区域的碰撞多边形严格约束在其真实渲染切片画幅内，
+ * 避免画面外被裁切的延展结构（如 A01 40m 古城墙或边缘楼阁）变成跨区“幽灵空气墙”压盖相邻区域。
+ */
+function clipPolygonToRect(
+  points: ReadonlyArray<readonly [number, number]>,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number
+): Array<[number, number]> {
+  const clipEdge = (
+    poly: Array<[number, number]>,
+    inside: (p: [number, number]) => boolean,
+    intersect: (a: [number, number], b: [number, number]) => [number, number]
+  ): Array<[number, number]> => {
+    if (poly.length === 0) return [];
+    const out: Array<[number, number]> = [];
+    let prev = poly[poly.length - 1];
+    let prevIn = inside(prev);
+    for (const curr of poly) {
+      const currIn = inside(curr);
+      if (currIn) {
+        if (!prevIn) out.push(intersect(prev, curr));
+        out.push(curr);
+      } else if (prevIn) {
+        out.push(intersect(prev, curr));
+      }
+      prev = curr;
+      prevIn = currIn;
+    }
+    return out;
+  };
+
+  let poly: Array<[number, number]> = points.map((p) => [p[0], p[1]]);
+  poly = clipEdge(
+    poly,
+    (p) => p[0] >= minX,
+    (a, b) => {
+      const t = (minX - a[0]) / (b[0] - a[0] || 1e-9);
+      return [minX, a[1] + t * (b[1] - a[1])];
+    }
+  );
+  poly = clipEdge(
+    poly,
+    (p) => p[0] <= maxX,
+    (a, b) => {
+      const t = (maxX - a[0]) / (b[0] - a[0] || 1e-9);
+      return [maxX, a[1] + t * (b[1] - a[1])];
+    }
+  );
+  poly = clipEdge(
+    poly,
+    (p) => p[1] >= minY,
+    (a, b) => {
+      const t = (minY - a[1]) / (b[1] - a[1] || 1e-9);
+      return [a[0] + t * (b[0] - a[0]), minY];
+    }
+  );
+  poly = clipEdge(
+    poly,
+    (p) => p[1] <= maxY,
+    (a, b) => {
+      const t = (maxY - a[1]) / (b[1] - a[1] || 1e-9);
+      return [a[0] + t * (b[0] - a[0]), maxY];
+    }
+  );
+
+  if (poly.length < 3) return [];
+  let area2 = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    area2 += a[0] * b[1] - b[0] * a[1];
+  }
+  if (Math.abs(area2) * 0.5 < 4) return [];
+  return poly;
+}
+
+/**
  * 通用数据驱动区域挂载函数：
  * 1. 先经由 importRegionMetaToEditorDocument() 严格校验 world-contract.json 硬契约；
  * 2. 再经由 exportDualPayloads() 完成文档校验与 FNV-1a 同源 navVersion 计算；
- * 3. 自动生成 1024×1024 独立分块条目与全局偏移后的碰撞、路点、地标、灯源与风/水氛围区（零手抄像素坐标）。
+ * 3. 自动生成 1024×1024 独立分块条目与全局偏移后的碰撞、路点、地标、灯源与风/水氛围区（零手抄像素坐标），
+ *    并按本区域真实切片画幅裁剪越界碰撞多边形，防止延展出画建筑产生跨区幽灵阻挡。
  */
 export function mountRegionMetaIntoWorld(
   meta: RegionMetaV1,
@@ -256,6 +337,8 @@ export function mountRegionMetaIntoWorld(
   const baseRow = options.baseRow ?? meta.chunkGrid.baseRow;
   const offsetX = baseCol * chunkSize;
   const offsetY = baseRow * chunkSize;
+  const regionMaxX = offsetX + meta.chunkGrid.cols * chunkSize;
+  const regionMaxY = offsetY + meta.chunkGrid.rows * chunkSize;
   // 严格按契约 57.6 px/m 与 12m 高度上限计算 45° 斜视像素抬升
   const heightRisePx = (meta.camera.pxPerMeter * meta.projection.heightRange) / Math.SQRT2;
 
@@ -281,10 +364,25 @@ export function mountRegionMetaIntoWorld(
   }
 
   const mounted = mountClientMapIntoWorld(exported.client, offsetX, offsetY);
-  const landmarks: WorldLandmarkPoint[] = mounted.landmarks.map((lm) => ({
-    ...lm,
-    chunkKey: worldPointToChunk(lm.x, lm.y, chunkSize).key,
-  }));
+  const clippedBlocks: WorldPixelBlock[] = [];
+  for (const blk of mounted.blocks) {
+    const clipped = clipPolygonToRect(blk.points, offsetX, offsetY, regionMaxX, regionMaxY);
+    if (clipped.length >= 3) {
+      clippedBlocks.push({
+        ...blk,
+        points: clipped,
+      });
+    }
+  }
+  const inRegionRect = (pt: { x: number; y: number }): boolean =>
+    pt.x >= offsetX && pt.x <= regionMaxX && pt.y >= offsetY && pt.y <= regionMaxY;
+  const junctions = mounted.junctions.filter(inRegionRect);
+  const landmarks: WorldLandmarkPoint[] = mounted.landmarks
+    .filter(inRegionRect)
+    .map((lm) => ({
+      ...lm,
+      chunkKey: worldPointToChunk(lm.x, lm.y, chunkSize).key,
+    }));
 
   return {
     regionId: meta.regionId,
@@ -293,8 +391,8 @@ export function mountRegionMetaIntoWorld(
     client: exported.client,
     server: exported.server,
     chunks,
-    blocks: mounted.blocks,
-    junctions: mounted.junctions,
+    blocks: clippedBlocks,
+    junctions,
     landmarks,
     lanterns: mounted.lanterns,
     windZones: mounted.windZones,

@@ -2,18 +2,19 @@
   "schema": "legendary.region.recipe.v1",
   "id": "city_a02_east_street",
   "regionId": "city_a02_east_street",
-  "revision": "r1",
+  "revision": "r2",
   "name": "A02 · 东门主街",
   "biome": "city-gate",
+  "allowViewportBleed": true,
   "assets": {
     "baseUrl": "/visual-a01/regions/city-a02"
   },
-  "description": "东门进城商业主干御道：6.5m 宽青石御道贯通东西，北侧依次排布 4 开间民居（纯 JSON overrides 差异化）、顺昌杂货铺与清风茶肆，南侧点缀布匹与百货市集摊位，树影斑驳。",
+  "description": "对标 A01(r3) 围合构图的东门进城商业御道：84m 大尺度风化青石御道与双平行车辙贯通东西，北侧紧贴主街依次排布 4 开间民居、顺昌杂货铺、清风茶肆及后景重楼，南侧以对望商铺与望街酒阁围合成完整古风夹街，西侧朱红坊墙收边，探枝古槐与墙根青苔野草点缀其间。",
   "contractRef": "../../world-contract.json",
   "seed": 20261202,
   "worldOriginM": [0.0, 0.0],
   "aimHeightM": 0.8,
-  "bounds": [-16.0, -16.0, 16.0, 16.0],
+  "bounds": [-18.0, -18.0, 18.0, 18.0],
   "chunkGrid": {
     "cols": 2,
     "rows": 1,
@@ -23,38 +24,80 @@
     "overlapPx": 64
   },
   "render": {
-    "samples": 32,
+    "samples": 48,
     "cameraDistanceM": 52.0
   },
   "sun": {
-    "direction": [-0.58, -0.48, 0.66],
-    "energy": 4.85,
-    "angleDeg": 2.8,
-    "color": [1.0, 0.87, 0.68],
-    "skyColor": [0.20, 0.26, 0.32],
-    "skyStrength": 0.85,
-    "exposure": 0.12
+    "direction": [-0.70, -0.34, 0.62],
+    "energy": 5.45,
+    "angleDeg": 2.3,
+    "color": [1.0, 0.86, 0.66],
+    "skyColor": [0.17, 0.23, 0.31],
+    "skyStrength": 0.80,
+    "exposure": 0.11
   },
   "ground": {
     "baseMaterial": "stone_street",
-    "baseSizeM": [76.0, 76.0],
+    "baseSizeM": [84.0, 84.0],
     "baseZ": 0.0,
     "streetStrips": [
       {
         "center": [1.0, -2.0],
-        "size": [46.0, 6.5],
+        "size": [48.0, 7.6],
         "rotDeg": 45.0,
-        "z": 0.01,
+        "z": 0.010,
         "thickness": 0.04,
         "material": "flagstone_road"
       },
       {
         "center": [-4.4, 4.4],
-        "size": [22.0, 5.4],
+        "size": [24.0, 5.4],
         "rotDeg": 135.0,
-        "z": 0.01,
+        "z": 0.009,
         "thickness": 0.04,
         "material": "flagstone_road"
+      }
+    ],
+    "wheelRuts": [
+      {
+        "center": [1.0, -2.0],
+        "lengthM": 46.0,
+        "rotDeg": 135.0,
+        "spacingM": 3.0,
+        "grooveWidthM": 0.14,
+        "borderWidthM": 0.26,
+        "z": 0.014,
+        "doubleTrack": true
+      }
+    ],
+    "wallWeeds": [
+      {
+        "start": [-13.2, -10.8],
+        "end": [-13.2, -3.2],
+        "widthM": 0.62,
+        "density": 1.10,
+        "seed": 2021
+      },
+      {
+        "start": [-11.8, -0.2],
+        "end": [-5.2, -0.2],
+        "widthM": 0.48,
+        "density": 0.85,
+        "seed": 2022
+      },
+      {
+        "start": [-4.6, 5.8],
+        "end": [2.8, 5.8],
+        "widthM": 0.46,
+        "density": 0.85,
+        "seed": 2023
+      },
+      {
+        "start": [4.6, 7.2],
+        "end": [12.4, 7.2],
+        "widthM": 0.50,
+        "density": 0.90,
+        "seed": 2024
       }
     ],
     "curbs": []
@@ -63,7 +106,7 @@
     {
       "instanceId": "bldg_a02_minju_4bay",
       "recipe": "minju_courtyard",
-      "pos": [-7.4, -2.2, 0.0],
+      "pos": [-8.4, -1.6, 0.0],
       "rotDeg": 0.0,
       "overrides": {
         "name": "东街四间青砖民居",
@@ -93,16 +136,155 @@
     {
       "instanceId": "bldg_a02_zahuopu",
       "recipe": "zahuopu_shop",
-      "pos": [-0.8, 3.8, 0.0],
+      "pos": [-0.6, 4.4, 0.0],
       "rotDeg": 0.0,
       "overrides": {}
     },
     {
       "instanceId": "bldg_a02_chaguan",
       "recipe": "chaguan_shop",
-      "pos": [8.6, 5.2, 0.0],
+      "pos": [8.6, 5.6, 0.0],
       "rotDeg": 0.0,
       "overrides": {}
+    },
+    {
+      "instanceId": "bldg_a02_nw_hall",
+      "recipe": "minju_courtyard",
+      "pos": [-13.6, 5.6, 0.0],
+      "rotDeg": 90.0,
+      "overrides": {
+        "name": "东街北巷口青砖厢房",
+        "materialPreset": "inn_dark_lacquer",
+        "dimensions": {
+          "bays": 3,
+          "bayWidthM": 2.6,
+          "depthM": 4.0
+        },
+        "groundFacadeSlots": [
+          "lattice_window",
+          "door_double",
+          "wall_brick"
+        ],
+        "lanternConfig": {
+          "slotIndices": [1]
+        },
+        "propPlacements": []
+      }
+    },
+    {
+      "instanceId": "bldg_a02_ne_pavilion",
+      "recipe": "kezhan_inn",
+      "pos": [2.2, 12.2, 0.0],
+      "rotDeg": 0.0,
+      "overrides": {
+        "name": "东街后院重檐商楼",
+        "dimensions": {
+          "bays": 3,
+          "bayWidthM": 2.7,
+          "depthM": 4.4,
+          "stories": 2,
+          "groundFloorHeightM": 2.9,
+          "upperFloorHeightM": 2.4,
+          "frontPorchM": 0.9,
+          "clearDoorWidthM": 1.8
+        },
+        "groundFacadeSlots": ["lattice_window", "inn_grand_door", "lattice_window"],
+        "upperFacadeSlots": ["lattice_window", "lattice_window", "lattice_window"],
+        "signageConfig": {
+          "plaque": null,
+          "banner": null
+        },
+        "lanternConfig": {
+          "partId": "lantern_silk_warm",
+          "count": 2,
+          "colorTone": "warm_amber",
+          "radiusM": 4.4,
+          "intensity": 0.72,
+          "slotIndices": [0, 2]
+        },
+        "propPlacements": []
+      }
+    },
+    {
+      "instanceId": "bldg_a02_south_shop_w",
+      "recipe": "minju_courtyard",
+      "pos": [-5.2, -13.0, 0.0],
+      "rotDeg": 180.0,
+      "overrides": {
+        "name": "东街南排临街民居",
+        "materialPreset": "old_timber_shop",
+        "dimensions": {
+          "bays": 3,
+          "bayWidthM": 2.6,
+          "depthM": 4.0
+        },
+        "groundFacadeSlots": [
+          "lattice_window",
+          "door_double",
+          "lattice_window"
+        ],
+        "lanternConfig": {
+          "slotIndices": [1]
+        },
+        "propPlacements": []
+      }
+    },
+    {
+      "instanceId": "bldg_a02_south_corner",
+      "recipe": "minju_courtyard",
+      "pos": [4.8, -12.6, 0.0],
+      "rotDeg": 180.0,
+      "overrides": {
+        "name": "东街南排商号偏楼",
+        "dimensions": {
+          "bays": 3,
+          "bayWidthM": 2.6,
+          "depthM": 4.0
+        },
+        "groundFacadeSlots": [
+          "wall_brick",
+          "door_double",
+          "lattice_window"
+        ],
+        "lanternConfig": {
+          "slotIndices": [1]
+        },
+        "propPlacements": []
+      }
+    },
+    {
+      "instanceId": "bldg_a02_south_inn_e",
+      "recipe": "kezhan_inn",
+      "pos": [13.2, -5.8, 0.0],
+      "rotDeg": 270.0,
+      "overrides": {
+        "name": "东街望街飞檐酒阁",
+        "dimensions": {
+          "bays": 3,
+          "bayWidthM": 2.6,
+          "depthM": 4.4,
+          "stories": 2,
+          "groundFloorHeightM": 3.0,
+          "upperFloorHeightM": 2.45,
+          "frontPorchM": 0.9,
+          "clearDoorWidthM": 1.8
+        },
+        "groundFacadeSlots": ["lattice_window", "inn_grand_door", "lattice_window"],
+        "upperFacadeSlots": ["lattice_window", "lattice_window", "lattice_window"],
+        "signageConfig": {
+          "plaque": null,
+          "banner": null
+        },
+        "lanternConfig": {
+          "partId": "lantern_silk_warm",
+          "count": 2,
+          "colorTone": "warm_amber",
+          "radiusM": 4.5,
+          "intensity": 0.72,
+          "slotIndices": [0, 2]
+        },
+        "propPlacements": []
+      }
     }
   ],
   "features": [
@@ -110,7 +292,7 @@
       "instanceId": "feat_a02_stall_cloth",
       "kind": "market_stall",
       "name": "东街布匹摊位",
-      "pos": [-0.8, -6.8, 0.0],
+      "pos": [-0.8, -7.2, 0.0],
       "rotDeg": 0.0,
       "params": {
         "widthM": 3.2,
@@ -124,7 +306,7 @@
       "instanceId": "feat_a02_stall_goods",
       "kind": "market_stall",
       "name": "东街日用杂货摊",
-      "pos": [6.0, -2.2, 0.0],
+      "pos": [6.4, -2.6, 0.0],
       "rotDeg": 0.0,
       "params": {
         "widthM": 3.2,
@@ -133,23 +315,68 @@
         "variant": "goods",
         "withLantern": true
       }
+    },
+    {
+      "instanceId": "feat_a02_wall_west",
+      "kind": "courtyard_wall",
+      "name": "东街西端朱红坊墙",
+      "pos": [-14.2, -9.2, 0.0],
+      "rotDeg": 90.0,
+      "params": {
+        "lengthM": 7.4,
+        "thicknessM": 0.56,
+        "heightM": 2.85,
+        "gateWidthM": 0.0,
+        "style": "vermilion_mansion",
+        "withEndPiers": true
+      }
+    },
+    {
+      "instanceId": "feat_a02_tree_east",
+      "kind": "ancient_tree",
+      "name": "清风茶肆旁古槐",
+      "pos": [14.2, 1.8, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "heightM": 7.4,
+        "canopyRadiusM": 3.5,
+        "trunkRadiusM": 0.42,
+        "leanDeg": 210.0,
+        "leanM": 0.9,
+        "seed": 202621
+      }
+    },
+    {
+      "instanceId": "feat_a02_tree_west",
+      "kind": "ancient_tree",
+      "name": "东街西口探枝老槐",
+      "pos": [-12.0, -14.2, 0.0],
+      "rotDeg": 0.0,
+      "params": {
+        "heightM": 7.2,
+        "canopyRadiusM": 3.3,
+        "trunkRadiusM": 0.38,
+        "leanDeg": 45.0,
+        "leanM": 0.85,
+        "seed": 202622
+      }
     }
   ],
   "goboShadows": [
     {
       "id": "gobo_a02_west_canopy",
       "center": [-8.2, -9.4],
-      "radius": 4.6
+      "radius": 4.4
     },
     {
       "id": "gobo_a02_mid_shade",
-      "center": [2.2, -9.8],
-      "radius": 4.8
+      "center": [2.2, -8.8],
+      "radius": 4.4
     },
     {
       "id": "gobo_a02_east_tree",
-      "center": [12.0, -3.5],
-      "radius": 4.4
+      "center": [10.6, -1.5],
+      "radius": 4.0
     }
   ],
   "scaleMannequins": [
@@ -160,11 +387,11 @@
   "junctions": [
     {"id": "jnc_a02_border_north", "x": -7.8, "y": 7.8, "layer": 0},
     {"id": "jnc_a02_border_east", "x": 11.2, "y": 11.2, "layer": 0},
-    {"id": "jnc_a02_north_alley", "x": -7.6, "y": 2.8, "layer": 0},
+    {"id": "jnc_a02_north_alley", "x": -7.6, "y": 3.4, "layer": 0},
     {"id": "jnc_a02_street_west", "x": -5.6, "y": -6.8, "layer": 0},
     {"id": "jnc_a02_street_mid", "x": 1.4, "y": -1.6, "layer": 0},
     {"id": "jnc_a02_street_east", "x": 7.4, "y": 1.2, "layer": 0},
-    {"id": "jnc_a02_east_turn", "x": 11.4, "y": 1.2, "layer": 0}
+    {"id": "jnc_a02_east_turn", "x": 11.2, "y": 2.2, "layer": 0}
   ],
   "spawns": [
     {
@@ -184,7 +411,7 @@
       "kind": "npc",
       "templateId": "npc_vendor_cloth",
       "x": 0.6,
-      "y": -8.2,
+      "y": -8.6,
       "radius": 0.9,
       "count": 1,
       "layer": 0
