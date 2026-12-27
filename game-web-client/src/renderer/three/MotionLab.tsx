@@ -3,12 +3,13 @@ import {moves,rigs,type MoveId,type RigId} from '../../data/swordMotions';
 import {cameras,motionStage,slots,type MotionView} from './motionStage';
 import type {MotionPlayer,StudyId} from './swordMotion';
 import {isSequence,sequences,type SequenceId} from '../../data/swordSeries';
+import {effects,isCloud} from '../../data/liuyun';
 import type {ExitCue} from './swordSeries';
 import '../../styles/motionLab.css';
 
 type Clock={play:boolean;rate:number};
 const start:Clock={play:true,rate:1};
-const initial:MotionView={move:'thrust',view:'侧面',trace:false,feet:false,axes:false,solo:'both'};
+const initial:MotionView={move:'thrust',view:'侧面',trace:false,feet:false,axes:false,solo:'both',effect:'素招'};
 type Settings=MotionView & {linked:boolean;legacy:Clock;v5:Clock};
 
 export function MotionLab(){
@@ -26,7 +27,7 @@ export function MotionLab(){
   function change(delta:Partial<Settings>){settings.current={...settings.current,...delta};set(settings.current)}
   function adjust(id:RigId,delta:Partial<Clock>,p?:number){
     const clock={...opts[id],...delta};
-    if(sequence&&delta.play&&phase.current.v5>=1)phase.current.v5=0;
+    if(sequence&&delta.play&&!cue.current&&phase.current.v5>=1)phase.current.v5=0;
     if(p!==undefined){cue.current=undefined;phase.current[id]=p;if(opts.linked)phase.current={legacy:p,v5:p}}
     change(opts.linked?{legacy:clock,v5:clock}:{[id]:clock});
   }
@@ -83,8 +84,8 @@ export function MotionLab(){
   return <main className="motion-lab">
     <header><a href="?preview=asset-lab&rev=v5">‹　人物试装</a><h1>剑法研习</h1>
       <nav>{(Object.keys(moves) as MoveId[]).map(move=><button key={move} aria-pressed={opts.move===move} onClick={()=>choose(move)}>{moves[move].label}</button>)}</nav>
-      <nav>{(Object.keys(sequences) as SequenceId[]).map(move=><button key={move} aria-pressed={opts.move===move} onClick={()=>choose(move)}>{sequences[move].title}</button>)}</nav>
-      <small>{sequence?'Quaternius · CC0':'GameShipKit · CC0'}</small></header>
+      {[false,true].map(cloud=><nav key={String(cloud)}>{(Object.keys(sequences) as SequenceId[]).filter(id=>isCloud(id)===cloud).map(move=><button key={move} aria-pressed={opts.move===move} onClick={()=>choose(move)}>{sequences[move].title}</button>)}</nav>)}
+      <small>{isCloud(opts.move)?'流云十三式 · 初卷':sequence?'Quaternius · CC0':'GameShipKit · CC0'}</small></header>
     <section className={opts.solo==='both'?'paired':''}>
       <canvas ref={canvas} aria-label="双骨架剑法预览"/>
       {slots.map(id=>{
@@ -99,6 +100,7 @@ export function MotionLab(){
             <input type="range" aria-label={rig.label+'相位'} min="0" max="1" step="0.0001" ref={b=>{bars.current[id]=b}} defaultValue="0" onInput={e=>adjust(id,{play:false},+e.currentTarget.value)}/>
             <select aria-label={rig.label+'速度'} value={clock.rate} onChange={e=>adjust(id,{rate:+e.target.value})}>{[.25,.5,1].map(n=><option key={n} value={n}>{n} ×</option>)}</select>
           </div>
+          {isCloud(opts.move)&&<aside className="motion-effect"><small>离线演武 · 模拟反馈</small><nav>{effects.map(effect=><button key={effect} aria-pressed={effect===opts.effect} onClick={()=>change({effect})}>{effect}</button>)}</nav></aside>}
         </article>;
       })}
     </section>

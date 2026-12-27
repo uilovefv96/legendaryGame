@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {sequences,parts,type PartId,type SequenceId} from '../../data/swordSeries';
+import {sequences,partSource,type PartId,type SequenceId} from '../../data/swordSeries';
+import {isCloud} from '../../data/liuyun';
 import {jianGrip} from '../../data/swordMotions';
 import {swordsman} from '../../data/qingshan';
 import type {Swordsman} from './qingshan';
@@ -34,7 +35,7 @@ export function createSeries(model:Swordsman,mixer:T.AnimationMixer,bind:(c:T.An
   function sample(id:SequenceId,phase:number,cue?:ExitCue){
     reset();const {order,exit}=sequences[id];
     let time=(cue?.phase??phase)*duration(id),angle=0;
-    let label:string=parts[order[0]];
+    let label:string=partSource(order[0]);
     const activate=(action:T.AnimationAction,weight:number,seconds:number)=>{
       action.time=seconds;action.setEffectiveWeight(weight);
     };
@@ -49,10 +50,10 @@ export function createSeries(model:Swordsman,mixer:T.AnimationMixer,bind:(c:T.An
       displacement.add(origin);displacement.y=0;
       if(time>d&&i<order.length-1){time-=d;continue}
       const previous=i?installed.get(order[i-1])!:null;
-      const blend=previous?T.MathUtils.smoothstep(time,0,.055):1;
+      const blend=previous&&!isCloud(id)?T.MathUtils.smoothstep(time,0,.055):1;
       const external=(1-change)*(1-cancel);
       if(previous)activate(previous.action,external*(1-blend),previous.data.duration);
-      activate(action,external*blend,Math.min(d,time));label=parts[k];
+      activate(action,external*blend,Math.min(d,time));label=partSource(k);
       const value=T.MathUtils.lerp(pitch[j],pitch[j+1],u-j);
       angle=external*T.MathUtils.lerp(previous?.data.pitch.at(-1)??value,value,blend);break;
     }
@@ -74,5 +75,5 @@ export function createSeries(model:Swordsman,mixer:T.AnimationMixer,bind:(c:T.An
     model.root.updateMatrixWorld(true);
     return label;
   }
-  return {ready,install,sample,reset,duration,displacement,canCancel:(id:SequenceId,phase:number)=>phase*duration(id)<span(id)};
+  return {ready,install,sample,reset,duration,displacement,canCancel:(id:SequenceId,phase:number)=>isCloud(id)||phase*duration(id)<span(id)};
 }

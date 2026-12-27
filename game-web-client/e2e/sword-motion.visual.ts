@@ -80,3 +80,32 @@ test('青衫连击原片、分段、突进收势、停手与接跑',async({page}
   await click('握柄轴');await click('游戏视距');await click('踏步直刺');await expect(page.getByText(/thrust-loop/)).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test('流云三式单招与整套复用、切换反馈、取消及重播',async({page},info)=>{
+  const record=process.env.LIUYUN_FRAMES==='1';
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/?preview=asset-lab&focus=motion&study=liuyun');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const bar=page.getByLabel('青衫剑客相位'),segment=page.locator('.motion-title small span');
+  await expect(segment).toHaveText('拂云');
+  for(const [name,p] of [['拂云','0.15'],['穿林','0.45'],['回风','0.77']] as const){
+    await bar.fill(p);await expect(segment).toHaveText(name);
+    await click(name);await bar.fill('0.5');await expect(segment).toHaveText(name);
+    await click('流云三式');
+  }
+  for(const [name,view,id] of [['素招','侧面','plain'],['命中','斜视 45°','hit'],['格挡','斜视 45°','block'],['挥空','斜视 45°','miss']] as const){
+    await click(view);await click(name);
+    await expect(page.getByRole('button',{name,exact:true})).toHaveAttribute('aria-pressed','true');
+    const frames=record?Array.from({length:87},(_,i)=>i):[0,8,13,15,20,34,41,58,67,69,80,86];
+    for(const i of frames){
+      await bar.fill((i/87).toFixed(4));await expect(page.getByRole('button',{name:'播放',exact:true})).toBeVisible();
+      await page.screenshot({path:info.outputPath(`${id}-${String(i).padStart(3,'0')}.jpg`),quality:94,style:'.motion-clock{visibility:hidden}'});
+    }
+  }
+  await bar.fill('0.45');await click('停手');await expect(segment).toHaveText('停手');
+  await click('重新起势');await expect(segment).toHaveText('拂云');
+  await bar.fill('1');await click('接垂剑跑');await expect(segment).toHaveText('接垂剑跑');
+  await click('Q1 · 原片连击');await expect(segment).toHaveText('Sword_Regular_Combo');
+  await expect(page.getByRole('button',{name:'命中'})).toHaveCount(0);expect(errors).toEqual([]);
+});

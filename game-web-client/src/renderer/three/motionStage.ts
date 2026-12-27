@@ -1,11 +1,13 @@
 import * as T from 'three';
 import {type RigId} from '../../data/swordMotions';
 import {isSequence} from '../../data/swordSeries';
+import {isCloud,sampleRate,type Effect} from '../../data/liuyun';
+import {createSwordStudyFX,type Stroke} from './swordStudyFX';
 import {type ExitCue} from './swordSeries';
 import {loadPlayer,type MotionPlayer,type StudyId} from './swordMotion';
 
 export const cameras={'斜视 45°':[-3,5,4],'侧面':[-5,.28,0],'正面':[0,.28,5],'游戏视距':[-3,5,4]} as const;
-export type MotionView={move:StudyId;view:keyof typeof cameras;trace:boolean;feet:boolean;axes:boolean;solo:RigId|'both'};
+export type MotionView={move:StudyId;view:keyof typeof cameras;trace:boolean;feet:boolean;axes:boolean;solo:RigId|'both';effect:Effect};
 export const slots=['legacy','v5'] as const;
 
 function panel(player:MotionPlayer){
@@ -26,21 +28,28 @@ function panel(player:MotionPlayer){
   const preview=new T.Group();preview.add(player.root);
   scene.add(preview,guide,sun,rim,floor,new T.HemisphereLight(0xfff7ea,0x999d9c,1.7),track,...markers);
   let traced:StudyId|undefined;
+  const fx=player.series?createSwordStudyFX(scene):null;
+  let show:ReturnType<NonNullable<typeof fx>['prepare']>|undefined;
   const heights=[0,0];
   return {scene,player,
     pose(opts:MotionView,p:number,cue?:ExitCue){
       const isCombo=isSequence(opts.move);
-      preview.position.set(0,0,0);guide.visible=isCombo;axes.visible=opts.axes;
+      const cloud=isCloud(opts.move),duration=player.duration(opts.move);
+      preview.position.set(0,0,0);guide.visible=isCombo&&!cloud;axes.visible=opts.axes;
       if(traced!==opts.move){
-        const points=Array.from({length:121},(_,i)=>{
-          player.sample(opts.move,i/120);
+        const count=cloud?Math.round(duration*sampleRate):120,stroke:Stroke[]=[];
+        const points=Array.from({length:count+1},(_,i)=>{
+          player.sample(opts.move,i/count);
           if(i===0)player.feet.forEach((foot,j)=>{heights[j]=foot.getWorldPosition(new T.Vector3()).y});
           const point=player.tip(new T.Vector3());
           if(isCombo&&player.series)point.add(player.series.displacement);
+          if(cloud)stroke.push({tip:point,grip:player.grip.getWorldPosition(new T.Vector3())});
           return point;
         });
-        track.geometry.setFromPoints(points);track.geometry.computeBoundingSphere();traced=opts.move;
+        show=isCloud(opts.move)?fx?.prepare(opts.move,stroke,duration):undefined;
+        track.geometry.dispose();track.geometry=new T.BufferGeometry().setFromPoints(points);traced=opts.move;
       }
+      if(show&&!cue)show(p*duration,opts.effect);else fx?.hide();
       const label=player.sample(opts.move,p,cue);track.visible=opts.trace&&!cue;
       if(isCombo&&player.series)preview.position.copy(player.series.displacement);
       if(cue?.kind==='run'){
@@ -56,7 +65,7 @@ function panel(player:MotionPlayer){
     },
     dispose(){
       for(const object of [floor,track,...markers]){object.geometry.dispose();object.material.dispose()}
-      axes.removeFromParent();axes.dispose();guide.dispose();sun.shadow.dispose();player.destroy();
+      fx?.dispose();axes.removeFromParent();axes.dispose();guide.dispose();sun.shadow.dispose();player.destroy();
     },
   };
 }
@@ -87,7 +96,7 @@ export function motionStage(el:HTMLCanvasElement,ready:(id:RigId,result:MotionPl
         // 缺片的组合没有等价回退，清空当前视口，避免把上一招的姿势和轨迹当成本招。
         if(!side||(isSequence(opts.move)&&!side.player.available(opts.move))){renderer.clear();return}
         const pose=side.pose(opts,phase[id],cue);label=pose.label??'';
-        center.set(0,1,opts.view==='侧面'?.46:.18).add(pose.offset);
+        center.set(0,1,isCloud(opts.move)?.62:opts.view==='侧面'?.46:.18).add(pose.offset);
         camera.position.fromArray(cameras[opts.view]).add(center);camera.lookAt(center);
         side.scene.children.forEach(o=>{
           if(o instanceof T.DirectionalLight&&o.castShadow){

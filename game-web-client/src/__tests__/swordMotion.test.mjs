@@ -7,6 +7,7 @@ import {assemble} from '../renderer/three/qingshan';
 import {makePlayer} from '../renderer/three/swordMotion';
 import {checkRig} from '../renderer/three/motionRig';
 import {clipRevision,motionRevision,moves,rigs} from '../data/swordMotions';
+import {cloudRevision,forms,accents,isCloud,sampleRate,practicePost} from '../data/liuyun';
 
 const folder=`visual-a01/${motionRevision}/`,manifest=JSON.parse(readFileSync(folder+'manifest.json','utf8'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -143,6 +144,7 @@ test('V5 批量迁移：根曲线隔离、组合衔接、归鞘与随机拖动�
   const wrist=body.root.getObjectByName('RightHand'),elbow=body.root.getObjectByName('RightForeArm');
   const mesh=body.root.getObjectByName('Qingshan');
   for(const [key,s] of Object.entries(sequences)){
+    if(isCloud(key))continue;
     const len=actor.duration(key),frames=Math.ceil(len*120);
     const stats={minTip:10,jump:0,hand:0,maxWrist:0,sole:0,high:0,foot:0};let last,oldHand,prevFeet;
     for(let i=0;i<=frames;i++){
@@ -192,4 +194,52 @@ test('V5 批量迁移：根曲线隔离、组合衔接、归鞘与随机拖动�
     actor.sample(key,.31);expect(saved.distanceTo(actor.tip(new Vector3()))).toBeLessThan(.0001);
   }
   actor.destroy();
+});
+
+test('流云三式：真实握点、剑路、落脚、共用交接帧与取消复位',async()=>{
+  const body=await model('v5'),player=makePlayer(body,'v5'),dir=`visual-a01/${cloudRevision}/`;
+  const info=JSON.parse(readFileSync(dir+'manifest.json'));
+  expect(info.body).toBe(manifest.targets.v5.body);
+  const wrist=body.root.getObjectByName('RightHand'),elbow=body.root.getObjectByName('RightForeArm');
+  const captures=()=>[player.tip(new Vector3()),pos(body.grip),...player.feet.map(pos)];
+  let previous,steps=0,maxAngle=0,minTip=Infinity,maxDrift=0;
+  for(const [key,{frames}] of Object.entries(forms)){
+    const bytes=readFileSync(`${dir}v5-${key}.json`),data=JSON.parse(bytes);
+    expect(hash(bytes)).toBe(info.clips[key]);
+    expect(()=>player.installPart(key,{...data,duration:2})).toThrow(/时钟/);
+    player.installPart(key,data);player.sample(key,0);
+    if(previous)captures().forEach((p,i)=>expect(p.distanceTo(previous[i])).toBeLessThan(.001));
+    const anchor=pos(player.feet[0]);
+    for(let i=0;i<=frames*2;i++){
+      player.sample(key,i/(2*frames));const [tip,grip,foot]=captures();
+      const angle=pos(wrist).sub(pos(elbow)).angleTo(grip.clone().sub(pos(wrist)))*180/Math.PI;
+      minTip=Math.min(minTip,tip.y);maxAngle=Math.max(maxAngle,angle);maxDrift=Math.max(maxDrift,foot.distanceTo(anchor));
+      expect(pos(body.sword).distanceTo(grip)).toBeLessThan(.002);
+    }
+    previous=captures();steps+=frames;
+  }
+  console.log({maxAngle,minTip,maxDrift});
+  expect(maxAngle).toBeLessThan(15);expect(minTip).toBeGreaterThan(.05);expect(maxDrift).toBeLessThan(.001);
+  const duration=player.duration('liuyun');expect(duration).toBeCloseTo(steps/sampleRate);
+  for(const {key,contact} of accents('liuyun')){
+    const phase=contact/duration;player.sample('liuyun',phase);const hit=captures();
+    const error=Math.hypot(hit[0].x-practicePost.x,hit[0].z-practicePost.z)-practicePost.radius;
+    console.log(key,hit[0].toArray(),error);
+    expect(Math.abs(error)).toBeLessThan(.012);
+    player.sample(key,forms[key].contact/forms[key].frames);
+    captures().forEach((p,i)=>expect(p.distanceTo(hit[i])).toBeLessThan(.001));
+    const tipAt=frame=>{player.sample(key,frame/forms[key].frames);return player.tip(new Vector3())};
+    if(key==='fuyun')expect(tipAt(34).y-tipAt(20).y).toBeGreaterThan(1);
+    if(key==='chuanlin'){
+      expect(hit[0].z-tipAt(16).z).toBeGreaterThan(.45);
+      expect(Math.abs(hit[0].y-hit[1].y)).toBeLessThan(.05);
+    }
+    if(key==='huifeng')expect(tipAt(37).x-tipAt(24).x).toBeGreaterThan(2);
+    for(const kind of ['run','stop']){
+      player.sample('liuyun',phase,{phase,kind,seconds:.45});
+      expect(body.root.position.length()).toBe(0);expect(pos(body.grip).distanceTo(pos(body.sword))).toBeLessThan(.002);
+      player.sample('liuyun',phase);expect(player.tip(new Vector3()).distanceTo(hit[0])).toBeLessThan(.001);
+    }
+  }
+  player.destroy();
 });
