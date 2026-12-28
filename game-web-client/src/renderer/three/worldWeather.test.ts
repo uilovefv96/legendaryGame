@@ -4,7 +4,7 @@ import realSuburbB01Raw from '../../../visual-a01/regions/suburb-b01/region.meta
 import type { RegionMetaV1 } from '../../editor/mapEditorModel';
 import { DEFAULT_WIND_CONFIG } from './windField';
 import { GRAPHICS_QUALITY_ORDER } from './graphicsQuality';
-import { createDefaultWorldManifest, createWorldManifestFromRegionMeta } from './worldManifest';
+import { createWorldManifestFromRegionMeta, type WorldStreamManifest } from './worldManifest';
 import {
   computeSnowColorTint,
   createDualStateGroundMaterial,
@@ -111,9 +111,29 @@ describe('晴雪双态天气与桥面高差系统 (worldWeather)', () => {
     expect(oneStep).toBeGreaterThan(50);
   });
 
-  it('extractBridgeZonesFromManifest 同时支持 jianghu-suburb-01 回退桥区与 RegionMetaV1 成对桥头地标', () => {
-    const defaultManifest = createDefaultWorldManifest();
-    const fallbackZones = extractBridgeZonesFromManifest(defaultManifest);
+  it('extractBridgeZonesFromManifest 同时支持单桥中点回退推轴与 RegionMetaV1 成对桥头地标', () => {
+    const midpointFallbackManifest: WorldStreamManifest = {
+      worldId: 'bridge-midpoint-fixture',
+      name: '桥中点回退夹具',
+      sourceLabel: 'fixture',
+      grid: { chunkSize: 1024, cols: 4, rows: 3, preloadMargin: 1, maxCachedChunks: 8 },
+      navVersions: {},
+      chunks: {},
+      blocks: [],
+      junctions: [
+        { x: 1945, y: 1595 },
+        { x: 1595, y: 1695 },
+        { x: 1295, y: 1855 },
+      ],
+      landmarks: [
+        { id: 'world-b01-bridge', name: '竹溪石桥 (c1_r1)', x: 1595, y: 1695, chunkKey: 'c1_r1' },
+      ],
+      lanterns: [],
+      windZones: [],
+      waterZones: [],
+      props: [],
+    };
+    const fallbackZones = extractBridgeZonesFromManifest(midpointFallbackManifest);
     expect(fallbackZones.length).toBeGreaterThanOrEqual(1);
     expect(sampleBridgeElevationPx(1595, 1695, fallbackZones)).toBeGreaterThan(45);
     expect(sampleBridgeElevationPx(860, 480, fallbackZones)).toBe(0);

@@ -162,7 +162,6 @@ const LEGACY_LARGE_FILE_ALLOWLIST = new Set([
   'game-web-client/public/assets/models/hero.fbx',
   'game-web-client/public/assets/models/hero.glb',
   'game-web-client/public/assets/models/npc.glb',
-  'game-web-client/public/assets/wuxia/maps/linchuan.png',
   'game-web-client/visual-a01/court-v2/scene.png',
   'game-web-client/visual-a01/props/scene.png',
 ]);

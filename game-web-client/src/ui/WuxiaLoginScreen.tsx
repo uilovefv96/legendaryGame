@@ -7,7 +7,6 @@ interface WuxiaLoginScreenProps {
   phase: ConnectionPhase;
   errorText: string;
   onSubmit: (account: string, wsUrl: string) => void;
-  onEnterPreview: (account: string) => void;
 }
 
 export function WuxiaLoginScreen({
@@ -16,7 +15,6 @@ export function WuxiaLoginScreen({
   phase,
   errorText,
   onSubmit,
-  onEnterPreview,
 }: WuxiaLoginScreenProps) {
   const [account, setAccount] = useState(initialAccount);
   const [wsUrl, setWsUrl] = useState(initialWsUrl);
@@ -72,16 +70,11 @@ export function WuxiaLoginScreen({
 
           <div className="wx-login-actions">
             <button className="wx-btn-primary" type="submit" disabled={busy}>
-              {busy ? '正在步入青瓦雪镇...' : '仗剑入城（联机）'}
+              {busy ? '正在步入江湖...' : '仗剑入城（联机）'}
             </button>
-            <button
-              className="wx-btn-secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => onEnterPreview(account)}
-            >
-              漫游临川府 · 市集与郊外
-            </button>
+            <a className="wx-btn-secondary" href="/" style={{ textAlign: 'center', textDecoration: 'none' }}>
+              返回新版临川大主城
+            </a>
           </div>
         </form>
 

@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
 import { CourtStage } from './renderer/three/CourtStage';
+import { WorldStreamStage } from './renderer/three/WorldStreamStage';
 import './styles/base.css';
 import './styles/hud.css';
 import './styles/modals.css';
@@ -26,11 +26,14 @@ const DevCandidateLab =
     ? lazy(() => import('./renderer/three/CandidateLab').then(m => ({ default: m.CandidateLab })))
     : null;
 const DevCharacterWorkbench =
-  import.meta.env.DEV && preview === 'character-workbench'
+  import.meta.env.DEV && (preview === 'character-workbench' || params.has('workbench'))
     ? lazy(() => import('./renderer/three/CharacterWorkbench').then(m => ({ default: m.CharacterWorkbench })))
     : null;
-const WorldStreamPreview =
-  preview === 'world' ? lazy(() => import('./renderer/three/WorldStreamStage')) : null;
+// 显式联机入口（?mode=online 或 ?ws=...）按需加载联机壳，根地址 / 与 ?preview=world 统一直达新版临川主城。
+const OnlineClientApp =
+  params.get('mode') === 'online' || params.has('ws')
+    ? lazy(() => import('./App').then(m => ({ default: m.App })))
+    : null;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -54,14 +57,14 @@ createRoot(document.getElementById('root')!).render(
       <Suspense fallback={null}>
         <DevCharacterWorkbench />
       </Suspense>
-    ) : WorldStreamPreview ? (
+    ) : OnlineClientApp ? (
       <Suspense fallback={null}>
-        <WorldStreamPreview />
+        <OnlineClientApp />
       </Suspense>
     ) : preview === 'a01' ? (
       <CourtStage />
     ) : (
-      <App />
+      <WorldStreamStage />
     )}
   </StrictMode>
 );

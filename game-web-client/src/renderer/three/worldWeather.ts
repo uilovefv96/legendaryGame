@@ -219,7 +219,7 @@ export function smoothActorElevation(currentLiftPx: number, targetLiftPx: number
 /**
  * 从 WorldStreamManifest 自动提取拱桥高差区间（零手抄像素坐标）：
  * 1. 优先匹配 RegionMetaV1 挂载的成对桥头地标（如 bridge_west / bridge_east 或含「西桥头/东桥头」的成对地标）；
- * 2. 对默认 jianghu-suburb-01 清单（仅含 world-b01-bridge 中点地标），自动结合南北溪水块间最近的两侧桥口路点推导桥轴。
+ * 2. 若清单仅含桥中点地标，则自动结合两侧最近桥口路点推导桥轴。
  */
 export function extractBridgeZonesFromManifest(manifest: WorldStreamManifest): BridgeElevationZone[] {
   const zones: BridgeElevationZone[] = [];
@@ -307,7 +307,7 @@ export function extractBridgeZonesFromManifest(manifest: WorldStreamManifest): B
     });
   }
 
-  // 回退策略：针对 jianghu-suburb-01 默认清单（地标 world-b01-bridge 仅含中点，junctions 含桥东北口与桥西南阶口）
+  // 回退策略：仅含桥中点地标时，结合两侧最近桥口路点推导桥轴
   if (zones.length === 0) {
     const bridgeMid = manifest.landmarks.find(
       (lm) => !usedIds.has(lm.id) && (lm.id === 'world-b01-bridge' || lm.name.includes('石桥') || lm.name.includes('拱桥'))

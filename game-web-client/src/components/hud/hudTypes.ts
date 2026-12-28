@@ -4,7 +4,7 @@ export type HudWeatherMode = 'clear' | 'snowing' | 'melting';
 export type HudTimeOfDay = 'day' | 'dusk' | 'night';
 export type HudSkillAction = 'combo' | 'dash' | 'sheathe' | 'dodge' | 'potion';
 export type HudSystemMenuAction = 'character' | 'bag' | 'skills' | 'journal' | 'map';
-export type HudAtlasId = 'city' | 'suburb' | 'default';
+export type HudAtlasId = 'city' | 'suburb';
 
 export interface HudAtmosphereState {
   timeOfDay: HudTimeOfDay;

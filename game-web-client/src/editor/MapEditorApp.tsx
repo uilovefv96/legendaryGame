@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_WIND_CONFIG, sampleWindField, type LocalWindZone } from '../renderer/three/windField';
-import { saveEditorExportForWorldPreview } from '../renderer/three/worldManifest';
 import {
   getPropPrefab,
   WORLD_PROP_CATALOG,
@@ -120,7 +119,6 @@ export function MapEditorApp() {
   // 状态栏鼠标坐标
   const [cursor, setCursor] = useState<{ px: number; py: number; wx: number; wy: number } | null>(null);
   const [exportResult, setExportResult] = useState<DualExportResult | null>(null);
-  const [previewSyncMsg, setPreviewSyncMsg] = useState('');
 
   const imgWidth = wideFrame ? doc.projection.reviewWidth || doc.projection.width : doc.projection.width;
   const imgHeight = doc.projection.height;
@@ -406,7 +404,6 @@ export function MapEditorApp() {
       setRouteEnd(null);
       setRoutePath([]);
       setRouteStatus('');
-      setPreviewSyncMsg('');
       setWideFrame((res.doc.projection.reviewWidth || res.doc.projection.width) > res.doc.projection.width);
       setRegionMetaInfo({
         source: sourceLabel,
@@ -429,7 +426,6 @@ export function MapEditorApp() {
     setRouteEnd(null);
     setRoutePath([]);
     setRouteStatus('');
-    setPreviewSyncMsg('');
     setWideFrame(true);
     setRegionMetaInfo(null);
     setRegionMetaErrors([]);
@@ -641,7 +637,7 @@ export function MapEditorApp() {
         <button onClick={() => fileInputRef.current?.click()}>导入源 JSON</button>
         <button onClick={handleResetToA01}>{regionMetaInfo ? '切回内置 A01' : '重置 A01'}</button>
         <a className="btn-link" href="?preview=a01&art=props&hero=qingshan&rev=v5">V5 实走预览</a>
-        <a className="btn-link" href="?preview=world">大世界预览</a>
+        <a className="btn-link" href="/">临川大主城</a>
       </header>
 
       <div className="map-editor-body">
@@ -1579,14 +1575,6 @@ export function MapEditorApp() {
                 </div>
                 <div className="map-editor-export-actions">
                   <button
-                    onClick={() => {
-                      saveEditorExportForWorldPreview(exportResult.client!);
-                      setPreviewSyncMsg(`已推送 ${exportResult.navVersion} 至大世界预览（点击顶栏「大世界预览」查看）`);
-                    }}
-                  >
-                    应用到大世界预览
-                  </button>
-                  <button
                     onClick={() => downloadJson(`${doc.sceneId.toLowerCase()}.client.json`, exportResult.client)}
                   >
                     下载客户端 JSON
@@ -1600,7 +1588,6 @@ export function MapEditorApp() {
                     保存编辑器草稿
                   </button>
                 </div>
-                {previewSyncMsg && <div className="map-editor-ok">{previewSyncMsg}</div>}
               </>
             )}
           </section>

@@ -14,11 +14,11 @@ import {
 } from '../data/townCrowdRecipes';
 import type { RegionMetaV1 } from '../editor/mapEditorModel';
 import {
-  createDefaultWorldManifest,
   createWorldManifestFromRegionMetas,
   createWorldRouter,
   isWorldPointWalkable,
   isWorldSegmentClear,
+  pickManifestSpawnPoint,
   type WorldStreamManifest,
 } from '../renderer/three/worldManifest';
 import { createCrowdSimulation } from './crowdSimulation';
@@ -66,9 +66,8 @@ describe('20 人市井生态配方与模拟内核', () => {
     );
   });
 
-  it('在默认城郊、临川大主城 (A01~A06) 与城郊东线 (B00~B01) 三类清单中全员生成合法出生点与 >=2 条畅通航点', () => {
+  it('在临川大主城 (A01~A06) 与城郊东线 (B00~B01) 两类清单中全员生成合法出生点与 >=2 条畅通航点', () => {
     const manifests: Array<{ label: string; manifest: WorldStreamManifest }> = [
-      { label: 'default', manifest: createDefaultWorldManifest() },
       {
         label: 'city',
         manifest: createWorldManifestFromRegionMetas(CITY_METAS, { worldId: 'linchuan-city-core' }),
@@ -110,7 +109,8 @@ describe('20 人市井生态配方与模拟内核', () => {
   });
 
   it('状态机推进 patrol / pause / chat / vendor-call，且全员移动始终处于可通行区域', () => {
-    const manifest = createDefaultWorldManifest();
+    const manifest = createWorldManifestFromRegionMetas(CITY_METAS, { worldId: 'linchuan-city-core' });
+    const spawn = pickManifestSpawnPoint(manifest);
     const router = createWorldRouter(manifest);
     const sim = createCrowdSimulation(manifest, { router, seed: 1001 });
     expect(sim.getNpcCount()).toBe(20);
@@ -122,7 +122,7 @@ describe('20 人市井生态配方与模拟内核', () => {
     for (let i = 0; i < 160; i++) {
       const res = sim.step({
         dt: 0.1,
-        heroPos: { x: 860, y: 480 },
+        heroPos: spawn,
         viewport: fullViewport,
         snowAmount: 0,
       });
@@ -140,7 +140,8 @@ describe('20 人市井生态配方与模拟内核', () => {
   });
 
   it('天气联动气泡：晴天过滤 snowOnly 台词，snowAmount >= 0.35 优先雪景台词，同屏气泡 <= 4 且透明度合法', () => {
-    const manifest = createDefaultWorldManifest();
+    const manifest = createWorldManifestFromRegionMetas(CITY_METAS, { worldId: 'linchuan-city-core' });
+    const spawn = pickManifestSpawnPoint(manifest);
     const fullViewport = { minX: 0, maxX: 4096, minY: 0, maxY: 3072 };
     const snowOnlyTexts = new Set(
       TOWN_CROWD_NPC_RECIPES.flatMap((n) => n.speechPool.filter((s) => s.snowOnly).map((s) => s.text))
@@ -151,7 +152,7 @@ describe('20 人市井生态配方与模拟内核', () => {
     for (let i = 0; i < 80; i++) {
       const res = clearSim.step({
         dt: 0.1,
-        heroPos: { x: 860, y: 480 },
+        heroPos: spawn,
         viewport: fullViewport,
         snowAmount: 0,
       });
@@ -170,7 +171,7 @@ describe('20 人市井生态配方与模拟内核', () => {
     for (let i = 0; i < 80; i++) {
       const res = snowSim.step({
         dt: 0.1,
-        heroPos: { x: 860, y: 480 },
+        heroPos: spawn,
         viewport: fullViewport,
         snowAmount: 0.85,
       });
@@ -183,18 +184,24 @@ describe('20 人市井生态配方与模拟内核', () => {
   });
 
   it('视口 120px 缓冲裁剪准确统计 active/frozen 数量，高差 liftPx 平滑跟随且点击交互精确命中', () => {
-    const manifest = createDefaultWorldManifest();
+    const manifest = createWorldManifestFromRegionMetas(CITY_METAS, { worldId: 'linchuan-city-core' });
+    const spawn = pickManifestSpawnPoint(manifest);
     let targetElevation = 0;
     const sim = createCrowdSimulation(manifest, {
       seed: 77,
       getElevationPx: () => targetElevation,
     });
 
-    // 仅包含 A01 局部小视口，必然存在大量视野外冻结实体
-    const smallView = { minX: 700, maxX: 1100, minY: 360, maxY: 640 };
+    // 仅包含中心广场周边局部小视口，必然存在大量视野外冻结实体
+    const smallView = {
+      minX: spawn.x - 200,
+      maxX: spawn.x + 200,
+      minY: spawn.y - 140,
+      maxY: spawn.y + 140,
+    };
     const step1 = sim.step({
       dt: 0.05,
-      heroPos: { x: 860, y: 480 },
+      heroPos: spawn,
       viewport: smallView,
       snowAmount: 0.5,
     });
@@ -214,9 +221,9 @@ describe('20 人市井生态配方与模拟内核', () => {
     // 抬高桥面高差，校验 liftPx 平滑收敛
     targetElevation = 48;
     for (let i = 0; i < 20; i++) {
-      sim.step({ dt: 0.05, heroPos: { x: 860, y: 480 }, viewport: smallView, snowAmount: 0.5 });
+      sim.step({ dt: 0.05, heroPos: spawn, viewport: smallView, snowAmount: 0.5 });
     }
-    const elevated = sim.step({ dt: 0.05, heroPos: { x: 860, y: 480 }, viewport: smallView, snowAmount: 0.5 });
+    const elevated = sim.step({ dt: 0.05, heroPos: spawn, viewport: smallView, snowAmount: 0.5 });
     expect(elevated.actors[0].liftPx).toBeGreaterThan(45);
     expect(elevated.actors[0].liftPx).toBeLessThanOrEqual(48.01);
 

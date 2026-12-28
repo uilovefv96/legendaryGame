@@ -175,8 +175,11 @@ body,
 .wx-login-bg {
   position: absolute;
   inset: -3%;
-  background: url('/assets/wuxia/maps/linchuan.png') center / cover no-repeat;
-  filter: brightness(0.76) contrast(1.04);
+  background:
+    radial-gradient(circle at 28% 32%, rgba(56, 74, 86, 0.42) 0%, transparent 56%),
+    radial-gradient(circle at 74% 68%, rgba(112, 86, 52, 0.28) 0%, transparent 58%),
+    linear-gradient(155deg, #10161d 0%, #192128 52%, #0c1015 100%);
+  filter: brightness(0.92) contrast(1.04);
   animation: wxSlowPan 22s ease-in-out infinite alternate;
 }
 

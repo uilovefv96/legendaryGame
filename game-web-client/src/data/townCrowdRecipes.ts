@@ -567,7 +567,7 @@ function scoreAnchorForAnimal(anchor: AnchorCandidate, animal: SmallAnimalRecipe
 
 /**
  * 数据驱动生成所有市井 NPC 与小动物的合法出生点及巡逻航点：
- * - 自动适配临川大主城（A01~A06）、城郊东线（B00~B01）与默认城郊大世界；
+ * - 自动适配临川大主城（A01~A06）与城郊东线（B00~B01）；
  * - 严格通过 isWorldPointWalkable / isWorldSegmentClear 校验，杜绝落入墙体、深水或阻挡物；
  * - 保证每个个体至少拥有 >=2 个直线畅通的巡逻航点，结伴闲聊对共享邻近枢纽。
  */

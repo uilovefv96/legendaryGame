@@ -1,5 +1,5 @@
 import { paintedChunkKeys } from './worldChunkTexture';
-import { createDefaultWorldManifest } from './worldManifest';
+import type { WorldStreamManifest } from './worldManifest';
 import { describe, expect, it } from 'vitest';
 import {
   CHUNK_LOD_PIXELS,
@@ -20,7 +20,34 @@ const TEST_GRID: WorldChunkGridConfig = {
 
 describe('大世界 1024 标准块流式管理与 LRU 回收', () => {
   it('跨块精绘免底板，局部覆盖仍补底板，每帧只生成一个且可见块优先', () => {
-    const manifest = createDefaultWorldManifest();
+    const manifest: WorldStreamManifest = {
+      worldId: 'test-painted-chunks',
+      name: '测试清单',
+      sourceLabel: 'fixture',
+      grid: TEST_GRID,
+      navVersions: {},
+      chunks: {
+        c0_r0: {
+          col: 0, row: 0, biome: 'city-gate', title: '局部覆盖',
+          sceneUrl: '/partial.png', sourceWidth: 1600, sourceHeight: 720, sourceOffsetX: 0, sourceOffsetY: 120,
+        },
+        c2_r0: {
+          col: 2, row: 0, biome: 'official-road', title: '跨块精绘B00',
+          sceneUrl: '/b00.webp', sourceWidth: 2048, sourceHeight: 1024, sourceOffsetX: 2048, sourceOffsetY: 0,
+        },
+        c1_r1: {
+          col: 1, row: 1, biome: 'bamboo-stream', title: '跨块精绘B01',
+          sceneUrl: '/b01.webp', sourceWidth: 2048, sourceHeight: 1024, sourceOffsetX: 1024, sourceOffsetY: 1024,
+        },
+      },
+      blocks: [],
+      junctions: [],
+      landmarks: [],
+      lanterns: [],
+      windZones: [],
+      waterZones: [],
+      props: [],
+    };
     const painted = paintedChunkKeys(manifest);
     expect(painted).toEqual(new Set(['c2_r0', 'c3_r0', 'c1_r1', 'c2_r1']));
     const cache = new WorldChunkStreamCache<string>(TEST_GRID);

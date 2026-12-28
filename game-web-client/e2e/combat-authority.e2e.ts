@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('浏览器攻击意图经过服务端回包后更新怪物生命', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=online');
   await page.getByLabel('江湖名号').fill('e2e-combat-authority');
   await page.getByLabel('服务端 WebSocket 网关').fill('ws://127.0.0.1:19001/ws');
   await page.getByRole('button', { name: '仗剑入城（联机）' }).click();

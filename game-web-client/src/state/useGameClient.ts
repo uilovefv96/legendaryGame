@@ -125,7 +125,7 @@ export function useGameClient() {
   const {
     attackReadyAt, attackCooldownMs, swordsRainReadyAt, swordsRainCooldownMs,
     dashReadyAt, dashCooldownMs, flightReadyAt, flightCooldownMs,
-    sendAttack, castSwordsRain, castDash, castSwordFlight, settleAttackResponse, resetAttackAuthority, clearAttackAuthority,
+    sendAttack, castSwordsRain, castDash, castSwordFlight, settleAttackResponse, clearAttackAuthority,
   } = useClientCombat({
     runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, monstersRef, facingRef,
     respawnTimerRef, effectsRef, effectIdRef, setMonsters, queueDash, grantExpAndGold, onMonsterKilled, pushLog, spawnPreviewLoot,
@@ -292,61 +292,11 @@ export function useGameClient() {
     [clearWalkPath, pushLog, setGroundLoot]
   );
 
-  /** 离线漫游预览模式：无需启动 Java 服务端，即可直观验收 2.5D 场景、穿云御剑、战斗与装备面板。 */
-  const enterPreview = useCallback(
-    (requestedAccount: string) => {
-      const cleanAccount = requestedAccount.trim() || defaultAccount;
-      stopTimers();
-      clearWalkPath();
-      socketRef.current.close();
-      resetAttackAuthority();
-      runModeRef.current = 'preview';
-      setRunMode('preview');
-      zoneIdRef.current = 'linchuan';
-      setZoneId('linchuan');
-      setAccountName(cleanAccount);
-      setErrorText('');
-      setPingMs(0);
-      setSceneId('preview-linchuan');
-      setCurrentHp(maxHpRef.current);
-      localPlayerIdRef.current = cleanAccount;
-      setLocalPlayerId(cleanAccount);
-
-      const { zone, monsters: initialMonsters } = createZoneMonsters('linchuan');
-      const initialPlayers: Record<string, PlayerEntity> = {
-        [cleanAccount]: {
-          playerId: cleanAccount,
-          x: zone.spawn.x,
-          y: zone.spawn.y,
-          lastInputSequence: 0,
-          facing: Direction.RIGHT,
-        },
-        '白衣剑客': {
-          playerId: '白衣剑客',
-          x: -2.2,
-          y: -0.2,
-          lastInputSequence: 0,
-          facing: Direction.RIGHT,
-        },
-      };
-      playersRef.current = initialPlayers;
-      monstersRef.current = initialMonsters;
-      setPlayers(initialPlayers);
-      setMonsters(initialMonsters);
-      setGroundLoot([]);
-      effectsRef.current = createEmptyEffects();
-      setPhase('in_scene');
-
-      pushLog('system', `已进入【大世界漫游】：临川府东门外，过桥即是桃花坞`);
-    },
-    [clearWalkPath, defaultAccount, pushLog, resetAttackAuthority, setGroundLoot, stopTimers]
-  );
-
   // 离线预览巡逻、BOSS 红圈预警与反击主循环（独立 useEffect 兼容 React 19 StrictMode 双挂载）
   useEffect(() => {
     if (phase !== 'in_scene' || runMode !== 'preview') return;
     const timerId = window.setInterval(() => {
-      if (runModeRef.current !== 'preview' || zoneIdRef.current === 'linchuan') return;
+      if (runModeRef.current !== 'preview') return;
       const self = playersRef.current[localPlayerIdRef.current];
       const now = performance.now();
       const t = now / 1000;
@@ -503,20 +453,6 @@ export function useGameClient() {
     pushLog('system', '已主动退隐江湖');
   }, [clearAttackAuthority, clearWalkPath, pushLog, stopTimers]);
 
-  const autoPreviewTriggeredRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    if (autoPreviewTriggeredRef.current) return;
-    const urlParams = new URLSearchParams(window.location.search);
-    const shouldAutoPreview =
-      urlParams.get('preview') === '1' ||
-      (import.meta.env.VITE_AUTO_PREVIEW === 'true' && !urlParams.get('ws'));
-    if (shouldAutoPreview) {
-      autoPreviewTriggeredRef.current = true;
-      enterPreview(accountName);
-    }
-  }, [accountName, enterPreview]);
-
   useEffect(() => {
     return () => {
       stopTimers();
@@ -559,7 +495,6 @@ export function useGameClient() {
     flightCooldownMs,
     effectsRef,
     connect,
-    enterPreview,
     switchZone,
     drinkPotion,
     disconnect,

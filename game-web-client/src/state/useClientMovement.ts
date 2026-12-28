@@ -5,7 +5,6 @@ import type { GameSocketClient } from '../network/GameSocketClient';
 import { MessageType } from '../protocol/frameCodec';
 import { Direction, type DirectionCode, type PlayerPositionSnapshotMsg } from '../protocol/protoMessages';
 import type { ClientRunMode, PlayerEntity, VisualEffectsState } from './gameTypes';
-import { streetPath, walkStreet, type StreetPoint } from './streetNavigation';
 import { findPathDirections, isTownWalkable } from './pathfinding';
 import { clampPreviewPoint, isPreviewWalkable, stepPreviewMovement } from './previewSandbox';
 
@@ -27,13 +26,11 @@ export function useClientMovement({
   runModeRef, zoneIdRef, socketRef, localPlayerIdRef, playersRef, facingRef, moveSeqRef,
   effectsRef, effectIdRef, setPlayers, applyPlayerPosition,
 }: MovementContext) {
-  const streetRoute = useRef<StreetPoint[]>([]);
   const pathQueueRef = useRef<DirectionCode[]>([]);
   const pathTimerRef = useRef<number | null>(null);
   const freeTargetRef = useRef<{ x: number; y: number } | null>(null);
 
   const clearWalkPath = useCallback(() => {
-    streetRoute.current = [];
     pathQueueRef.current = [];
     freeTargetRef.current = null;
     if (pathTimerRef.current !== null) {
@@ -106,15 +103,6 @@ export function useClientMovement({
 
     const flying = performance.now() < effectsRef.current.flySwordUntil;
 
-    if (zoneIdRef.current === 'linchuan') {
-      const next = walkStreet(self, streetRoute.current, dirX, dirY, dtSec);
-      if (next.x !== self.x || next.y !== self.y) {
-        const players = { ...playersRef.current, [self.playerId]: { ...self, ...next } };
-        playersRef.current = players;
-        setPlayers(players);
-      }
-      return;
-    }
     const result = stepPreviewMovement(self, dirX, dirY, dtSec, flying, freeTargetRef.current, zoneIdRef.current);
     freeTargetRef.current = result.target;
     if (result.player === self) return;
@@ -130,10 +118,6 @@ export function useClientMovement({
       const self = playersRef.current[localPlayerIdRef.current];
       if (!self) return;
       if (runModeRef.current === 'online' && !socketRef.current.isOpen()) return;
-      if (runModeRef.current === 'preview' && zoneIdRef.current === 'linchuan') {
-        streetRoute.current = streetPath(self, { x: targetX, y: targetY });
-        return;
-      }
       if (showRipple) {
         effectsRef.current.clickRipples.push({
           id: effectIdRef.current++,

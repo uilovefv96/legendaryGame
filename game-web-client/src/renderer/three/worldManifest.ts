@@ -1,5 +1,4 @@
 import {
-  createA01EditorDocument,
   exportDualPayloads,
   isPointWalkable,
   isPointInsideBounds,
@@ -17,39 +16,7 @@ import { buildRoutes, type StreetPoint } from '../../state/streetNavigation';
 import type { LocalWindZone } from './windField';
 import type { WorldLanternSource, WorldWaterZone } from './worldAtmosphere';
 import { chunkKey, worldPointToChunk, type WorldChunkGridConfig } from './worldChunkManager';
-import {
-  DEFAULT_WORLD_PROPS,
-  type WorldPropPlacement,
-  type WorldPropPrefabId,
-} from './worldPropsCatalog';
-
-/** 编辑器导出包向大世界预览热重载的本地存储键（仅用于本机联调复现）。 */
-export const EDITOR_PREVIEW_EXPORT_STORAGE_KEY = 'legendary.map.previewClientExport.v1';
-
-export function saveEditorExportForWorldPreview(clientMap: ClientMapExport): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  window.localStorage.setItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY, JSON.stringify(clientMap));
-}
-
-export function loadEditorExportForWorldPreview(): { client?: ClientMapExport; error?: string } {
-  if (typeof window === 'undefined' || !window.localStorage) return {};
-  const raw = window.localStorage.getItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY);
-  if (!raw) return {};
-  try {
-    const parsed = JSON.parse(raw) as ClientMapExport;
-    if (parsed.schema !== 'legendary.map.client.v1' || !parsed.sceneId || !parsed.projection) {
-      return { error: '本地编辑器导出包格式不兼容，已回退内置 A01' };
-    }
-    return { client: parsed };
-  } catch {
-    return { error: '本地编辑器导出包解析失败，已回退内置 A01' };
-  }
-}
-
-export function clearEditorExportForWorldPreview(): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  window.localStorage.removeItem(EDITOR_PREVIEW_EXPORT_STORAGE_KEY);
-}
+import type { WorldPropPlacement, WorldPropPrefabId } from './worldPropsCatalog';
 
 export type WorldZoneBiome = 'city-gate' | 'official-road' | 'bamboo-stream' | 'wild-woods';
 
@@ -684,13 +651,9 @@ export function createWorldManifestFromRegionMetas(
 
 /**
  * 为大世界清单挑选默认主角出生点：
- * - 默认城郊大世界保持原有 (860, 480) 不变；
  * - 大主城/多区清单优先落于 A03 中心广场地标，其次首个 spawn 地标，再其次首个可通行地标或路点。
  */
 export function pickManifestSpawnPoint(manifest: WorldStreamManifest): StreetPoint {
-  if (manifest.worldId === 'jianghu-suburb-01') {
-    return { x: 860, y: 480 };
-  }
   const walkableLandmarks = manifest.landmarks.filter((lm) => isWorldPointWalkable(manifest, lm));
   const a03Plaza =
     walkableLandmarks.find((lm) => /a03/i.test(lm.id) && lm.name.includes('广场')) ??
@@ -780,7 +743,7 @@ export function stepWorldMovement(
   return current;
 }
 
-/** 构建大世界跨块多边形避障寻路器（支持 A01 → 官道 → B01 石桥 → 远郊全线连续寻路）。 */
+/** 构建大世界跨块多边形避障寻路器（支持主城 12 块与城郊东线全图连续寻路）。 */
 export function createWorldRouter(manifest: WorldStreamManifest) {
   const allowed = (p: StreetPoint) => isWorldPointWalkable(manifest, p);
   const clear = (a: StreetPoint, b: StreetPoint) => isWorldSegmentClear(manifest, a, b);
@@ -788,217 +751,4 @@ export function createWorldRouter(manifest: WorldStreamManifest) {
   const solver = buildRoutes(validNodes, allowed, clear);
   return (start: StreetPoint, end: StreetPoint): StreetPoint[] =>
     solver({ x: start.x, y: start.y }, { x: end.x, y: end.y });
-}
-
-export type WorldA01ArtRevision = 'props' | 'v2';
-
-export interface WorldManifestOptions {
-  /** A01 区域底图修订：'v2' 为最新风化与生活物件版，'props' 为首版石狮灯笼。 */
-  a01Art?: WorldA01ArtRevision;
-  /** 可选覆盖的编辑器客户端导出包（打通编辑 -> 导出 -> 大世界重载闭环）。 */
-  clientOverride?: ClientMapExport;
-}
-
-/**
- * 构建默认连续城郊大世界清单（4×3 共 12 个 1024 标准块）：
- * - 优先消费编辑器导出的 ClientMapExport，否则回退内置 A01 同源客户端包；
- * - 预置 B01 竹溪石桥（c1_r1 / c2_r1）的溪水阻挡、水域波纹与石桥通行路点。
- */
-export function createDefaultWorldManifest(options: WorldManifestOptions = {}): WorldStreamManifest {
-  const a01Art: WorldA01ArtRevision = options.a01Art ?? 'props';
-  const a01AssetDir = a01Art === 'v2' ? '/visual-a01/court-v2' : '/visual-a01/props';
-  const grid: WorldChunkGridConfig = {
-    chunkSize: 1024,
-    cols: 4,
-    rows: 3,
-    preloadMargin: 1,
-    maxCachedChunks: 8,
-  };
-
-  let a01Client: ClientMapExport;
-  let sourceLabel: string;
-  if (options.clientOverride) {
-    a01Client = options.clientOverride;
-    sourceLabel = `编辑器导出包 (${a01Client.navVersion})`;
-  } else {
-    const a01Export = exportDualPayloads(createA01EditorDocument());
-    if (!a01Export.ok || !a01Export.client) {
-      throw new Error('A01 初始地图包校验失败，无法挂载至大世界清单');
-    }
-    a01Client = a01Export.client;
-    sourceLabel = `内置 A01 (${a01Client.navVersion})`;
-  }
-  const a01Mounted = mountClientMapIntoWorld(a01Client, 0, 120);
-
-  const chunks: Record<string, WorldChunkManifestEntry> = {};
-  for (let row = 0; row < grid.rows; row++) {
-    for (let col = 0; col < grid.cols; col++) {
-      const key = chunkKey(col, row);
-      let biome: WorldZoneBiome = 'wild-woods';
-      let title = '寒林练级区';
-      if (col <= 1 && row === 0) {
-        biome = 'city-gate';
-        title = a01Art === 'v2' ? 'A01 · 古城门 V2' : 'A01 · 古城门主街';
-      } else if (col >= 2 && row === 0) {
-        biome = 'official-road';
-        title = '城郊官道';
-      } else if (row === 1 && col >= 1 && col <= 2) {
-        biome = 'bamboo-stream';
-        title = 'B01 · 竹溪石桥';
-      }
-
-      const entry: WorldChunkManifestEntry = { col, row, biome, title };
-      // 将已验收的 A01 与 B01 真实分层贴图直接挂载到对应标准块
-      if (col === 0 && row === 0) {
-        entry.sceneUrl = `${a01AssetDir}/scene.png`;
-        entry.heightUrl = `${a01AssetDir}/height.png`;
-        entry.lightUrl = `${a01AssetDir}/light.png`;
-        entry.sourceWidth = a01Client.projection.reviewWidth;
-        entry.sourceHeight = a01Client.projection.height;
-        entry.sourceOffsetX = 0;
-        entry.sourceOffsetY = 120;
-        entry.heightRisePx =
-          (a01Client.projection.width / a01Client.projection.worldWidth) *
-          a01Client.projection.heightRange /
-          Math.SQRT2;
-      } else if (col === 2 && row === 0) {
-        // B00 城外官道 V1（2048×1024 覆盖 c2_r0 ~ c3_r0，路边茶棚/指路碑/车辙官道）
-        entry.sceneUrl = '/visual-a01/b00-v1/scene.webp';
-        entry.heightUrl = '/visual-a01/b00-v1/height.png';
-        entry.lightUrl = '/visual-a01/b00-v1/light.png';
-        entry.sourceWidth = 2048;
-        entry.sourceHeight = 1024;
-        entry.sourceOffsetX = 2048;
-        entry.sourceOffsetY = 0;
-        entry.heightRisePx = 484;
-      } else if (col === 1 && row === 1) {
-        // B01 竹溪石桥 V3（2048×1024 覆盖 c1_r1 ~ c2_r1，Blender 精确遮挡/受光 + 写实精绘底图）
-        entry.sceneUrl = '/visual-a01/b01-v3/scene.webp';
-        entry.heightUrl = '/visual-a01/b01-v3/height.png';
-        entry.lightUrl = '/visual-a01/b01-v3/light.png';
-        entry.sourceWidth = 2048;
-        entry.sourceHeight = 1024;
-        entry.sourceOffsetX = 1024;
-        entry.sourceOffsetY = 1024;
-        entry.heightRisePx = 484;
-      }
-      chunks[key] = entry;
-    }
-  }
-
-  // B00 城外官道建筑阻挡（北侧古风茶棚主体与石碑基座，官道与南折岔口全线畅通）
-  const b00Blocks: WorldPixelBlock[] = [
-    {
-      id: 'B00:tea-pavilion',
-      regionId: 'B00',
-      label: '城郊官道茶棚',
-      points: [
-        [2920, 120],
-        [3560, 175],
-        [3520, 505],
-        [2880, 455],
-      ],
-    },
-    {
-      id: 'B00:road-stele',
-      regionId: 'B00',
-      label: '官道指路石碑',
-      points: [
-        [2475, 395],
-        [2585, 395],
-        [2585, 485],
-        [2475, 485],
-      ],
-    },
-  ];
-
-  // B01 真实斜向山溪不可涉水区与东南黛瓦老宅阻挡（严丝合缝贴合 b01-v3 画面，中间留足拱桥与三岔路通道）
-  const b01StreamBlocks: WorldPixelBlock[] = [
-    {
-      id: 'B01:stream-upstream',
-      regionId: 'B01',
-      label: '竹溪上游深水区',
-      points: [
-        [1024, 1024],
-        [1255, 1024],
-        [1520, 1465],
-        [1185, 1655],
-        [1024, 1510],
-      ],
-    },
-    {
-      id: 'B01:stream-downstream',
-      regionId: 'B01',
-      label: '竹溪下游桥洞水区',
-      points: [
-        [1440, 1825],
-        [1795, 1790],
-        [1925, 2048],
-        [1455, 2048],
-      ],
-    },
-    {
-      id: 'B01:cottage',
-      regionId: 'B01',
-      label: '竹溪东南黛瓦老宅',
-      points: [
-        [2580, 1530],
-        [3072, 1365],
-        [3072, 2048],
-        [2740, 2048],
-      ],
-    },
-  ];
-
-  // 连接 A01 → 城郊官道 → B01 拱桥与三岔泥路 → 远郊练级区的跨块主干路点
-  const crossChunkJunctions: StreetPoint[] = [
-    { x: 860, y: 480 },   // A01 主街广场
-    { x: 1180, y: 860 },  // A01 城南出口过渡点
-    { x: 1715, y: 1090 }, // B01 北竹林入口
-    { x: 1945, y: 1595 }, // B01 桥东北口老青石板
-    { x: 1595, y: 1695 }, // B01 青石拱桥中段
-    { x: 1295, y: 1855 }, // B01 桥西南阶口
-    { x: 2110, y: 1515 }, // B01 中央阳光三岔口
-    { x: 2330, y: 1935 }, // B01 东南屋前小径出口
-    { x: 2450, y: 2150 }, // 寒林古道
-    { x: 3520, y: 2580 }, // 远郊练级区
-  ];
-
-  const landmarks: WorldLandmarkPoint[] = [
-    { id: 'world-a01-street', name: '城门区 (c0_r0)', x: 860, y: 480, chunkKey: 'c0_r0' },
-    { id: 'world-b00-road', name: '城外官道 (c2_r0)', x: 2923, y: 680, chunkKey: 'c2_r0' },
-    { id: 'world-b01-bridge', name: '竹溪石桥 (c1_r1)', x: 1595, y: 1695, chunkKey: 'c1_r1' },
-    { id: 'world-wild-camp', name: '远郊练级 (c3_r2)', x: 3520, y: 2580, chunkKey: 'c3_r2' },
-  ];
-
-  const b01Lanterns: WorldLanternSource[] = [
-    { id: 'B00:pavilion-lantern-west', x: 3086, y: 460, lampX: 3086, lampY: 383, radiusPx: 185, intensity: 0.9 },
-    { id: 'B00:pavilion-lantern-east', x: 3393, y: 498, lampX: 3393, lampY: 423, radiusPx: 185, intensity: 0.9 },
-    { id: 'B00:road-stone-lantern', x: 3133, y: 805, lampX: 3133, lampY: 755, radiusPx: 165, intensity: 0.86 },
-    { id: 'B01:cottage-lantern', x: 2895, y: 1910, lampX: 2925, lampY: 1872, radiusPx: 210, intensity: 0.94 },
-    { id: 'CAMP:campfire-glow', x: 3425, y: 2495, lampX: 3425, lampY: 2465, radiusPx: 230, intensity: 0.98 },
-  ];
-  const b01WindZones: LocalWindZone[] = [
-    { id: 'B01:stream-breeze', x: 1860, y: 1560, radiusPx: 580, intensity: 0.78 },
-  ];
-  // 真实 B01 底图已含写实湍急山溪浪花，不再叠放程序化矩形水带
-  const b01WaterZones: WorldWaterZone[] = [];
-
-  return {
-    worldId: 'jianghu-suburb-01',
-    name: '古城门至竹溪郊外（连续大世界）',
-    sourceLabel,
-    grid,
-    navVersions: {
-      [a01Client.sceneId]: a01Client.navVersion,
-    },
-    chunks,
-    blocks: [...a01Mounted.blocks, ...b00Blocks, ...b01StreamBlocks],
-    junctions: [...a01Mounted.junctions, ...crossChunkJunctions],
-    landmarks,
-    lanterns: [...a01Mounted.lanterns, ...b01Lanterns],
-    windZones: [...a01Mounted.windZones, ...b01WindZones],
-    waterZones: [...a01Mounted.waterZones, ...b01WaterZones],
-    props: [...a01Mounted.props, ...DEFAULT_WORLD_PROPS],
-  };
 }

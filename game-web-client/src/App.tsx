@@ -1,5 +1,3 @@
-import { StreetStage } from './renderer/three/StreetStage';
-import { StreetHud } from './ui/StreetHud';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NpcConfig } from './data/gameData';
 import { Direction, type DirectionCode } from './protocol/protoMessages';
@@ -42,7 +40,6 @@ export function App() {
   const heldKeysRef = useRef<Set<string>>(new Set());
 
   const inWorld = game.phase === 'in_scene' || game.phase === 'disconnected';
-  const street = game.runMode === 'preview' && game.zoneId === 'linchuan';
   const toggleWeather = useCallback(
     () => setWeather((w) => (w === 'snow' ? 'clearing' : 'snow')),
     []
@@ -84,7 +81,6 @@ export function App() {
         return;
       }
 
-      if (street && keyToDirection(event.code) == null) return;
       if (event.code === 'Space' || event.code === 'KeyJ' || event.code === 'Digit1') {
         event.preventDefault();
         if (!event.repeat) game.sendAttack();
@@ -152,7 +148,6 @@ export function App() {
       window.removeEventListener('blur', onBlur);
     };
   }, [
-    street,
     activeNpc,
     game.phase,
     game.runMode,
@@ -192,12 +187,6 @@ export function App() {
     <main className="app-root">
       {inWorld ? (
         <>
-          {street ? <>
-            <StreetStage player={game.players[game.localPlayerId]} walk={game.walkToGrid} />
-            <StreetHud player={game.players[game.localPlayerId]} walk={game.walkToGrid}
-              open={showMinimap} toggle={()=>setShowMinimap(v=>!v)} leave={game.disconnect}
-              battle={()=>{setShowMinimap(false);game.switchZone('frost-road');}} />
-          </> : <>
           <WuxiaThreeStage
             zoneId={game.zoneId}
             localPlayerId={game.localPlayerId}
@@ -269,7 +258,6 @@ export function App() {
               onClose={() => setShowMinimap(false)}
             />
           ) : null}
-          </>}
           {showCharacter ? (
             <WuxiaCharacterModal
               accountName={game.accountName}
@@ -299,7 +287,6 @@ export function App() {
           phase={game.phase}
           errorText={game.errorText}
           onSubmit={game.connect}
-          onEnterPreview={game.enterPreview}
         />
       )}
     </main>

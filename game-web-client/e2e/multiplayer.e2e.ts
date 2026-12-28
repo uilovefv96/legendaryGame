@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function enterTown(page: Page, account: string) {
-  await page.goto('/');
+  await page.goto('/?mode=online');
   await page.getByLabel('江湖名号').fill(account);
   await page.getByLabel('服务端 WebSocket 网关').fill('ws://127.0.0.1:19001/ws');
   await page.getByRole('button', { name: '仗剑入城（联机）' }).click();

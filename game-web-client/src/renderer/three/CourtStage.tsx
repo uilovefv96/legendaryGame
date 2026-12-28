@@ -203,13 +203,13 @@ export function CourtStage(){
   },[]);
   return <main className="court">
     <canvas ref={canvas} aria-label="古城门漫游" data-revision={candidate?version:undefined}/>
-    {!capture && <><header>古城门 <a href="?preview=1">返回临川</a>
+    {!capture && <><header>古城门 <a href="/">返回临川主城</a>
       {import.meta.env.DEV && !props && <a href={wide?'?preview=a01':'?preview=a01&lens=wide'}>{wide?'切回原镜头':'试用宽镜头'}</a>}
       {import.meta.env.DEV && !candidate && <a href={props && !v02?'?preview=a01&lens=wide':'?preview=a01&art=props'}>{props && !v02?'对照旧版':'石狮与灯笼'}</a>}
       {candidate && <a href={`?preview=a01&art=props&hero=qingshan&rev=${compare}${v02?'&v02=1':''}`}>{version.toUpperCase()} · {refined?'对照':'试走'} {compare.toUpperCase()}</a>}
       {import.meta.env.DEV && <a href={v02?(candidate?`?preview=a01&art=props&hero=qingshan&rev=${version}`:'?preview=a01&art=props'):(candidate?`?preview=a01&art=props&hero=qingshan&rev=${version}&v02=1`:'?preview=a01&art=props&v02=1')}>{v02?'退出 V02':'V02 双人明暗'}</a>}
       {import.meta.env.DEV && <a href="?editor=map">地图编辑器</a>}
-      {import.meta.env.DEV && <a href="?preview=world">大世界分块</a>}
+      {import.meta.env.DEV && <a href="/">临川主城</a>}
       {props && <small> · 含 AI 生成道具{v02?' · 双人独立受光与守卫动态':''}</small>}
       {props && <a href={candidate?`?preview=asset-lab&rev=${version}`:'?preview=a01&art=props&hero=qingshan&rev=v5'}>{candidate?'角色工作台':'青衫剑客 V5'}</a>}
     </header>
