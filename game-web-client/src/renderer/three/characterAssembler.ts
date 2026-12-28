@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
   CHARACTER_CONTRACT,
   EQUIPMENT_CATALOG,
@@ -44,40 +45,72 @@ function loadCachedGltf(url: string): Promise<GLTF> {
   return pending;
 }
 
-const MATERIAL_TEXTURE_SLOTS = [
-  'map',
-  'normalMap',
-  'roughnessMap',
-  'metalnessMap',
-  'emissiveMap',
-  'aoMap',
-  'alphaMap',
-] as const;
-
-function collectMaterialTextures(root: THREE.Object3D): Set<THREE.Texture> {
-  const textures = new Set<THREE.Texture>();
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (const m of mats) {
-      if (!m) continue;
-      const record = m as unknown as Record<string, unknown>;
-      for (const slot of MATERIAL_TEXTURE_SLOTS) {
-        const val = record[slot];
-        if (val instanceof THREE.Texture) {
-          textures.add(val);
-        }
-      }
-    }
-  });
-  return textures;
+/** 清空模块化 GLTF 共享加载缓存（供测试隔离或内存回收使用）。 */
+export function clearModularGltfCache(): void {
+  gltfCache.clear();
 }
 
+interface ProceduralMicroMaps {
+  normalMap: THREE.DataTexture;
+  roughnessMap: THREE.DataTexture;
+}
+
+let sharedClothMicroMaps: ProceduralMicroMaps | null = null;
+
+/**
+ * 模块级单例缓存 128×128 可平铺织物微法线与粗糙度贴图：
+ * - 仅在服装材质缺少内置 normalMap/roughnessMap 时按需复用，避免多 NPC 重复创建 Canvas 与上传 GPU 纹理；
+ * - 使用 DataTexture 兼顾浏览器 WebGL 与 Node Vitest 无头环境；
+ * - 归模块级共享只读，单角色实例销毁时绝不释放。
+ */
+export function getSharedClothMicroMaps(): ProceduralMicroMaps {
+  if (sharedClothMicroMaps) return sharedClothMicroMaps;
+  const size = 128;
+  const normalData = new Uint8Array(size * size * 4);
+  const roughData = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const warp = Math.sin((x / size) * Math.PI * 32);
+      const weft = Math.cos((y / size) * Math.PI * 32);
+      const weave = warp * weft;
+      normalData[idx] = Math.round(128 + warp * 10);
+      normalData[idx + 1] = Math.round(128 + weft * 10);
+      normalData[idx + 2] = 255;
+      normalData[idx + 3] = 255;
+
+      // 粗糙度乘子落在 0.90~1.00（230~255），保持哑光织物观感
+      const rVal = Math.round(242 + weave * 12);
+      roughData[idx] = rVal;
+      roughData[idx + 1] = rVal;
+      roughData[idx + 2] = rVal;
+      roughData[idx + 3] = 255;
+    }
+  }
+  const normalMap = new THREE.DataTexture(normalData, size, size, THREE.RGBAFormat);
+  normalMap.wrapS = THREE.RepeatWrapping;
+  normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.repeat.set(4, 4);
+  normalMap.needsUpdate = true;
+
+  const roughnessMap = new THREE.DataTexture(roughData, size, size, THREE.RGBAFormat);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(4, 4);
+  roughnessMap.needsUpdate = true;
+
+  sharedClothMicroMaps = { normalMap, roughnessMap };
+  return sharedClothMicroMaps;
+}
+
+/**
+ * 释放单角色实例独占的骨架与克隆材质：
+ * 几何体与纹理均由 gltfCache 或模块级单例共享，此处严禁 dispose 几何与纹理，防止误伤同模板的其他角色。
+ */
 function disposeObject3DResources(
   root: THREE.Object3D,
-  ownedTextures?: ReadonlySet<THREE.Texture>
+  extraMaterials?: Iterable<THREE.Material | THREE.Material[]>
 ): void {
-  const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const skeletons = new Set<THREE.Skeleton>();
   root.traverse((obj) => {
@@ -85,28 +118,31 @@ function disposeObject3DResources(
       skeletons.add(obj.skeleton);
     }
     if (obj instanceof THREE.Mesh) {
-      if (obj.geometry) geometries.add(obj.geometry);
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (m) materials.add(m);
       }
     }
   });
-  for (const s of skeletons) s.dispose();
-  for (const g of geometries) g.dispose();
-  for (const m of materials) m.dispose();
-  if (ownedTextures) {
-    for (const t of ownedTextures) t.dispose();
+  if (extraMaterials) {
+    for (const entry of extraMaterials) {
+      const mats = Array.isArray(entry) ? entry : [entry];
+      for (const m of mats) {
+        if (m) materials.add(m);
+      }
+    }
   }
+  for (const s of skeletons) s.dispose();
+  for (const m of materials) m.dispose();
 }
 
-/** 克隆单个蒙皮网格并将其绑定到素体唯一的共享 Skeleton（按骨名一一重映射）。 */
+/** 克隆单个蒙皮网格并将其绑定到素体唯一的共享 Skeleton（按骨名一一重映射，几何与贴图共享只读缓存）。 */
 function bindSkinnedMeshToSharedSkeleton(
   sourceMesh: THREE.SkinnedMesh,
   sharedBoneMap: Map<string, THREE.Bone>,
   materialFactory: (orig: THREE.Material) => THREE.Material
 ): THREE.SkinnedMesh {
-  const geom = sourceMesh.geometry.clone();
+  const geom = sourceMesh.geometry;
   const origMats = Array.isArray(sourceMesh.material) ? sourceMesh.material : [sourceMesh.material];
   const clonedMats = origMats.map((m) => materialFactory(m));
   const skinned = new THREE.SkinnedMesh(geom, clonedMats.length === 1 ? clonedMats[0] : clonedMats);
@@ -158,6 +194,20 @@ function createDyeMaterial(
     base.color.set(dye.secondary || partDefaults?.secondary || '#d8e0e5');
   } else if (matName.startsWith('Mat_Trim') || matName.startsWith('Mat_Accent')) {
     base.color.set(dye.trim || partDefaults?.trim || partDefaults?.accent || '#b5975c');
+  }
+
+  // 服装主/辅布料若未内置法线或粗糙度图，复用模块级单例 128×128 织物微纹理，零重复上传
+  if (matName.startsWith('Mat_Primary') || matName.startsWith('Mat_Secondary')) {
+    if (!base.normalMap || !base.roughnessMap) {
+      const micro = getSharedClothMicroMaps();
+      if (!base.normalMap) {
+        base.normalMap = micro.normalMap;
+        base.normalScale.set(0.22, 0.22);
+      }
+      if (!base.roughnessMap) {
+        base.roughnessMap = micro.roughnessMap;
+      }
+    }
   }
   return base;
 }
@@ -245,12 +295,12 @@ export async function assembleModularCharacter(
     throw new Error(`无法加载基础素体: ${bodyPartId} (${bodyPreset})`);
   }
 
-  const bodyGltf = await loader.loadAsync(bodyUrl);
-  // 仅登记本次独占加载的基础素体纹理，销毁时安全释放，不误伤 gltfCache 共享部件纹理
-  const ownedBodyTextures = collectMaterialTextures(bodyGltf.scene);
+  // 素体统一走 gltfCache Promise 去重缓存，并用 SkeletonUtils.clone 产出独立骨骼实例
+  const bodyGltf = await loadCachedGltf(bodyUrl);
+  const bodyScene = cloneSkinned(bodyGltf.scene);
   const root = new THREE.Group();
   root.name = `ModularRole_${recipe.id}`;
-  root.add(bodyGltf.scene);
+  root.add(bodyScene);
 
   let baseSkinned: THREE.SkinnedMesh | null = null;
   const boneMap = new Map<string, THREE.Bone>();
@@ -264,7 +314,7 @@ export async function assembleModularCharacter(
   const clayMaterial = new THREE.MeshStandardMaterial({ color: 0xb7b0a5, roughness: 0.88, metalness: 0.0 });
 
   root.updateMatrixWorld(true);
-  bodyGltf.scene.traverse((obj) => {
+  bodyScene.traverse((obj) => {
     if (obj instanceof THREE.Bone) {
       boneMap.set(obj.name, obj);
       restLocalQuat.set(obj.name, obj.quaternion.clone());
@@ -274,24 +324,38 @@ export async function assembleModularCharacter(
     if (obj.name.startsWith('Socket_')) {
       sockets.set(obj.name, obj);
     }
-    if (obj instanceof THREE.SkinnedMesh && !baseSkinned) {
-      baseSkinned = obj;
+    if (obj instanceof THREE.SkinnedMesh) {
+      if (obj.skeleton) {
+        obj.skeleton.boneInverses = obj.skeleton.boneInverses.map((m) => m.clone());
+      }
+      const isPrimaryBody = !baseSkinned;
+      if (isPrimaryBody) {
+        baseSkinned = obj;
+      }
       obj.castShadow = true;
       obj.receiveShadow = true;
       obj.frustumCulled = false;
-      const bodyMat = createDyeMaterial(
-        Array.isArray(obj.material) ? obj.material[0] : obj.material,
-        recipe.dye,
-        bodyMeta.dyeDefaults,
-        true
+      const srcMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const clonedMats = srcMats.map((m) =>
+        createDyeMaterial(m, recipe.dye, bodyMeta.dyeDefaults, isPrimaryBody)
       );
-      obj.material = bodyMat;
-      originalMaterialMap.set(obj, bodyMat);
+      obj.material = clonedMats.length === 1 ? clonedMats[0] : clonedMats;
+      originalMaterialMap.set(obj, obj.material);
+    } else if (obj instanceof THREE.Mesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      const srcMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const clonedMats = srcMats.map((m) =>
+        createDyeMaterial(m, recipe.dye, bodyMeta.dyeDefaults, false)
+      );
+      obj.material = clonedMats.length === 1 ? clonedMats[0] : clonedMats;
+      originalMaterialMap.set(obj, obj.material);
     }
   });
 
   if (!baseSkinned) {
-    disposeObject3DResources(root);
+    clayMaterial.dispose();
+    disposeObject3DResources(root, originalMaterialMap.values());
     throw new Error('基础素体 GLB 缺少 SkinnedMesh');
   }
   const baseMesh = baseSkinned as THREE.SkinnedMesh;
@@ -342,7 +406,6 @@ export async function assembleModularCharacter(
           }
           gltf.scene.traverse((obj) => {
             if (obj instanceof THREE.Mesh) {
-              const geom = obj.geometry.clone();
               const srcMats = Array.isArray(obj.material) ? obj.material : [obj.material];
               const mats = srcMats.map((m) => {
                 const effectiveDye =
@@ -355,7 +418,7 @@ export async function assembleModularCharacter(
                     : recipe.dye;
                 return createDyeMaterial(m, effectiveDye, partMeta.dyeDefaults, false);
               });
-              const cloned = new THREE.Mesh(geom, mats.length === 1 ? mats[0] : mats);
+              const cloned = new THREE.Mesh(obj.geometry, mats.length === 1 ? mats[0] : mats);
               cloned.castShadow = true;
               cloned.receiveShadow = true;
               group.add(cloned);
@@ -495,7 +558,7 @@ export async function assembleModularCharacter(
 
   function applyWorldDeltaFrame(deltas: Record<string, THREE.Quaternion>, hipOffsetY = 0): void {
     resetAllBones();
-    bodyGltf.scene.position.y = hipOffsetY;
+    bodyScene.position.y = hipOffsetY;
     root.updateMatrixWorld(true);
     for (const boneName of TRACK_ORDER) {
       const bone = boneMap.get(boneName);
@@ -545,7 +608,7 @@ export async function assembleModularCharacter(
         h.geometry.dispose();
         (h.material as THREE.Material).dispose();
       }
-      disposeObject3DResources(root, ownedBodyTextures);
+      disposeObject3DResources(root, originalMaterialMap.values());
     },
   };
 }

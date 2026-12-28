@@ -1,8 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { TOWN_SMALL_ANIMAL_RECIPES } from '../../data/townCrowdRecipes';
 import type { CrowdActorFrame, CrowdBubbleData } from '../../world/crowdTypes';
 import * as wuxiaRigMod from './wuxiaRig';
-import { createCrowdRenderer, projectCrowdBubbles } from './crowdRenderer';
+import {
+  createCrowdRenderer,
+  createSharedAnimalGeometries,
+  createSmallAnimalRig,
+  projectCrowdBubbles,
+} from './crowdRenderer';
 
 function makeNpcFrame(overrides: Partial<CrowdActorFrame> = {}): CrowdActorFrame {
   return {
@@ -179,13 +185,36 @@ describe('crowdRenderer 与头顶气泡投影层', () => {
     renderer.dispose();
   });
 
-  it('密集广场同屏 (>12 可见) 在 60Hz 连续帧下对低优先个体启用 ~30Hz 错峰姿态降频', () => {
-    const parent = new THREE.Group();
-    const renderer = createCrowdRenderer(parent);
+  it('createSmallAnimalRig 产出的全部 7 只市井小动物零 BoxGeometry 且采用哑光毛发材质', () => {
+    const geos = createSharedAnimalGeometries();
+    for (const recipe of TOWN_SMALL_ANIMAL_RECIPES) {
+      const rig = createSmallAnimalRig(geos, recipe.species, recipe.id);
+      let meshCount = 0;
+      rig.root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          meshCount++;
+          expect(obj.geometry).not.toBeInstanceOf(THREE.BoxGeometry);
+          expect(obj.geometry.type).not.toBe('BoxGeometry');
+        }
+      });
+      expect(meshCount).toBeGreaterThanOrEqual(8);
+      // 校验主毛发/羽绒材质具备哑光质感（roughness 0.85~0.92），杜绝塑料反光
+      const primaryCoat = rig.materials[0] as THREE.MeshStandardMaterial;
+      expect(primaryCoat.roughness).toBeGreaterThanOrEqual(0.85);
+      expect(primaryCoat.roughness).toBeLessThanOrEqual(0.92);
+      for (const m of rig.materials) m.dispose();
+    }
+    for (const g of Object.values(geos)) g.dispose();
+  });
 
-    const denseFrames: CrowdActorFrame[] = Array.from({ length: 20 }, (_, i) =>
+  it('人群密集时近中景可见 NPC 保持 60Hz 连续姿态不脱拍，仅对视锥外与极远景低优先个体降频跳过', () => {
+    const parent = new THREE.Group();
+    const renderer = createCrowdRenderer(parent, { farThrottleDistancePx: 720 });
+
+    // 场景 1：20 名 NPC 聚集在主角近中景广场（距离焦点均 < 720px），每帧均应全员 60Hz 流畅更新
+    const nearDenseFrames: CrowdActorFrame[] = Array.from({ length: 20 }, (_, i) =>
       makeNpcFrame({
-        id: `npc-dense-${i}`,
+        id: `npc-near-${i}`,
         roleArchetype: i < 2 ? 'guard' : 'villager',
         x: 800 + (i % 5) * 40,
         y: 450 + Math.floor(i / 5) * 40,
@@ -193,18 +222,60 @@ describe('crowdRenderer 与头顶气泡投影层', () => {
       })
     );
 
-    const first = renderer.update(denseFrames, () => 0.9, 0.016);
+    const focus = { x: 880, y: 510 };
+    const first = renderer.update(nearDenseFrames, () => 0.9, 0.016, focus);
     expect(first.activeSkeletonUpdates).toBe(20);
+    expect(first.frozenSkipped).toBe(0);
 
-    // 紧接着第 2 个 60Hz 帧（16ms）仅优先角色刷新姿态，普通行人错峰跳过以保帧率
-    const second = renderer.update(denseFrames, () => 0.9, 0.016);
-    expect(second.activeSkeletonUpdates).toBeLessThan(20);
-    expect(second.activeSkeletonUpdates).toBeGreaterThanOrEqual(2);
+    // 紧接着第 2 个 60Hz 帧（16ms）：全部 20 名近中景 NPC 保持连续刷新，无 30Hz 顿挫脱拍
+    const second = renderer.update(nearDenseFrames, () => 0.9, 0.016, focus);
+    expect(second.activeSkeletonUpdates).toBe(20);
     expect(second.feet).toHaveLength(20);
 
-    // 累计超过 33ms（进入下一 30Hz 周期）后逐步恢复刷新
-    const third = renderer.update(denseFrames, () => 0.9, 0.02);
-    expect(third.activeSkeletonUpdates).toBeGreaterThan(second.activeSkeletonUpdates);
+    // 场景 2：混合近中景（10 人）、极远景低优先（6 人，距焦点 > 720px）与屏外（4 人，inView=false）
+    const mixedFrames: CrowdActorFrame[] = [
+      ...Array.from({ length: 10 }, (_, i) =>
+        makeNpcFrame({
+          id: `npc-near-${i}`,
+          roleArchetype: 'villager',
+          x: 820 + i * 35,
+          y: 500,
+          inView: true,
+        })
+      ),
+      ...Array.from({ length: 6 }, (_, i) =>
+        makeNpcFrame({
+          id: `npc-far-${i}`,
+          roleArchetype: 'villager',
+          x: 880 + 900 + i * 40,
+          y: 510,
+          inView: true,
+        })
+      ),
+      ...Array.from({ length: 4 }, (_, i) =>
+        makeNpcFrame({
+          id: `npc-off-${i}`,
+          roleArchetype: 'villager',
+          x: 3200 + i * 30,
+          y: 2200,
+          inView: false,
+        })
+      ),
+    ];
+
+    const mixInit = renderer.update(mixedFrames, () => 0.9, 0.016, focus);
+    expect(mixInit.frozenSkipped).toBe(4);
+    expect(mixInit.activeSkeletonUpdates).toBe(16);
+
+    // 下一 60Hz 帧：10 名近中景全量更新、4 名屏外跳过、6 名极远景低优先被降频跳过
+    const mixNext = renderer.update(mixedFrames, () => 0.9, 0.016, focus);
+    expect(mixNext.frozenSkipped).toBe(4);
+    expect(mixNext.activeSkeletonUpdates).toBe(10);
+    expect(mixNext.feet).toHaveLength(16);
+
+    // 累计超过 33ms 进入下一 30Hz 周期后，极远景低优先逐步恢复刷新
+    const mixThird = renderer.update(mixedFrames, () => 0.9, 0.02, focus);
+    expect(mixThird.activeSkeletonUpdates).toBeGreaterThan(10);
 
     renderer.dispose();
   });

@@ -69,6 +69,10 @@ export interface CrowdRendererOptions {
   getElevationPx?: (wx: number, wy: number) => number;
   /** 可选行波风场采样回调，驱动模块化角色衣袍/上身随风微动 */
   sampleWindSway?: (wx: number, wy: number) => number;
+  /** 可选主角/镜头焦点的世界坐标采样回调（用于区分近中景 60Hz 与极远景降频） */
+  getFocusPoint?: () => { x: number; y: number } | null;
+  /** 极远景降频距离阈值（逻辑像素，默认 720；阈值内所有视口可见角色始终 60Hz 流畅更新） */
+  farThrottleDistancePx?: number;
   /** 可选异步高模换装挂接（支持返回裸 Object3D 或带 53 骨姿态驱动与专属 dispose 的句柄） */
   loadModularAppearance?: (
     actorId: string,
@@ -93,7 +97,8 @@ export interface CrowdRendererController {
   update(
     frames: ReadonlyArray<CrowdActorFrame>,
     sampleLight: (wx: number, wy: number) => number,
-    dt: number
+    dt: number,
+    focusPoint?: { x: number; y: number }
   ): CrowdRendererUpdateResult;
   dispose(): void;
 }
@@ -688,41 +693,58 @@ function createSharedWuxiaRig(
   };
 }
 
-interface SharedAnimalGeometries {
-  quadBody: THREE.BoxGeometry;
-  quadHead: THREE.BoxGeometry;
-  quadSnout: THREE.BoxGeometry;
+export interface SharedAnimalGeometries {
+  quadTorso: THREE.CapsuleGeometry;
+  quadChest: THREE.SphereGeometry;
+  quadNeck: THREE.CapsuleGeometry;
+  quadHead: THREE.SphereGeometry;
+  quadSnout: THREE.CapsuleGeometry;
+  quadNose: THREE.SphereGeometry;
+  quadEarPoint: THREE.ConeGeometry;
+  quadEarFlop: THREE.CapsuleGeometry;
   quadLeg: THREE.CylinderGeometry;
-  quadTail: THREE.CylinderGeometry;
-  horseNeck: THREE.BoxGeometry;
-  horseMane: THREE.BoxGeometry;
+  quadPaw: THREE.SphereGeometry;
+  quadTailSeg: THREE.CapsuleGeometry;
+  horseMane: THREE.CapsuleGeometry;
   gooseBody: THREE.SphereGeometry;
-  gooseNeck: THREE.CylinderGeometry;
+  gooseNeck: THREE.CapsuleGeometry;
   gooseHead: THREE.SphereGeometry;
   gooseBeak: THREE.ConeGeometry;
-  gooseWing: THREE.BoxGeometry;
+  gooseWing: THREE.SphereGeometry;
+  gooseTail: THREE.ConeGeometry;
   gooseLeg: THREE.CylinderGeometry;
+  gooseFoot: THREE.ConeGeometry;
 }
 
-function createSharedAnimalGeometries(): SharedAnimalGeometries {
+/**
+ * 构建平滑有机的小动物共享几何体库（全员使用 Capsule / Sphere / Cylinder / Cone，零 BoxGeometry）。
+ */
+export function createSharedAnimalGeometries(): SharedAnimalGeometries {
   return {
-    quadBody: new THREE.BoxGeometry(1, 0.8, 1.8),
-    quadHead: new THREE.BoxGeometry(0.62, 0.58, 0.68),
-    quadSnout: new THREE.BoxGeometry(0.36, 0.28, 0.42),
-    quadLeg: new THREE.CylinderGeometry(0.11, 0.09, 0.72, 6),
-    quadTail: new THREE.CylinderGeometry(0.06, 0.04, 0.65, 5),
-    horseNeck: new THREE.BoxGeometry(0.42, 0.78, 0.46),
-    horseMane: new THREE.BoxGeometry(0.14, 0.72, 0.16),
-    gooseBody: new THREE.SphereGeometry(0.34, 8, 6),
-    gooseNeck: new THREE.CylinderGeometry(0.075, 0.1, 0.55, 6),
-    gooseHead: new THREE.SphereGeometry(0.12, 8, 6),
-    gooseBeak: new THREE.ConeGeometry(0.065, 0.2, 5),
-    gooseWing: new THREE.BoxGeometry(0.08, 0.28, 0.48),
-    gooseLeg: new THREE.CylinderGeometry(0.032, 0.028, 0.26, 5),
+    quadTorso: new THREE.CapsuleGeometry(0.41, 0.94, 5, 12),
+    quadChest: new THREE.SphereGeometry(0.41, 10, 8),
+    quadNeck: new THREE.CapsuleGeometry(0.21, 0.42, 4, 10),
+    quadHead: new THREE.SphereGeometry(0.31, 12, 10),
+    quadSnout: new THREE.CapsuleGeometry(0.135, 0.2, 4, 10),
+    quadNose: new THREE.SphereGeometry(0.068, 8, 6),
+    quadEarPoint: new THREE.ConeGeometry(0.11, 0.24, 8),
+    quadEarFlop: new THREE.CapsuleGeometry(0.068, 0.16, 4, 8),
+    quadLeg: new THREE.CylinderGeometry(0.105, 0.068, 0.58, 8),
+    quadPaw: new THREE.SphereGeometry(0.095, 8, 6),
+    quadTailSeg: new THREE.CapsuleGeometry(0.052, 0.34, 4, 8),
+    horseMane: new THREE.CapsuleGeometry(0.095, 0.38, 4, 8),
+    gooseBody: new THREE.SphereGeometry(0.35, 12, 10),
+    gooseNeck: new THREE.CapsuleGeometry(0.074, 0.34, 4, 10),
+    gooseHead: new THREE.SphereGeometry(0.125, 10, 8),
+    gooseBeak: new THREE.ConeGeometry(0.062, 0.19, 8),
+    gooseWing: new THREE.SphereGeometry(0.24, 10, 8),
+    gooseTail: new THREE.ConeGeometry(0.14, 0.32, 8),
+    gooseLeg: new THREE.CylinderGeometry(0.03, 0.024, 0.25, 8),
+    gooseFoot: new THREE.ConeGeometry(0.082, 0.12, 6),
   };
 }
 
-interface AnimalRigHandle {
+export interface AnimalRigHandle {
   root: THREE.Group;
   headPivot: THREE.Group;
   tailPivot: THREE.Group;
@@ -731,7 +753,12 @@ interface AnimalRigHandle {
   materials: THREE.Material[];
 }
 
-function createSmallAnimalRig(
+/**
+ * 构建圆润柔和的市井小动物 3D 骨架（马/犬/猫/大白鹅）：
+ * - 全程使用胶囊、球体与柔和锥柱拼接圆润躯干、颈部、吻部、双耳、微弯尾与四肢，彻底杜绝方块棱角；
+ * - 哑光毛发/羽绒材质（roughness 0.85~0.92）贴合写实水墨地面，兼容原有行走/摇尾/啄食动画。
+ */
+export function createSmallAnimalRig(
   geos: SharedAnimalGeometries,
   species: SmallAnimalSpecies,
   actorId: string
@@ -743,42 +770,77 @@ function createSmallAnimalRig(
   const materials: THREE.Material[] = [];
 
   if (species === 'goose') {
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: 0.8 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xe68b35, roughness: 0.65 });
-    materials.push(bodyMat, beakMat);
+    const featherMat = new THREE.MeshStandardMaterial({ color: 0xeeeae0, roughness: 0.89, metalness: 0.02 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xded9cd, roughness: 0.91, metalness: 0.02 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xd48442, roughness: 0.85, metalness: 0.02 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x241f1c, roughness: 0.55, metalness: 0.04 });
+    materials.push(featherMat, wingMat, beakMat, eyeMat);
 
     root.scale.setScalar(20);
-    const body = new THREE.Mesh(geos.gooseBody, bodyMat);
-    body.scale.set(0.85, 0.75, 1.35);
-    body.position.y = 0.45;
+    const body = new THREE.Mesh(geos.gooseBody, featherMat);
+    body.scale.set(0.86, 0.74, 1.38);
+    body.position.set(0, 0.44, 0);
     root.add(body);
 
-    headPivot.position.set(0, 0.56, 0.36);
-    const neck = new THREE.Mesh(geos.gooseNeck, bodyMat);
-    neck.position.y = 0.24;
-    neck.rotation.x = 0.18;
-    const head = new THREE.Mesh(geos.gooseHead, bodyMat);
-    head.position.set(0, 0.52, 0.05);
+    const breast = new THREE.Mesh(geos.quadChest, featherMat);
+    breast.scale.set(0.56, 0.52, 0.62);
+    breast.position.set(0, 0.46, 0.26);
+    root.add(breast);
+
+    tailPivot.position.set(0, 0.48, -0.42);
+    const tailFeather = new THREE.Mesh(geos.gooseTail, wingMat);
+    tailFeather.rotation.x = -Math.PI * 0.36;
+    tailFeather.position.set(0, 0.04, -0.06);
+    tailPivot.add(tailFeather);
+    root.add(tailPivot);
+
+    headPivot.position.set(0, 0.52, 0.34);
+    const neckLower = new THREE.Mesh(geos.gooseNeck, featherMat);
+    neckLower.position.set(0, 0.16, 0.04);
+    neckLower.rotation.x = 0.24;
+    const neckUpper = new THREE.Mesh(geos.gooseNeck, featherMat);
+    neckUpper.scale.set(0.88, 0.72, 0.88);
+    neckUpper.position.set(0, 0.38, 0.08);
+    neckUpper.rotation.x = -0.1;
+    const head = new THREE.Mesh(geos.gooseHead, featherMat);
+    head.scale.set(0.95, 0.92, 1.12);
+    head.position.set(0, 0.54, 0.1);
     const beak = new THREE.Mesh(geos.gooseBeak, beakMat);
+    beak.scale.set(0.95, 1.0, 0.62);
     beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.5, 0.2);
-    headPivot.add(neck, head, beak);
+    beak.position.set(0, 0.52, 0.24);
+    const eyeL = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeL.scale.setScalar(0.32);
+    eyeL.position.set(-0.095, 0.57, 0.14);
+    const eyeR = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeR.scale.setScalar(0.32);
+    eyeR.position.set(0.095, 0.57, 0.14);
+    headPivot.add(neckLower, neckUpper, head, beak, eyeL, eyeR);
     root.add(headPivot);
 
     const wingL = new THREE.Group();
-    wingL.position.set(-0.28, 0.48, 0);
-    wingL.add(new THREE.Mesh(geos.gooseWing, bodyMat));
+    wingL.position.set(-0.27, 0.47, -0.02);
+    const wingMeshL = new THREE.Mesh(geos.gooseWing, wingMat);
+    wingMeshL.scale.set(0.34, 0.72, 1.48);
+    wingL.add(wingMeshL);
+
     const wingR = new THREE.Group();
-    wingR.position.set(0.28, 0.48, 0);
-    wingR.add(new THREE.Mesh(geos.gooseWing, bodyMat));
+    wingR.position.set(0.27, 0.47, -0.02);
+    const wingMeshR = new THREE.Mesh(geos.gooseWing, wingMat);
+    wingMeshR.scale.set(0.34, 0.72, 1.48);
+    wingR.add(wingMeshR);
     root.add(wingL, wingR);
 
-    for (const sx of [-0.12, 0.12]) {
+    for (const sx of [-0.11, 0.11]) {
       const legP = new THREE.Group();
-      legP.position.set(sx, 0.26, 0);
+      legP.position.set(sx, 0.26, 0.02);
       const legMesh = new THREE.Mesh(geos.gooseLeg, beakMat);
-      legMesh.position.y = -0.13;
-      legP.add(legMesh);
+      legMesh.position.y = -0.125;
+      const footMesh = new THREE.Mesh(geos.gooseFoot, beakMat);
+      footMesh.scale.set(1.0, 0.38, 1.2);
+      footMesh.rotation.x = Math.PI / 2;
+      footMesh.position.set(0, -0.24, 0.04);
+      legP.add(legMesh, footMesh);
       root.add(legP);
       legs.push(legP);
     }
@@ -786,68 +848,278 @@ function createSmallAnimalRig(
     return { root, headPivot, tailPivot, legs, wings: [wingL, wingR], materials };
   }
 
-  // 四足动物（horse / dog / cat）
+  // 四足动物（horse / dog / cat）：自然低饱和暖棕/米白/炭灰哑光毛发配色
   const isHorse = species === 'horse';
   const isCat = species === 'cat';
   const coatColor = isHorse
-    ? (actorId.includes('road') ? 0xd9d6ce : 0x7c462e)
+    ? (actorId.includes('road') ? 0xd9d3c7 : 0x754530)
     : isCat
-      ? (actorId.includes('inn') ? 0xc8a378 : 0xd98c45)
-      : (actorId.includes('market') ? 0x8e6f4e : 0xc79248);
-  const accentColor = isHorse ? 0x261d18 : isCat ? 0xf2e8d8 : 0x453528;
+      ? (actorId.includes('inn') ? 0xe5ddd0 : 0xc88c54)
+      : (actorId.includes('market') ? 0x8c7054 : 0xb88954);
+  const creamColor = isHorse
+    ? (actorId.includes('road') ? 0xc2bab0 : 0x5c3626)
+    : isCat
+      ? (actorId.includes('inn') ? 0x9c6b46 : 0xe9dfd0)
+      : (actorId.includes('market') ? 0xe4dac8 : 0xdfceb4);
+  const accentColor = isHorse
+    ? (actorId.includes('road') ? 0x4b433c : 0x2d221c)
+    : isCat
+      ? (actorId.includes('inn') ? 0x463f3b : 0x9b643b)
+      : (actorId.includes('market') ? 0x3d3026 : 0x4a3a2d);
 
-  const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.84 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.82 });
-  materials.push(coatMat, accentMat);
+  const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.88, metalness: 0.02 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: creamColor, roughness: 0.91, metalness: 0.02 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.90, metalness: 0.02 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x221d1a, roughness: 0.55, metalness: 0.04 });
+  materials.push(coatMat, creamMat, accentMat, eyeMat);
 
   const scale = isHorse ? 34 : isCat ? 12 : 16;
   root.scale.setScalar(scale);
 
-  const body = new THREE.Mesh(geos.quadBody, coatMat);
-  body.position.y = 0.82;
-  root.add(body);
-
-  headPivot.position.set(0, isHorse ? 1.1 : 0.96, 0.84);
   if (isHorse) {
-    const neck = new THREE.Mesh(geos.horseNeck, coatMat);
-    neck.position.set(0, 0.34, 0.12);
-    neck.rotation.x = 0.38;
-    const mane = new THREE.Mesh(geos.horseMane, accentMat);
-    mane.position.set(0, 0.38, -0.08);
-    mane.rotation.x = 0.38;
+    // 圆润壮实的马躯干、胸廓与臀部
+    const torso = new THREE.Mesh(geos.quadTorso, coatMat);
+    torso.rotation.x = Math.PI / 2;
+    torso.scale.set(1.06, 1.02, 1.04);
+    torso.position.set(0, 0.96, 0);
+    const chest = new THREE.Mesh(geos.quadChest, coatMat);
+    chest.scale.set(1.04, 1.06, 1.02);
+    chest.position.set(0, 0.98, 0.48);
+    const rump = new THREE.Mesh(geos.quadChest, coatMat);
+    rump.scale.set(1.06, 1.08, 1.08);
+    rump.position.set(0, 0.99, -0.5);
+    root.add(torso, chest, rump);
+
+    headPivot.position.set(0, 1.12, 0.74);
+    const neck = new THREE.Mesh(geos.quadNeck, coatMat);
+    neck.scale.set(1.1, 1.42, 1.24);
+    neck.position.set(0, 0.34, 0.16);
+    neck.rotation.x = 0.44;
+    const maneUpper = new THREE.Mesh(geos.horseMane, accentMat);
+    maneUpper.position.set(0, 0.56, 0.04);
+    maneUpper.rotation.x = 0.44;
+    const maneLower = new THREE.Mesh(geos.horseMane, accentMat);
+    maneLower.scale.set(0.95, 1.05, 0.95);
+    maneLower.position.set(0, 0.24, -0.1);
+    maneLower.rotation.x = 0.44;
     const head = new THREE.Mesh(geos.quadHead, coatMat);
-    head.scale.set(0.75, 0.72, 1.12);
-    head.position.set(0, 0.66, 0.38);
-    head.rotation.x = 0.32;
-    headPivot.add(neck, mane, head);
-  } else {
-    const head = new THREE.Mesh(geos.quadHead, coatMat);
-    head.position.set(0, 0.18, 0.22);
-    const snout = new THREE.Mesh(geos.quadSnout, accentMat);
-    snout.position.set(0, 0.1, 0.56);
-    headPivot.add(head, snout);
+    head.scale.set(0.78, 0.82, 1.16);
+    head.position.set(0, 0.68, 0.38);
+    head.rotation.x = 0.4;
+    const muzzle = new THREE.Mesh(geos.quadSnout, creamMat);
+    muzzle.scale.set(0.92, 1.25, 0.92);
+    muzzle.rotation.x = Math.PI / 2 + 0.4;
+    muzzle.position.set(0, 0.56, 0.66);
+    const earL = new THREE.Mesh(geos.quadEarPoint, accentMat);
+    earL.scale.set(0.65, 0.95, 0.55);
+    earL.position.set(-0.14, 0.94, 0.28);
+    earL.rotation.set(-0.12, 0, 0.12);
+    const earR = new THREE.Mesh(geos.quadEarPoint, accentMat);
+    earR.scale.set(0.65, 0.95, 0.55);
+    earR.position.set(0.14, 0.94, 0.28);
+    earR.rotation.set(-0.12, 0, -0.12);
+    const eyeL = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeL.scale.setScalar(0.55);
+    eyeL.position.set(-0.2, 0.74, 0.48);
+    const eyeR = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeR.scale.setScalar(0.55);
+    eyeR.position.set(0.2, 0.74, 0.48);
+    headPivot.add(neck, maneUpper, maneLower, head, muzzle, earL, earR, eyeL, eyeR);
+    root.add(headPivot);
+
+    tailPivot.position.set(0, 1.04, -0.88);
+    const tailTop = new THREE.Mesh(geos.quadTailSeg, accentMat);
+    tailTop.scale.set(1.3, 1.15, 1.3);
+    tailTop.position.set(0, -0.14, -0.12);
+    tailTop.rotation.x = 0.55;
+    const tailBot = new THREE.Mesh(geos.quadTailSeg, accentMat);
+    tailBot.scale.set(1.45, 1.35, 1.25);
+    tailBot.position.set(0, -0.52, -0.22);
+    tailBot.rotation.x = 0.18;
+    tailPivot.add(tailTop, tailBot);
+    root.add(tailPivot);
+
+    const horseLegs: Array<[number, number]> = [
+      [-0.28, 0.56],
+      [0.28, 0.56],
+      [-0.28, -0.56],
+      [0.28, -0.56],
+    ];
+    for (const [lx, lz] of horseLegs) {
+      const legP = new THREE.Group();
+      legP.position.set(lx, 0.78, lz);
+      const joint = new THREE.Mesh(geos.quadPaw, coatMat);
+      joint.scale.set(1.45, 1.65, 1.45);
+      joint.position.y = -0.04;
+      const legMesh = new THREE.Mesh(geos.quadLeg, coatMat);
+      legMesh.scale.set(0.95, 1.22, 0.95);
+      legMesh.position.y = -0.39;
+      const hoof = new THREE.Mesh(geos.quadPaw, accentMat);
+      hoof.scale.set(1.05, 0.78, 1.12);
+      hoof.position.set(0, -0.74, 0.02);
+      legP.add(joint, legMesh, hoof);
+      root.add(legP);
+      legs.push(legP);
+    }
+
+    return { root, headPivot, tailPivot, legs, materials };
   }
+
+  if (isCat) {
+    // 柔顺纤巧的小猫：圆润弓背、尖耳、柔和短吻与优雅上扬 S 形尾
+    const torso = new THREE.Mesh(geos.quadTorso, coatMat);
+    torso.rotation.x = Math.PI / 2;
+    torso.scale.set(0.8, 0.88, 0.78);
+    torso.position.set(0, 0.72, 0);
+    const chest = new THREE.Mesh(geos.quadChest, creamMat);
+    chest.scale.set(0.74, 0.76, 0.78);
+    chest.position.set(0, 0.72, 0.4);
+    const rump = new THREE.Mesh(geos.quadChest, coatMat);
+    rump.scale.set(0.82, 0.84, 0.88);
+    rump.position.set(0, 0.74, -0.4);
+    root.add(torso, chest, rump);
+
+    headPivot.position.set(0, 0.82, 0.56);
+    const neck = new THREE.Mesh(geos.quadNeck, coatMat);
+    neck.scale.set(0.74, 0.62, 0.74);
+    neck.position.set(0, 0.12, 0.06);
+    neck.rotation.x = 0.35;
+    const head = new THREE.Mesh(geos.quadHead, coatMat);
+    head.scale.set(0.94, 0.86, 0.88);
+    head.position.set(0, 0.24, 0.2);
+    const muzzle = new THREE.Mesh(geos.quadSnout, creamMat);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.scale.set(0.62, 0.5, 0.56);
+    muzzle.position.set(0, 0.19, 0.42);
+    const nose = new THREE.Mesh(geos.quadNose, accentMat);
+    nose.scale.setScalar(0.55);
+    nose.position.set(0, 0.21, 0.5);
+    const earL = new THREE.Mesh(geos.quadEarPoint, accentMat);
+    earL.scale.set(0.88, 0.92, 0.72);
+    earL.position.set(-0.17, 0.46, 0.18);
+    earL.rotation.set(0.08, 0, 0.22);
+    const earR = new THREE.Mesh(geos.quadEarPoint, accentMat);
+    earR.scale.set(0.88, 0.92, 0.72);
+    earR.position.set(0.17, 0.46, 0.18);
+    earR.rotation.set(0.08, 0, -0.22);
+    const eyeL = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeL.scale.setScalar(0.48);
+    eyeL.position.set(-0.14, 0.28, 0.4);
+    const eyeR = new THREE.Mesh(geos.quadNose, eyeMat);
+    eyeR.scale.setScalar(0.48);
+    eyeR.position.set(0.14, 0.28, 0.4);
+    headPivot.add(neck, head, muzzle, nose, earL, earR, eyeL, eyeR);
+    root.add(headPivot);
+
+    tailPivot.position.set(0, 0.82, -0.72);
+    const tailBase = new THREE.Mesh(geos.quadTailSeg, coatMat);
+    tailBase.scale.set(0.72, 1.05, 0.72);
+    tailBase.position.set(0, 0.16, -0.14);
+    tailBase.rotation.x = -0.68;
+    const tailTip = new THREE.Mesh(geos.quadTailSeg, accentMat);
+    tailTip.scale.set(0.62, 0.95, 0.62);
+    tailTip.position.set(0, 0.48, -0.24);
+    tailTip.rotation.x = -0.15;
+    tailPivot.add(tailBase, tailTip);
+    root.add(tailPivot);
+
+    const catLegs: Array<[number, number]> = [
+      [-0.2, 0.42],
+      [0.2, 0.42],
+      [-0.2, -0.44],
+      [0.2, -0.44],
+    ];
+    for (const [lx, lz] of catLegs) {
+      const legP = new THREE.Group();
+      legP.position.set(lx, 0.54, lz);
+      const legMesh = new THREE.Mesh(geos.quadLeg, coatMat);
+      legMesh.scale.set(0.74, 0.86, 0.74);
+      legMesh.position.y = -0.27;
+      const paw = new THREE.Mesh(geos.quadPaw, creamMat);
+      paw.scale.set(0.8, 0.58, 1.0);
+      paw.position.set(0, -0.52, 0.03);
+      legP.add(legMesh, paw);
+      root.add(legP);
+      legs.push(legP);
+    }
+
+    return { root, headPivot, tailPivot, legs, materials };
+  }
+
+  // 市井家犬（dog）：圆润胸腹、柔和颈部、垂耳、圆鼻吻与上弯摇摆尾
+  const torso = new THREE.Mesh(geos.quadTorso, coatMat);
+  torso.rotation.x = Math.PI / 2;
+  torso.scale.set(0.96, 0.94, 0.9);
+  torso.position.set(0, 0.78, 0);
+  const chest = new THREE.Mesh(geos.quadChest, creamMat);
+  chest.scale.set(0.94, 0.92, 0.9);
+  chest.position.set(0, 0.79, 0.42);
+  const rump = new THREE.Mesh(geos.quadChest, coatMat);
+  rump.scale.set(0.9, 0.88, 0.92);
+  rump.position.set(0, 0.78, -0.44);
+  root.add(torso, chest, rump);
+
+  headPivot.position.set(0, 0.9, 0.62);
+  const neck = new THREE.Mesh(geos.quadNeck, coatMat);
+  neck.scale.set(0.92, 0.75, 0.92);
+  neck.position.set(0, 0.14, 0.08);
+  neck.rotation.x = 0.45;
+  const head = new THREE.Mesh(geos.quadHead, coatMat);
+  head.scale.set(0.94, 0.9, 1.05);
+  head.position.set(0, 0.28, 0.26);
+  const snout = new THREE.Mesh(geos.quadSnout, creamMat);
+  snout.rotation.x = Math.PI / 2;
+  snout.scale.set(0.86, 0.84, 0.9);
+  snout.position.set(0, 0.21, 0.54);
+  const nose = new THREE.Mesh(geos.quadNose, accentMat);
+  nose.scale.setScalar(0.85);
+  nose.position.set(0, 0.24, 0.68);
+  const earL = new THREE.Mesh(geos.quadEarFlop, accentMat);
+  earL.position.set(-0.24, 0.28, 0.2);
+  earL.rotation.set(0.15, 0, 0.35);
+  const earR = new THREE.Mesh(geos.quadEarFlop, accentMat);
+  earR.position.set(0.24, 0.28, 0.2);
+  earR.rotation.set(0.15, 0, -0.35);
+  const eyeL = new THREE.Mesh(geos.quadNose, eyeMat);
+  eyeL.scale.setScalar(0.52);
+  eyeL.position.set(-0.16, 0.34, 0.46);
+  const eyeR = new THREE.Mesh(geos.quadNose, eyeMat);
+  eyeR.scale.setScalar(0.52);
+  eyeR.position.set(0.16, 0.34, 0.46);
+  headPivot.add(neck, head, snout, nose, earL, earR, eyeL, eyeR);
   root.add(headPivot);
 
-  tailPivot.position.set(0, 0.92, -0.88);
-  const tail = new THREE.Mesh(geos.quadTail, accentMat);
-  tail.position.set(0, -0.22, -0.14);
-  tail.rotation.x = isCat ? -0.9 : 0.45;
-  tailPivot.add(tail);
+  tailPivot.position.set(0, 0.88, -0.78);
+  const tailBase = new THREE.Mesh(geos.quadTailSeg, coatMat);
+  tailBase.scale.set(0.95, 0.9, 0.95);
+  tailBase.position.set(0, 0.08, -0.14);
+  tailBase.rotation.x = -0.82;
+  const tailTip = new THREE.Mesh(geos.quadTailSeg, accentMat);
+  tailTip.scale.set(0.76, 0.82, 0.76);
+  tailTip.position.set(0, 0.28, -0.32);
+  tailTip.rotation.x = -0.35;
+  tailPivot.add(tailBase, tailTip);
   root.add(tailPivot);
 
-  const legOffsets: Array<[number, number]> = [
-    [-0.28, 0.62],
-    [0.28, 0.62],
-    [-0.28, -0.62],
-    [0.28, -0.62],
+  const dogLegs: Array<[number, number]> = [
+    [-0.24, 0.46],
+    [0.24, 0.46],
+    [-0.24, -0.48],
+    [0.24, -0.48],
   ];
-  for (const [lx, lz] of legOffsets) {
+  for (const [lx, lz] of dogLegs) {
     const legP = new THREE.Group();
-    legP.position.set(lx, 0.62, lz);
+    legP.position.set(lx, 0.58, lz);
+    const shoulder = new THREE.Mesh(geos.quadPaw, coatMat);
+    shoulder.scale.set(1.18, 1.25, 1.18);
+    shoulder.position.y = -0.02;
     const legMesh = new THREE.Mesh(geos.quadLeg, coatMat);
-    legMesh.position.y = -0.31;
-    legP.add(legMesh);
+    legMesh.scale.set(0.92, 0.92, 0.92);
+    legMesh.position.y = -0.29;
+    const paw = new THREE.Mesh(geos.quadPaw, creamMat);
+    paw.scale.set(0.96, 0.65, 1.18);
+    paw.position.set(0, -0.56, 0.04);
+    legP.add(shoulder, legMesh, paw);
     root.add(legP);
     legs.push(legP);
   }
@@ -926,7 +1198,7 @@ function disposeObjectTree(obj: THREE.Object3D): void {
  * 20 人市井与小动物 Three.js 渲染控制器：
  * - 同步轻量基线（共享几何 + 零 HTTP 请求），保障 Node Vitest 与首屏即时渲染；
  * - 严格视野外骨骼冻结：frame.inView === false 时隐藏节点并立即 continue，跳过姿态、小动物四肢与受光计算；
- * - 密集广场对远景低优先个体采用 ~30Hz 错峰降频姿态刷新，确保 60 FPS 常规 / >=45 FPS 密集；
+ * - 近中景全部可见角色始终保持每帧连续流畅姿态更新（消除 60Hz 位移与 30Hz 步态脱拍），仅在人群密集时对极远景低优先个体错峰降频；
  * - 锚点与脚底斜影严格跟随 liftPx（桥面高差）。
  */
 export function createCrowdRenderer(
@@ -935,6 +1207,7 @@ export function createCrowdRenderer(
 ): CrowdRendererController {
   const humanGeos = createSharedHumanGeometries();
   const animalGeos = createSharedAnimalGeometries();
+  const farThrottleDistPx = options.farThrottleDistancePx ?? 720;
   const shadowGeo = new THREE.PlaneGeometry(46, 28);
   const ownedShadowTex = options.shadowTex
     ? null
@@ -1054,7 +1327,8 @@ export function createCrowdRenderer(
   function update(
     frames: ReadonlyArray<CrowdActorFrame>,
     sampleLight: (wx: number, wy: number) => number,
-    dt: number
+    dt: number,
+    focusPoint?: { x: number; y: number }
   ): CrowdRendererUpdateResult {
     if (disposed) {
       return { feet: [], activeSkeletonUpdates: 0, frozenSkipped: 0 };
@@ -1068,12 +1342,23 @@ export function createCrowdRenderer(
     let activeSkeletonUpdates = 0;
     let frozenSkipped = 0;
 
-    // 统计可见人数以决定是否开启密集广场 30Hz 错峰降频
+    // 统计可见人数与焦点中心，仅对密集场景下的极远景低优先个体启用错峰降频，近中景全部保持 60Hz 连续姿态
     let inViewCount = 0;
+    let sumX = 0;
+    let sumY = 0;
     for (const f of frames) {
-      if (f.inView) inViewCount++;
+      if (f.inView) {
+        inViewCount++;
+        sumX += f.x;
+        sumY += f.y;
+      }
     }
-    const denseThrottling = inViewCount > 12 && safeDt > 0 && safeDt < 0.03;
+    const resolvedFocus =
+      focusPoint ??
+      options.getFocusPoint?.() ??
+      (inViewCount > 0 ? { x: sumX / inViewCount, y: sumY / inViewCount } : null);
+    const farDistSq = farThrottleDistPx * farThrottleDistPx;
+    const farFieldThrottling = inViewCount > 12 && safeDt > 0 && safeDt < 0.03 && resolvedFocus !== null;
 
     for (const frame of frames) {
       aliveIds.add(frame.id);
@@ -1099,10 +1384,15 @@ export function createCrowdRenderer(
 
       rt.poseAccum += safeDt;
       const isPriority = frame.roleArchetype === 'guard' || frame.roleArchetype === 'keeper';
+      let isExtremeFarField = false;
+      if (farFieldThrottling && !isPriority && resolvedFocus) {
+        const dx = frame.x - resolvedFocus.x;
+        const dy = frame.y - resolvedFocus.y;
+        isExtremeFarField = dx * dx + dy * dy > farDistSq;
+      }
       const shouldUpdatePose =
         !rt.poseInitialized ||
-        !denseThrottling ||
-        isPriority ||
+        !isExtremeFarField ||
         (rt.poseAccum >= 1 / 30 && ((frameTick + rt.index) % 2 === 0 || rt.poseAccum >= 0.055));
 
       if (!shouldUpdatePose) {
