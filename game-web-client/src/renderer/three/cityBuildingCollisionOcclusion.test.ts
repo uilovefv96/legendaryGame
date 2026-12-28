@@ -65,8 +65,10 @@ describe('临川大主城建筑碰撞防穿屋顶与前景遮挡回归验证', (
       expect(manifest.blocks.some((b) => b.id === id), `跨区建筑 ${id} 必须保留碰撞`).toBe(true);
     }
 
-    // 原先落入演武茶楼内的旧 A03 出生点坐标必须判定为不可走
-    expect(isWorldPointWalkable(manifest, { x: 2990.5, y: 1626.2 })).toBe(false);
+    // 演武茶楼跨区建筑内部中心必须严格不可走（禁止回归单区裁切误删跨区阻挡）
+    const teahouseBlk = manifest.blocks.find((b) => b.id === 'city_a05_east_market:演武茶楼:body');
+    expect(teahouseBlk).toBeDefined();
+    expect(isWorldPointWalkable(manifest, polygonCentroid(teahouseBlk!.points))).toBe(false);
     // 所有暴露给传送/巡游的清单地标均必须合法可走
     for (const lm of manifest.landmarks) {
       expect(isWorldPointWalkable(manifest, lm), `地标 ${lm.id} 必须可通行`).toBe(true);

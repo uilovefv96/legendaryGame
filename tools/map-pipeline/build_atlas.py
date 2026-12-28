@@ -65,10 +65,14 @@ def _offset_ground_cfg(ground_cfg: dict[str, Any], ox: float, oy: float) -> dict
         c = strip.get("center") or [0.0, 0.0]
         strip["center"] = [float(c[0]) + ox, float(c[1]) + oy]
     for curb in out.get("curbs") or []:
-        s = curb.get("start") or [0.0, 0.0]
-        e = curb.get("end") or [0.0, 0.0]
-        curb["start"] = [float(s[0]) + ox, float(s[1]) + oy]
-        curb["end"] = [float(e[0]) + ox, float(e[1]) + oy]
+        if "center" in curb and isinstance(curb.get("center"), (list, tuple)):
+            c = curb["center"]
+            curb["center"] = [float(c[0]) + ox, float(c[1]) + oy]
+        else:
+            s = curb.get("start") or [0.0, 0.0]
+            e = curb.get("end") or [0.0, 0.0]
+            curb["start"] = [float(s[0]) + ox, float(s[1]) + oy]
+            curb["end"] = [float(e[0]) + ox, float(e[1]) + oy]
     for rut in out.get("wheelRuts") or []:
         c = rut.get("center") or [0.0, 0.0]
         rut["center"] = [float(c[0]) + ox, float(c[1]) + oy]
@@ -117,6 +121,77 @@ def _shift_eave_bounds_to_local(eave_bounds: dict[str, Any] | None, ox: float, o
     return eb
 
 
+def _point_in_poly_2d(px: float, py: float, poly: list[list[float]], pad: float = 0.0) -> bool:
+    """2D 凸多边形包含判定（含安全外扩 pad），用于装饰摆件严格避让建筑与桥面。"""
+    n = len(poly)
+    if n < 3:
+        return False
+    area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
+    sign = 1.0 if area >= 0.0 else -1.0
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        ex, ey = x2 - x1, y2 - y1
+        length = math.hypot(ex, ey)
+        if length < 1e-9:
+            continue
+        nx, ny = (-ey / length) * sign, (ex / length) * sign
+        if (px - x1) * nx + (py - y1) * ny < -pad:
+            return False
+    return True
+
+
+def _build_stone_lantern_prop(
+    col: Any,
+    name: str,
+    wx: float,
+    wy: float,
+    z_base: float,
+    stone_mat: Any,
+    glow_mat: Any,
+) -> Any:
+    """在河岸/广场转角生成低面数精雕古风石灯笼（仅视觉点缀，无碰撞阻挡）。"""
+    from kit.arch_modules import Parts
+
+    p = Parts()
+    p.box((wx, wy, z_base + 0.14), (0.52, 0.52, 0.28), stone_mat)
+    p.box((wx, wy, z_base + 0.62), (0.24, 0.24, 0.72), stone_mat)
+    p.box((wx, wy, z_base + 1.04), (0.44, 0.44, 0.14), stone_mat)
+    p.box((wx, wy, z_base + 1.24), (0.30, 0.30, 0.28), glow_mat)
+    p.box((wx, wy, z_base + 1.44), (0.58, 0.58, 0.14), stone_mat)
+    p.box((wx, wy, z_base + 1.56), (0.32, 0.32, 0.12), stone_mat)
+    obj = p.flush(name, col, bevel=0.015, smooth=False)
+    mark_pass_role(obj, "structure")
+    return obj
+
+
+def _build_tea_bench_cluster(
+    col: Any,
+    name: str,
+    wx: float,
+    wy: float,
+    rot_rad: float,
+    stone_mat: Any,
+    wood_mat: Any,
+) -> Any:
+    """在茶肆/广场边缘安全空位点缀古风石桌石凳与陶缸微景。"""
+    from mathutils import Matrix
+    from kit.arch_modules import Parts
+
+    xf = Matrix.Translation((wx, wy, 0.0)) @ Matrix.Rotation(rot_rad, 4, "Z")
+    p = Parts(xf)
+    # 中心圆感方石桌 + 两侧长凳
+    p.box((0.0, 0.0, 0.34), (0.34, 0.34, 0.68), stone_mat)
+    p.box((0.0, 0.0, 0.72), (0.96, 0.96, 0.10), stone_mat)
+    for sy in (-0.78, 0.78):
+        p.box((0.0, sy, 0.22), (0.86, 0.28, 0.08), wood_mat)
+        for sx in (-0.30, 0.30):
+            p.box((sx, sy, 0.11), (0.10, 0.24, 0.22), wood_mat)
+    obj = p.flush(name, col, bevel=0.012, smooth=False)
+    mark_pass_role(obj, "structure")
+    return obj
+
+
 def _dress_city_organic_scenery(
     scene: Any,
     col_ground: Any,
@@ -124,10 +199,12 @@ def _dress_city_organic_scenery(
     region_meta_inputs: list[dict[str, Any]],
     *,
     include_recipe_canals: bool = True,
+    global_water_cfg: dict[str, Any] | None = None,
+    mats: dict[str, Any] | None = None,
 ) -> None:
-    """为主城整图合烘叠加有机生态细节：混元 3D 精模（拴马桩/青石狮）、Poly Haven CC0 苔石/蕨草/古树与穿城水渠。
+    """为主城整图合烘叠加有机生态细节：混元 3D 精模（拴马桩/青石狮）、Poly Haven CC0 苔石/蕨草/垂柳、石灯与茶凳。
 
-    所有摆件均做严格安全避让（避开路点、出生点与门洞锚点），仅做视觉柔化，不产生额外幽灵碰撞。
+    所有摆件均做严格安全避让（避开全部建筑/桥面占地多边形、路点、出生点与门洞锚点），仅做视觉柔化，不产生额外碰撞。
     """
     import bpy
     from mathutils import Vector
@@ -180,8 +257,10 @@ def _dress_city_organic_scenery(
     except Exception:
         hy_lion = None
 
-    # 收集全城全部可通行关键锚点（门洞、路点、出生点），植被与小品严格避让 >= 1.65m
+    # 收集全城全部可通行关键锚点（门洞、路点、出生点）与建筑/桥梁占地多边形（世界坐标）
     avoid_pts: list[tuple[float, float]] = []
+    avoid_polys: list[list[list[float]]] = []
+    bridge_centers: list[tuple[float, float, float]] = []
     for item in region_meta_inputs:
         ox, oy = float(item["entry"]["atlasCenterWorldM"][0]), float(item["entry"]["atlasCenterWorldM"][1])
         recipe = item["recipe"]
@@ -191,13 +270,110 @@ def _dress_city_organic_scenery(
             avoid_pts.append((float(sp["x"]) + ox, float(sp["y"]) + oy))
         for lm in item.get("derived_landmarks") or []:
             avoid_pts.append((float(lm["x"]) + ox, float(lm["y"]) + oy))
+        for blk in item.get("derived_blocks") or []:
+            pts = blk.get("points") or []
+            if len(pts) >= 3:
+                avoid_polys.append([[float(p[0]) + ox, float(p[1]) + oy] for p in pts])
+        for fsum in item.get("feature_summaries") or []:
+            if "bridge" in str(fsum.get("kind") or "") or "bridge" in str(fsum.get("instanceId") or ""):
+                fp = fsum.get("pos") or [0.0, 0.0]
+                bridge_centers.append((float(fp[0]) + ox, float(fp[1]) + oy, 6.2))
 
-    def is_safe_decor_pt(wx: float, wy: float, min_dist: float = 1.65) -> bool:
+    def is_safe_decor_pt(wx: float, wy: float, min_dist: float = 1.65, poly_pad: float = 0.45) -> bool:
         d2 = min_dist * min_dist
         for ax, ay in avoid_pts:
             if (wx - ax) ** 2 + (wy - ay) ** 2 < d2:
                 return False
+        for bx, by, br in bridge_centers:
+            if (wx - bx) ** 2 + (wy - by) ** 2 < br * br:
+                return False
+        for poly in avoid_polys:
+            if _point_in_poly_2d(wx, wy, poly, pad=poly_pad):
+                return False
         return True
+
+    # 1.5) 沿全局主运河两岸补厚生态：垂柳、苔石、蕨草、野花与河岸暖光石灯（彻底告别裸岸）
+    spawned_bank_willows = 0
+    spawned_lanterns = 0
+    spawned_benches = 0
+    if global_water_cfg:
+        gpts = global_water_cfg.get("points") or []
+        gw = max(2.8, float(global_water_cfg.get("widthM", 5.2)))
+        stone_m = (mats or {}).get("stone_cap")
+        glow_m = (mats or {}).get("lantern")
+        if len(gpts) >= 2:
+            cum_dist = 0.0
+            next_willow_dist = 5.5
+            next_lantern_dist = 7.0
+            for si in range(len(gpts) - 1):
+                p0 = Vector((float(gpts[si][0]), float(gpts[si][1]), 0.0))
+                p1 = Vector((float(gpts[si + 1][0]), float(gpts[si + 1][1]), 0.0))
+                seg = p1 - p0
+                seg_len = seg.length
+                if seg_len < 0.5:
+                    continue
+                perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
+                n_steps = max(4, int(seg_len / 2.2))
+                for k in range(n_steps):
+                    frac = (k + 0.5) / n_steps
+                    cur_d = cum_dist + frac * seg_len
+                    center_p = p0.lerp(p1, frac)
+                    # 仅在整城主画幅周边（world ∈ [-52, 52]）布置，避免画外浪费
+                    if abs(center_p.x) > 52.0 or abs(center_p.y) > 52.0:
+                        continue
+                    for side in (-1.0, 1.0):
+                        bank_edge = center_p + perp * (side * (gw * 0.5 + rng.uniform(0.68, 1.25)))
+                        if not is_safe_decor_pt(bank_edge.x, bank_edge.y, min_dist=1.8, poly_pad=0.55):
+                            continue
+                        for aid, sc_range, prob in (
+                            ("coast_rocks_01", (0.55, 0.92), 0.52),
+                            ("fern_02", (0.72, 1.18), 0.72),
+                            ("grass_medium_01", (0.70, 1.15), 0.78),
+                            ("flower_ursinia", (0.55, 0.88), 0.28),
+                        ):
+                            if aid in cc0_keys and rng.random() < prob:
+                                for ob in lib.spawn(
+                                    cc0_keys[aid],
+                                    col_props,
+                                    (bank_edge.x + rng.uniform(-0.32, 0.32), bank_edge.y + rng.uniform(-0.32, 0.32), 0.02),
+                                    rot_z=rng.uniform(0.0, 6.28),
+                                    scale=rng.uniform(*sc_range),
+                                ):
+                                    mark_pass_role(ob, "structure")
+
+                    # 沿运河交替在左右岸放置探水垂柳（避开建筑、桥面与主通道）
+                    if "island_tree_01" in cc0_keys and cur_d >= next_willow_dist:
+                        side = 1.0 if (spawned_bank_willows % 2 == 0) else -1.0
+                        tp = center_p + perp * (side * (gw * 0.5 + 1.55))
+                        if is_safe_decor_pt(tp.x, tp.y, min_dist=2.4, poly_pad=1.25):
+                            for ob in lib.spawn(
+                                cc0_keys["island_tree_01"],
+                                col_props,
+                                (tp.x, tp.y, 0.0),
+                                rot_z=rng.uniform(0.0, 6.28),
+                                scale=rng.uniform(0.76, 0.96),
+                            ):
+                                mark_pass_role(ob, "structure")
+                            spawned_bank_willows += 1
+                            next_willow_dist = cur_d + 9.5
+
+                    # 沿运河青石驳岸帽顶放置古风石灯笼
+                    if stone_m is not None and glow_m is not None and cur_d >= next_lantern_dist:
+                        side = -1.0 if (spawned_lanterns % 2 == 0) else 1.0
+                        lp = center_p + perp * (side * (gw * 0.5 + 0.52))
+                        if is_safe_decor_pt(lp.x, lp.y, min_dist=2.0, poly_pad=0.65):
+                            _build_stone_lantern_prop(
+                                col_props,
+                                f"CityCanal_StoneLantern_{spawned_lanterns:02d}",
+                                lp.x,
+                                lp.y,
+                                0.42,
+                                stone_m,
+                                glow_m,
+                            )
+                            spawned_lanterns += 1
+                            next_lantern_dist = cur_d + 11.5
+                cum_dist += seg_len
 
     # 2) 构建可选穿城水渠（青石驳岸 + 动态反光水面 + 沿河垂柳/苔石/蕨草）
     water_mat = None
@@ -356,8 +532,30 @@ def _dress_city_organic_scenery(
                             mark_pass_role(ob, "structure")
                             spawned_lions += 1
 
+            # 客栈/茶肆外侧安全空位点缀石桌木凳
+            stone_m = (mats or {}).get("stone_cap")
+            wood_m = (mats or {}).get("old_wood")
+            if stone_m is not None and wood_m is not None and rec_id in ("kezhan_inn", "chaguan_shop") and len(corners) >= 3:
+                tc = corners[2]
+                tx, ty = float(tc[0]) + ox, float(tc[1]) + oy
+                rot_r = math.radians(float(bsum.get("rotDeg", 0.0)))
+                tx_out = tx + math.cos(rot_r) * 1.45
+                ty_out = ty + math.sin(rot_r) * 1.45
+                if is_safe_decor_pt(tx_out, ty_out, min_dist=2.2, poly_pad=0.95):
+                    _build_tea_bench_cluster(
+                        col_props,
+                        f"CityTeaBench_{spawned_benches:02d}",
+                        tx_out,
+                        ty_out,
+                        rot_r,
+                        stone_m,
+                        wood_m,
+                    )
+                    spawned_benches += 1
+
     print(
-        f"[build_atlas] 主城有机生态布景完成: CC0 植被苔石={spawned_foliage}, "
+        f"[build_atlas] 主城有机生态布景完成: CC0 植被苔石={spawned_foliage}, 沿河垂柳={spawned_bank_willows}, "
+        f"河岸石灯={spawned_lanterns}, 茶桌石凳={spawned_benches}, "
         f"混元拴马桩={spawned_hitching}, 混元青石狮={spawned_lions}"
     )
 
@@ -430,51 +628,116 @@ def _build_global_city_water_system(
         water.data.materials.append(water_mat)
     mark_pass_role(water, "ground")
 
-    for si in range(len(points) - 1):
-        p0 = center_points[si]
-        p1 = center_points[si + 1]
-        seg = p1 - p0
-        seg_len = seg.length
-        if seg_len < 0.5:
-            continue
-        mid = (p0 + p1) * 0.5
-        ang = math.atan2(seg.y, seg.x)
+    # 构造真正连续无断缝的河床、两侧青石驳岸与压顶石帽（彻底修复原 primitive_cube_add(size=1.0)
+    # 按 seg_len*0.5 缩放导致每段驳岸只覆盖一半长度、半途截断的缺陷）。
+    def _build_extruded_ribbon(
+        mesh_name: str,
+        obj_name: str,
+        target_col: Any,
+        offset_inner: float,
+        offset_outer: float,
+        z_bot: float,
+        z_top: float,
+        mat: Any,
+        pass_role: str,
+    ) -> None:
+        verts: list[tuple[float, float, float]] = []
+        faces: list[tuple[int, int, int, int]] = []
+        n_pts = len(center_points)
+        for pi, center in enumerate(center_points):
+            prev_p = center_points[max(0, pi - 1)]
+            next_p = center_points[min(n_pts - 1, pi + 1)]
+            tangent = next_p - prev_p
+            if tangent.length < 1e-4:
+                tangent = Vector((1.0, 0.0, 0.0))
+            tangent.normalize()
+            perp = Vector((-tangent.y, tangent.x, 0.0))
+            p_in = center + perp * offset_inner
+            p_out = center + perp * offset_outer
+            verts.extend([
+                (p_in.x, p_in.y, z_bot),
+                (p_out.x, p_out.y, z_bot),
+                (p_out.x, p_out.y, z_top),
+                (p_in.x, p_in.y, z_top),
+            ])
+        for pi in range(n_pts - 1):
+            a = pi * 4
+            b = (pi + 1) * 4
+            # 顶面、内立面、外立面、底面
+            faces.append((a + 3, a + 2, b + 2, b + 3))
+            faces.append((a + 0, a + 3, b + 3, b + 0))
+            faces.append((a + 2, a + 1, b + 1, b + 2))
+            faces.append((a + 1, a + 0, b + 0, b + 1))
+        # 两端封口
+        faces.append((0, 1, 2, 3))
+        last = (n_pts - 1) * 4
+        faces.append((last + 3, last + 2, last + 1, last + 0))
+        mesh = bpy.data.meshes.new(mesh_name)
+        mesh.from_pydata(verts, [], faces)
+        mesh.update()
+        obj = bpy.data.objects.new(obj_name, mesh)
+        target_col.objects.link(obj)
+        if mat is not None:
+            obj.data.materials.append(mat)
+        mark_pass_role(obj, pass_role)
 
-        # 真正低于地坪的河床，避免仅贴一张蓝色平面。
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(mid.x, mid.y, bed_z))
-        bed = bpy.context.active_object
-        bed.name = f"Linchuan_GlobalCanalBed_{si:02d}"
-        bed.scale = (seg_len * 0.5 + 0.25, width_m * 0.5 + 0.42, 0.34)
-        bed.rotation_euler = (0.0, 0.0, ang)
-        if bed_mat is not None:
-            bed.data.materials.append(bed_mat)
-        for c in list(bed.users_collection):
-            c.objects.unlink(bed)
-        col_ground.objects.link(bed)
-        mark_pass_role(bed, "ground")
+    cap_mat = None
+    try:
+        cap_mat = build_pbr_material(
+            "Linchuan_Canal_Coping", "mossy_stone_wall", scale=0.45,
+            sat=0.40, val=0.80, tint_rgb=(0.88, 0.86, 0.80), tint_strength=0.36, moss_strength=0.18,
+        )
+    except Exception:
+        cap_mat = bank_mat
 
-        # 两侧连续青石驳岸，形成石阶码头可落脚的河岸边界。
-        perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
-        for side in (-1.0, 1.0):
-            bank_mid = mid + perp * (width_m * 0.5 + 0.24)
-            bank_mid.y += 0.0
-            bank_mid = Vector((bank_mid.x, bank_mid.y, 0.12 + bank_h * 0.5))
-            if side < 0:
-                bank_mid = mid - perp * (width_m * 0.5 + 0.24)
-                bank_mid.z = 0.12 + bank_h * 0.5
-            bpy.ops.mesh.primitive_cube_add(size=1.0, location=bank_mid)
-            bank = bpy.context.active_object
-            bank.name = f"Linchuan_GlobalCanalBank_{si:02d}_{'L' if side < 0 else 'R'}"
-            bank.scale = (seg_len * 0.5 + 0.35, 0.34, bank_h * 0.5)
-            bank.rotation_euler = (0.0, 0.0, ang)
-            if bank_mat is not None:
-                bank.data.materials.append(bank_mat)
-            for c in list(bank.users_collection):
-                c.objects.unlink(bank)
-            col_props.objects.link(bank)
-            mark_pass_role(bank, "structure")
+    half_w = width_m * 0.5
+    # 1) 全程连续河床
+    _build_extruded_ribbon(
+        "Linchuan_GlobalCanalBed_Mesh",
+        "Linchuan_GlobalCanalBed_Continuous",
+        col_ground,
+        -half_w - 0.55,
+        half_w + 0.55,
+        bed_z - 0.30,
+        bed_z + 0.16,
+        bed_mat,
+        "ground",
+    )
+    # 2) 左右两侧全程连续青石驳岸护堤 + 压顶石帽 + 阶梯护脚
+    bank_w = 0.62
+    bank_top_z = 0.04 + bank_h * 0.68
+    for side_tag, sgn in (("L", 1.0), ("R", -1.0)):
+        o_in = sgn * (half_w - 0.04)
+        o_out = sgn * (half_w + bank_w)
+        lo, hi = (min(o_in, o_out), max(o_in, o_out))
+        _build_extruded_ribbon(
+            f"Linchuan_GlobalCanalBank_{side_tag}_Mesh",
+            f"Linchuan_GlobalCanalBank_{side_tag}",
+            col_props,
+            lo,
+            hi,
+            bed_z,
+            bank_top_z,
+            bank_mat,
+            "structure",
+        )
+        # 略宽于墙身的雕琢石压顶帽，在 45° 斜阳下勾勒出极其清晰的连续河岸线
+        c_in = sgn * (half_w - 0.10)
+        c_out = sgn * (half_w + bank_w + 0.10)
+        c_lo, c_hi = (min(c_in, c_out), max(c_in, c_out))
+        _build_extruded_ribbon(
+            f"Linchuan_GlobalCanalCoping_{side_tag}_Mesh",
+            f"Linchuan_GlobalCanalCoping_{side_tag}",
+            col_props,
+            c_lo,
+            c_hi,
+            bank_top_z,
+            bank_top_z + 0.11,
+            cap_mat,
+            "structure",
+        )
 
-    print(f"[build_atlas] 全局连续主运河完成: segments={len(points) - 1}, width={width_m:.2f}m, bedZ={bed_z:.2f}m")
+    print(f"[build_atlas] 全局连续主运河与无缝双侧青石驳岸完成: segments={len(points) - 1}, width={width_m:.2f}m, bedZ={bed_z:.2f}m")
 
 
 def build_unified_atlas(
@@ -628,7 +891,7 @@ def build_unified_atlas(
         )
     else:
         unified_ground_cfg: dict[str, Any] = {
-            "baseMaterial": "warm_earth",
+            "baseMaterial": "warm_plaza",
             "baseSizeM": [180.0, 180.0],
             "baseZ": 0.0,
             "streetStrips": [],
@@ -845,13 +1108,15 @@ def build_unified_atlas(
 
     if not is_nature_atlas:
         # 整城烘焙只认 city-atlas.json 的 globalWater；各区旧 waterCanals 不再重复生成，
-        # 避免跨区重复水面、河岸与装饰树把主运河加粗成多层重影。
+        # 避免跨区重复水面、河岸与装饰树把主运河加粗成多层重影，同时沿 globalWater 补齐两岸垂柳/苔石/石灯。
         _dress_city_organic_scenery(
             scene,
             col_ground,
             col_props,
             region_meta_inputs,
             include_recipe_canals=False,
+            global_water_cfg=atlas.get("globalWater"),
+            mats=mats,
         )
 
     if all_gobo_zones:

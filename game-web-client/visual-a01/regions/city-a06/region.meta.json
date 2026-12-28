@@ -5,7 +5,7 @@
   "revision": "v2-master-city",
   "name": "A06 · 西北白墙黛瓦里坊",
   "biome": "city-gate",
-  "generatedAt": "2026-12-28T05:26:12.125864Z",
+  "generatedAt": "2026-12-28T10:43:52.348343Z",
   "seed": 20261228,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 365896,
-        "sha256": "badc3d222efbf869e79c116e54957af3e4344a33b705991fbdee80a14c56a9f5"
+        "bytes": 292776,
+        "sha256": "44b94d2d73114659030ac3e037cd8cdc9b6d99de96737c804d573f703a8356bf"
       },
       "height": {
         "path": "height.png",
-        "bytes": 256522,
-        "sha256": "35303052d87a5464b4f33e15ddfc203511361060163118ab9073d96defcdb9d9"
+        "bytes": 271465,
+        "sha256": "5be72d9ae73b2705aa5d83694ccbe4515376fd1af5a8a6be6820fcbe855fdbda"
       },
       "light": {
         "path": "light.png",
-        "bytes": 182700,
-        "sha256": "437f1d3f48f8b04480c248c4f1850b1708ddc17381ac0268a0cdb5b0d561124a"
+        "bytes": 218722,
+        "sha256": "069a5343ec279ca3712e5b0cf443ccaee3d5f8f276e25f158ae1f41340d1ba74"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c0_r0_scene.webp",
       "height": "chunks/c0_r0_height.png",
       "light": "chunks/c0_r0_light.png",
-      "sceneBytes": 174070,
+      "sceneBytes": 139414,
       "sha256": {
-        "scene": "b9776fe9ccc256f6714f72e39127e606ff8987f1bd5ef21667153ee2dd123e2e",
-        "height": "37fc3f5af31a59994f7fe3fc6eada04ae48a4a37711d8cdf44025058d93ef1f5",
-        "light": "5d56aa90ace207ff8c381652932fbdfb4091c88217ef3b5cd8b896ded65347fd"
-      }
+        "scene": "53f6cd46fbf8ed1edcc72443d30450efe4ade402661dedb0b320d001012f9beb",
+        "height": "d43bb2d06f5bbfc4a307fd6ca1212e132f165c497152bf640c5a121a4750bcd2",
+        "light": "6c2c80d00b747d2bdb788fb9f5850f6a88330d69a5480c5f9108ee521134a956",
+        "snowScene": "2feb35047c60a928f5134afedffd297c97a809422fe6e3cf4c8e732ef91bbf92",
+        "snowMask": "e6433d80ec6ce2cb2044396ae5a3215f6c5f987eac23ec80799ddd8b79d73199"
+      },
+      "snowScene": "chunks/c0_r0_snow_scene.webp",
+      "snowMask": "chunks/c0_r0_snow_mask.png",
+      "snowSceneBytes": 118458
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c1_r0_scene.webp",
       "height": "chunks/c1_r0_height.png",
       "light": "chunks/c1_r0_light.png",
-      "sceneBytes": 189152,
+      "sceneBytes": 150646,
       "sha256": {
-        "scene": "11d7abb7613f893931310798cd7a1a3d7341b7d492c48fdaa5093d7a62d20f44",
-        "height": "8d91c3986b14a4a68867f97d7aa480e8b06ae4fb6d94f39a055662b1d9f052a7",
-        "light": "aaced5df1da2a3d3bf25a587c6520969b23a1f21fd884c957cd1cdee4eefaa95"
-      }
+        "scene": "5bb85c0c7531bd5e7261c134351d8c5b437f14b22538a2bb15dd92505a6b9539",
+        "height": "f2ddbe5218c88e3c5924660b510da5a4ffa37ff5bf266af3116187d90186467e",
+        "light": "ea41bbf355e5b04696f291203c38ce98b00155491430109bbeebbe0734f4671c",
+        "snowScene": "6b1d2cf7208ba771d856d7ecd2d5c2211318fa5c47ca22ee39132e1a0dbb8b62",
+        "snowMask": "0e210cccd6572e621be84674e6e4e9528f0c317950b2dc61a67e3bf8d456f092"
+      },
+      "snowScene": "chunks/c1_r0_snow_scene.webp",
+      "snowMask": "chunks/c1_r0_snow_mask.png",
+      "snowSceneBytes": 128412
     }
   ],
   "buildings": [
@@ -166,35 +178,35 @@
       "instanceId": "白墙黛瓦四合院甲",
       "recipe": "minju_courtyard",
       "pos": [
-        -9.0,
-        -5.0,
+        -9.5,
+        -8.0,
         0.0
       ],
       "rotDeg": 0.0,
       "totalHeightM": 5.14,
       "eaveBounds": {
-        "minX": -13.48,
-        "maxX": -4.52,
-        "minY": -7.82,
-        "maxY": -2.18,
+        "minX": -13.98,
+        "maxX": -5.02,
+        "minY": -10.82,
+        "maxY": -5.18,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
-            -13.48,
-            -7.82
+            -13.98,
+            -10.82
           ],
           [
-            -4.52,
-            -7.82
+            -5.02,
+            -10.82
           ],
           [
-            -4.52,
-            -2.18
+            -5.02,
+            -5.18
           ],
           [
-            -13.48,
-            -2.18
+            -13.98,
+            -5.18
           ]
         ]
       },
@@ -214,7 +226,7 @@
       "recipe": "minju_courtyard",
       "pos": [
         1.0,
-        7.0,
+        7.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -222,26 +234,26 @@
       "eaveBounds": {
         "minX": -3.48,
         "maxX": 5.48,
-        "minY": 4.18,
-        "maxY": 9.82,
+        "minY": 4.68,
+        "maxY": 10.32,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
             -3.48,
-            4.18
+            4.68
           ],
           [
             5.48,
-            4.18
+            4.68
           ],
           [
             5.48,
-            9.82
+            10.32
           ],
           [
             -3.48,
-            9.82
+            10.32
           ]
         ]
       },
@@ -260,35 +272,35 @@
       "instanceId": "白墙黛瓦四合院丙",
       "recipe": "minju_courtyard",
       "pos": [
-        10.0,
-        8.0,
+        10.5,
+        6.5,
         0.0
       ],
       "rotDeg": 90.0,
       "totalHeightM": 5.14,
       "eaveBounds": {
-        "minX": 7.18,
-        "maxX": 12.82,
-        "minY": 3.52,
-        "maxY": 12.48,
+        "minX": 7.68,
+        "maxX": 13.32,
+        "minY": 2.02,
+        "maxY": 10.98,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
-            12.82,
-            3.52
+            13.32,
+            2.02
           ],
           [
-            12.82,
-            12.48
+            13.32,
+            10.98
           ],
           [
-            7.18,
-            12.48
+            7.68,
+            10.98
           ],
           [
-            7.18,
-            3.52
+            7.68,
+            2.02
           ]
         ]
       },
@@ -360,13 +372,13 @@
       "kind": "courtyard_wall",
       "name": "courtyard_wall",
       "pos": [
-        -3.0,
-        -3.0,
+        -2.5,
+        -1.5,
         0.0
       ],
       "rotDeg": 0.0,
       "params": {
-        "lengthM": 15,
+        "lengthM": 13.0,
         "heightM": 2.7,
         "thicknessM": 0.55,
         "gateWidthM": 2.5,
@@ -376,28 +388,28 @@
       },
       "totalHeightM": 5.05,
       "eaveBounds": {
-        "minX": -10.85,
-        "maxX": 4.85,
-        "minY": -4.705,
-        "maxY": -1.295,
+        "minX": -9.35,
+        "maxX": 4.35,
+        "minY": -3.205,
+        "maxY": 0.205,
         "minZ": 0.0,
         "maxZ": 5.05,
         "corners": [
           [
-            -10.85,
-            -4.705
+            -9.35,
+            -3.205
           ],
           [
-            4.85,
-            -4.705
+            4.35,
+            -3.205
           ],
           [
-            4.85,
-            -1.295
+            4.35,
+            0.205
           ],
           [
-            -10.85,
-            -1.295
+            -9.35,
+            0.205
           ]
         ]
       },
@@ -413,7 +425,7 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        -12.0,
+        -12.5,
         3.0,
         0.0
       ],
@@ -428,27 +440,27 @@
       },
       "totalHeightM": 7.4,
       "eaveBounds": {
-        "minX": -16.35,
-        "maxX": -7.65,
+        "minX": -16.85,
+        "maxX": -8.15,
         "minY": -1.35,
         "maxY": 7.35,
         "minZ": 0.0,
         "maxZ": 7.4,
         "corners": [
           [
-            -16.35,
+            -16.85,
             -1.35
           ],
           [
-            -7.65,
+            -8.15,
             -1.35
           ],
           [
-            -7.65,
+            -8.15,
             7.35
           ],
           [
-            -16.35,
+            -16.85,
             7.35
           ]
         ]
@@ -463,8 +475,8 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        8.0,
-        12.0,
+        5.5,
+        13.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -478,28 +490,28 @@
       },
       "totalHeightM": 7.0,
       "eaveBounds": {
-        "minX": 3.95,
-        "maxX": 12.05,
-        "minY": 7.95,
-        "maxY": 16.05,
+        "minX": 1.45,
+        "maxX": 9.55,
+        "minY": 9.45,
+        "maxY": 17.55,
         "minZ": 0.0,
         "maxZ": 7.0,
         "corners": [
           [
-            3.95,
-            7.95
+            1.45,
+            9.45
           ],
           [
-            12.05,
-            7.95
+            9.55,
+            9.45
           ],
           [
-            12.05,
-            16.05
+            9.55,
+            17.55
           ],
           [
-            3.95,
-            16.05
+            1.45,
+            17.55
           ]
         ]
       },
@@ -518,20 +530,20 @@
       "sourceInstanceId": "白墙黛瓦四合院甲",
       "points": [
         [
-          -13.12,
-          -7.32
+          -13.62,
+          -10.32
         ],
         [
-          -4.88,
-          -7.32
+          -5.38,
+          -10.32
         ],
         [
-          -4.88,
-          -2.68
+          -5.38,
+          -5.68
         ],
         [
-          -13.12,
-          -2.68
+          -13.62,
+          -5.68
         ]
       ]
     },
@@ -544,19 +556,19 @@
       "points": [
         [
           -3.12,
-          4.68
+          5.18
         ],
         [
           5.12,
-          4.68
+          5.18
         ],
         [
           5.12,
-          9.32
+          9.82
         ],
         [
           -3.12,
-          9.32
+          9.82
         ]
       ]
     },
@@ -568,20 +580,20 @@
       "sourceInstanceId": "白墙黛瓦四合院丙",
       "points": [
         [
-          12.32,
-          3.88
+          12.82,
+          2.38
         ],
         [
-          12.32,
-          12.12
+          12.82,
+          10.62
         ],
         [
-          7.68,
-          12.12
+          8.18,
+          10.62
         ],
         [
-          7.68,
-          3.88
+          8.18,
+          2.38
         ]
       ]
     },
@@ -618,20 +630,20 @@
       "sourceInstanceId": "feat_0_courtyard_wall",
       "points": [
         [
-          -8.85,
-          -3.335
+          -7.35,
+          -1.835
         ],
         [
-          -4.25,
-          -3.335
+          -3.75,
+          -1.835
         ],
         [
-          -4.25,
-          -2.665
+          -3.75,
+          -1.165
         ],
         [
-          -8.85,
-          -2.665
+          -7.35,
+          -1.165
         ]
       ]
     },
@@ -643,20 +655,20 @@
       "sourceInstanceId": "feat_0_courtyard_wall",
       "points": [
         [
-          -1.75,
-          -3.335
+          -1.25,
+          -1.835
         ],
         [
-          2.85,
-          -3.335
+          2.35,
+          -1.835
         ],
         [
-          2.85,
-          -2.665
+          2.35,
+          -1.165
         ],
         [
-          -1.75,
-          -2.665
+          -1.25,
+          -1.165
         ]
       ]
     },
@@ -668,20 +680,20 @@
       "sourceInstanceId": "feat_0_courtyard_wall",
       "points": [
         [
-          -10.5,
-          -3.775
+          -9.0,
+          -2.275
         ],
         [
-          -8.85,
-          -3.775
+          -7.35,
+          -2.275
         ],
         [
-          -8.85,
-          -2.225
+          -7.35,
+          -0.725
         ],
         [
-          -10.5,
-          -2.225
+          -9.0,
+          -0.725
         ]
       ]
     },
@@ -693,20 +705,20 @@
       "sourceInstanceId": "feat_0_courtyard_wall",
       "points": [
         [
-          2.85,
-          -3.775
+          2.35,
+          -2.275
         ],
         [
-          4.5,
-          -3.775
+          4.0,
+          -2.275
         ],
         [
-          4.5,
-          -2.225
+          4.0,
+          -0.725
         ],
         [
-          2.85,
-          -2.225
+          2.35,
+          -0.725
         ]
       ]
     },
@@ -718,19 +730,19 @@
       "sourceInstanceId": "feat_1_ancient_tree",
       "points": [
         [
-          -12.46,
+          -12.96,
           2.54
         ],
         [
-          -11.54,
+          -12.04,
           2.54
         ],
         [
-          -11.54,
+          -12.04,
           3.46
         ],
         [
-          -12.46,
+          -12.96,
           3.46
         ]
       ]
@@ -743,20 +755,20 @@
       "sourceInstanceId": "feat_2_ancient_tree",
       "points": [
         [
-          7.563,
-          11.563
+          5.063,
+          13.063
         ],
         [
-          8.437,
-          11.563
+          5.937,
+          13.063
         ],
         [
-          8.437,
-          12.437
+          5.937,
+          13.937
         ],
         [
-          7.563,
-          12.437
+          5.063,
+          13.937
         ]
       ]
     }
@@ -764,22 +776,22 @@
   "junctions": [
     {
       "id": "jnc_白墙黛瓦四合院甲:door_0",
-      "x": -9.0,
-      "y": -8.37,
+      "x": -9.5,
+      "y": -11.37,
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院甲"
     },
     {
       "id": "jnc_白墙黛瓦四合院乙:door_0",
       "x": 1.0,
-      "y": 3.63,
+      "y": 4.13,
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院乙"
     },
     {
       "id": "jnc_白墙黛瓦四合院丙:door_0",
-      "x": 13.37,
-      "y": 8.0,
+      "x": 13.87,
+      "y": 6.5,
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院丙"
     },
@@ -799,34 +811,34 @@
     },
     {
       "id": "jnc_feat_0_courtyard_wall:gate_south",
-      "x": -3.0,
-      "y": -5.205,
+      "x": -2.5,
+      "y": -3.705,
       "layer": 0,
       "sourceInstanceId": "feat_0_courtyard_wall"
     },
     {
       "id": "jnc_feat_0_courtyard_wall:gate_north",
-      "x": -3.0,
-      "y": -1.515,
+      "x": -2.5,
+      "y": -0.015,
       "layer": 0,
       "sourceInstanceId": "feat_0_courtyard_wall"
     },
     {
       "id": "jnc_a06_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -4.0,
       "layer": 0
     },
     {
       "id": "jnc_a06_border_south",
-      "x": 15,
-      "y": -15,
+      "x": 14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
       "id": "jnc_a06_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
@@ -850,13 +862,13 @@
     {
       "id": "jnc_a06_courtyard_lane",
       "x": 1.0,
-      "y": 3.6,
+      "y": 3.2,
       "layer": 0
     },
     {
       "id": "jnc_a06_gate_lane",
-      "x": -3.0,
-      "y": -3.5,
+      "x": -2.5,
+      "y": -4.0,
       "layer": 0
     }
   ],
@@ -865,11 +877,11 @@
       "id": "lm_白墙黛瓦四合院甲:door_0",
       "name": "江南青砖民居入口1",
       "kind": "landmark",
-      "x": -9.0,
-      "y": -8.37,
+      "x": -9.5,
+      "y": -11.37,
       "doorWorld": [
-        -9.0,
-        -7.1
+        -9.5,
+        -10.1
       ],
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院甲"
@@ -879,10 +891,10 @@
       "name": "江南青砖民居入口1",
       "kind": "landmark",
       "x": 1.0,
-      "y": 3.63,
+      "y": 4.13,
       "doorWorld": [
         1.0,
-        4.9
+        5.4
       ],
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院乙"
@@ -891,11 +903,11 @@
       "id": "lm_白墙黛瓦四合院丙:door_0",
       "name": "江南青砖民居入口1",
       "kind": "landmark",
-      "x": 13.37,
-      "y": 8.0,
+      "x": 13.87,
+      "y": 6.5,
       "doorWorld": [
-        12.1,
-        8.0
+        12.6,
+        6.5
       ],
       "layer": 0,
       "sourceInstanceId": "白墙黛瓦四合院丙"
@@ -930,11 +942,11 @@
       "id": "lm_feat_0_courtyard_wall:gate_south",
       "name": "宅门楼南外口",
       "kind": "landmark",
-      "x": -3.0,
-      "y": -5.205,
+      "x": -2.5,
+      "y": -3.705,
       "doorWorld": [
-        -3.0,
-        -3.855
+        -2.5,
+        -2.355
       ],
       "layer": 0,
       "sourceInstanceId": "feat_0_courtyard_wall"
@@ -943,11 +955,11 @@
       "id": "lm_feat_0_courtyard_wall:gate_north",
       "name": "宅门楼北内口",
       "kind": "landmark",
-      "x": -3.0,
-      "y": -1.515,
+      "x": -2.5,
+      "y": -0.015,
       "doorWorld": [
-        -3.0,
-        -2.665
+        -2.5,
+        -1.165
       ],
       "layer": 0,
       "sourceInstanceId": "feat_0_courtyard_wall"
@@ -956,8 +968,8 @@
       "id": "lm_a06_spawn",
       "name": "A06 · 西北白墙黛瓦里坊",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -4.0,
       "layer": 0
     }
   ],
@@ -967,8 +979,8 @@
       "id": "atm_白墙黛瓦四合院甲:lantern_0",
       "name": "白墙黛瓦四合院甲 檐下灯笼 1",
       "kind": "lantern",
-      "x": -7.908,
-      "y": -7.44,
+      "x": -8.408,
+      "y": -10.44,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
@@ -979,7 +991,7 @@
       "name": "白墙黛瓦四合院乙 檐下灯笼 1",
       "kind": "lantern",
       "x": 2.092,
-      "y": 4.56,
+      "y": 5.06,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
@@ -989,8 +1001,8 @@
       "id": "atm_白墙黛瓦四合院丙:lantern_0",
       "name": "白墙黛瓦四合院丙 檐下灯笼 1",
       "kind": "lantern",
-      "x": 12.44,
-      "y": 9.092,
+      "x": 12.94,
+      "y": 7.592,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
@@ -1022,8 +1034,8 @@
       "id": "atm_feat_0_courtyard_wall:lantern_0",
       "name": "feat_0_courtyard_wall 檐下灯笼 1",
       "kind": "lantern",
-      "x": -4.39,
-      "y": -4.035,
+      "x": -3.89,
+      "y": -2.535,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1033,8 +1045,8 @@
       "id": "atm_feat_0_courtyard_wall:lantern_1",
       "name": "feat_0_courtyard_wall 檐下灯笼 2",
       "kind": "lantern",
-      "x": -1.61,
-      "y": -4.035,
+      "x": -1.11,
+      "y": -2.535,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1042,31 +1054,31 @@
     }
   ],
   "dependencies": {
-    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
+    "recipe": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
     "buildings": [
       {
         "instanceId": "白墙黛瓦四合院甲",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
       },
       {
         "instanceId": "白墙黛瓦四合院乙",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
       },
       {
         "instanceId": "白墙黛瓦四合院丙",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
       },
       {
         "instanceId": "北巷重檐客舍",
         "recipeId": "kezhan_inn",
         "revision": "v1",
-        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4"
+        "sha256": "ba5660c38bd2df2b563e7198b9678ac220eab4999a9f456128329bdf489943b4"
       }
     ],
     "features": [
@@ -1121,19 +1133,19 @@
       "wall_brick"
     ],
     "regionRecipe": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
-      "sha256": "2d5723c7c71238202616a36d48cb12cb027cad1ceb2b3dfed9f124853ad0ac75"
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a06_inn_quarter.json",
+      "sha256": "a8a6304427b7cfb6cb095e33d71b0163cfc345abb2fc5dfd2a2f1950e2e2faa9"
     },
     "worldContract": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\world-contract.json",
       "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
     },
     "buildingRecipes": [
       {
         "recipe": "minju_courtyard",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4",
         "instances": [
           "白墙黛瓦四合院甲",
           "白墙黛瓦四合院乙",
@@ -1143,8 +1155,8 @@
       {
         "recipe": "kezhan_inn",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\kezhan_inn.json",
-        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\kezhan_inn.json",
+        "sha256": "ba5660c38bd2df2b563e7198b9678ac220eab4999a9f456128329bdf489943b4",
         "instances": [
           "北巷重檐客舍"
         ]
@@ -1164,5 +1176,17 @@
       2048,
       1024
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/prototypes/linchuan-master-city-v2.jpg",
+      "sha256": "8b41f6928cdfcae3f45bbacef57423f582e6d4d74b816a1d28faac3978b70586"
+    },
+    "edgeCorrelation": {
+      "clear": 0.7126,
+      "snow": 0.6426
+    }
   }
 }

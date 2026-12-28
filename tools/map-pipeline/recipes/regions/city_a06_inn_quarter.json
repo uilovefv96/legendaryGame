@@ -70,17 +70,60 @@
           0
         ],
         "size": [
-          30,
-          6
+          34,
+          7.2
         ],
         "rotDeg": 45,
         "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
+      },
+      {
+        "center": [
+          -1.0,
+          2.0
+        ],
+        "size": [
+          26,
+          5.2
+        ],
+        "rotDeg": 0,
+        "z": 0.011,
+        "thickness": 0.04,
+        "material": "flagstone_road"
       }
     ],
     "terrainZones": [
-      {"center": [-8, 8], "size": [10, 7], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+      {
+        "center": [
+          -12,
+          3
+        ],
+        "size": [
+          9,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": 15,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      },
+      {
+        "center": [
+          6,
+          13
+        ],
+        "size": [
+          8,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": -18,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      }
     ],
     "waterCanals": [
       {
@@ -107,7 +150,34 @@
       }
     ],
     "wheelRuts": [],
-    "wallWeeds": [],
+    "wallWeeds": [
+      {
+        "start": [
+          -8.5,
+          -0.5
+        ],
+        "end": [
+          3.5,
+          -0.5
+        ],
+        "widthM": 0.72,
+        "density": 1.0,
+        "seed": 1601
+      },
+      {
+        "start": [
+          -13.5,
+          -5.2
+        ],
+        "end": [
+          -5.5,
+          -5.2
+        ],
+        "widthM": 0.7,
+        "density": 1.0,
+        "seed": 1602
+      }
+    ],
     "curbs": []
   },
   "buildings": [
@@ -115,8 +185,8 @@
       "instanceId": "白墙黛瓦四合院甲",
       "recipe": "minju_courtyard",
       "pos": [
-        -9,
-        -5,
+        -9.5,
+        -8.0,
         0.0
       ],
       "rotDeg": 0,
@@ -128,8 +198,8 @@
       "instanceId": "白墙黛瓦四合院乙",
       "recipe": "minju_courtyard",
       "pos": [
-        1,
-        7,
+        1.0,
+        7.5,
         0.0
       ],
       "rotDeg": 0,
@@ -141,8 +211,8 @@
       "instanceId": "白墙黛瓦四合院丙",
       "recipe": "minju_courtyard",
       "pos": [
-        10,
-        8,
+        10.5,
+        6.5,
         0.0
       ],
       "rotDeg": 90,
@@ -154,9 +224,9 @@
       "instanceId": "北巷重檐客舍",
       "recipe": "kezhan_inn",
       "pos": [
-        -10,
-        13,
-        0
+        -10.0,
+        13.0,
+        0.0
       ],
       "rotDeg": 0,
       "overrides": {}
@@ -168,13 +238,13 @@
       "kind": "courtyard_wall",
       "name": "courtyard_wall",
       "pos": [
-        -3,
-        -3,
-        0
+        -2.5,
+        -1.5,
+        0.0
       ],
       "rotDeg": 0,
       "params": {
-        "lengthM": 15,
+        "lengthM": 13.0,
         "heightM": 2.7,
         "thicknessM": 0.55,
         "gateWidthM": 2.5,
@@ -188,8 +258,8 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        -12,
-        3,
+        -12.5,
+        3.0,
         0.0
       ],
       "rotDeg": 0,
@@ -207,8 +277,8 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        8,
-        12,
+        5.5,
+        13.5,
         0.0
       ],
       "rotDeg": 0,
@@ -226,20 +296,20 @@
   "junctions": [
     {
       "id": "jnc_a06_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -4.0,
       "layer": 0
     },
     {
       "id": "jnc_a06_border_south",
-      "x": 15,
-      "y": -15,
+      "x": 14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
       "id": "jnc_a06_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
@@ -263,13 +333,13 @@
     {
       "id": "jnc_a06_courtyard_lane",
       "x": 1.0,
-      "y": 3.6,
+      "y": 3.2,
       "layer": 0
     },
     {
       "id": "jnc_a06_gate_lane",
-      "x": -3.0,
-      "y": -3.5,
+      "x": -2.5,
+      "y": -4.0,
       "layer": 0
     }
   ],
@@ -279,8 +349,8 @@
       "id": "lm_a06_spawn",
       "name": "A06 · 西北白墙黛瓦里坊",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -4.0,
       "layer": 0
     }
   ]

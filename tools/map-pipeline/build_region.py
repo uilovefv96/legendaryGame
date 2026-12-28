@@ -856,17 +856,56 @@ def build_region_material_library() -> dict[str, Any]:
         rough_base=0.78,
     )
     mats["ancient_flagstone"] = mats["flagstone_road"]
-    # 临川主城专用暖色地貌：用作整城承接底色，避免 84m 灰青石板吞没原型中的
-    # 米黄广场、土路和河岸绿坡。局部街面仍可叠加 flagstone_road 保留主街石板质感。
-    mats["warm_earth"] = _make_procedural_fallback_material(
-        "M_Region_WarmEarth", (0.46, 0.34, 0.18), roughness=0.92, noise_scale=5.5
+    # 临川主城专用暖色地貌：暖砂青石混合地砖（对齐 linchuan-master-city-v2.jpg 暖阳石板城景，
+    # 彻底消灭大片光秃秃纯色黄沙），并结合 CC0 PBR 夯土与苔藓草岸。
+    mats["warm_plaza"] = _build_ancient_flagstone_material(
+        "M_Region_WarmPlaza",
+        slab_w=0.92,
+        slab_l=0.60,
+        mortar_size=0.018,
+        rot_deg=45.0,
+        color1=(0.35, 0.32, 0.27),
+        color2=(0.48, 0.44, 0.37),
+        mortar_rgb=(0.13, 0.12, 0.10),
+        moss_strength=0.14,
+        rough_base=0.82,
     )
-    mats["warm_plaza"] = _make_procedural_fallback_material(
-        "M_Region_WarmPlaza", (0.63, 0.52, 0.34), roughness=0.84, noise_scale=8.0
+    mats["warm_earth"] = _make_procedural_fallback_material(
+        "M_Region_WarmEarth", (0.42, 0.34, 0.23), roughness=0.92, noise_scale=7.5
     )
     mats["grass_bank"] = _make_procedural_fallback_material(
-        "M_Region_GrassBank", (0.18, 0.30, 0.10), roughness=0.96, noise_scale=6.0
+        "M_Region_GrassBank", (0.16, 0.26, 0.10), roughness=0.94, noise_scale=8.0
     )
+    try:
+        from kit.pbr_materials import build_pbr_material, load_registry
+
+        _tex_reg = load_registry().get("textures", {})
+        if "brown_mud_leaves_01" in _tex_reg:
+            mats["warm_earth"] = build_pbr_material(
+                "M_Region_WarmEarth_PBR",
+                "brown_mud_leaves_01",
+                scale=0.38,
+                sat=0.54,
+                val=0.84,
+                tint_rgb=(0.86, 0.76, 0.60),
+                tint_strength=0.45,
+                rough_bias=0.16,
+                moss_strength=0.10,
+            )
+        if "mossy_rock" in _tex_reg:
+            mats["grass_bank"] = build_pbr_material(
+                "M_Region_GrassBank_PBR",
+                "mossy_rock",
+                scale=0.42,
+                sat=0.76,
+                val=0.56,
+                tint_rgb=(0.44, 0.64, 0.30),
+                tint_strength=0.62,
+                rough_bias=0.18,
+                moss_strength=0.48,
+            )
+    except Exception:
+        pass
     mats["rut_groove"] = _make_procedural_fallback_material(
         "M_Region_RutGroove", (0.15, 0.148, 0.140), roughness=0.68, noise_scale=3.2
     )

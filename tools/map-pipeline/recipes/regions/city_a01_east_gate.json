@@ -70,17 +70,60 @@
           0
         ],
         "size": [
-          30,
-          6
+          34,
+          7.5
         ],
         "rotDeg": 45,
         "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
+      },
+      {
+        "center": [
+          2.0,
+          -3.0
+        ],
+        "size": [
+          26,
+          6.2
+        ],
+        "rotDeg": 90,
+        "z": 0.012,
+        "thickness": 0.04,
+        "material": "flagstone_road"
       }
     ],
     "terrainZones": [
-      {"center": [10, 11], "size": [9, 6], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+      {
+        "center": [
+          12,
+          10
+        ],
+        "size": [
+          10,
+          7
+        ],
+        "shape": "ellipse",
+        "rotDeg": 20,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      },
+      {
+        "center": [
+          -11,
+          -1
+        ],
+        "size": [
+          8,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": -25,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      }
     ],
     "waterCanals": [
       {
@@ -122,18 +165,85 @@
         ]
       }
     ],
-    "wheelRuts": [],
-    "wallWeeds": [],
-    "curbs": []
+    "wheelRuts": [
+      {
+        "center": [
+          2.0,
+          -3.5
+        ],
+        "lengthM": 22.0,
+        "rotDeg": 0.0,
+        "spacingM": 2.4,
+        "z": 0.015
+      }
+    ],
+    "wallWeeds": [
+      {
+        "start": [
+          -9.0,
+          -1.2
+        ],
+        "end": [
+          -0.8,
+          -1.2
+        ],
+        "widthM": 0.85,
+        "density": 1.1,
+        "seed": 1101
+      },
+      {
+        "start": [
+          4.8,
+          -1.2
+        ],
+        "end": [
+          13.0,
+          -1.2
+        ],
+        "widthM": 0.85,
+        "density": 1.1,
+        "seed": 1102
+      }
+    ],
+    "curbs": [
+      {
+        "center": [
+          -1.4,
+          -3.0
+        ],
+        "size": [
+          0.35,
+          18.0
+        ],
+        "rotDeg": 0,
+        "height": 0.1,
+        "z": 0.0,
+        "material": "curb_stone"
+      },
+      {
+        "center": [
+          5.4,
+          -3.0
+        ],
+        "size": [
+          0.35,
+          18.0
+        ],
+        "rotDeg": 0,
+        "height": 0.1,
+        "z": 0.0,
+        "material": "curb_stone"
+      }
+    ]
   },
   "buildings": [
     {
       "instanceId": "城墙内白墙院",
       "recipe": "minju_courtyard",
       "pos": [
-        -12,
-        -7,
-        0
+        10.0,
+        5.5,
+        0.0
       ],
       "rotDeg": 0,
       "overrides": {
@@ -144,11 +254,11 @@
       "instanceId": "东门酒楼",
       "recipe": "kezhan_inn",
       "pos": [
-        1,
-        -15,
+        -9.5,
+        -13.0,
         0
       ],
-      "rotDeg": 270,
+      "rotDeg": 0,
       "overrides": {
         "materialPreset": "old_timber_shop"
       }
@@ -160,21 +270,21 @@
       "kind": "city_gate_fortress",
       "name": "city_gate_fortress",
       "pos": [
-        0,
-        10,
+        2.0,
+        -2.5,
         0.0
       ],
       "rotDeg": 0,
       "params": {
-        "wallLengthM": 28,
-        "wallDepthM": 5.6,
+        "wallLengthM": 22.0,
+        "wallDepthM": 5.0,
         "wallHeightM": 7.0,
         "gateWidthM": 4.8,
         "gateHeightM": 4.6,
         "hasTower": true,
         "withButtresses": true,
         "withLions": true,
-        "lionScale": 1.25,
+        "lionScale": 1.2,
         "wallMaterialStyle": "fortress_block"
       }
     },
@@ -183,17 +293,36 @@
       "kind": "arch_bridge",
       "name": "arch_bridge",
       "pos": [
-        -7,
-        14,
-        0
+        2.0,
+        -12.0,
+        0.0
+      ],
+      "rotDeg": 90,
+      "params": {
+        "spanLenM": 8.2,
+        "deckWidthM": 4.2,
+        "archRiseM": 1.35,
+        "archOpeningSpanM": 4.6,
+        "seed": 810
+      }
+    },
+    {
+      "instanceId": "feat_2_ancient_tree",
+      "kind": "ancient_tree",
+      "name": "ancient_tree",
+      "pos": [
+        -5.0,
+        6.0,
+        0.0
       ],
       "rotDeg": 0,
       "params": {
-        "spanLenM": 9.0,
-        "deckWidthM": 4.2,
-        "archRiseM": 1.5,
-        "archOpeningSpanM": 5.0,
-        "seed": 810
+        "heightM": 7.2,
+        "canopyRadiusM": 3.0,
+        "trunkRadiusM": 0.38,
+        "leanDeg": -125,
+        "leanM": 0.65,
+        "seed": 811
       }
     }
   ],
@@ -201,32 +330,32 @@
   "junctions": [
     {
       "id": "jnc_a01_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 2.0,
+      "y": 3.0,
       "layer": 0
     },
     {
       "id": "jnc_a01_border_west",
-      "x": -15,
-      "y": -15,
+      "x": -14.0,
+      "y": -5.0,
       "layer": 0
     },
     {
       "id": "jnc_a01_border_north",
-      "x": -15,
-      "y": 15,
+      "x": -12.0,
+      "y": 13.0,
       "layer": 0
     },
     {
       "id": "jnc_a01_border_south",
-      "x": 7.8,
-      "y": -7.8,
+      "x": 10.0,
+      "y": -12.0,
       "layer": 0
     },
     {
       "id": "jnc_a01_inner_plaza",
-      "x": 0,
-      "y": -2,
+      "x": 2.0,
+      "y": 3.0,
       "layer": 0
     }
   ],
@@ -236,8 +365,8 @@
       "id": "lm_a01_spawn",
       "name": "A01 · 东南城墙与东门箭楼",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 2.0,
+      "y": 3.0,
       "layer": 0
     }
   ]

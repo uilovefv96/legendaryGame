@@ -5,7 +5,7 @@
   "revision": "v2-master-city",
   "name": "A02 · 城中心湖湾与曲拱廊桥",
   "biome": "city-gate",
-  "generatedAt": "2026-12-28T05:26:01.435802Z",
+  "generatedAt": "2026-12-28T10:43:25.158153Z",
   "seed": 20261228,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 214060,
-        "sha256": "81bb4b947084b8a7b791e842d2e083e12eeb851abbd279de2b805dcdd7cc5fb5"
+        "bytes": 281784,
+        "sha256": "37cbd89a38d9c42e84b65f3f9a9207b86734e4edefb76e94b529cfb70d352f7c"
       },
       "height": {
         "path": "height.png",
-        "bytes": 78679,
-        "sha256": "fbefd46f2971b97bdfb5d61eb92927d71b6617afc7398ec200ac357b71650fd9"
+        "bytes": 280561,
+        "sha256": "7256ce192bb6eb228fa696e289927f3412a2062721f07bf8005c67c2458b708a"
       },
       "light": {
         "path": "light.png",
-        "bytes": 94063,
-        "sha256": "dcef4070a3b3d71dfe3328f38e425bf96d0df0717f323bca90ca8316385473ed"
+        "bytes": 223832,
+        "sha256": "1e1a264b59f94774062125a473e17973d530ca1599f4fbc9cbc8b158f08cd31b"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c0_r2_scene.webp",
       "height": "chunks/c0_r2_height.png",
       "light": "chunks/c0_r2_light.png",
-      "sceneBytes": 123422,
+      "sceneBytes": 145516,
       "sha256": {
-        "scene": "6795d8c887d77460b2446d024daf154a86ef1a8853319e29d6c1ff9b8821ed21",
-        "height": "5c4fed47ee7b5b52cd885e30ae6f8647197b29f86958fa734901e1180d263c6f",
-        "light": "968c40f8756b750f84fc5a4a09223247cd4cda072a726bd0704c0ee14a3fb423"
-      }
+        "scene": "4eb8e9a3480d34505d5597b3594d253edd394be1c933c31429255eca914af343",
+        "height": "78118b7585b5a07f27c93fe5887b507f29ca89f5adabb5e77df339d8505f0646",
+        "light": "d0c2c29c1ee31b85c535d4895835b2ce7ef8d9d7127aa173c3d24ea92a839f05",
+        "snowScene": "e7647d1c050cd7e4c15958aca3acf8e5f30b2ee8ced16992f7a4081480a26d32",
+        "snowMask": "5ea8250cf9b0fb00c3bf569bed75bc5523ccc8ca4bd26dc0a9db939df7a7428b"
+      },
+      "snowScene": "chunks/c0_r2_snow_scene.webp",
+      "snowMask": "chunks/c0_r2_snow_mask.png",
+      "snowSceneBytes": 130946
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c1_r2_scene.webp",
       "height": "chunks/c1_r2_height.png",
       "light": "chunks/c1_r2_light.png",
-      "sceneBytes": 90184,
+      "sceneBytes": 134686,
       "sha256": {
-        "scene": "a3c43eae4f4e112fb3b90ea5bed3f98338d3828f053a96fc93f9ef6fad51ef4f",
-        "height": "843c793724bf2a94629648145a1fb85745d79c14b5c221e09e9720af4de1d5c5",
-        "light": "cd1cfb77563e8ff758282892eacb794ff568223451e0955e78c22e6939056427"
-      }
+        "scene": "9eb9a280a649323d1e325d0d95521c7b62d657ff4e676dad66c73314861d28c6",
+        "height": "81a73e46f0deecb4e46bdae8a036aa9dc2c606df1b40f5e45c4cbb41d4d28578",
+        "light": "181f2147f788b539f97ef5220fe482f6c80ab3e03c2c209d8403254ab09bc7fc",
+        "snowScene": "aff5706117669640460cc9579368406578da243929db75bbbb6d6f85ac635f17",
+        "snowMask": "31b8d151215869e4aac767b0755a0f69799e971efd3ef19f24eba807a85e595d"
+      },
+      "snowScene": "chunks/c1_r2_snow_scene.webp",
+      "snowMask": "chunks/c1_r2_snow_mask.png",
+      "snowSceneBytes": 113530
     }
   ],
   "buildings": [
@@ -167,7 +179,7 @@
       "recipe": "minju_courtyard",
       "pos": [
         -7.0,
-        -10.0,
+        -10.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -175,26 +187,26 @@
       "eaveBounds": {
         "minX": -11.48,
         "maxX": -2.52,
-        "minY": -12.82,
-        "maxY": -7.18,
+        "minY": -13.32,
+        "maxY": -7.68,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
             -11.48,
-            -12.82
+            -13.32
           ],
           [
             -2.52,
-            -12.82
+            -13.32
           ],
           [
             -2.52,
-            -7.18
+            -7.68
           ],
           [
             -11.48,
-            -7.18
+            -7.68
           ]
         ]
       },
@@ -213,35 +225,35 @@
       "instanceId": "河畔院落",
       "recipe": "minju_courtyard",
       "pos": [
-        -8.0,
-        15.0,
+        -14.0,
+        -6.0,
         0.0
       ],
       "rotDeg": 90.0,
       "totalHeightM": 5.14,
       "eaveBounds": {
-        "minX": -10.82,
-        "maxX": -5.18,
-        "minY": 10.52,
-        "maxY": 19.48,
+        "minX": -16.82,
+        "maxX": -11.18,
+        "minY": -10.48,
+        "maxY": -1.52,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
-            -5.18,
-            10.52
+            -11.18,
+            -10.48
           ],
           [
-            -5.18,
-            19.48
+            -11.18,
+            -1.52
           ],
           [
-            -10.82,
-            19.48
+            -16.82,
+            -1.52
           ],
           [
-            -10.82,
-            10.52
+            -16.82,
+            -10.48
           ]
         ]
       },
@@ -260,35 +272,35 @@
       "instanceId": "桥头茶肆",
       "recipe": "chaguan_shop",
       "pos": [
-        11.0,
-        -10.0,
+        10.0,
+        -9.5,
         0.0
       ],
       "rotDeg": 180.0,
       "totalHeightM": 5.51,
       "eaveBounds": {
-        "minX": 6.06,
-        "maxX": 15.94,
-        "minY": -13.12,
-        "maxY": -6.88,
+        "minX": 5.06,
+        "maxX": 14.94,
+        "minY": -12.62,
+        "maxY": -6.38,
         "minZ": 0.0,
         "maxZ": 5.51,
         "corners": [
           [
-            15.94,
-            -6.88
+            14.94,
+            -6.38
           ],
           [
-            6.06,
-            -6.88
+            5.06,
+            -6.38
           ],
           [
-            6.06,
-            -13.12
+            5.06,
+            -12.62
           ],
           [
-            15.94,
-            -13.12
+            14.94,
+            -12.62
           ]
         ]
       },
@@ -311,8 +323,8 @@
       "kind": "lakeheart_pavilion",
       "name": "六角湖心重檐亭",
       "pos": [
-        -8.0,
-        14.0,
+        3.5,
+        2.0,
         0.0
       ],
       "rotDeg": 0.0,
@@ -326,30 +338,31 @@
       },
       "totalHeightM": 5.15,
       "eaveBounds": {
-        "minX": -11.45,
-        "maxX": -4.55,
-        "minY": 10.55,
-        "maxY": 17.45,
+        "minX": 0.05,
+        "maxX": 6.95,
+        "minY": -1.45,
+        "maxY": 5.45,
         "corners": [
           [
-            -11.45,
-            10.55
+            0.05,
+            -1.45
           ],
           [
-            -4.55,
-            10.55
+            6.95,
+            -1.45
           ],
           [
-            -4.55,
-            17.45
+            6.95,
+            5.45
           ],
           [
-            -11.45,
-            17.45
+            0.05,
+            5.45
           ]
         ]
       },
       "partsUsed": [
+        "feature:lakeheart_pavilion",
         "feature:roadside_pavilion",
         "pavilion_timber_frame",
         "roof_xuanshan_tiles"
@@ -360,8 +373,8 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        -13.0,
-        11.0,
+        -4.5,
+        1.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -375,28 +388,28 @@
       },
       "totalHeightM": 7.2,
       "eaveBounds": {
-        "minX": -17.05,
-        "maxX": -8.95,
-        "minY": 6.95,
-        "maxY": 15.05,
+        "minX": -8.55,
+        "maxX": -0.45,
+        "minY": -2.55,
+        "maxY": 5.55,
         "minZ": 0.0,
         "maxZ": 7.2,
         "corners": [
           [
-            -17.05,
-            6.95
+            -8.55,
+            -2.55
           ],
           [
-            -8.95,
-            6.95
+            -0.45,
+            -2.55
           ],
           [
-            -8.95,
-            15.05
+            -0.45,
+            5.55
           ],
           [
-            -17.05,
-            15.05
+            -8.55,
+            5.55
           ]
         ]
       },
@@ -416,19 +429,19 @@
       "points": [
         [
           -11.12,
-          -12.32
+          -12.82
         ],
         [
           -2.88,
-          -12.32
+          -12.82
         ],
         [
           -2.88,
-          -7.68
+          -8.18
         ],
         [
           -11.12,
-          -7.68
+          -8.18
         ]
       ]
     },
@@ -440,20 +453,20 @@
       "sourceInstanceId": "河畔院落",
       "points": [
         [
-          -5.68,
-          10.88
+          -11.68,
+          -10.12
         ],
         [
-          -5.68,
-          19.12
+          -11.68,
+          -1.88
         ],
         [
-          -10.32,
-          19.12
+          -16.32,
+          -1.88
         ],
         [
-          -10.32,
-          10.88
+          -16.32,
+          -10.12
         ]
       ]
     },
@@ -465,20 +478,20 @@
       "sourceInstanceId": "桥头茶肆",
       "points": [
         [
-          15.42,
-          -7.48
+          14.42,
+          -6.98
         ],
         [
-          6.58,
-          -7.48
+          5.58,
+          -6.98
         ],
         [
-          6.58,
-          -12.52
+          5.58,
+          -12.02
         ],
         [
-          15.42,
-          -12.52
+          14.42,
+          -12.02
         ]
       ]
     },
@@ -490,20 +503,20 @@
       "sourceInstanceId": "feat_0_roadside_pavilion",
       "points": [
         [
-          -10.78,
-          11.22
+          0.72,
+          -0.78
         ],
         [
-          -5.22,
-          11.22
+          6.28,
+          -0.78
         ],
         [
-          -5.22,
-          16.78
+          6.28,
+          4.78
         ],
         [
-          -10.78,
-          16.78
+          0.72,
+          4.78
         ]
       ]
     },
@@ -515,20 +528,20 @@
       "sourceInstanceId": "feat_2_ancient_tree",
       "points": [
         [
-          -13.437,
-          10.563
+          -4.937,
+          1.063
         ],
         [
-          -12.563,
-          10.563
+          -4.063,
+          1.063
         ],
         [
-          -12.563,
-          11.437
+          -4.063,
+          1.937
         ],
         [
-          -13.437,
-          11.437
+          -4.937,
+          1.937
         ]
       ]
     }
@@ -537,54 +550,54 @@
     {
       "id": "jnc_河东白墙院:door_0",
       "x": -7.0,
-      "y": -13.37,
+      "y": -13.87,
       "layer": 0,
       "sourceInstanceId": "河东白墙院"
     },
     {
       "id": "jnc_河畔院落:door_0",
-      "x": -4.63,
-      "y": 15.0,
+      "x": -10.63,
+      "y": -6.0,
       "layer": 0,
       "sourceInstanceId": "河畔院落"
     },
     {
       "id": "jnc_桥头茶肆:door_0",
-      "x": 13.8,
-      "y": -6.43,
+      "x": 12.8,
+      "y": -5.93,
       "layer": 0,
       "sourceInstanceId": "桥头茶肆"
     },
     {
       "id": "jnc_桥头茶肆:door_1",
-      "x": 11.0,
-      "y": -6.43,
+      "x": 10.0,
+      "y": -5.93,
       "layer": 0,
       "sourceInstanceId": "桥头茶肆"
     },
     {
       "id": "jnc_feat_0_roadside_pavilion:front",
-      "x": -8.0,
-      "y": 10.25,
+      "x": 3.5,
+      "y": -1.75,
       "layer": 0,
       "sourceInstanceId": "feat_0_roadside_pavilion"
     },
     {
       "id": "jnc_a02_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -3.5,
       "layer": 0
     },
     {
       "id": "jnc_a02_border_north",
-      "x": -15,
-      "y": 15,
+      "x": -14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
       "id": "jnc_a02_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
@@ -595,8 +608,8 @@
     },
     {
       "id": "jnc_a02_inner",
-      "x": 0,
-      "y": 0,
+      "x": -1.5,
+      "y": -3.5,
       "layer": 0
     }
   ],
@@ -606,10 +619,10 @@
       "name": "江南青砖民居入口1",
       "kind": "landmark",
       "x": -7.0,
-      "y": -13.37,
+      "y": -13.87,
       "doorWorld": [
         -7.0,
-        -12.1
+        -12.6
       ],
       "layer": 0,
       "sourceInstanceId": "河东白墙院"
@@ -618,11 +631,11 @@
       "id": "lm_河畔院落:door_0",
       "name": "江南青砖民居入口1",
       "kind": "landmark",
-      "x": -4.63,
-      "y": 15.0,
+      "x": -10.63,
+      "y": -6.0,
       "doorWorld": [
-        -5.9,
-        15.0
+        -11.9,
+        -6.0
       ],
       "layer": 0,
       "sourceInstanceId": "河畔院落"
@@ -631,11 +644,11 @@
       "id": "lm_桥头茶肆:door_0",
       "name": "东门茶肆入口1",
       "kind": "landmark",
-      "x": 13.8,
-      "y": -6.43,
+      "x": 12.8,
+      "y": -5.93,
       "doorWorld": [
-        13.8,
-        -8.9
+        12.8,
+        -8.4
       ],
       "layer": 0,
       "sourceInstanceId": "桥头茶肆"
@@ -644,11 +657,11 @@
       "id": "lm_桥头茶肆:door_1",
       "name": "东门茶肆入口2",
       "kind": "landmark",
-      "x": 11.0,
-      "y": -6.43,
+      "x": 10.0,
+      "y": -5.93,
       "doorWorld": [
-        11.0,
-        -8.9
+        10.0,
+        -8.4
       ],
       "layer": 0,
       "sourceInstanceId": "桥头茶肆"
@@ -657,11 +670,11 @@
       "id": "lm_feat_0_roadside_pavilion:front",
       "name": "六角湖心重檐亭歇脚茶位",
       "kind": "landmark",
-      "x": -8.0,
-      "y": 10.25,
+      "x": 3.5,
+      "y": -1.75,
       "doorWorld": [
-        -8.0,
-        11.4
+        3.5,
+        -0.6
       ],
       "layer": 0,
       "sourceInstanceId": "feat_0_roadside_pavilion"
@@ -670,8 +683,8 @@
       "id": "lm_a02_spawn",
       "name": "A02 · 城中心湖湾与曲拱廊桥",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -3.5,
       "layer": 0
     }
   ],
@@ -682,7 +695,7 @@
       "name": "河东白墙院 檐下灯笼 1",
       "kind": "lantern",
       "x": -5.908,
-      "y": -12.44,
+      "y": -12.94,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
@@ -692,8 +705,8 @@
       "id": "atm_河畔院落:lantern_0",
       "name": "河畔院落 檐下灯笼 1",
       "kind": "lantern",
-      "x": -5.56,
-      "y": 16.092,
+      "x": -11.56,
+      "y": -4.908,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
@@ -703,8 +716,8 @@
       "id": "atm_桥头茶肆:lantern_0",
       "name": "桥头茶肆 檐下灯笼 1",
       "kind": "lantern",
-      "x": 15.06,
-      "y": -7.36,
+      "x": 14.06,
+      "y": -6.86,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -714,8 +727,8 @@
       "id": "atm_桥头茶肆:lantern_1",
       "name": "桥头茶肆 檐下灯笼 2",
       "kind": "lantern",
-      "x": 9.74,
-      "y": -7.36,
+      "x": 8.74,
+      "y": -6.86,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -725,8 +738,8 @@
       "id": "atm_feat_0_roadside_pavilion:lantern_0",
       "name": "六角湖心重檐亭暖绢茶灯1",
       "kind": "lantern",
-      "x": -9.768,
-      "y": 11.15,
+      "x": 1.732,
+      "y": -0.85,
       "radius": 4.8,
       "intensity": 0.92,
       "layer": 0,
@@ -736,8 +749,8 @@
       "id": "atm_feat_0_roadside_pavilion:lantern_1",
       "name": "六角湖心重檐亭暖绢茶灯2",
       "kind": "lantern",
-      "x": -6.232,
-      "y": 11.15,
+      "x": 5.268,
+      "y": -0.85,
       "radius": 4.8,
       "intensity": 0.92,
       "layer": 0,
@@ -745,25 +758,25 @@
     }
   ],
   "dependencies": {
-    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
+    "recipe": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
     "buildings": [
       {
         "instanceId": "河东白墙院",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
       },
       {
         "instanceId": "河畔院落",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
       },
       {
         "instanceId": "桥头茶肆",
         "recipeId": "chaguan_shop",
         "revision": "v1",
-        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941"
+        "sha256": "5e1e21f6f730044c3deb8670893c7b26aa6ce0e919ddef4477f6249d858b2548"
       }
     ],
     "features": [
@@ -771,6 +784,7 @@
         "instanceId": "feat_0_roadside_pavilion",
         "kind": "lakeheart_pavilion",
         "partsUsed": [
+          "feature:lakeheart_pavilion",
           "feature:roadside_pavilion",
           "pavilion_timber_frame",
           "roof_xuanshan_tiles"
@@ -788,6 +802,7 @@
     "partsUsed": [
       "door_double",
       "feature:ancient_tree",
+      "feature:lakeheart_pavilion",
       "feature:roadside_pavilion",
       "foliage:ancient_sophora_canopy",
       "frame_timber_courtyard",
@@ -805,19 +820,19 @@
       "wall_brick"
     ],
     "regionRecipe": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
-      "sha256": "bfb1d87831888ccedbd26183ba23306926828c35af27201185fe2e605745a275"
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
+      "sha256": "2de1a2150214983870f00d19c51125249034f2f7a53399e1c8ef3d1d161432fc"
     },
     "worldContract": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\world-contract.json",
       "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
     },
     "buildingRecipes": [
       {
         "recipe": "minju_courtyard",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4",
         "instances": [
           "河东白墙院",
           "河畔院落"
@@ -826,8 +841,8 @@
       {
         "recipe": "chaguan_shop",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
-        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
+        "sha256": "5e1e21f6f730044c3deb8670893c7b26aa6ce0e919ddef4477f6249d858b2548",
         "instances": [
           "桥头茶肆"
         ]
@@ -847,5 +862,17 @@
       2048,
       3072
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/prototypes/linchuan-master-city-v2.jpg",
+      "sha256": "8b41f6928cdfcae3f45bbacef57423f582e6d4d74b816a1d28faac3978b70586"
+    },
+    "edgeCorrelation": {
+      "clear": 0.7126,
+      "snow": 0.6426
+    }
   }
 }

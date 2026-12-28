@@ -70,17 +70,60 @@
           0
         ],
         "size": [
-          30,
-          6
+          34,
+          7.5
         ],
         "rotDeg": 45,
         "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
+      },
+      {
+        "center": [
+          0,
+          3.0
+        ],
+        "size": [
+          28,
+          6.0
+        ],
+        "rotDeg": 0,
+        "z": 0.011,
+        "thickness": 0.04,
+        "material": "flagstone_road"
       }
     ],
     "terrainZones": [
-      {"center": [10, -10], "size": [8, 6], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+      {
+        "center": [
+          10,
+          -8
+        ],
+        "size": [
+          9,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": -15,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      },
+      {
+        "center": [
+          -12,
+          -8
+        ],
+        "size": [
+          8,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": 20,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      }
     ],
     "waterCanals": [
       {
@@ -114,8 +157,46 @@
         ]
       }
     ],
-    "wheelRuts": [],
-    "wallWeeds": [],
+    "wheelRuts": [
+      {
+        "center": [
+          0,
+          3.0
+        ],
+        "lengthM": 24.0,
+        "rotDeg": 90.0,
+        "spacingM": 2.2,
+        "z": 0.015
+      }
+    ],
+    "wallWeeds": [
+      {
+        "start": [
+          -14.0,
+          -1.0
+        ],
+        "end": [
+          -5.5,
+          -1.0
+        ],
+        "widthM": 0.7,
+        "density": 1.0,
+        "seed": 1401
+      },
+      {
+        "start": [
+          -12.0,
+          -11.5
+        ],
+        "end": [
+          -2.0,
+          -11.5
+        ],
+        "widthM": 0.75,
+        "density": 1.1,
+        "seed": 1402
+      }
+    ],
     "curbs": []
   },
   "buildings": [
@@ -123,8 +204,8 @@
       "instanceId": "西侧铁匠炉棚",
       "recipe": "tiejiangpu_forge",
       "pos": [
-        -10,
-        1,
+        -10.0,
+        1.5,
         0.0
       ],
       "rotDeg": 0,
@@ -134,8 +215,8 @@
       "instanceId": "西市白墙院",
       "recipe": "minju_courtyard",
       "pos": [
-        -10,
-        10,
+        -10.0,
+        11.0,
         0.0
       ],
       "rotDeg": 0,
@@ -144,12 +225,23 @@
       }
     },
     {
+      "instanceId": "回春药铺",
+      "recipe": "yaopu_shop",
+      "pos": [
+        0.5,
+        10.5,
+        0.0
+      ],
+      "rotDeg": 0,
+      "overrides": {}
+    },
+    {
       "instanceId": "马厩杂货院",
       "recipe": "zahuopu_shop",
       "pos": [
-        14,
-        14,
-        0
+        11.5,
+        10.0,
+        0.0
       ],
       "rotDeg": 90,
       "overrides": {
@@ -160,9 +252,9 @@
       "instanceId": "西市小酒肆",
       "recipe": "chaguan_shop",
       "pos": [
-        14,
-        0,
-        0
+        10.5,
+        -0.2,
+        0.0
       ],
       "rotDeg": 180,
       "overrides": {
@@ -176,8 +268,8 @@
       "kind": "market_stall",
       "name": "market_stall",
       "pos": [
-        -2,
-        -4,
+        -2.0,
+        -4.5,
         0.0
       ],
       "rotDeg": 0,
@@ -194,13 +286,13 @@
       "kind": "courtyard_wall",
       "name": "courtyard_wall",
       "pos": [
-        -4,
-        -14,
+        -7.5,
+        -12.0,
         0.0
       ],
       "rotDeg": 0,
       "params": {
-        "lengthM": 13.0,
+        "lengthM": 11.0,
         "heightM": 2.7,
         "thicknessM": 0.55,
         "gateWidthM": 2.2,
@@ -208,32 +300,51 @@
         "gateRoofStyle": "mansion_grand",
         "withEndPiers": true
       }
+    },
+    {
+      "instanceId": "feat_3_ancient_tree",
+      "kind": "ancient_tree",
+      "name": "ancient_tree",
+      "pos": [
+        4.5,
+        -7.0,
+        0.0
+      ],
+      "rotDeg": 0,
+      "params": {
+        "heightM": 7.0,
+        "canopyRadiusM": 2.9,
+        "trunkRadiusM": 0.36,
+        "leanDeg": 120,
+        "leanM": 0.65,
+        "seed": 804
+      }
     }
   ],
   "goboShadows": [],
   "junctions": [
     {
       "id": "jnc_a04_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -1.5,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_north",
-      "x": -15,
-      "y": 15,
+      "x": -15.0,
+      "y": 15.0,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_south",
-      "x": 15,
-      "y": -15,
+      "x": 14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 15.0,
+      "y": 15.0,
       "layer": 0
     },
     {
@@ -244,8 +355,8 @@
     },
     {
       "id": "jnc_a04_inner",
-      "x": -2,
-      "y": -4,
+      "x": 0.5,
+      "y": 2.5,
       "layer": 0
     }
   ],
@@ -255,8 +366,8 @@
       "id": "lm_a04_spawn",
       "name": "A04 · 西侧铁匠棚与马厩",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -1.5,
       "layer": 0
     }
   ]

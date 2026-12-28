@@ -5,7 +5,7 @@
   "revision": "v2-master-city",
   "name": "A04 · 西侧铁匠棚与马厩",
   "biome": "city-gate",
-  "generatedAt": "2026-12-28T05:26:07.023689Z",
+  "generatedAt": "2026-12-28T10:43:38.370288Z",
   "seed": 20261228,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 331956,
-        "sha256": "49bb41ea5aebedba82cbf4952ab397c91b104aa13f241f0e8824d19bd5122ba4"
+        "bytes": 288518,
+        "sha256": "40ed56f491f500076a845fae68240c16ff5a7f0bc1d7fca6f79b7281c47d4869"
       },
       "height": {
         "path": "height.png",
-        "bytes": 225979,
-        "sha256": "bffc8c350d3fc215846ebfc9ecff242c4c270e4fe8fc700371dd6e57167d757a"
+        "bytes": 308045,
+        "sha256": "d96aec980d04f56b0435ad841ade1d8dd17312cd77323a628dbef1f37ade8775"
       },
       "light": {
         "path": "light.png",
-        "bytes": 139689,
-        "sha256": "d61b9eceafb3e1e5055d68f7342427ad16b6ec8c8de44041c0f5c0eb1b02f060"
+        "bytes": 229611,
+        "sha256": "964655085a1383e4c664ec62824a14ffb1ae7616e373346f3436e5e607ed284b"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c0_r1_scene.webp",
       "height": "chunks/c0_r1_height.png",
       "light": "chunks/c0_r1_light.png",
-      "sceneBytes": 180462,
+      "sceneBytes": 137560,
       "sha256": {
-        "scene": "33508d45616ad71574dc61b3bfb6ab3379836cf7d2195fccbad52b942486fffb",
-        "height": "95cf5a61a87bf78f573880feb5eda0e5d130fe4a06f95d847be3fc6dc52c9609",
-        "light": "ea95729bfb438ba7ad1482cc7822860974f12b3f568d73a156eef3f9993e0d58"
-      }
+        "scene": "31e60e2d4c7f8bac1e8f550e2345203b683f6a6d7c48104eaae843d498ce0042",
+        "height": "f7f780e3aae1e79bed8c23371c726b9b9715a73dd8a452eae1be96698955e988",
+        "light": "cf37ffd60ae76b4dd572cd041368013edf937085b325404ea538781101e2e034",
+        "snowScene": "ea133a4261f0051d4842b28f76f7bdf01e1d6e4d629d767fa341c1391f7c54c1",
+        "snowMask": "c4ae42ca4fc6d2f6793cc4fe6ba044e304b1aa9fc1f3c3f7fcd20faf5d663466"
+      },
+      "snowScene": "chunks/c0_r1_snow_scene.webp",
+      "snowMask": "chunks/c0_r1_snow_mask.png",
+      "snowSceneBytes": 115466
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c1_r1_scene.webp",
       "height": "chunks/c1_r1_height.png",
       "light": "chunks/c1_r1_light.png",
-      "sceneBytes": 156030,
+      "sceneBytes": 151388,
       "sha256": {
-        "scene": "e60aa0fb1b11f36fcd42646e63964f7e90e20ab9f971a2b6a003ec1cf3a8fb84",
-        "height": "804ab16128608df8a610b51f5c10701fbe54ebc0aff10396ca9c399d125d587f",
-        "light": "a5461613507ba92e4295bc3103fe4d839e88bb5ac25e4b5a740cb5bbde16fd5b"
-      }
+        "scene": "8b5d591a5204a62ce3ec3ecd284f623d212b3f452ccb30c519db809f6edd2980",
+        "height": "1bf451eec209a283e7e9fff3ff3f1a8523c279bbbed491baf2de3b1444538240",
+        "light": "4becc051db9674bf29936164d77e6575886be4a66fc82ca0524707661a19d432",
+        "snowScene": "6be55a1b24828211c4fa428c67b1138a61653529064b84bf3b36b7637a76b20e",
+        "snowMask": "cc71bf1b9fadd1bf46cc5f973f3d41e39660041106349ba50c9129aa59d4a4e0"
+      },
+      "snowScene": "chunks/c1_r1_snow_scene.webp",
+      "snowMask": "chunks/c1_r1_snow_mask.png",
+      "snowSceneBytes": 127994
     }
   ],
   "buildings": [
@@ -167,7 +179,7 @@
       "recipe": "tiejiangpu_forge",
       "pos": [
         -10.0,
-        1.0,
+        1.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -175,26 +187,26 @@
       "eaveBounds": {
         "minX": -15.07,
         "maxX": -4.93,
-        "minY": -2.22,
-        "maxY": 4.22,
+        "minY": -1.72,
+        "maxY": 4.72,
         "minZ": 0.0,
         "maxZ": 5.66,
         "corners": [
           [
             -15.07,
-            -2.22
+            -1.72
           ],
           [
             -4.93,
-            -2.22
+            -1.72
           ],
           [
             -4.93,
-            4.22
+            4.72
           ],
           [
             -15.07,
-            4.22
+            4.72
           ]
         ]
       },
@@ -216,7 +228,7 @@
       "recipe": "minju_courtyard",
       "pos": [
         -10.0,
-        10.0,
+        11.0,
         0.0
       ],
       "rotDeg": 0.0,
@@ -224,26 +236,26 @@
       "eaveBounds": {
         "minX": -14.48,
         "maxX": -5.52,
-        "minY": 7.18,
-        "maxY": 12.82,
+        "minY": 8.18,
+        "maxY": 13.82,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
             -14.48,
-            7.18
+            8.18
           ],
           [
             -5.52,
-            7.18
+            8.18
           ],
           [
             -5.52,
-            12.82
+            13.82
           ],
           [
             -14.48,
-            12.82
+            13.82
           ]
         ]
       },
@@ -259,38 +271,86 @@
       ]
     },
     {
+      "instanceId": "回春药铺",
+      "recipe": "yaopu_shop",
+      "pos": [
+        0.5,
+        10.5,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "totalHeightM": 5.61,
+      "eaveBounds": {
+        "minX": -4.44,
+        "maxX": 5.44,
+        "minY": 7.38,
+        "maxY": 13.62,
+        "minZ": 0.0,
+        "maxZ": 5.61,
+        "corners": [
+          [
+            -4.44,
+            7.38
+          ],
+          [
+            5.44,
+            7.38
+          ],
+          [
+            5.44,
+            13.62
+          ],
+          [
+            -4.44,
+            13.62
+          ]
+        ]
+      },
+      "partsUsed": [
+        "frame_timber_shop_porch",
+        "lantern_silk_warm",
+        "lattice_window",
+        "plinth_bluestone_std",
+        "prop_ceramic_jar",
+        "roof_xuanshan_tiles",
+        "shop_counter_open",
+        "sign_banner_herb",
+        "sign_plaque_horizontal"
+      ]
+    },
+    {
       "instanceId": "马厩杂货院",
       "recipe": "zahuopu_shop",
       "pos": [
-        14.0,
-        14.0,
+        11.5,
+        10.0,
         0.0
       ],
       "rotDeg": 90.0,
       "totalHeightM": 5.34,
       "eaveBounds": {
-        "minX": 11.04,
-        "maxX": 16.96,
-        "minY": 9.33,
-        "maxY": 18.67,
+        "minX": 8.54,
+        "maxX": 14.46,
+        "minY": 5.33,
+        "maxY": 14.67,
         "minZ": 0.0,
         "maxZ": 5.34,
         "corners": [
           [
-            16.96,
-            9.33
+            14.46,
+            5.33
           ],
           [
-            16.96,
-            18.67
+            14.46,
+            14.67
           ],
           [
-            11.04,
-            18.67
+            8.54,
+            14.67
           ],
           [
-            11.04,
-            9.33
+            8.54,
+            5.33
           ]
         ]
       },
@@ -312,35 +372,35 @@
       "instanceId": "西市小酒肆",
       "recipe": "chaguan_shop",
       "pos": [
-        14.0,
-        0.0,
+        10.5,
+        -0.2,
         0.0
       ],
       "rotDeg": 180.0,
       "totalHeightM": 5.51,
       "eaveBounds": {
-        "minX": 9.06,
-        "maxX": 18.94,
-        "minY": -3.12,
-        "maxY": 3.12,
+        "minX": 5.56,
+        "maxX": 15.44,
+        "minY": -3.32,
+        "maxY": 2.92,
         "minZ": 0.0,
         "maxZ": 5.51,
         "corners": [
           [
-            18.94,
-            3.12
+            15.44,
+            2.92
           ],
           [
-            9.06,
-            3.12
+            5.56,
+            2.92
           ],
           [
-            9.06,
-            -3.12
+            5.56,
+            -3.32
           ],
           [
-            18.94,
-            -3.12
+            15.44,
+            -3.32
           ]
         ]
       },
@@ -364,7 +424,7 @@
       "name": "market_stall",
       "pos": [
         -2.0,
-        -4.0,
+        -4.5,
         0.0
       ],
       "rotDeg": 0.0,
@@ -379,26 +439,26 @@
       "eaveBounds": {
         "minX": -4.18,
         "maxX": 0.18,
-        "minY": -5.42,
-        "maxY": -2.58,
+        "minY": -5.92,
+        "maxY": -3.08,
         "minZ": 0.0,
         "maxZ": 3.04,
         "corners": [
           [
             -4.18,
-            -5.42
+            -5.92
           ],
           [
             0.18,
-            -5.42
+            -5.92
           ],
           [
             0.18,
-            -2.58
+            -3.08
           ],
           [
             -4.18,
-            -2.58
+            -3.08
           ]
         ]
       },
@@ -412,13 +472,13 @@
       "kind": "courtyard_wall",
       "name": "courtyard_wall",
       "pos": [
-        -4.0,
-        -14.0,
+        -7.5,
+        -12.0,
         0.0
       ],
       "rotDeg": 0.0,
       "params": {
-        "lengthM": 13.0,
+        "lengthM": 11.0,
         "heightM": 2.7,
         "thicknessM": 0.55,
         "gateWidthM": 2.2,
@@ -428,28 +488,28 @@
       },
       "totalHeightM": 5.05,
       "eaveBounds": {
-        "minX": -10.85,
-        "maxX": 2.85,
-        "minY": -15.705,
-        "maxY": -12.295,
+        "minX": -13.35,
+        "maxX": -1.65,
+        "minY": -13.705,
+        "maxY": -10.295,
         "minZ": 0.0,
         "maxZ": 5.05,
         "corners": [
           [
-            -10.85,
-            -15.705
+            -13.35,
+            -13.705
           ],
           [
-            2.85,
-            -15.705
+            -1.65,
+            -13.705
           ],
           [
-            2.85,
-            -12.295
+            -1.65,
+            -10.295
           ],
           [
-            -10.85,
-            -12.295
+            -13.35,
+            -10.295
           ]
         ]
       },
@@ -458,6 +518,56 @@
         "feature_prop:mansion_corner_piers",
         "lantern_silk_red",
         "roof_xieshan_double_eave"
+      ]
+    },
+    {
+      "instanceId": "feat_3_ancient_tree",
+      "kind": "ancient_tree",
+      "name": "ancient_tree",
+      "pos": [
+        4.5,
+        -7.0,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "heightM": 7.0,
+        "canopyRadiusM": 2.9,
+        "trunkRadiusM": 0.36,
+        "leanDeg": 120,
+        "leanM": 0.65,
+        "seed": 804
+      },
+      "totalHeightM": 7.0,
+      "eaveBounds": {
+        "minX": 0.6,
+        "maxX": 8.4,
+        "minY": -10.9,
+        "maxY": -3.1,
+        "minZ": 0.0,
+        "maxZ": 7.0,
+        "corners": [
+          [
+            0.6,
+            -10.9
+          ],
+          [
+            8.4,
+            -10.9
+          ],
+          [
+            8.4,
+            -3.1
+          ],
+          [
+            0.6,
+            -3.1
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:ancient_tree",
+        "foliage:ancient_sophora_canopy"
       ]
     }
   ],
@@ -471,19 +581,19 @@
       "points": [
         [
           -14.57,
-          -1.62
+          -1.12
         ],
         [
           -5.43,
-          -1.62
+          -1.12
         ],
         [
           -5.43,
-          3.62
+          4.12
         ],
         [
           -14.57,
-          3.62
+          4.12
         ]
       ]
     },
@@ -496,19 +606,44 @@
       "points": [
         [
           -14.12,
-          7.68
+          8.68
         ],
         [
           -5.88,
-          7.68
+          8.68
         ],
         [
           -5.88,
-          12.32
+          13.32
         ],
         [
           -14.12,
-          12.32
+          13.32
+        ]
+      ]
+    },
+    {
+      "id": "回春药铺:body",
+      "label": "临街老字号药铺",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "回春药铺",
+      "points": [
+        [
+          -3.92,
+          7.98
+        ],
+        [
+          4.92,
+          7.98
+        ],
+        [
+          4.92,
+          13.02
+        ],
+        [
+          -3.92,
+          13.02
         ]
       ]
     },
@@ -520,20 +655,20 @@
       "sourceInstanceId": "马厩杂货院",
       "points": [
         [
-          16.42,
-          9.73
+          13.92,
+          5.73
         ],
         [
-          16.42,
-          18.27
+          13.92,
+          14.27
         ],
         [
-          11.58,
-          18.27
+          9.08,
+          14.27
         ],
         [
-          11.58,
-          9.73
+          9.08,
+          5.73
         ]
       ]
     },
@@ -545,20 +680,20 @@
       "sourceInstanceId": "西市小酒肆",
       "points": [
         [
-          18.42,
-          2.52
+          14.92,
+          2.32
         ],
         [
-          9.58,
-          2.52
+          6.08,
+          2.32
         ],
         [
-          9.58,
-          -2.52
+          6.08,
+          -2.72
         ],
         [
-          18.42,
-          -2.52
+          14.92,
+          -2.72
         ]
       ]
     },
@@ -571,19 +706,19 @@
       "points": [
         [
           -3.9,
-          -5.0
+          -5.5
         ],
         [
           -0.1,
-          -5.0
+          -5.5
         ],
         [
           -0.1,
-          -3.0
+          -3.5
         ],
         [
           -3.9,
-          -3.0
+          -3.5
         ]
       ]
     },
@@ -595,20 +730,20 @@
       "sourceInstanceId": "feat_2_courtyard_wall",
       "points": [
         [
-          -8.85,
-          -14.335
+          -11.35,
+          -12.335
         ],
         [
-          -5.1,
-          -14.335
+          -8.6,
+          -12.335
         ],
         [
-          -5.1,
-          -13.665
+          -8.6,
+          -11.665
         ],
         [
-          -8.85,
-          -13.665
+          -11.35,
+          -11.665
         ]
       ]
     },
@@ -620,20 +755,20 @@
       "sourceInstanceId": "feat_2_courtyard_wall",
       "points": [
         [
-          -2.9,
-          -14.335
+          -6.4,
+          -12.335
         ],
         [
-          0.85,
-          -14.335
+          -3.65,
+          -12.335
         ],
         [
-          0.85,
-          -13.665
+          -3.65,
+          -11.665
         ],
         [
-          -2.9,
-          -13.665
+          -6.4,
+          -11.665
         ]
       ]
     },
@@ -645,20 +780,20 @@
       "sourceInstanceId": "feat_2_courtyard_wall",
       "points": [
         [
-          -10.5,
-          -14.775
+          -13.0,
+          -12.775
         ],
         [
-          -8.85,
-          -14.775
+          -11.35,
+          -12.775
         ],
         [
-          -8.85,
-          -13.225
+          -11.35,
+          -11.225
         ],
         [
-          -10.5,
-          -13.225
+          -13.0,
+          -11.225
         ]
       ]
     },
@@ -670,20 +805,45 @@
       "sourceInstanceId": "feat_2_courtyard_wall",
       "points": [
         [
-          0.85,
-          -14.775
+          -3.65,
+          -12.775
         ],
         [
-          2.5,
-          -14.775
+          -2.0,
+          -12.775
         ],
         [
-          2.5,
-          -13.225
+          -2.0,
+          -11.225
         ],
         [
-          0.85,
-          -13.225
+          -3.65,
+          -11.225
+        ]
+      ]
+    },
+    {
+      "id": "feat_3_ancient_tree:trunk",
+      "label": "古槐树干根基",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_3_ancient_tree",
+      "points": [
+        [
+          4.086,
+          -7.414
+        ],
+        [
+          4.914,
+          -7.414
+        ],
+        [
+          4.914,
+          -6.586
+        ],
+        [
+          4.086,
+          -6.586
         ]
       ]
     }
@@ -692,88 +852,102 @@
     {
       "id": "jnc_西侧铁匠炉棚:door_0",
       "x": -7.1,
-      "y": -2.67,
+      "y": -2.17,
       "layer": 0,
       "sourceInstanceId": "西侧铁匠炉棚"
     },
     {
       "id": "jnc_西市白墙院:door_0",
       "x": -10.0,
-      "y": 6.63,
+      "y": 7.63,
       "layer": 0,
       "sourceInstanceId": "西市白墙院"
     },
     {
+      "id": "jnc_回春药铺:door_0",
+      "x": 0.5,
+      "y": 6.93,
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
+      "id": "jnc_回春药铺:door_1",
+      "x": 3.3,
+      "y": 6.93,
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
       "id": "jnc_马厩杂货院:door_0",
-      "x": 17.47,
-      "y": 11.3,
+      "x": 14.97,
+      "y": 7.3,
       "layer": 0,
       "sourceInstanceId": "马厩杂货院"
     },
     {
       "id": "jnc_马厩杂货院:door_1",
-      "x": 17.47,
-      "y": 14.0,
+      "x": 14.97,
+      "y": 10.0,
       "layer": 0,
       "sourceInstanceId": "马厩杂货院"
     },
     {
       "id": "jnc_西市小酒肆:door_0",
-      "x": 16.8,
-      "y": 3.57,
+      "x": 13.3,
+      "y": 3.37,
       "layer": 0,
       "sourceInstanceId": "西市小酒肆"
     },
     {
       "id": "jnc_西市小酒肆:door_1",
-      "x": 14.0,
-      "y": 3.57,
+      "x": 10.5,
+      "y": 3.37,
       "layer": 0,
       "sourceInstanceId": "西市小酒肆"
     },
     {
       "id": "jnc_feat_0_market_stall:front",
       "x": -2.0,
-      "y": -5.95,
+      "y": -6.45,
       "layer": 0,
       "sourceInstanceId": "feat_0_market_stall"
     },
     {
       "id": "jnc_feat_2_courtyard_wall:gate_south",
-      "x": -4.0,
-      "y": -16.205,
+      "x": -7.5,
+      "y": -14.205,
       "layer": 0,
       "sourceInstanceId": "feat_2_courtyard_wall"
     },
     {
       "id": "jnc_feat_2_courtyard_wall:gate_north",
-      "x": -4.0,
-      "y": -12.515,
+      "x": -7.5,
+      "y": -10.515,
       "layer": 0,
       "sourceInstanceId": "feat_2_courtyard_wall"
     },
     {
       "id": "jnc_a04_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -1.5,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_north",
-      "x": -15,
-      "y": 15,
+      "x": -15.0,
+      "y": 15.0,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_south",
-      "x": 15,
-      "y": -15,
+      "x": 14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
       "id": "jnc_a04_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 15.0,
+      "y": 15.0,
       "layer": 0
     },
     {
@@ -784,8 +958,8 @@
     },
     {
       "id": "jnc_a04_inner",
-      "x": -2,
-      "y": -4,
+      "x": 0.5,
+      "y": 2.5,
       "layer": 0
     }
   ],
@@ -795,10 +969,10 @@
       "name": "西市铁匠铺入口1",
       "kind": "landmark",
       "x": -7.1,
-      "y": -2.67,
+      "y": -2.17,
       "doorWorld": [
         -7.1,
-        -0.2
+        0.3
       ],
       "layer": 0,
       "sourceInstanceId": "西侧铁匠炉棚"
@@ -808,23 +982,49 @@
       "name": "江南青砖民居入口1",
       "kind": "landmark",
       "x": -10.0,
-      "y": 6.63,
+      "y": 7.63,
       "doorWorld": [
         -10.0,
-        7.9
+        8.9
       ],
       "layer": 0,
       "sourceInstanceId": "西市白墙院"
     },
     {
+      "id": "lm_回春药铺:door_0",
+      "name": "临街老字号药铺入口1",
+      "kind": "landmark",
+      "x": 0.5,
+      "y": 6.93,
+      "doorWorld": [
+        0.5,
+        9.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
+      "id": "lm_回春药铺:door_1",
+      "name": "临街老字号药铺入口2",
+      "kind": "landmark",
+      "x": 3.3,
+      "y": 6.93,
+      "doorWorld": [
+        3.3,
+        9.3
+      ],
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
       "id": "lm_马厩杂货院:door_0",
       "name": "西市杂货铺入口1",
       "kind": "landmark",
-      "x": 17.47,
-      "y": 11.3,
+      "x": 14.97,
+      "y": 7.3,
       "doorWorld": [
-        15.2,
-        11.3
+        12.7,
+        7.3
       ],
       "layer": 0,
       "sourceInstanceId": "马厩杂货院"
@@ -833,11 +1033,11 @@
       "id": "lm_马厩杂货院:door_1",
       "name": "西市杂货铺入口2",
       "kind": "landmark",
-      "x": 17.47,
-      "y": 14.0,
+      "x": 14.97,
+      "y": 10.0,
       "doorWorld": [
-        15.2,
-        14.0
+        12.7,
+        10.0
       ],
       "layer": 0,
       "sourceInstanceId": "马厩杂货院"
@@ -846,11 +1046,11 @@
       "id": "lm_西市小酒肆:door_0",
       "name": "东门茶肆入口1",
       "kind": "landmark",
-      "x": 16.8,
-      "y": 3.57,
+      "x": 13.3,
+      "y": 3.37,
       "doorWorld": [
-        16.8,
-        1.1
+        13.3,
+        0.9
       ],
       "layer": 0,
       "sourceInstanceId": "西市小酒肆"
@@ -859,11 +1059,11 @@
       "id": "lm_西市小酒肆:door_1",
       "name": "东门茶肆入口2",
       "kind": "landmark",
-      "x": 14.0,
-      "y": 3.57,
+      "x": 10.5,
+      "y": 3.37,
       "doorWorld": [
-        14.0,
-        1.1
+        10.5,
+        0.9
       ],
       "layer": 0,
       "sourceInstanceId": "西市小酒肆"
@@ -873,10 +1073,10 @@
       "name": "市集摊位前侧",
       "kind": "landmark",
       "x": -2.0,
-      "y": -5.95,
+      "y": -6.45,
       "doorWorld": [
         -2.0,
-        -5.0
+        -5.5
       ],
       "layer": 0,
       "sourceInstanceId": "feat_0_market_stall"
@@ -885,11 +1085,11 @@
       "id": "lm_feat_2_courtyard_wall:gate_south",
       "name": "宅门楼南外口",
       "kind": "landmark",
-      "x": -4.0,
-      "y": -16.205,
+      "x": -7.5,
+      "y": -14.205,
       "doorWorld": [
-        -4.0,
-        -14.855
+        -7.5,
+        -12.855
       ],
       "layer": 0,
       "sourceInstanceId": "feat_2_courtyard_wall"
@@ -898,11 +1098,11 @@
       "id": "lm_feat_2_courtyard_wall:gate_north",
       "name": "宅门楼北内口",
       "kind": "landmark",
-      "x": -4.0,
-      "y": -12.515,
+      "x": -7.5,
+      "y": -10.515,
       "doorWorld": [
-        -4.0,
-        -13.665
+        -7.5,
+        -11.665
       ],
       "layer": 0,
       "sourceInstanceId": "feat_2_courtyard_wall"
@@ -911,8 +1111,8 @@
       "id": "lm_a04_spawn",
       "name": "A04 · 西侧铁匠棚与马厩",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -1.5,
       "layer": 0
     }
   ],
@@ -923,7 +1123,7 @@
       "name": "西侧铁匠炉棚 檐下灯笼 1",
       "kind": "lantern",
       "x": -14.21,
-      "y": -1.74,
+      "y": -1.24,
       "radius": 5.4,
       "intensity": 0.95,
       "layer": 0,
@@ -934,7 +1134,7 @@
       "name": "西侧铁匠炉棚 檐下灯笼 2",
       "kind": "lantern",
       "x": -5.79,
-      "y": -1.74,
+      "y": -1.24,
       "radius": 5.4,
       "intensity": 0.95,
       "layer": 0,
@@ -945,18 +1145,40 @@
       "name": "西市白墙院 檐下灯笼 1",
       "kind": "lantern",
       "x": -8.908,
-      "y": 7.56,
+      "y": 8.56,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
       "sourceInstanceId": "西市白墙院"
     },
     {
+      "id": "atm_回春药铺:lantern_0",
+      "name": "回春药铺 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -0.76,
+      "y": 7.86,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
+      "id": "atm_回春药铺:lantern_1",
+      "name": "回春药铺 檐下灯笼 2",
+      "kind": "lantern",
+      "x": 4.56,
+      "y": 7.86,
+      "radius": 5.2,
+      "intensity": 0.92,
+      "layer": 0,
+      "sourceInstanceId": "回春药铺"
+    },
+    {
       "id": "atm_马厩杂货院:lantern_0",
       "name": "马厩杂货院 檐下灯笼 1",
       "kind": "lantern",
-      "x": 16.54,
-      "y": 10.09,
+      "x": 14.04,
+      "y": 6.09,
       "radius": 5.0,
       "intensity": 0.88,
       "layer": 0,
@@ -966,8 +1188,8 @@
       "id": "atm_马厩杂货院:lantern_1",
       "name": "马厩杂货院 檐下灯笼 2",
       "kind": "lantern",
-      "x": 16.54,
-      "y": 15.21,
+      "x": 14.04,
+      "y": 11.21,
       "radius": 5.0,
       "intensity": 0.88,
       "layer": 0,
@@ -977,8 +1199,8 @@
       "id": "atm_西市小酒肆:lantern_0",
       "name": "西市小酒肆 檐下灯笼 1",
       "kind": "lantern",
-      "x": 18.06,
-      "y": 2.64,
+      "x": 14.56,
+      "y": 2.44,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -988,8 +1210,8 @@
       "id": "atm_西市小酒肆:lantern_1",
       "name": "西市小酒肆 檐下灯笼 2",
       "kind": "lantern",
-      "x": 12.74,
-      "y": 2.64,
+      "x": 9.24,
+      "y": 2.44,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -999,8 +1221,8 @@
       "id": "atm_feat_2_courtyard_wall:lantern_0",
       "name": "feat_2_courtyard_wall 檐下灯笼 1",
       "kind": "lantern",
-      "x": -5.24,
-      "y": -15.035,
+      "x": -8.74,
+      "y": -13.035,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1010,8 +1232,8 @@
       "id": "atm_feat_2_courtyard_wall:lantern_1",
       "name": "feat_2_courtyard_wall 檐下灯笼 2",
       "kind": "lantern",
-      "x": -2.76,
-      "y": -15.035,
+      "x": -6.26,
+      "y": -13.035,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1019,31 +1241,37 @@
     }
   ],
   "dependencies": {
-    "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
+    "recipe": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
     "buildings": [
       {
         "instanceId": "西侧铁匠炉棚",
         "recipeId": "tiejiangpu_forge",
         "revision": "v1",
-        "sha256": "9425caec36124121c331176224e4b813466149ecb3ecf6e40a2f5c5dfff33064"
+        "sha256": "3960d869f8d2eb1c0e4039ba0e1136113a71d75f0455c7aad9979f40779aebb1"
       },
       {
         "instanceId": "西市白墙院",
         "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4"
+      },
+      {
+        "instanceId": "回春药铺",
+        "recipeId": "yaopu_shop",
+        "revision": "v1",
+        "sha256": "06e1a6daa390e35a269074902c8cc36775b8a5c118ea8831bbad23cf082efa12"
       },
       {
         "instanceId": "马厩杂货院",
         "recipeId": "zahuopu_shop",
         "revision": "v1",
-        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8"
+        "sha256": "9eafdc7a7aeda956d6ae074bb372fc5f2af4852ed3f00bb48fdb4c303d2d16e9"
       },
       {
         "instanceId": "西市小酒肆",
         "recipeId": "chaguan_shop",
         "revision": "v1",
-        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941"
+        "sha256": "5e1e21f6f730044c3deb8670893c7b26aa6ce0e919ddef4477f6249d858b2548"
       }
     ],
     "features": [
@@ -1064,13 +1292,23 @@
           "lantern_silk_red",
           "roof_xieshan_double_eave"
         ]
+      },
+      {
+        "instanceId": "feat_3_ancient_tree",
+        "kind": "ancient_tree",
+        "partsUsed": [
+          "feature:ancient_tree",
+          "foliage:ancient_sophora_canopy"
+        ]
       }
     ],
     "partsUsed": [
       "door_double",
+      "feature:ancient_tree",
       "feature:courtyard_wall",
       "feature:market_stall",
       "feature_prop:mansion_corner_piers",
+      "foliage:ancient_sophora_canopy",
       "forge_open_hearth",
       "frame_timber_courtyard",
       "frame_timber_shop_porch",
@@ -1094,19 +1332,19 @@
       "wall_brick"
     ],
     "regionRecipe": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
-      "sha256": "e7d9065fc992cdb0fb6f5ed8b5cf2a14902e1fe19cba79d30733a7596516b14c"
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\regions\\city_a04_west_market.json",
+      "sha256": "965dab8f234988cb4ad56d8c18ce6ca4d06bcf0e90a9dfe923d9f6ea28fa609e"
     },
     "worldContract": {
-      "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
+      "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\world-contract.json",
       "sha256": "dc3526bb6aaa79003685e5ca7994851d670a4d64cecaeaaacb6b7a927eef3fce"
     },
     "buildingRecipes": [
       {
         "recipe": "tiejiangpu_forge",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\tiejiangpu_forge.json",
-        "sha256": "9425caec36124121c331176224e4b813466149ecb3ecf6e40a2f5c5dfff33064",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\tiejiangpu_forge.json",
+        "sha256": "3960d869f8d2eb1c0e4039ba0e1136113a71d75f0455c7aad9979f40779aebb1",
         "instances": [
           "西侧铁匠炉棚"
         ]
@@ -1114,17 +1352,26 @@
       {
         "recipe": "minju_courtyard",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
+        "sha256": "b3b6231f2fdaeb0f0af26b12f4ebe9b08a0f4a4c5590b943aa5a393950c200a4",
         "instances": [
           "西市白墙院"
         ]
       },
       {
+        "recipe": "yaopu_shop",
+        "version": "v1",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\yaopu_shop.json",
+        "sha256": "06e1a6daa390e35a269074902c8cc36775b8a5c118ea8831bbad23cf082efa12",
+        "instances": [
+          "回春药铺"
+        ]
+      },
+      {
         "recipe": "zahuopu_shop",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\zahuopu_shop.json",
-        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\zahuopu_shop.json",
+        "sha256": "9eafdc7a7aeda956d6ae074bb372fc5f2af4852ed3f00bb48fdb4c303d2d16e9",
         "instances": [
           "马厩杂货院"
         ]
@@ -1132,8 +1379,8 @@
       {
         "recipe": "chaguan_shop",
         "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
-        "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941",
+        "path": "C:\\Users\\zw_47\\orca\\workspaces\\legendaryGame\\feat-city-comfy-refine\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
+        "sha256": "5e1e21f6f730044c3deb8670893c7b26aa6ce0e919ddef4477f6249d858b2548",
         "instances": [
           "西市小酒肆"
         ]
@@ -1153,5 +1400,17 @@
       2048,
       2048
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/prototypes/linchuan-master-city-v2.jpg",
+      "sha256": "8b41f6928cdfcae3f45bbacef57423f582e6d4d74b816a1d28faac3978b70586"
+    },
+    "edgeCorrelation": {
+      "clear": 0.7126,
+      "snow": 0.6426
+    }
   }
 }

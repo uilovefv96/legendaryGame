@@ -70,17 +70,60 @@
           0
         ],
         "size": [
-          30,
-          6
+          34,
+          8.0
         ],
         "rotDeg": 45,
         "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
+      },
+      {
+        "center": [
+          -1.0,
+          1.0
+        ],
+        "size": [
+          18.0,
+          14.0
+        ],
+        "rotDeg": 0,
+        "z": 0.012,
+        "thickness": 0.04,
+        "material": "flagstone_road"
       }
     ],
     "terrainZones": [
-      {"center": [-8, 10], "size": [10, 7], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+      {
+        "center": [
+          -10,
+          -8
+        ],
+        "size": [
+          10,
+          7
+        ],
+        "shape": "ellipse",
+        "rotDeg": 15,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      },
+      {
+        "center": [
+          12,
+          13
+        ],
+        "size": [
+          9,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": -20,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      }
     ],
     "waterCanals": [
       {
@@ -115,17 +158,60 @@
       }
     ],
     "wheelRuts": [],
-    "wallWeeds": [],
-    "curbs": []
+    "wallWeeds": [
+      {
+        "start": [
+          -7.0,
+          10.2
+        ],
+        "end": [
+          2.0,
+          10.2
+        ],
+        "widthM": 0.7,
+        "density": 1.0,
+        "seed": 1501
+      }
+    ],
+    "curbs": [
+      {
+        "center": [
+          -1.0,
+          8.2
+        ],
+        "size": [
+          18.0,
+          0.32
+        ],
+        "rotDeg": 0,
+        "height": 0.09,
+        "z": 0.0,
+        "material": "curb_stone"
+      },
+      {
+        "center": [
+          -1.0,
+          -6.2
+        ],
+        "size": [
+          18.0,
+          0.32
+        ],
+        "rotDeg": 0,
+        "height": 0.09,
+        "z": 0.0,
+        "material": "curb_stone"
+      }
+    ]
   },
   "buildings": [
     {
       "instanceId": "校场北侧院落",
       "recipe": "minju_courtyard",
       "pos": [
-        -14,
-        12,
-        0
+        -12.5,
+        11.0,
+        0.0
       ],
       "rotDeg": 0,
       "overrides": {
@@ -133,25 +219,23 @@
       }
     },
     {
-      "instanceId": "校场东侧院落",
-      "recipe": "minju_courtyard",
+      "instanceId": "临川钱庄",
+      "recipe": "qianzhuang_bank",
       "pos": [
-        11,
-        10,
+        9.5,
+        9.0,
         0.0
       ],
       "rotDeg": 90,
-      "overrides": {
-        "materialPreset": "white_plaster_jianan"
-      }
+      "overrides": {}
     },
     {
       "instanceId": "演武茶楼",
       "recipe": "kezhan_inn",
       "pos": [
-        15,
-        -15,
-        0
+        10.5,
+        -4.5,
+        0.0
       ],
       "rotDeg": 270,
       "overrides": {}
@@ -163,16 +247,16 @@
       "kind": "arch_bridge",
       "name": "arch_bridge",
       "pos": [
-        14,
-        -5,
-        0
+        -5.0,
+        -11.0,
+        0.0
       ],
-      "rotDeg": 90,
+      "rotDeg": 0,
       "params": {
-        "spanLenM": 9.0,
+        "spanLenM": 8.5,
         "deckWidthM": 3.8,
-        "archRiseM": 1.6,
-        "archOpeningSpanM": 5.0,
+        "archRiseM": 1.4,
+        "archOpeningSpanM": 4.8,
         "seed": 805
       }
     },
@@ -181,8 +265,8 @@
       "kind": "courtyard_wall",
       "name": "courtyard_wall",
       "pos": [
-        -4,
-        11,
+        -2.5,
+        11.0,
         0.0
       ],
       "rotDeg": 0,
@@ -200,17 +284,36 @@
       "kind": "market_stall",
       "name": "market_stall",
       "pos": [
-        6,
-        7,
+        2.0,
+        4.5,
         0.0
       ],
       "rotDeg": 0,
       "params": {
         "widthM": 3.5,
-        "depthM": 2,
+        "depthM": 2.0,
         "heightM": 2.8,
         "variant": "weapons",
         "withLantern": false
+      }
+    },
+    {
+      "instanceId": "feat_3_ancient_tree",
+      "kind": "ancient_tree",
+      "name": "ancient_tree",
+      "pos": [
+        -11.5,
+        -2.5,
+        0.0
+      ],
+      "rotDeg": 0,
+      "params": {
+        "heightM": 7.3,
+        "canopyRadiusM": 3.0,
+        "trunkRadiusM": 0.38,
+        "leanDeg": 45,
+        "leanM": 0.65,
+        "seed": 806
       }
     }
   ],
@@ -218,20 +321,20 @@
   "junctions": [
     {
       "id": "jnc_a05_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -2.0,
       "layer": 0
     },
     {
       "id": "jnc_a05_border_south",
-      "x": 15,
-      "y": -15,
+      "x": 14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
       "id": "jnc_a05_border_west",
-      "x": -15,
-      "y": -15,
+      "x": -14.0,
+      "y": -14.0,
       "layer": 0
     },
     {
@@ -242,8 +345,8 @@
     },
     {
       "id": "jnc_a05_inner",
-      "x": 0,
-      "y": 0,
+      "x": 0.0,
+      "y": 0.0,
       "layer": 0
     }
   ],
@@ -253,8 +356,8 @@
       "id": "lm_a05_spawn",
       "name": "A05 · 东北演武校场",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -2.0,
       "layer": 0
     }
   ]

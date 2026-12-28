@@ -832,7 +832,8 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
     """同时返回对外元数据字典与内部几何计算字典（供 3D 装配复用，确保 100% 数值一致）。"""
     from kit.suburb_kit import SUBURB_FEATURE_KINDS, derive_suburb_feature_metadata
 
-    raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    orig_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    raw_kind = orig_kind
     # 主城新原型复用同一套可验证的桥/亭几何：
     # 曲拱木顶廊桥对应 covered_bridge，六角湖心亭对应 roadside_pavilion。
     # 通过别名进入城郊模块，避免在主城脚本中复制一套不可维护的 Blender 硬编码。
@@ -845,7 +846,14 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
         feature_spec["kind"] = "roadside_pavilion"
         raw_kind = "roadside_pavilion"
     if raw_kind in SUBURB_FEATURE_KINDS:
-        return derive_suburb_feature_metadata(feature_spec)
+        meta, ctx = derive_suburb_feature_metadata(feature_spec)
+        if orig_kind and orig_kind != raw_kind:
+            parts = list(meta.get("partsUsed") or [])
+            alias_tag = f"feature:{orig_kind}"
+            if alias_tag not in parts:
+                parts.append(alias_tag)
+            meta["partsUsed"] = sorted(set(parts))
+        return meta, ctx
 
     iid, kind, origin, rot_deg, params = _parse_city_feature_spec(feature_spec)
     footprint_blocks: list[dict[str, Any]] = []
@@ -3526,7 +3534,8 @@ def assemble_city_feature(
     """按规格字典装配主城与城郊高质感地标/基础设施并返回与建筑同构的元数据字典。"""
     from kit.suburb_kit import SUBURB_FEATURE_KINDS, assemble_suburb_feature
 
-    raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    orig_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    raw_kind = orig_kind
     if raw_kind == "wooden_gallery_bridge":
         feature_spec = dict(feature_spec)
         feature_spec["kind"] = "covered_bridge"
@@ -3537,7 +3546,14 @@ def assemble_city_feature(
         raw_kind = "roadside_pavilion"
     if raw_kind in SUBURB_FEATURE_KINDS:
         local_rng = rng if rng is not None else random.Random(hash((feature_spec.get("instanceId"), raw_kind)) & 0xFFFFFFFF)
-        return assemble_suburb_feature(col, feature_spec, mats=mats or {}, rng=local_rng)
+        assembled = assemble_suburb_feature(col, feature_spec, mats=mats or {}, rng=local_rng)
+        if orig_kind and orig_kind != raw_kind:
+            parts = list(assembled.get("partsUsed") or [])
+            alias_tag = f"feature:{orig_kind}"
+            if alias_tag not in parts:
+                parts.append(alias_tag)
+            assembled["partsUsed"] = sorted(set(parts))
+        return assembled
 
     import bpy
     from mathutils import Matrix, Vector

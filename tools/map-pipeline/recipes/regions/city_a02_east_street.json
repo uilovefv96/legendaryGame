@@ -67,20 +67,63 @@
       {
         "center": [
           0,
-          0
+          -2
         ],
         "size": [
-          30,
-          6
+          34,
+          7.2
         ],
         "rotDeg": 45,
         "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
+      },
+      {
+        "center": [
+          1,
+          -4
+        ],
+        "size": [
+          28,
+          5.4
+        ],
+        "rotDeg": 0,
+        "z": 0.011,
+        "thickness": 0.04,
+        "material": "flagstone_road"
       }
     ],
     "terrainZones": [
-      {"center": [-8, 14], "size": [8, 6], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+      {
+        "center": [
+          2.5,
+          1.5
+        ],
+        "size": [
+          10,
+          8
+        ],
+        "shape": "ellipse",
+        "rotDeg": 15,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      },
+      {
+        "center": [
+          -12,
+          5
+        ],
+        "size": [
+          9,
+          6
+        ],
+        "shape": "ellipse",
+        "rotDeg": -20,
+        "material": "grass_bank",
+        "z": 0.008,
+        "thickness": 0.02
+      }
     ],
     "waterCanals": [
       {
@@ -126,8 +169,46 @@
         ]
       }
     ],
-    "wheelRuts": [],
-    "wallWeeds": [],
+    "wheelRuts": [
+      {
+        "center": [
+          0,
+          -4
+        ],
+        "lengthM": 24.0,
+        "rotDeg": 90.0,
+        "spacingM": 2.2,
+        "z": 0.015
+      }
+    ],
+    "wallWeeds": [
+      {
+        "start": [
+          -11.0,
+          -7.2
+        ],
+        "end": [
+          -3.5,
+          -7.2
+        ],
+        "widthM": 0.75,
+        "density": 1.0,
+        "seed": 1201
+      },
+      {
+        "start": [
+          6.5,
+          -12.8
+        ],
+        "end": [
+          13.5,
+          -12.8
+        ],
+        "widthM": 0.75,
+        "density": 1.0,
+        "seed": 1202
+      }
+    ],
     "curbs": []
   },
   "buildings": [
@@ -135,8 +216,8 @@
       "instanceId": "河东白墙院",
       "recipe": "minju_courtyard",
       "pos": [
-        -7,
-        -10,
+        -7.0,
+        -10.5,
         0.0
       ],
       "rotDeg": 0,
@@ -148,9 +229,9 @@
       "instanceId": "河畔院落",
       "recipe": "minju_courtyard",
       "pos": [
-        -8,
-        15,
-        0
+        -14.0,
+        -6.0,
+        0.0
       ],
       "rotDeg": 90,
       "overrides": {
@@ -161,8 +242,8 @@
       "instanceId": "桥头茶肆",
       "recipe": "chaguan_shop",
       "pos": [
-        11,
-        -10,
+        10.0,
+        -9.5,
         0.0
       ],
       "rotDeg": 180,
@@ -174,10 +255,10 @@
       "instanceId": "feat_0_roadside_pavilion",
       "kind": "lakeheart_pavilion",
       "name": "六角湖心重檐亭",
-        "pos": [
-          -8,
-          14,
-        0
+      "pos": [
+        3.5,
+        2.0,
+        0.0
       ],
       "rotDeg": 0,
       "params": {
@@ -194,9 +275,9 @@
       "kind": "ancient_tree",
       "name": "ancient_tree",
       "pos": [
-        -13,
-        11,
-        0
+        -4.5,
+        1.5,
+        0.0
       ],
       "rotDeg": 0,
       "params": {
@@ -213,20 +294,20 @@
   "junctions": [
     {
       "id": "jnc_a02_spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -3.5,
       "layer": 0
     },
     {
       "id": "jnc_a02_border_north",
-      "x": -15,
-      "y": 15,
+      "x": -14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
       "id": "jnc_a02_border_east",
-      "x": 15,
-      "y": 15,
+      "x": 14.0,
+      "y": 14.0,
       "layer": 0
     },
     {
@@ -237,8 +318,8 @@
     },
     {
       "id": "jnc_a02_inner",
-      "x": 0,
-      "y": 0,
+      "x": -1.5,
+      "y": -3.5,
       "layer": 0
     }
   ],
@@ -248,8 +329,8 @@
       "id": "lm_a02_spawn",
       "name": "A02 · 城中心湖湾与曲拱廊桥",
       "kind": "spawn",
-      "x": 0,
-      "y": -2,
+      "x": 0.0,
+      "y": -3.5,
       "layer": 0
     }
   ]

@@ -30,6 +30,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from comfy_refine import (  # noqa: E402
+    DEFAULT_NEGATIVE,
     DEFAULT_SERVER,
     build_two_stage_depth_workflow,
     queue_and_fetch,
@@ -46,21 +47,46 @@ from kit.contract import (  # noqa: E402
 
 
 CLEAR_CITY_PROMPT = (
-    "masterpiece realistic ancient Ming-dynasty Chinese Jiangnan wuxia town from fixed 45-degree isometric top-down view, "
-    "weathered bluestone flagstones with subtle worn wheel ruts and moss in crevices, curved dark clay barrel roof tiles "
-    "with soaring upturned eaves, aged dark timber colonnades and lattice windows, vermilion weathered courtyard walls, "
-    "lush gnarled ancient sophora trees, carved bluestone guardian lions, warm glowing silk lanterns, "
-    "cinematic overcast-warm afternoon lighting, rich realistic PBR surface micro-detail, painterly photoreal game background, "
+    "masterpiece realistic ancient Ming-dynasty Chinese Jiangnan wuxia town from fixed 45-degree isometric orthographic top-down view, "
+    "matching warm golden-afternoon sunlight, dark charcoal-slate curved clay barrel roof tiles with fine weathered edges and upturned eaves, "
+    "aged dark timber colonnades and vermilion archway pillars, patinated antique bronze cauldron on carved stone plinth, "
+    "warm sunlit weathered grey-beige bluestone flagstones with fine joints and subtle moss in crevices, "
+    "lush gnarled ancient sophora tree and weeping willow foliage along mossy stone canal embankments, "
+    "rich jade-emerald canal water with soft reflections and ripples, warm glowing amber silk lanterns, "
+    "painterly photorealistic game background with rich PBR micro-detail, exact original layout preserved, "
     "no characters, no people, no text, no UI"
 )
 
 SNOW_CITY_PROMPT = (
-    "masterpiece realistic winter snow-covered ancient Ming-dynasty Chinese Jiangnan wuxia town from fixed 45-degree isometric top-down view, "
-    "fresh powdery white snow blankets on curved dark clay roof eaves and tree canopies, partially melted wet dark bluestone "
-    "flagstone streets with subtle snow drifts along wall bases and stalls, frost-dusted timber beams and stone bridges, "
-    "warm amber silk lanterns glowing softly against crisp cold winter overcast blue-silver atmosphere, "
-    "high-detail photorealistic wuxia game background, no characters, no people, no text, no UI"
+    "masterpiece realistic winter snow-covered ancient Ming-dynasty Chinese Jiangnan wuxia town from fixed 45-degree isometric orthographic top-down view, "
+    "fresh powdery white snow blankets resting on curved dark clay roof eaves, archway beams, tree branches, and stone cauldron pedestal, "
+    "partially melted wet dark bluestone flagstone plaza with light snow drifts along curbs and embankments, "
+    "cold deep jade-teal winter canal water with frost-rimmed mossy bluestone embankment masonry, "
+    "warm amber silk lanterns glowing softly against crisp winter overcast blue-silver atmosphere, "
+    "painterly photorealistic game background, exact original layout preserved, "
+    "no characters, no people, no text, no UI"
 )
+
+STRICT_CITY_NEGATIVE = (
+    DEFAULT_NEGATIVE
+    + ", extra buildings, hallucinated roofs, added houses, added walls, added boats, "
+    "changed layout, shifted architecture"
+)
+
+
+def decode_depth_to_u8_rgb(depth_path: Path, crop_box: tuple[int, int, int, int]) -> np.ndarray:
+    """安全解码 Blender 16-bit (I;16) 或 8-bit depth.png 为 3 通道 uint8，防止 PIL .convert('RGB') 将 >255 全部裁白。"""
+    with Image.open(depth_path) as im:
+        arr = np.asarray(im.crop(crop_box))
+    if arr.dtype == np.uint16 or arr.dtype == np.int32:
+        f = arr.astype(np.float32)
+        lo, hi = float(f.min()), float(f.max())
+        norm = np.clip((f - lo) / max(hi - lo, 1.0) * 255.0, 0.0, 255.0).astype(np.uint8)
+        return np.stack([norm, norm, norm], axis=-1)
+    if arr.ndim == 2:
+        u8 = arr.astype(np.uint8)
+        return np.stack([u8, u8, u8], axis=-1)
+    return arr[..., :3].astype(np.uint8)
 
 
 def compute_tile_origins(total_len: int, tile_size: int, stride: int) -> list[int]:
@@ -213,6 +239,7 @@ def refine_tiled_canvas(
     """用重叠 1024×1024 瓦片 + 余弦羽化在 8 GB 显卡上无接缝精绘整幅 4096×3072 地图。"""
     validated = validate_refine_request(
         prompt=prompt,
+        negative=STRICT_CITY_NEGATIVE,
         denoise1=denoise1,
         denoise2=denoise2,
         style_ref=style_ref,
@@ -263,10 +290,11 @@ def refine_tiled_canvas(
                 queue_and_fetch(server, wf, out_tile)
                 print(
                     f"[refine_atlas:{tag}] ({done}/{total_tiles}) tile ({x0},{y0}) 完成 "
-                    f"(累计 {time.perf_counter() - t_all:.1f}s)"
+                    f"(累计 {time.perf_counter() - t_all:.1f}s)",
+                    flush=True,
                 )
             else:
-                print(f"[refine_atlas:{tag}] ({done}/{total_tiles}) 复用已有缓存瓦片 ({x0},{y0})")
+                print(f"[refine_atlas:{tag}] ({done}/{total_tiles}) 复用已有缓存瓦片 ({x0},{y0})", flush=True)
 
             tile_img = Image.open(out_tile).convert("RGB")
             if tile_img.size != (tile_size, tile_size):
@@ -440,11 +468,10 @@ def main() -> None:
     crop_box = (ox, ox, ox + total_w, ox + total_h)
 
     clear_raw_img = Image.open(beauty_p).convert("RGB").crop(crop_box)
-    depth_img = Image.open(depth_p).convert("RGB").crop(crop_box)
     height_img = Image.open(height_p).convert("L").crop(crop_box)
 
     clear_raw = np.asarray(clear_raw_img, dtype=np.uint8)
-    depth_arr = np.asarray(depth_img, dtype=np.uint8)
+    depth_arr = decode_depth_to_u8_rgb(depth_p, crop_box)
     height_arr = np.asarray(height_img, dtype=np.uint8)
 
     clear_out_path = work_dir / "refined_clear_4096x3072.png"
@@ -462,7 +489,7 @@ def main() -> None:
         snow_corr = sobel_edge_correlation(clear_raw, np.asarray(snow_pil, dtype=np.uint8))
         print(f"[refine_atlas] 复用已精绘整图发布 (clear_corr={clear_corr:.4f}, snow_corr={snow_corr:.4f})")
     else:
-        wait_server(args.server.rstrip("/"), timeout_s=60.0)
+        wait_server(args.server.rstrip("/"), timeout_s=120.0)
 
         # 1) 晴态受控写实精绘
         refined_clear = refine_tiled_canvas(
