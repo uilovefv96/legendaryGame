@@ -58,6 +58,7 @@ import {
   isWorldSegmentClear,
   loadEditorExportForWorldPreview,
   pickManifestSpawnPoint,
+  stepWorldMovement,
   type WorldA01ArtRevision,
   type WorldStreamManifest,
 } from './worldManifest';
@@ -71,7 +72,7 @@ import {
   getPropPrefab,
   type WorldPropPrefabId,
 } from './worldPropsCatalog';
-import { createWorldCombatEngine } from './worldCombat';
+import { createWorldCombatEngine, DEFAULT_WORLD_ENEMIES } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
 import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
@@ -934,7 +935,12 @@ export function WorldStreamStage() {
     }
 
     // 野外山贼/刀客战斗演练引擎与 3D 视觉载体（攻击前摇红圈 + 剑气刀光 + 掉落光柱）
-    const combat = createWorldCombatEngine();
+    // 非默认城郊图集下仅保留落在可通行地面的敌方点位，避免野外固定坐标误落主城建筑/屋顶内部
+    const combat = createWorldCombatEngine(
+      manifest.worldId === 'jianghu-suburb-01'
+        ? undefined
+        : DEFAULT_WORLD_ENEMIES.filter((enemy) => isWorldPointWalkable(manifest, enemy.home))
+    );
     let lastSkillName = '';
     const enemyVisuals = combat.enemies.map((enemy) => {
       const recipe = getEnemyAppearanceRecipe(enemy.template.id);
@@ -1476,20 +1482,9 @@ export function WorldStreamStage() {
       const prevX = px;
       const prevY = py;
       if (!qingshanAction && (vx !== 0 || vy !== 0)) {
-        const len = Math.hypot(vx, vy);
-        const stepX = (vx / len) * speed * dt;
-        const stepY = (vy / len) * speed * dt;
-        const cur: StreetPoint = { x: px, y: py };
-        const candidates: StreetPoint[] = [
-          { x: px + stepX, y: py + stepY },
-          { x: px + stepX, y: py },
-          { x: px, y: py + stepY },
-        ];
-        const valid = candidates.find((c) => isWorldPointWalkable(manifest, c) && isWorldSegmentClear(manifest, cur, c));
-        if (valid) {
-          px = valid.x;
-          py = valid.y;
-        }
+        const nextPos = stepWorldMovement(manifest, { x: px, y: py }, vx, vy, speed * dt);
+        px = nextPos.x;
+        py = nextPos.y;
       } else if (!qingshanAction) {
         if (cruiseRef.current && heroPath.length === 0) {
           let dest: StreetPoint;

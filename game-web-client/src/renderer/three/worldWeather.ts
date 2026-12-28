@@ -503,11 +503,53 @@ export function createDualStateGroundMaterial(opts: DualStateGroundMaterialOptio
 }
 
 /**
+ * 纯函数：与 createDualStateOcclusionMaterial 片元着色器 1:1 严格同源的前景遮挡判定。
+ * 用于离线单测验证建筑屋顶/门楼在角色位于建筑北侧后方时的遮挡与主角半透明透视逻辑：
+ * - actorLiftPx 取自角色自身物理海拔抬升（平地为 0，拱桥为桥拱抬升 = mapFoot.y - screenFoot.y），
+ *   绝不从 heightMap[mapFoot] 反查（否则角色站在屋后地面时脚点正被屋顶覆盖，会误判 relLift <= 0 导致遮挡失效）。
+ */
+export function evaluateActorOcclusionAtPixel(params: {
+  pixelX: number;
+  pixelY: number;
+  screenFootX: number;
+  screenFootY: number;
+  mapFootX?: number;
+  mapFootY?: number;
+  surfaceLiftPx: number;
+  staturePx?: number;
+  isHero?: boolean;
+}): { occluded: boolean; alpha: number; relLiftPx: number } {
+  const stature = params.staturePx ?? 72;
+  const deltaX = (params.pixelX - params.screenFootX) / stature;
+  const deltaY = (params.pixelY - params.screenFootY) / stature;
+  const rx = deltaX / 1.15;
+  const ry = (deltaY + 0.42) / 1.32;
+  const radius = Math.hypot(rx, ry);
+  const mapFootY = params.mapFootY ?? params.screenFootY;
+  const actorLift = Math.max(0, mapFootY - params.screenFootY);
+  const relLift = params.surfaceLiftPx - actorLift;
+
+  if (radius >= 1.6 || !(relLift > 10.0 && deltaY * stature + relLift > 4.0)) {
+    return { occluded: false, alpha: 0, relLiftPx: relLift };
+  }
+
+  let fade = 0;
+  if (params.isHero) {
+    const smoothstep = (e0: number, e1: number, x: number) => {
+      const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    fade = (1 - smoothstep(0.45, 1.0, radius)) * smoothstep(0.48, 1.25, relLift / stature);
+  }
+  return { occluded: true, alpha: 1 - fade * 0.48, relLiftPx: relLift };
+}
+
+/**
  * 构建双态晴雪前景遮挡材质：
  * - 前景屋檐/树冠/桥栏与地面共享同一段晴雪混合着色逻辑，避免遮挡半透区积雪穿帮；
- * - 显式分离 screen-space `feet[]`（已叠加 -liftPx，用于判定角色周围遮挡椭圆）
- *   与 ground-plan `mapFeet[]`（未叠加抬升，用于采样 heightMap 桥面基准高度），
- *   缺省 `mapFeet` 时自动回退复用 `feet`，确保高差过桥时不误采水面或桥栏高度。
+ * - 显式分离 screen-space `feet[]`（已叠加 -liftPx，用于计算前景遮挡椭圆包围范围）
+ *   与 ground-plan `mapFeet[]`（未叠加抬升），由 `max(0.0, mapFeet[i].y - feet[i].y)` 直接得到角色自身物理抬升，
+ *   避免在建筑屋檐后方错误采样 heightMap 屋顶高度导致前景遮挡失效，同时保持过桥桥面不误遮、桥栏正常遮挡。
  */
 export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMaterialOptions): THREE.ShaderMaterial {
   const maxActors = Math.max(1, opts.maxActors ?? DEFAULT_MAX_OCCLUSION_ACTORS);
@@ -587,11 +629,10 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
             if (lift < 0.0) {
               lift = uHasHeightMap > 0.5 ? texture2D(heightMap, tex).r * rise : 0.0;
             }
-            // 使用未抬升的地面平面坐标采样 heightMap 基准高度，防止过桥人物误采水面高度
-            vec2 mf = mapFeet[i];
-            vec2 footUv = clamp(vec2(mf.x / size.x, 1.0 - mf.y / size.y), 0.0, 1.0);
-            float footLift = uHasHeightMap > 0.5 ? texture2D(heightMap, footUv).r * rise : 0.0;
-            float relLift = lift - footLift;
+            // 角色自身物理海拔抬升由地面脚点与屏幕视觉脚点之差精确给出（平地为 0，过桥为桥拱抬升），
+            // 严禁采样 heightMap(mapFeet)：角色走到建筑北侧屋檐后方时该像素已被屋顶覆盖，反查 heightMap 会得到屋顶高度导致遮挡失效。
+            float actorLift = max(0.0, mapFeet[i].y - feet[i].y);
+            float relLift = lift - actorLift;
             if (relLift > 10.0 && delta.y * stature + relLift > 4.0) {
               occluded = true;
               // 仅对主角（i == heroIndex）启用屋顶/门楼半透明透视以便辨识自身位置；市井 NPC 与怪物由建筑实遮挡，避免屋顶“透影穿帮”

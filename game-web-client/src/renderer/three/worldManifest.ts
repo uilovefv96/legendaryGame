@@ -217,6 +217,12 @@ export function mountClientMapIntoWorld(
 export interface MountRegionMetaOptions {
   baseCol?: number;
   baseRow?: number;
+  /**
+   * 是否将本区域的碰撞多边形裁剪到自身 2048×1024 局部切片矩形内（默认 true）。
+   * 整城统一合烘（unifiedAtlasSource）多区联拼时必须传 false，并在整图总画幅上统一裁剪，
+   * 否则跨区延伸但在相邻切片中真实渲染的建筑（如演武茶楼、广场东西侧院、马厩杂货院等）会被误裁成 0 碰撞。
+   */
+  clipBlocksToRegion?: boolean;
 }
 
 export interface MountedRegionMetaWorldData {
@@ -401,8 +407,15 @@ export function mountRegionMetaIntoWorld(
   }
 
   const mounted = mountClientMapIntoWorld(exported.client, offsetX, offsetY);
+  const clipBlocksToRegion = options.clipBlocksToRegion ?? true;
   const clippedBlocks: WorldPixelBlock[] = [];
   for (const blk of mounted.blocks) {
+    if (!clipBlocksToRegion) {
+      if (blk.points.length >= 3) {
+        clippedBlocks.push(blk);
+      }
+      continue;
+    }
     const clipped = clipPolygonToRect(blk.points, offsetX, offsetY, regionMaxX, regionMaxY);
     if (clipped.length >= 3) {
       clippedBlocks.push({
@@ -511,6 +524,7 @@ export function createWorldManifestFromRegionMetas(
   let maxCols = 0;
   let maxRows = 0;
 
+  let hasUnifiedAtlas = false;
   for (const meta of metas) {
     const baseCol = meta?.chunkGrid?.baseCol;
     const baseRow = meta?.chunkGrid?.baseRow;
@@ -523,7 +537,14 @@ export function createWorldManifestFromRegionMetas(
       throw new Error(`存在重复的区域标识 regionId：${meta.regionId}`);
     }
 
-    const mounted = mountRegionMetaIntoWorld(meta, { baseCol, baseRow });
+    const isUnifiedAtlasMeta = 'unifiedAtlasSource' in meta && Boolean(meta.unifiedAtlasSource);
+    if (isUnifiedAtlasMeta) hasUnifiedAtlas = true;
+    const mounted = mountRegionMetaIntoWorld(meta, {
+      baseCol,
+      baseRow,
+      // 整城统一合烘多区联拼时保留跨区建筑完整多边形，稍后按整图总画幅统一裁剪
+      clipBlocksToRegion: !(metas.length > 1 && isUnifiedAtlasMeta),
+    });
     chunkSize = meta.chunkGrid.chunkSize;
     maxCols = Math.max(maxCols, baseCol + meta.chunkGrid.cols);
     maxRows = Math.max(maxRows, baseRow + meta.chunkGrid.rows);
@@ -555,6 +576,18 @@ export function createWorldManifestFromRegionMetas(
     maxCachedChunks: options.maxCachedChunks ?? Math.max(8, Object.keys(chunks).length),
   };
 
+  // 整城统一合烘多区联拼时，将完整保留的跨区建筑多边形统一裁剪到整张大世界总画幅内，
+  // 既确保所有跨区真实建筑 100% 生效碰撞，又裁去总画幅外的越界延展。
+  const worldMaxX = maxCols * chunkSize;
+  const worldMaxY = maxRows * chunkSize;
+  const finalBlocks: WorldPixelBlock[] =
+    metas.length > 1 && hasUnifiedAtlas
+      ? blocks.flatMap((blk) => {
+          const clipped = clipPolygonToRect(blk.points, 0, 0, worldMaxX, worldMaxY);
+          return clipped.length >= 3 ? [{ ...blk, points: clipped }] : [];
+        })
+      : blocks;
+
   const isSingle = metas.length === 1;
   const manifest: WorldStreamManifest = {
     worldId: options.worldId ?? (isSingle ? `region-${metas[0].regionId.toLowerCase()}` : 'world-region-atlas'),
@@ -565,7 +598,7 @@ export function createWorldManifestFromRegionMetas(
     grid,
     navVersions,
     chunks,
-    blocks,
+    blocks: finalBlocks,
     junctions,
     landmarks,
     lanterns,
@@ -574,8 +607,10 @@ export function createWorldManifestFromRegionMetas(
     props,
   };
 
-  // 拼装后才能判断全图外沿的 48px 安全带，避免舆图和巡游选中无法抵达的边缘地标。
-  manifest.landmarks = landmarks.filter(lm => lm.kind !== 'landmark' || isWorldPointWalkable(manifest, lm));
+  // 拼装完成并合并全部跨区阻挡后，过滤落入阻挡区或全图外沿 48px 安全带内的地标与路点，
+  // 防止出生点（如被邻区跨界建筑覆盖的旧 spawn）、传送点与寻路节点落入建筑内部。
+  manifest.landmarks = landmarks.filter((lm) => isWorldPointWalkable(manifest, lm));
+  manifest.junctions = junctions.filter((j) => isWorldPointWalkable(manifest, j));
 
   // 跨区自动连通增强：扫描相邻但分属不同区域的公共 1024 接缝，在无阻挡中段自动注入轻量中继路点
   if (metas.length > 1) {
@@ -700,6 +735,49 @@ export function isWorldSegmentClear(manifest: WorldStreamManifest, a: StreetPoin
     }
   }
   return true;
+}
+
+/**
+ * 键盘/摇杆连续步进碰撞与沿墙平滑滑动：
+ * - 优先沿目标方向直行；
+ * - 受阻时依次尝试轴向分量与 45° 斜墙切向滑步，确保在斜视角建筑群中撞墙平滑滑动不卡死，
+ *   且任何一步均严格满足 isWorldPointWalkable + isWorldSegmentClear，绝不穿入建筑或屋顶区域。
+ */
+export function stepWorldMovement(
+  manifest: WorldStreamManifest,
+  current: StreetPoint,
+  vx: number,
+  vy: number,
+  stepDist: number
+): StreetPoint {
+  const len = Math.hypot(vx, vy);
+  if (len <= 1e-6 || stepDist <= 0) return current;
+  const nx = vx / len;
+  const ny = vy / len;
+  const stepX = nx * stepDist;
+  const stepY = ny * stepDist;
+
+  const candidates: StreetPoint[] = [{ x: current.x + stepX, y: current.y + stepY }];
+  if (Math.abs(stepX) > 1e-4 && Math.abs(stepY) > 1e-4) {
+    candidates.push({ x: current.x + stepX, y: current.y }, { x: current.x, y: current.y + stepY });
+  }
+  // 45° 等距斜墙切向滑步：单键或斜键撞上斜向屋墙时沿左右偏角尝试平滑滑动
+  const baseAngle = Math.atan2(ny, nx);
+  const slideScale = 0.72;
+  for (const offsetRad of [Math.PI / 4, -Math.PI / 4, (Math.PI * 3) / 8, -(Math.PI * 3) / 8]) {
+    const ang = baseAngle + offsetRad;
+    candidates.push({
+      x: current.x + Math.cos(ang) * stepDist * slideScale,
+      y: current.y + Math.sin(ang) * stepDist * slideScale,
+    });
+  }
+
+  for (const cand of candidates) {
+    if (isWorldPointWalkable(manifest, cand) && isWorldSegmentClear(manifest, current, cand)) {
+      return cand;
+    }
+  }
+  return current;
 }
 
 /** 构建大世界跨块多边形避障寻路器（支持 A01 → 官道 → B01 石桥 → 远郊全线连续寻路）。 */
