@@ -86,7 +86,7 @@ export function WorldMinimapSvg({
       width={MAP_W}
       height={MAP_H}
       aria-label="大世界小地图"
-      style={{ display: 'block', background: '#1e211c', borderRadius: 2, cursor: 'crosshair', width: '100%', height: 'auto' }}
+      style={{ display: 'block', background: 'rgba(20, 26, 32, 0.42)', borderRadius: 2, cursor: 'crosshair', width: '100%', height: 'auto' }}
       viewBox={`0 0 ${MAP_W} ${MAP_H}`}
       onClick={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -105,13 +105,13 @@ export function WorldMinimapSvg({
             height={MAP_H / manifest.grid.rows}
             fill={
               c <= 1 && r === 0
-                ? 'rgba(130, 114, 88, 0.24)'
+                ? 'rgba(218, 224, 232, 0.12)'
                 : r === 1 && c >= 1 && c <= 2
-                  ? 'rgba(72, 118, 96, 0.22)'
+                  ? 'rgba(104, 184, 162, 0.14)'
                   : 'transparent'
             }
-            stroke="rgba(218, 188, 122, 0.24)"
-            strokeWidth={0.8}
+            stroke="rgba(236, 241, 246, 0.18)"
+            strokeWidth={0.75}
           />
         ))
       )}
@@ -326,24 +326,25 @@ export function WorldHudOverlay({
         ))}
       </div>
 
-      {/* 古风区域切换水墨浮层 */}
+      {/* 古风区域切换水墨轻雾浮层 */}
       {zoneBanner && (
         <div
           data-testid="zone-banner"
           style={{
             position: 'fixed',
-            top: 96,
+            top: 84,
             left: '50%',
             transform: 'translateX(-50%)',
-            padding: '8px 28px',
-            background: 'linear-gradient(90deg, rgba(16,14,12,0), rgba(16,14,12,0.82) 22%, rgba(16,14,12,0.82) 78%, rgba(16,14,12,0))',
-            borderTop: '1px solid rgba(224, 192, 124, 0.45)',
-            borderBottom: '1px solid rgba(224, 192, 124, 0.45)',
-            color: '#f5e2ba',
-            fontSize: 20,
+            padding: '7px 28px',
+            background: 'linear-gradient(90deg, rgba(18,23,29,0), rgba(18,23,29,0.34) 22%, rgba(18,23,29,0.34) 78%, rgba(18,23,29,0))',
+            borderTop: '1px solid rgba(236, 241, 246, 0.34)',
+            borderBottom: '1px solid rgba(236, 241, 246, 0.34)',
+            backdropFilter: 'blur(4px)',
+            color: '#f5f7f9',
+            fontSize: 19,
             letterSpacing: 6,
             fontFamily: '"STKaiti", "KaiTi", "SimSun", serif',
-            textShadow: '0 2px 6px rgba(0, 0, 0, 0.9)',
+            textShadow: '0 1px 3px rgba(8, 12, 18, 0.92), 0 0 10px rgba(8, 12, 18, 0.5)',
           }}
         >
           {zoneBanner}

@@ -102,11 +102,12 @@ import {
 } from '../../components/WuxiaHudShowcase';
 import {
   createHudEventBus,
-  HudAncientShell,
+  HudNpcDialogue,
   clampSpeechBubbles,
   type HudDressingOption,
   type HudNpcDialogueState,
 } from '../../components/hud';
+import '../../styles/hudAncient.css';
 import '../../styles/court.css';
 
 type WuxiaHudTarget = NonNullable<WuxiaHudShowcaseProps['target']>;
@@ -2289,6 +2290,25 @@ export function WorldStreamStage() {
         onMenuAction={(menuId) => {
           hudEventBus.emit('hud:menuAction', { menuId });
         }}
+        atmosphere={{
+          timeOfDay,
+          weatherMode,
+          snowAmount: targetSnowAmount,
+        }}
+        onTimeOfDayChange={(nextTod) => {
+          hudEventBus.emit('timeOfDay:change', { timeOfDay: nextTod });
+        }}
+        onWeatherChange={(nextMode, nextSnow) => {
+          hudEventBus.emit('weather:change', { weatherMode: nextMode, snowAmount: nextSnow });
+        }}
+        dressingOptions={dressingOptions}
+        activeDressingId={activeDressingId}
+        onSelectDressing={(recipeId) => {
+          hudEventBus.emit('dressing:select', { recipeId });
+        }}
+        onOpenWorkbench={(target) => {
+          hudEventBus.emit('workbench:open', { target });
+        }}
         devDrawerSlot={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 12 }}>
@@ -2387,18 +2407,11 @@ export function WorldStreamStage() {
           </div>
         }
       />
-      <HudAncientShell
-        atmosphere={{
-          timeOfDay,
-          weatherMode,
-          snowAmount: targetSnowAmount,
-        }}
-        zoneName={currentZone}
-        dialogue={activeDialogue}
-        dressingOptions={dressingOptions}
-        activeDressingId={activeDressingId}
-        eventBus={hudEventBus}
-      />
+      {activeDialogue ? (
+        <div className="ha-shell-root">
+          <HudNpcDialogue dialogue={activeDialogue} eventBus={hudEventBus} />
+        </div>
+      ) : null}
     </main>
   );
 }
