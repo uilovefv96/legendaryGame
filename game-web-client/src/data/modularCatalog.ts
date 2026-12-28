@@ -1,5 +1,7 @@
 import femaleSwordsmanRecipe from '../../../tools/asset-pipeline/recipes/characters/roles/female_swordsman.json';
 import townWomanRecipe from '../../../tools/asset-pipeline/recipes/characters/roles/town_woman.json';
+import heroMaleC3Recipe from '../../../tools/asset-pipeline/recipes/characters/roles/hero_male_c3.json';
+import heroFemaleD3Recipe from '../../../tools/asset-pipeline/recipes/characters/roles/hero_female_d3.json';
 import maleManifestRaw from '../../visual-a01/modular-male-01/manifest.json';
 import femaleManifestRaw from '../../visual-a01/modular-female-01/manifest.json';
 import {
@@ -71,11 +73,13 @@ export const MODULAR_MANIFESTS: Record<ModularBodyPresetId, ModularManifestData>
 export const FEMALE_PRESET_CHARACTER_RECIPES: readonly CharacterRecipeV1[] = [
   femaleSwordsmanRecipe as CharacterRecipeV1,
   townWomanRecipe as CharacterRecipeV1,
+  heroFemaleD3Recipe as CharacterRecipeV1,
 ];
 
 export const ALL_PRESET_CHARACTER_RECIPES: readonly CharacterRecipeV1[] = [
   ...PRESET_CHARACTER_RECIPES,
   ...FEMALE_PRESET_CHARACTER_RECIPES,
+  heroMaleC3Recipe as CharacterRecipeV1,
 ];
 
 function getCatalogParts(): Record<string, ModularPartCatalogMeta> {

@@ -1,0 +1,28 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "hero_male_c3",
+  "name": "旗舰男侠 C3 月白霁蓝",
+  "archetype": "player",
+  "bodyPreset": "male_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "one-hand-sword",
+  "slots": {
+    "body": "body_male_01",
+    "hair": "hair_topknot_bun",
+    "hat": null,
+    "robe": "robe_qingshan_long",
+    "pants": "pants_cloth_wide",
+    "boots": "boots_leather_tall",
+    "cape": "cape_jianghu_cloak",
+    "weapon": "weapon_straight_sword",
+    "sheath": "sheath_straight_sword"
+  },
+  "dye": {
+    "skin": "#d6b092",
+    "primary": "#f1f4f2",
+    "secondary": "#668ca3",
+    "trim": "#c9a85d"
+  },
+  "prototypeRef": "docs/art-review/prototypes/hero-male-c3-moonlight.jpg",
+  "status": "vertical-sample-candidate"
+}

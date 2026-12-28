@@ -855,6 +855,17 @@ def build_region_material_library() -> dict[str, Any]:
         rough_base=0.78,
     )
     mats["ancient_flagstone"] = mats["flagstone_road"]
+    # 临川主城专用暖色地貌：用作整城承接底色，避免 84m 灰青石板吞没原型中的
+    # 米黄广场、土路和河岸绿坡。局部街面仍可叠加 flagstone_road 保留主街石板质感。
+    mats["warm_earth"] = _make_procedural_fallback_material(
+        "M_Region_WarmEarth", (0.46, 0.34, 0.18), roughness=0.92, noise_scale=5.5
+    )
+    mats["warm_plaza"] = _make_procedural_fallback_material(
+        "M_Region_WarmPlaza", (0.63, 0.52, 0.34), roughness=0.84, noise_scale=8.0
+    )
+    mats["grass_bank"] = _make_procedural_fallback_material(
+        "M_Region_GrassBank", (0.18, 0.30, 0.10), roughness=0.96, noise_scale=6.0
+    )
     mats["rut_groove"] = _make_procedural_fallback_material(
         "M_Region_RutGroove", (0.15, 0.148, 0.140), roughness=0.68, noise_scale=3.2
     )
@@ -1052,6 +1063,43 @@ def build_region_ground(
     )
     mark_pass_role(base_obj, "ground")
     objs.append(base_obj)
+
+    # 城市三层生态地貌的矩形承接层。它们位于底板上方极薄一层，作为可复用的
+    # 配方数据入口；建筑、道路和河岸再在其上按原有 Z 规则装配，避免一次性硬编码。
+    for idx, zone in enumerate(ground_cfg.get("terrainZones") or [], start=1):
+        center = zone.get("center") or [0.0, 0.0]
+        size = zone.get("size") or [8.0, 8.0]
+        z_top = float(zone.get("z", 0.012))
+        thickness = float(zone.get("thickness", 0.024))
+        material = mats.get(str(zone.get("material") or "warm_earth"), mats["warm_earth"])
+        if str(zone.get("shape", "box")).lower() in ("ellipse", "circle"):
+            import bpy
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=48,
+                radius=0.5,
+                depth=thickness,
+                location=(float(center[0]), float(center[1]), z_top - thickness * 0.5),
+            )
+            zone_obj = bpy.context.active_object
+            zone_obj.name = f"Ground_TerrainZone_{idx}"
+            zone_obj.scale = (float(size[0]), float(size[1]), 1.0)
+            zone_obj.rotation_euler[2] = math.radians(float(zone.get("rotDeg", 0.0)))
+            zone_obj.data.materials.append(material)
+            for c in list(zone_obj.users_collection):
+                c.objects.unlink(zone_obj)
+            col_ground.objects.link(zone_obj)
+        else:
+            zone_obj = _create_box_object(
+                f"Ground_TerrainZone_{idx}",
+                col_ground,
+                center=(float(center[0]), float(center[1]), z_top - thickness * 0.5),
+                size=(float(size[0]), float(size[1]), thickness),
+                rot_deg=float(zone.get("rotDeg", 0.0)),
+                mat=material,
+                bevel=0.02,
+            )
+        mark_pass_role(zone_obj, "ground")
+        objs.append(zone_obj)
 
     for idx, strip in enumerate(ground_cfg.get("streetStrips") or [], start=1):
         cx, cy = float(strip["center"][0]), float(strip["center"][1])

@@ -140,6 +140,91 @@
         "maxSolePenetrationM": 0,
         "maxWristStepDeg": 1.315
       }
+    },
+    "mocap.cc0.walk.v1": {
+      "motionId": "mocap.cc0.walk.v1",
+      "label": "CC0 外部动作 · 自然走（程序生成基准）",
+      "weaponFamily": "any",
+      "durationSec": 1.3333,
+      "frameCount": 33,
+      "loop": false,
+      "file": "mocap_cc0_walk_v1.json",
+      "bytes": 21404,
+      "sha256": "918b54872fd0702897a4d19970b90fbe3b009e6c5041cad990541ecdcc74caec",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 60,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0
+      }
+    },
+    "mocap.cc0.dodge.v1": {
+      "motionId": "mocap.cc0.dodge.v1",
+      "label": "CC0 外部动作 · 闪避（程序生成基准）",
+      "weaponFamily": "any",
+      "durationSec": 1.12,
+      "frameCount": 28,
+      "loop": false,
+      "file": "mocap_cc0_dodge_v1.json",
+      "bytes": 16418,
+      "sha256": "84c67e31d1b1257e77e55b585ee813a5f54887d1c90dfc54fca1587dddff1d1a",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 60,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0
+      }
+    },
+    "mocap.cc0.thrust.v1": {
+      "motionId": "mocap.cc0.thrust.v1",
+      "label": "CC0 外部动作 · 直刺（程序生成基准）",
+      "weaponFamily": "one-hand-sword",
+      "durationSec": 1.08,
+      "frameCount": 27,
+      "loop": false,
+      "file": "mocap_cc0_thrust_v1.json",
+      "bytes": 16887,
+      "sha256": "9904258564e8160f94e0d70cb848007893a9f77860370a9f564920f18b4bd902",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 60,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0
+      }
+    },
+    "mocap.cc0.slash.v1": {
+      "motionId": "mocap.cc0.slash.v1",
+      "label": "CC0 外部动作 · 横斩（程序生成基准）",
+      "weaponFamily": "one-hand-sword",
+      "durationSec": 1.08,
+      "frameCount": 27,
+      "loop": false,
+      "file": "mocap_cc0_slash_v1.json",
+      "bytes": 16949,
+      "sha256": "9f868bb85beec77875c8b6017110a6a9ad177dc35b56f574b42926c0c5d8839f",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 60,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0
+      }
+    },
+    "mocap.cc0.block.v1": {
+      "motionId": "mocap.cc0.block.v1",
+      "label": "CC0 外部动作 · 格挡（程序生成基准）",
+      "weaponFamily": "any",
+      "durationSec": 1.25,
+      "frameCount": 31,
+      "loop": false,
+      "file": "mocap_cc0_block_v1.json",
+      "bytes": 18431,
+      "sha256": "9cf622796054cc7ed2c8666073a8a1ede3e9c80bef3b3ec5c284f625154add5a",
+      "qa": {
+        "passed": true,
+        "sampleRateHz": 60,
+        "maxSolePenetrationM": 0,
+        "maxWristStepDeg": 0
+      }
     }
   }
 }

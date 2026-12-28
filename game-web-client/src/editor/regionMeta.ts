@@ -131,15 +131,18 @@ export interface RegionMetaImportResult {
 }
 
 /** 将 region.meta.json 中的相对资源路径与 assets.baseUrl 安全拼接；绝对路径或完整 URL 原样返回。 */
-export function resolveRegionAssetUrl(baseUrl: string, assetPath: string): string {
+export function resolveRegionAssetUrl(baseUrl: string, assetPath: string, cacheHash?: string): string {
   const trimmedPath = (assetPath ?? '').trim();
   if (!trimmedPath) return '';
-  if (/^(?:\/|https?:\/\/|data:|blob:)/i.test(trimmedPath)) {
-    return trimmedPath;
-  }
+  const appendVersion = (url: string) => {
+    const hash = (cacheHash ?? '').trim();
+    if (!hash || /^(?:data:|blob:)/i.test(url)) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(hash)}`;
+  };
+  if (/^(?:\/|https?:\/\/|data:|blob:)/i.test(trimmedPath)) return appendVersion(trimmedPath);
   const normalizedBase = (baseUrl ?? '').trim().replace(/\/+$/, '');
   const normalizedPath = trimmedPath.replace(/^\.\//, '').replace(/^\/+/, '');
-  return normalizedBase ? `${normalizedBase}/${normalizedPath}` : normalizedPath;
+  return appendVersion(normalizedBase ? `${normalizedBase}/${normalizedPath}` : normalizedPath);
 }
 
 /**

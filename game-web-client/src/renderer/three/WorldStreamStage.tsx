@@ -85,6 +85,7 @@ import { createCrowdSimulation } from '../../world/crowdSimulation';
 import type { CrowdInteractableNpc } from '../../world/crowdTypes';
 import { createCrowdRenderer, projectCrowdBubbles } from './crowdRenderer';
 import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
+import { applyBakedClipToModularActor, loadBakedMotionClip, type BakedMotionClipV1 } from './modularMotionPlayer';
 import {
   WorldHudOverlay,
   WorldMinimapSvg,
@@ -798,6 +799,9 @@ export function WorldStreamStage() {
     let assembledHero: AssembledModularCharacter | null = null;
     let modularLoadToken = 0;
     let modularReadyTimer = 0;
+    let modularMotionClip: BakedMotionClipV1 | null = null;
+    let modularMotionClipId: string | null = null;
+    const modularMotionDeltas: Record<string, THREE.Quaternion> = {};
 
     applyHeroDressingRef.current = (recipe: CharacterRecipeV1) => {
       const token = ++modularLoadToken;
@@ -843,6 +847,8 @@ export function WorldStreamStage() {
             assembledHero.dispose();
           }
           assembledHero = assembled;
+          modularMotionClip = null;
+          modularMotionClipId = null;
           modularHolder.add(assembled.root);
           hero.rig.root.visible = false;
           setHeroModelLabel(`${recipe.name} (${presetTag})`);
@@ -1603,6 +1609,26 @@ export function WorldStreamStage() {
         if (modularReadyTimer > 0) modularReadyTimer = Math.max(0, modularReadyTimer - dt);
         assembledHero.root.rotation.y = yaw;
         const mPose = modularReadyTimer > 0 ? 'ready' : moving ? 'walk' : 'idle';
+        const desiredClipId = modularReadyTimer > 0
+          ? 'mocap.cc0.block.v1'
+          : moving
+            ? 'mocap.cc0.walk.v1'
+            : 'loco.idle_guard.v1';
+        if (modularMotionClipId !== desiredClipId) {
+          modularMotionClipId = desiredClipId;
+          modularMotionClip = null;
+          void loadBakedMotionClip(desiredClipId).then((clip) => {
+            if (modularMotionClipId === desiredClipId) modularMotionClip = clip;
+          }).catch(() => {
+            if (modularMotionClipId === desiredClipId) modularMotionClip = null;
+          });
+        }
+        if (modularMotionClip) {
+          const phase = (elapsedSec % modularMotionClip.durationSec) / modularMotionClip.durationSec;
+          applyBakedClipToModularActor(assembledHero, modularMotionClip, phase, modularMotionDeltas);
+        } else {
+          assembledHero.applyPose(mPose, elapsedSec, 0);
+        }
         const heroWindSway =
           windModeRef.current === 'off'
             ? 0

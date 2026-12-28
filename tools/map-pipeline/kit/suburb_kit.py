@@ -17,6 +17,7 @@ from kit.contract import mark_pass_role
 
 SUBURB_FEATURE_KINDS = frozenset({
     "arch_bridge",
+    "covered_bridge",
     "bamboo_grove",
     "roadside_pavilion",
     "roadside_props",
@@ -169,7 +170,7 @@ def derive_suburb_feature_metadata(feature_spec: dict[str, Any]) -> tuple[dict[s
         })
         parts_used.append("bamboo_grove_cluster")
 
-    elif kind == "roadside_pavilion":
+    elif kind in ("roadside_pavilion", "covered_bridge"):
         width_m = float(params.get("widthM", 6.2))
         depth_m = float(params.get("depthM", 3.6))
         eave_h = float(params.get("eaveHeightM", 2.75))
@@ -177,15 +178,24 @@ def derive_suburb_feature_metadata(feature_spec: dict[str, Any]) -> tuple[dict[s
         with_banner = bool(params.get("withBanner", True))
         with_lanterns = bool(params.get("withLanterns", True))
 
-        footprint_blocks.append(
-            {
+        if kind == "covered_bridge":
+            rail_w = 0.22
+            for side_name, cy in (("rail_left", -(width_m * 0.5 - rail_w * 0.5)), ("rail_right", width_m * 0.5 - rail_w * 0.5)):
+                footprint_blocks.append({
+                    "id": f"{iid}:{side_name}",
+                    "label": f"{name}栏杆",
+                    "layer": 0,
+                    "paddingMode": "pre-padded",
+                    "points": _rect_poly(0.0, cy, depth_m, rail_w, ox, oy, rot_deg),
+                })
+        else:
+            footprint_blocks.append({
                 "id": f"{iid}:pavilion_body",
                 "label": name,
                 "layer": 0,
                 "paddingMode": "raw",
                 "points": _rect_poly(0.0, 0.0, width_m + 0.36, depth_m + 0.36, ox, oy, rot_deg),
-            }
-        )
+            })
         # 茶棚正面（-Y）停靠点
         fx, fy = _local_to_world(0.0, -(depth_m * 0.5 + 1.15), ox, oy, rot_deg)
         dx, dy = _local_to_world(0.0, -(depth_m * 0.5), ox, oy, rot_deg)
@@ -482,7 +492,7 @@ def assemble_suburb_feature(
         mark_pass_role(l_ob, "structure")
         created.extend([c_ob, l_ob])
 
-    elif kind == "roadside_pavilion":
+    elif kind in ("roadside_pavilion", "covered_bridge"):
         w, d = ctx["widthM"], ctx["depthM"]
         eave_h, ridge_rise = ctx["eaveHeightM"], ctx["ridgeRiseM"]
         hw, hd = w * 0.5, d * 0.5

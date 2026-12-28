@@ -3,13 +3,34 @@
   "description": "Legendary Online 主城建筑米制标准件目录与材质预设总表（唯一组件注册事实源）。",
   "contractRef": "../../world-contract.json",
   "limits": {
-    "bays": [2, 6],
-    "bayWidthM": [2.4, 3.8],
-    "depthM": [3.4, 6.8],
-    "stories": [1, 2],
-    "frontPorchM": [0.0, 1.8],
-    "groundFloorHeightM": [2.4, 3.8],
-    "upperFloorHeightM": [2.2, 3.5],
+    "bays": [
+      2,
+      6
+    ],
+    "bayWidthM": [
+      2.4,
+      3.8
+    ],
+    "depthM": [
+      3.4,
+      6.8
+    ],
+    "stories": [
+      1,
+      2
+    ],
+    "frontPorchM": [
+      0.0,
+      1.8
+    ],
+    "groundFloorHeightM": [
+      2.4,
+      3.8
+    ],
+    "upperFloorHeightM": [
+      2.2,
+      3.5
+    ],
     "minClearDoorWidthM": 1.4,
     "doorSideMarginM": 0.5,
     "maxTotalHeightM": 11.5
@@ -47,7 +68,10 @@
       "constraints": {
         "minBayWidthM": 2.4,
         "maxBayWidthM": 3.8,
-        "allowedStories": [1, 2]
+        "allowedStories": [
+          1,
+          2
+        ]
       },
       "metrics": {
         "heightM": 0.24,
@@ -64,7 +88,10 @@
       "constraints": {
         "minBayWidthM": 2.6,
         "maxBayWidthM": 3.8,
-        "allowedStories": [1, 2]
+        "allowedStories": [
+          1,
+          2
+        ]
       },
       "metrics": {
         "heightM": 0.34,
@@ -82,7 +109,10 @@
         "minBayWidthM": 2.4,
         "maxBayWidthM": 3.6,
         "maxFrontPorchM": 1.0,
-        "allowedStories": [1, 2]
+        "allowedStories": [
+          1,
+          2
+        ]
       },
       "metrics": {
         "columnRadiusM": 0.11,
@@ -100,7 +130,10 @@
         "maxBayWidthM": 3.8,
         "minFrontPorchM": 0.6,
         "maxFrontPorchM": 1.6,
-        "allowedStories": [1, 2]
+        "allowedStories": [
+          1,
+          2
+        ]
       },
       "metrics": {
         "columnRadiusM": 0.125,
@@ -118,7 +151,9 @@
         "maxBayWidthM": 3.8,
         "minFrontPorchM": 0.8,
         "maxFrontPorchM": 1.8,
-        "allowedStories": [2]
+        "allowedStories": [
+          2
+        ]
       },
       "metrics": {
         "columnRadiusM": 0.14,
@@ -299,7 +334,9 @@
       "name": "二层退台木构楼身与外挑寻杖回廊及腰檐",
       "rev": 1,
       "constraints": {
-        "allowedStories": [2],
+        "allowedStories": [
+          2
+        ],
         "minBalconyDepthM": 0.7,
         "maxBalconyDepthM": 1.4,
         "minRailingHeightM": 0.8,
@@ -323,7 +360,7 @@
       },
       "metrics": {
         "tilePitchM": 0.195,
-        "ridgeCapHeightM": 0.30,
+        "ridgeCapHeightM": 0.3,
         "cornerLiftM": 0.18
       }
     },
@@ -493,7 +530,7 @@
       },
       "metrics": {
         "widthM": 0.58,
-        "depthM": 0.40,
+        "depthM": 0.4,
         "heightM": 0.46
       }
     },
@@ -538,7 +575,11 @@
           "scale": 0.58,
           "sat": 0.42,
           "val": 0.66,
-          "tintRgb": [0.76, 0.79, 0.81],
+          "tintRgb": [
+            0.76,
+            0.79,
+            0.81
+          ],
           "tintStrength": 0.44,
           "roughBias": 0.12,
           "mossStrength": 0.22,
@@ -549,7 +590,11 @@
           "scale": 0.44,
           "sat": 0.36,
           "val": 0.74,
-          "tintRgb": [0.80, 0.83, 0.84],
+          "tintRgb": [
+            0.8,
+            0.83,
+            0.84
+          ],
           "tintStrength": 0.38,
           "roughBias": 0.12,
           "mossStrength": 0.16,
@@ -560,9 +605,13 @@
           "scale": 0.46,
           "sat": 0.38,
           "val": 0.78,
-          "tintRgb": [0.82, 0.83, 0.80],
+          "tintRgb": [
+            0.82,
+            0.83,
+            0.8
+          ],
           "tintStrength": 0.34,
-          "roughBias": 0.10,
+          "roughBias": 0.1,
           "mossStrength": 0.18,
           "dampHeight": 0.28
         },
@@ -571,8 +620,12 @@
           "scale": 0.84,
           "sat": 0.62,
           "val": 0.44,
-          "tintRgb": [0.64, 0.46, 0.32],
-          "tintStrength": 0.50,
+          "tintRgb": [
+            0.64,
+            0.46,
+            0.32
+          ],
+          "tintStrength": 0.5,
           "roughBias": 0.15
         },
         "woodAccent": {
@@ -580,7 +633,11 @@
           "scale": 0.92,
           "sat": 0.56,
           "val": 0.36,
-          "tintRgb": [0.56, 0.36, 0.24],
+          "tintRgb": [
+            0.56,
+            0.36,
+            0.24
+          ],
           "tintStrength": 0.52,
           "roughBias": 0.16
         },
@@ -589,7 +646,11 @@
           "scale": 0.68,
           "sat": 0.42,
           "val": 0.52,
-          "tintRgb": [0.72, 0.77, 0.82],
+          "tintRgb": [
+            0.72,
+            0.77,
+            0.82
+          ],
           "tintStrength": 0.46,
           "roughBias": 0.14,
           "mossStrength": 0.28
@@ -597,9 +658,13 @@
         "roofTileDark": {
           "textureId": "grey_roof_tiles_02",
           "scale": 0.68,
-          "sat": 0.40,
+          "sat": 0.4,
           "val": 0.38,
-          "tintRgb": [0.64, 0.69, 0.74],
+          "tintRgb": [
+            0.64,
+            0.69,
+            0.74
+          ],
           "tintStrength": 0.48,
           "roughBias": 0.18,
           "mossStrength": 0.36
@@ -615,9 +680,13 @@
           "scale": 0.56,
           "sat": 0.45,
           "val": 0.68,
-          "tintRgb": [0.80, 0.79, 0.76],
-          "tintStrength": 0.40,
-          "roughBias": 0.10,
+          "tintRgb": [
+            0.8,
+            0.79,
+            0.76
+          ],
+          "tintStrength": 0.4,
+          "roughBias": 0.1,
           "mossStrength": 0.18,
           "dampHeight": 0.78
         },
@@ -626,9 +695,13 @@
           "scale": 0.42,
           "sat": 0.34,
           "val": 0.76,
-          "tintRgb": [0.82, 0.84, 0.82],
+          "tintRgb": [
+            0.82,
+            0.84,
+            0.82
+          ],
           "tintStrength": 0.34,
-          "roughBias": 0.10,
+          "roughBias": 0.1,
           "mossStrength": 0.12,
           "dampHeight": 0.28
         },
@@ -636,27 +709,39 @@
           "textureId": "mossy_cobblestone",
           "scale": 0.45,
           "sat": 0.38,
-          "val": 0.80,
-          "tintRgb": [0.84, 0.83, 0.79],
+          "val": 0.8,
+          "tintRgb": [
+            0.84,
+            0.83,
+            0.79
+          ],
           "tintStrength": 0.32,
-          "roughBias": 0.10,
+          "roughBias": 0.1,
           "mossStrength": 0.14
         },
         "wood": {
           "textureId": "old_wooden_floor_01",
-          "scale": 0.80,
+          "scale": 0.8,
           "sat": 0.68,
-          "val": 0.40,
-          "tintRgb": [0.62, 0.40, 0.25],
+          "val": 0.4,
+          "tintRgb": [
+            0.62,
+            0.4,
+            0.25
+          ],
           "tintStrength": 0.54,
           "roughBias": 0.12
         },
         "woodAccent": {
           "textureId": "old_wooden_floor_01",
-          "scale": 0.90,
+          "scale": 0.9,
           "sat": 0.74,
           "val": 0.34,
-          "tintRgb": [0.66, 0.28, 0.18],
+          "tintRgb": [
+            0.66,
+            0.28,
+            0.18
+          ],
           "tintStrength": 0.58,
           "roughBias": 0.08
         },
@@ -664,8 +749,12 @@
           "textureId": "grey_roof_tiles_02",
           "scale": 0.66,
           "sat": 0.44,
-          "val": 0.50,
-          "tintRgb": [0.70, 0.75, 0.80],
+          "val": 0.5,
+          "tintRgb": [
+            0.7,
+            0.75,
+            0.8
+          ],
           "tintStrength": 0.46,
           "roughBias": 0.14,
           "mossStrength": 0.22
@@ -675,10 +764,14 @@
           "scale": 0.66,
           "sat": 0.42,
           "val": 0.36,
-          "tintRgb": [0.62, 0.67, 0.72],
+          "tintRgb": [
+            0.62,
+            0.67,
+            0.72
+          ],
           "tintStrength": 0.48,
           "roughBias": 0.16,
-          "mossStrength": 0.30
+          "mossStrength": 0.3
         }
       }
     },
@@ -689,9 +782,13 @@
         "wall": {
           "textureId": "mossy_stone_wall",
           "scale": 0.54,
-          "sat": 0.40,
+          "sat": 0.4,
           "val": 0.62,
-          "tintRgb": [0.75, 0.77, 0.79],
+          "tintRgb": [
+            0.75,
+            0.77,
+            0.79
+          ],
           "tintStrength": 0.42,
           "roughBias": 0.12,
           "mossStrength": 0.14,
@@ -699,13 +796,17 @@
         },
         "plinth": {
           "textureId": "stone_tiles_02",
-          "scale": 0.40,
+          "scale": 0.4,
           "sat": 0.34,
           "val": 0.78,
-          "tintRgb": [0.83, 0.84, 0.83],
+          "tintRgb": [
+            0.83,
+            0.84,
+            0.83
+          ],
           "tintStrength": 0.34,
           "roughBias": 0.08,
-          "mossStrength": 0.10,
+          "mossStrength": 0.1,
           "dampHeight": 0.26
         },
         "stoneTrim": {
@@ -713,26 +814,38 @@
           "scale": 0.44,
           "sat": 0.36,
           "val": 0.82,
-          "tintRgb": [0.85, 0.84, 0.80],
-          "tintStrength": 0.30,
+          "tintRgb": [
+            0.85,
+            0.84,
+            0.8
+          ],
+          "tintStrength": 0.3,
           "roughBias": 0.08,
           "mossStrength": 0.12
         },
         "wood": {
           "textureId": "old_wooden_floor_01",
           "scale": 0.78,
-          "sat": 0.70,
+          "sat": 0.7,
           "val": 0.36,
-          "tintRgb": [0.56, 0.32, 0.21],
+          "tintRgb": [
+            0.56,
+            0.32,
+            0.21
+          ],
           "tintStrength": 0.56,
-          "roughBias": 0.10
+          "roughBias": 0.1
         },
         "woodAccent": {
           "textureId": "old_wooden_floor_01",
           "scale": 0.88,
           "sat": 0.78,
           "val": 0.38,
-          "tintRgb": [0.74, 0.24, 0.16],
+          "tintRgb": [
+            0.74,
+            0.24,
+            0.16
+          ],
           "tintStrength": 0.66,
           "roughBias": 0.06
         },
@@ -741,7 +854,11 @@
           "scale": 0.64,
           "sat": 0.45,
           "val": 0.46,
-          "tintRgb": [0.66, 0.73, 0.80],
+          "tintRgb": [
+            0.66,
+            0.73,
+            0.8
+          ],
           "tintStrength": 0.48,
           "roughBias": 0.12,
           "mossStrength": 0.18
@@ -751,8 +868,12 @@
           "scale": 0.64,
           "sat": 0.42,
           "val": 0.33,
-          "tintRgb": [0.58, 0.64, 0.71],
-          "tintStrength": 0.50,
+          "tintRgb": [
+            0.58,
+            0.64,
+            0.71
+          ],
+          "tintStrength": 0.5,
           "roughBias": 0.15,
           "mossStrength": 0.24
         }
@@ -764,13 +885,17 @@
       "pbrBindings": {
         "wall": {
           "textureId": "mossy_stone_wall",
-          "scale": 0.60,
+          "scale": 0.6,
           "sat": 0.28,
           "val": 0.44,
-          "tintRgb": [0.62, 0.60, 0.58],
+          "tintRgb": [
+            0.62,
+            0.6,
+            0.58
+          ],
           "tintStrength": 0.48,
           "roughBias": 0.18,
-          "mossStrength": 0.10,
+          "mossStrength": 0.1,
           "dampHeight": 0.76
         },
         "plinth": {
@@ -778,29 +903,41 @@
           "scale": 0.44,
           "sat": 0.26,
           "val": 0.58,
-          "tintRgb": [0.68, 0.68, 0.66],
+          "tintRgb": [
+            0.68,
+            0.68,
+            0.66
+          ],
           "tintStrength": 0.42,
           "roughBias": 0.16,
           "mossStrength": 0.08,
-          "dampHeight": 0.30
+          "dampHeight": 0.3
         },
         "stoneTrim": {
           "textureId": "mossy_cobblestone",
           "scale": 0.48,
-          "sat": 0.30,
+          "sat": 0.3,
           "val": 0.62,
-          "tintRgb": [0.72, 0.70, 0.66],
+          "tintRgb": [
+            0.72,
+            0.7,
+            0.66
+          ],
           "tintStrength": 0.38,
           "roughBias": 0.15,
-          "mossStrength": 0.10,
+          "mossStrength": 0.1,
           "dampHeight": 0.28
         },
         "wood": {
           "textureId": "old_wooden_floor_01",
           "scale": 0.86,
           "sat": 0.52,
-          "val": 0.30,
-          "tintRgb": [0.48, 0.34, 0.24],
+          "val": 0.3,
+          "tintRgb": [
+            0.48,
+            0.34,
+            0.24
+          ],
           "tintStrength": 0.58,
           "roughBias": 0.18
         },
@@ -809,29 +946,41 @@
           "scale": 0.94,
           "sat": 0.44,
           "val": 0.24,
-          "tintRgb": [0.40, 0.26, 0.18],
-          "tintStrength": 0.60,
-          "roughBias": 0.20
+          "tintRgb": [
+            0.4,
+            0.26,
+            0.18
+          ],
+          "tintStrength": 0.6,
+          "roughBias": 0.2
         },
         "roofTile": {
           "textureId": "grey_roof_tiles_02",
           "scale": 0.68,
           "sat": 0.32,
-          "val": 0.40,
-          "tintRgb": [0.62, 0.65, 0.68],
-          "tintStrength": 0.50,
+          "val": 0.4,
+          "tintRgb": [
+            0.62,
+            0.65,
+            0.68
+          ],
+          "tintStrength": 0.5,
           "roughBias": 0.18,
           "mossStrength": 0.16
         },
         "roofTileDark": {
           "textureId": "grey_roof_tiles_02",
           "scale": 0.68,
-          "sat": 0.30,
+          "sat": 0.3,
           "val": 0.28,
-          "tintRgb": [0.54, 0.57, 0.60],
+          "tintRgb": [
+            0.54,
+            0.57,
+            0.6
+          ],
           "tintStrength": 0.54,
-          "roughBias": 0.20,
-          "mossStrength": 0.20
+          "roughBias": 0.2,
+          "mossStrength": 0.2
         }
       }
     },
@@ -843,19 +992,27 @@
           "textureId": "mossy_stone_wall",
           "scale": 0.52,
           "sat": 0.34,
-          "val": 0.60,
-          "tintRgb": [0.74, 0.78, 0.82],
+          "val": 0.6,
+          "tintRgb": [
+            0.74,
+            0.78,
+            0.82
+          ],
           "tintStrength": 0.46,
-          "roughBias": 0.10,
+          "roughBias": 0.1,
           "mossStrength": 0.08,
           "dampHeight": 0.68
         },
         "plinth": {
           "textureId": "stone_tiles_02",
           "scale": 0.38,
-          "sat": 0.30,
+          "sat": 0.3,
           "val": 0.78,
-          "tintRgb": [0.80, 0.84, 0.86],
+          "tintRgb": [
+            0.8,
+            0.84,
+            0.86
+          ],
           "tintStrength": 0.38,
           "roughBias": 0.08,
           "mossStrength": 0.06,
@@ -866,7 +1023,11 @@
           "scale": 0.42,
           "sat": 0.32,
           "val": 0.82,
-          "tintRgb": [0.82, 0.85, 0.84],
+          "tintRgb": [
+            0.82,
+            0.85,
+            0.84
+          ],
           "tintStrength": 0.34,
           "roughBias": 0.08,
           "mossStrength": 0.08,
@@ -875,18 +1036,26 @@
         "wood": {
           "textureId": "old_wooden_floor_01",
           "scale": 0.78,
-          "sat": 0.60,
+          "sat": 0.6,
           "val": 0.34,
-          "tintRgb": [0.46, 0.28, 0.20],
+          "tintRgb": [
+            0.46,
+            0.28,
+            0.2
+          ],
           "tintStrength": 0.56,
-          "roughBias": 0.10
+          "roughBias": 0.1
         },
         "woodAccent": {
           "textureId": "old_wooden_floor_01",
           "scale": 0.86,
           "sat": 0.76,
           "val": 0.36,
-          "tintRgb": [0.68, 0.20, 0.14],
+          "tintRgb": [
+            0.68,
+            0.2,
+            0.14
+          ],
           "tintStrength": 0.66,
           "roughBias": 0.06
         },
@@ -895,20 +1064,133 @@
           "scale": 0.64,
           "sat": 0.42,
           "val": 0.44,
-          "tintRgb": [0.64, 0.71, 0.79],
-          "tintStrength": 0.50,
+          "tintRgb": [
+            0.64,
+            0.71,
+            0.79
+          ],
+          "tintStrength": 0.5,
           "roughBias": 0.12,
           "mossStrength": 0.12
         },
         "roofTileDark": {
           "textureId": "grey_roof_tiles_02",
           "scale": 0.64,
-          "sat": 0.40,
+          "sat": 0.4,
           "val": 0.32,
-          "tintRgb": [0.56, 0.62, 0.70],
+          "tintRgb": [
+            0.56,
+            0.62,
+            0.7
+          ],
           "tintStrength": 0.52,
           "roughBias": 0.14,
           "mossStrength": 0.16
+        }
+      }
+    },
+    "white_plaster_jianan": {
+      "name": "临川明快粉墙黛瓦",
+      "description": "原型主城白灰院墙与明亮黛瓦材质盘",
+      "pbrBindings": {
+        "wall": {
+          "textureId": "mossy_stone_wall",
+          "scale": 0.58,
+          "sat": 0.37,
+          "val": 0.78,
+          "tintRgb": [
+            0.92,
+            0.9,
+            0.84
+          ],
+          "tintStrength": 0.72,
+          "roughBias": 0.12,
+          "mossStrength": 0.08,
+          "dampHeight": 0.85
+        },
+        "plinth": {
+          "textureId": "stone_tiles_02",
+          "scale": 0.44,
+          "sat": 0.31,
+          "val": 0.86,
+          "tintRgb": [
+            0.8,
+            0.83,
+            0.84
+          ],
+          "tintStrength": 0.38,
+          "roughBias": 0.12,
+          "mossStrength": 0.16,
+          "dampHeight": 0.32
+        },
+        "stoneTrim": {
+          "textureId": "mossy_cobblestone",
+          "scale": 0.46,
+          "sat": 0.33,
+          "val": 0.9,
+          "tintRgb": [
+            0.82,
+            0.83,
+            0.8
+          ],
+          "tintStrength": 0.34,
+          "roughBias": 0.1,
+          "mossStrength": 0.18,
+          "dampHeight": 0.28
+        },
+        "wood": {
+          "textureId": "old_wooden_floor_01",
+          "scale": 0.84,
+          "sat": 0.57,
+          "val": 0.56,
+          "tintRgb": [
+            0.55,
+            0.3,
+            0.16
+          ],
+          "tintStrength": 0.62,
+          "roughBias": 0.15
+        },
+        "woodAccent": {
+          "textureId": "bark_willow_02",
+          "scale": 0.92,
+          "sat": 0.51,
+          "val": 0.48,
+          "tintRgb": [
+            0.62,
+            0.16,
+            0.08
+          ],
+          "tintStrength": 0.68,
+          "roughBias": 0.16
+        },
+        "roofTile": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.68,
+          "sat": 0.37,
+          "val": 0.64,
+          "tintRgb": [
+            0.34,
+            0.38,
+            0.42
+          ],
+          "tintStrength": 0.46,
+          "roughBias": 0.14,
+          "mossStrength": 0.28
+        },
+        "roofTileDark": {
+          "textureId": "grey_roof_tiles_02",
+          "scale": 0.68,
+          "sat": 0.35000000000000003,
+          "val": 0.5,
+          "tintRgb": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "tintStrength": 0.48,
+          "roughBias": 0.18,
+          "mossStrength": 0.36
         }
       }
     }

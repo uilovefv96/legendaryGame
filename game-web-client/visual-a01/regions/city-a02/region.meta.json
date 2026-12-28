@@ -2,11 +2,11 @@
   "schema": "legendary.region.meta.v1",
   "contractSchema": "legendary.world.contract.v1",
   "regionId": "city_a02_east_street",
-  "revision": "r2",
-  "name": "A02 · 东门主街",
+  "revision": "v2-master-city",
+  "name": "A02 · 城中心湖湾与曲拱廊桥",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T16:58:12.899863Z",
-  "seed": 20261202,
+  "generatedAt": "2026-12-28T05:26:01.435802Z",
+  "seed": 20261228,
   "withMannequin": false,
   "worldOriginM": [
     0.0,
@@ -111,23 +111,21 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 309160,
-        "sha256": "f3285fb356db814b5b029d1c18b9cf1edae940ecf860565f1bd13fdeded781ac"
+        "bytes": 214060,
+        "sha256": "81bb4b947084b8a7b791e842d2e083e12eeb851abbd279de2b805dcdd7cc5fb5"
       },
       "height": {
         "path": "height.png",
-        "bytes": 353194,
-        "sha256": "f33bd4092553f209695db4a9bbd83aa573b24be703a26fc7cb87d14b8f0a869f"
+        "bytes": 78679,
+        "sha256": "fbefd46f2971b97bdfb5d61eb92927d71b6617afc7398ec200ac357b71650fd9"
       },
       "light": {
         "path": "light.png",
-        "bytes": 270937,
-        "sha256": "bbe3a09817d9d0187376e954fef39173f7f2384665b786ec0d05ab0001705b4f"
+        "bytes": 94063,
+        "sha256": "dcef4070a3b3d71dfe3328f38e425bf96d0df0717f323bca90ca8316385473ed"
       }
     },
-    "webpQuality": 88,
-    "snowScene": "snow_scene.webp",
-    "snowMask": "snow_mask.png"
+    "webpQuality": 90
   },
   "chunks": [
     {
@@ -139,17 +137,12 @@
       "scene": "chunks/c0_r2_scene.webp",
       "height": "chunks/c0_r2_height.png",
       "light": "chunks/c0_r2_light.png",
-      "sceneBytes": 158296,
+      "sceneBytes": 123422,
       "sha256": {
-        "scene": "ed0bec2ff66751fb9e3366565fbceb7403723807aead0518792517fbac24818f",
-        "height": "b51a530a34dc8b933ee8efed6dfa8baa178c30621c81fb8f518def89430a15e6",
-        "light": "423292b0c0d60784dcb558304a412313f677a1d26f7a826e2a46e6acd5bff5d9",
-        "snowScene": "5f5c48c944584e48583f3af80561888470bb6368cf62d06a52fb86b516e27b6c",
-        "snowMask": "389145f43fe8d1306ab26721a3f4cf3fc749e4014de0ec21537f51dd91c1c16b"
-      },
-      "snowScene": "chunks/c0_r2_snow_scene.webp",
-      "snowMask": "chunks/c0_r2_snow_mask.png",
-      "snowSceneBytes": 136886
+        "scene": "6795d8c887d77460b2446d024daf154a86ef1a8853319e29d6c1ff9b8821ed21",
+        "height": "5c4fed47ee7b5b52cd885e30ae6f8647197b29f86958fa734901e1180d263c6f",
+        "light": "968c40f8756b750f84fc5a4a09223247cd4cda072a726bd0704c0ee14a3fb423"
+      }
     },
     {
       "col": 1,
@@ -160,53 +153,48 @@
       "scene": "chunks/c1_r2_scene.webp",
       "height": "chunks/c1_r2_height.png",
       "light": "chunks/c1_r2_light.png",
-      "sceneBytes": 151532,
+      "sceneBytes": 90184,
       "sha256": {
-        "scene": "d056aed1dcd7732ca3989f41ac09a9d09e53003c06de52b90e588c0891341d91",
-        "height": "afd8378b5cb9db18d5051bcda29786d0f92d03f7bcdaf68dbc66bb07c93a348c",
-        "light": "48bb78ac14f484c9ab83abf8ffd451dc8bc3ea5992b34d6995d0946ebb6fefd1",
-        "snowScene": "cd23900895a31119c6d2db1901115a109c6e8e3a47467913c34c5fd77174c9b3",
-        "snowMask": "d3255468165af28d0b535378d84c7dad074857ab69a5abc88e161b9b9dac8642"
-      },
-      "snowScene": "chunks/c1_r2_snow_scene.webp",
-      "snowMask": "chunks/c1_r2_snow_mask.png",
-      "snowSceneBytes": 125858
+        "scene": "a3c43eae4f4e112fb3b90ea5bed3f98338d3828f053a96fc93f9ef6fad51ef4f",
+        "height": "843c793724bf2a94629648145a1fb85745d79c14b5c221e09e9720af4de1d5c5",
+        "light": "cd1cfb77563e8ff758282892eacb794ff568223451e0955e78c22e6939056427"
+      }
     }
   ],
   "buildings": [
     {
-      "instanceId": "bldg_a02_minju_4bay",
+      "instanceId": "河东白墙院",
       "recipe": "minju_courtyard",
       "pos": [
-        -8.4,
-        -1.6,
+        -7.0,
+        -10.0,
         0.0
       ],
       "rotDeg": 0.0,
       "totalHeightM": 5.14,
       "eaveBounds": {
-        "minX": -13.98,
-        "maxX": -2.82,
-        "minY": -4.42,
-        "maxY": 1.22,
+        "minX": -11.48,
+        "maxX": -2.52,
+        "minY": -12.82,
+        "maxY": -7.18,
         "minZ": 0.0,
         "maxZ": 5.14,
         "corners": [
           [
-            -13.98,
-            -4.42
+            -11.48,
+            -12.82
           ],
           [
-            -2.82,
-            -4.42
+            -2.52,
+            -12.82
           ],
           [
-            -2.82,
-            1.22
+            -2.52,
+            -7.18
           ],
           [
-            -13.98,
-            1.22
+            -11.48,
+            -7.18
           ]
         ]
       },
@@ -222,88 +210,85 @@
       ]
     },
     {
-      "instanceId": "bldg_a02_zahuopu",
-      "recipe": "zahuopu_shop",
+      "instanceId": "河畔院落",
+      "recipe": "minju_courtyard",
       "pos": [
-        -0.6,
-        4.4,
+        -8.0,
+        15.0,
         0.0
       ],
-      "rotDeg": 0.0,
-      "totalHeightM": 5.34,
+      "rotDeg": 90.0,
+      "totalHeightM": 5.14,
       "eaveBounds": {
-        "minX": -5.27,
-        "maxX": 4.07,
-        "minY": 1.44,
-        "maxY": 7.36,
+        "minX": -10.82,
+        "maxX": -5.18,
+        "minY": 10.52,
+        "maxY": 19.48,
         "minZ": 0.0,
-        "maxZ": 5.34,
+        "maxZ": 5.14,
         "corners": [
           [
-            -5.27,
-            1.44
+            -5.18,
+            10.52
           ],
           [
-            4.07,
-            1.44
+            -5.18,
+            19.48
           ],
           [
-            4.07,
-            7.36
+            -10.82,
+            19.48
           ],
           [
-            -5.27,
-            7.36
+            -10.82,
+            10.52
           ]
         ]
       },
       "partsUsed": [
         "door_double",
-        "frame_timber_shop_porch",
+        "frame_timber_courtyard",
         "lantern_silk_warm",
         "lattice_window",
         "plinth_bluestone_std",
         "prop_ceramic_jar",
-        "prop_wood_crate",
         "roof_yingshan_tiles",
-        "shop_counter_open",
-        "sign_banner_herb",
-        "sign_plaque_horizontal"
+        "wall_brick"
       ]
     },
     {
-      "instanceId": "bldg_a02_chaguan",
+      "instanceId": "桥头茶肆",
       "recipe": "chaguan_shop",
       "pos": [
-        8.6,
-        5.6,
+        11.0,
+        -10.0,
         0.0
       ],
-      "rotDeg": 0.0,
+      "rotDeg": 180.0,
       "totalHeightM": 5.51,
       "eaveBounds": {
-        "minX": 3.66,
-        "maxX": 13.54,
-        "minY": 2.48,
-        "maxY": 8.72,
+        "minX": 6.06,
+        "maxX": 15.94,
+        "minY": -13.12,
+        "maxY": -6.88,
         "minZ": 0.0,
         "maxZ": 5.51,
         "corners": [
           [
-            3.66,
-            2.48
+            15.94,
+            -6.88
           ],
           [
-            13.54,
-            2.48
+            6.06,
+            -6.88
           ],
           [
-            13.54,
-            8.72
+            6.06,
+            -13.12
           ],
           [
-            3.66,
-            8.72
+            15.94,
+            -13.12
           ]
         ]
       },
@@ -318,494 +303,100 @@
         "sign_banner_tea",
         "sign_plaque_horizontal"
       ]
-    },
-    {
-      "instanceId": "bldg_a02_nw_hall",
-      "recipe": "minju_courtyard",
-      "pos": [
-        -13.6,
-        5.6,
-        0.0
-      ],
-      "rotDeg": 90.0,
-      "totalHeightM": 5.14,
-      "eaveBounds": {
-        "minX": -16.32,
-        "maxX": -10.88,
-        "minY": 1.12,
-        "maxY": 10.08,
-        "minZ": 0.0,
-        "maxZ": 5.14,
-        "corners": [
-          [
-            -10.88,
-            1.12
-          ],
-          [
-            -10.88,
-            10.08
-          ],
-          [
-            -16.32,
-            10.08
-          ],
-          [
-            -16.32,
-            1.12
-          ]
-        ]
-      },
-      "partsUsed": [
-        "door_double",
-        "frame_timber_courtyard",
-        "lantern_silk_warm",
-        "lattice_window",
-        "plinth_bluestone_std",
-        "prop_ceramic_jar",
-        "roof_yingshan_tiles",
-        "wall_brick"
-      ]
-    },
-    {
-      "instanceId": "bldg_a02_ne_pavilion",
-      "recipe": "kezhan_inn",
-      "pos": [
-        3.2,
-        12.2,
-        0.0
-      ],
-      "rotDeg": 0.0,
-      "totalHeightM": 8.17,
-      "eaveBounds": {
-        "minX": -1.73,
-        "maxX": 8.13,
-        "minY": 9.08,
-        "maxY": 15.32,
-        "minZ": 0.0,
-        "maxZ": 8.17,
-        "corners": [
-          [
-            -1.73,
-            9.08
-          ],
-          [
-            8.13,
-            9.08
-          ],
-          [
-            8.13,
-            15.32
-          ],
-          [
-            -1.73,
-            15.32
-          ]
-        ]
-      },
-      "partsUsed": [
-        "frame_timber_inn_grand",
-        "inn_grand_door",
-        "lantern_silk_red",
-        "lantern_silk_warm",
-        "lattice_window",
-        "plinth_bluestone_high",
-        "prop_ceramic_jar",
-        "prop_wood_crate",
-        "roof_xieshan_double_eave",
-        "sign_banner_wine",
-        "sign_plaque_horizontal",
-        "upper_corridor_gallery"
-      ]
-    },
-    {
-      "instanceId": "bldg_a02_south_shop_w",
-      "recipe": "minju_courtyard",
-      "pos": [
-        -5.2,
-        -13.0,
-        0.0
-      ],
-      "rotDeg": 180.0,
-      "totalHeightM": 5.14,
-      "eaveBounds": {
-        "minX": -9.68,
-        "maxX": -0.72,
-        "minY": -15.72,
-        "maxY": -10.28,
-        "minZ": 0.0,
-        "maxZ": 5.14,
-        "corners": [
-          [
-            -0.72,
-            -10.28
-          ],
-          [
-            -9.68,
-            -10.28
-          ],
-          [
-            -9.68,
-            -15.72
-          ],
-          [
-            -0.72,
-            -15.72
-          ]
-        ]
-      },
-      "partsUsed": [
-        "door_double",
-        "frame_timber_courtyard",
-        "lantern_silk_warm",
-        "lattice_window",
-        "plinth_bluestone_std",
-        "prop_ceramic_jar",
-        "roof_yingshan_tiles"
-      ]
-    },
-    {
-      "instanceId": "bldg_a02_south_corner",
-      "recipe": "minju_courtyard",
-      "pos": [
-        4.8,
-        -12.6,
-        0.0
-      ],
-      "rotDeg": 180.0,
-      "totalHeightM": 5.14,
-      "eaveBounds": {
-        "minX": 0.32,
-        "maxX": 9.28,
-        "minY": -15.32,
-        "maxY": -9.88,
-        "minZ": 0.0,
-        "maxZ": 5.14,
-        "corners": [
-          [
-            9.28,
-            -9.88
-          ],
-          [
-            0.32,
-            -9.88
-          ],
-          [
-            0.32,
-            -15.32
-          ],
-          [
-            9.28,
-            -15.32
-          ]
-        ]
-      },
-      "partsUsed": [
-        "door_double",
-        "frame_timber_courtyard",
-        "lantern_silk_warm",
-        "lattice_window",
-        "plinth_bluestone_std",
-        "prop_ceramic_jar",
-        "roof_yingshan_tiles",
-        "wall_brick"
-      ]
-    },
-    {
-      "instanceId": "bldg_a02_south_inn_e",
-      "recipe": "kezhan_inn",
-      "pos": [
-        13.2,
-        -5.8,
-        0.0
-      ],
-      "rotDeg": 270.0,
-      "totalHeightM": 8.32,
-      "eaveBounds": {
-        "minX": 10.08,
-        "maxX": 16.32,
-        "minY": -10.58,
-        "maxY": -1.02,
-        "minZ": 0.0,
-        "maxZ": 8.32,
-        "corners": [
-          [
-            10.08,
-            -1.02
-          ],
-          [
-            10.08,
-            -10.58
-          ],
-          [
-            16.32,
-            -10.58
-          ],
-          [
-            16.32,
-            -1.02
-          ]
-        ]
-      },
-      "partsUsed": [
-        "frame_timber_inn_grand",
-        "inn_grand_door",
-        "lantern_silk_red",
-        "lantern_silk_warm",
-        "lattice_window",
-        "plinth_bluestone_high",
-        "prop_ceramic_jar",
-        "prop_wood_crate",
-        "roof_xieshan_double_eave",
-        "sign_banner_wine",
-        "sign_plaque_horizontal",
-        "upper_corridor_gallery"
-      ]
     }
   ],
   "features": [
     {
-      "instanceId": "feat_a02_stall_cloth",
-      "kind": "market_stall",
-      "name": "东街布匹摊位",
+      "instanceId": "feat_0_roadside_pavilion",
+      "kind": "lakeheart_pavilion",
+      "name": "六角湖心重檐亭",
       "pos": [
-        -0.8,
-        -7.2,
+        -8.0,
+        14.0,
         0.0
       ],
       "rotDeg": 0.0,
       "params": {
-        "widthM": 3.2,
-        "depthM": 1.8,
-        "heightM": 2.7,
-        "variant": "cloth",
-        "withLantern": true
+        "widthM": 5.2,
+        "depthM": 5.2,
+        "eaveHeightM": 3.0,
+        "ridgeRiseM": 1.7,
+        "withBanner": false,
+        "withLanterns": true
       },
-      "totalHeightM": 2.94,
+      "totalHeightM": 5.15,
       "eaveBounds": {
-        "minX": -2.68,
-        "maxX": 1.08,
-        "minY": -8.52,
-        "maxY": -5.88,
-        "minZ": 0.0,
-        "maxZ": 2.94,
+        "minX": -11.45,
+        "maxX": -4.55,
+        "minY": 10.55,
+        "maxY": 17.45,
         "corners": [
           [
-            -2.68,
-            -8.52
+            -11.45,
+            10.55
           ],
           [
-            1.08,
-            -8.52
+            -4.55,
+            10.55
           ],
           [
-            1.08,
-            -5.88
+            -4.55,
+            17.45
           ],
           [
-            -2.68,
-            -5.88
+            -11.45,
+            17.45
           ]
         ]
       },
       "partsUsed": [
-        "feature:market_stall",
-        "lantern_silk_warm",
-        "market_variant:cloth"
+        "feature:roadside_pavilion",
+        "pavilion_timber_frame",
+        "roof_xuanshan_tiles"
       ]
     },
     {
-      "instanceId": "feat_a02_stall_goods",
-      "kind": "market_stall",
-      "name": "东街日用杂货摊",
-      "pos": [
-        6.4,
-        -2.6,
-        0.0
-      ],
-      "rotDeg": 0.0,
-      "params": {
-        "widthM": 3.2,
-        "depthM": 1.8,
-        "heightM": 2.7,
-        "variant": "goods",
-        "withLantern": true
-      },
-      "totalHeightM": 2.94,
-      "eaveBounds": {
-        "minX": 4.52,
-        "maxX": 8.28,
-        "minY": -3.92,
-        "maxY": -1.28,
-        "minZ": 0.0,
-        "maxZ": 2.94,
-        "corners": [
-          [
-            4.52,
-            -3.92
-          ],
-          [
-            8.28,
-            -3.92
-          ],
-          [
-            8.28,
-            -1.28
-          ],
-          [
-            4.52,
-            -1.28
-          ]
-        ]
-      },
-      "partsUsed": [
-        "feature:market_stall",
-        "lantern_silk_warm",
-        "market_variant:goods"
-      ]
-    },
-    {
-      "instanceId": "feat_a02_wall_west",
-      "kind": "courtyard_wall",
-      "name": "东街西端朱红坊墙",
-      "pos": [
-        -14.2,
-        -9.2,
-        0.0
-      ],
-      "rotDeg": 90.0,
-      "params": {
-        "lengthM": 7.4,
-        "thicknessM": 0.56,
-        "heightM": 2.85,
-        "gateWidthM": 0.0,
-        "style": "vermilion_mansion",
-        "withEndPiers": true
-      },
-      "totalHeightM": 3.8,
-      "eaveBounds": {
-        "minX": -15.195,
-        "maxX": -13.205,
-        "minY": -13.18,
-        "maxY": -5.22,
-        "minZ": 0.0,
-        "maxZ": 3.8,
-        "corners": [
-          [
-            -13.205,
-            -13.18
-          ],
-          [
-            -13.205,
-            -5.22
-          ],
-          [
-            -15.195,
-            -5.22
-          ],
-          [
-            -15.195,
-            -13.18
-          ]
-        ]
-      },
-      "partsUsed": [
-        "feature:courtyard_wall",
-        "feature_prop:mansion_corner_piers",
-        "wall_style:vermilion_mansion"
-      ]
-    },
-    {
-      "instanceId": "feat_a02_tree_east",
+      "instanceId": "feat_2_ancient_tree",
       "kind": "ancient_tree",
-      "name": "清风茶肆旁古槐",
+      "name": "ancient_tree",
       "pos": [
-        14.2,
-        1.8,
-        0.0
-      ],
-      "rotDeg": 0.0,
-      "params": {
-        "heightM": 7.4,
-        "canopyRadiusM": 3.5,
-        "trunkRadiusM": 0.42,
-        "leanDeg": 210.0,
-        "leanM": 0.9,
-        "seed": 202621
-      },
-      "totalHeightM": 7.4,
-      "eaveBounds": {
-        "minX": 9.45,
-        "maxX": 18.95,
-        "minY": -2.95,
-        "maxY": 6.55,
-        "minZ": 0.0,
-        "maxZ": 7.4,
-        "corners": [
-          [
-            9.45,
-            -2.95
-          ],
-          [
-            18.95,
-            -2.95
-          ],
-          [
-            18.95,
-            6.55
-          ],
-          [
-            9.45,
-            6.55
-          ]
-        ]
-      },
-      "partsUsed": [
-        "feature:ancient_tree",
-        "foliage:ancient_sophora_canopy"
-      ]
-    },
-    {
-      "instanceId": "feat_a02_tree_west",
-      "kind": "ancient_tree",
-      "name": "东街西口探枝老槐",
-      "pos": [
-        -12.0,
-        -14.2,
+        -13.0,
+        11.0,
         0.0
       ],
       "rotDeg": 0.0,
       "params": {
         "heightM": 7.2,
-        "canopyRadiusM": 3.3,
+        "canopyRadiusM": 3.0,
         "trunkRadiusM": 0.38,
-        "leanDeg": 45.0,
-        "leanM": 0.85,
-        "seed": 202622
+        "leanDeg": -150,
+        "leanM": 0.7,
+        "seed": 802
       },
       "totalHeightM": 7.2,
       "eaveBounds": {
-        "minX": -16.5,
-        "maxX": -7.5,
-        "minY": -18.7,
-        "maxY": -9.7,
+        "minX": -17.05,
+        "maxX": -8.95,
+        "minY": 6.95,
+        "maxY": 15.05,
         "minZ": 0.0,
         "maxZ": 7.2,
         "corners": [
           [
-            -16.5,
-            -18.7
+            -17.05,
+            6.95
           ],
           [
-            -7.5,
-            -18.7
+            -8.95,
+            6.95
           ],
           [
-            -7.5,
-            -9.7
+            -8.95,
+            15.05
           ],
           [
-            -16.5,
-            -9.7
+            -17.05,
+            15.05
           ]
         ]
       },
@@ -817,953 +408,376 @@
   ],
   "blocks": [
     {
-      "id": "bldg_a02_minju_4bay:body",
-      "label": "东街四间青砖民居",
+      "id": "河东白墙院:body",
+      "label": "江南青砖民居",
       "layer": 0,
       "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_minju_4bay",
+      "sourceInstanceId": "河东白墙院",
       "points": [
         [
-          -13.62,
-          -3.92
+          -11.12,
+          -12.32
         ],
         [
-          -3.18,
-          -3.92
+          -2.88,
+          -12.32
         ],
         [
-          -3.18,
-          0.72
+          -2.88,
+          -7.68
         ],
         [
-          -13.62,
-          0.72
+          -11.12,
+          -7.68
         ]
       ]
     },
     {
-      "id": "bldg_a02_zahuopu:body",
-      "label": "西市杂货铺",
+      "id": "河畔院落:body",
+      "label": "江南青砖民居",
       "layer": 0,
       "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_zahuopu",
+      "sourceInstanceId": "河畔院落",
       "points": [
         [
-          -4.87,
-          1.98
+          -5.68,
+          10.88
         ],
         [
-          3.67,
-          1.98
+          -5.68,
+          19.12
         ],
         [
-          3.67,
-          6.82
+          -10.32,
+          19.12
         ],
         [
-          -4.87,
-          6.82
+          -10.32,
+          10.88
         ]
       ]
     },
     {
-      "id": "bldg_a02_chaguan:body",
+      "id": "桥头茶肆:body",
       "label": "东门茶肆",
       "layer": 0,
       "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_chaguan",
+      "sourceInstanceId": "桥头茶肆",
       "points": [
         [
-          4.18,
-          3.08
+          15.42,
+          -7.48
         ],
         [
-          13.02,
-          3.08
+          6.58,
+          -7.48
         ],
         [
-          13.02,
-          8.12
+          6.58,
+          -12.52
         ],
         [
-          4.18,
-          8.12
+          15.42,
+          -12.52
         ]
       ]
     },
     {
-      "id": "bldg_a02_nw_hall:body",
-      "label": "东街北巷口青砖厢房",
+      "id": "feat_0_roadside_pavilion:pavilion_body",
+      "label": "六角湖心重檐亭",
       "layer": 0,
       "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_nw_hall",
+      "sourceInstanceId": "feat_0_roadside_pavilion",
       "points": [
         [
-          -11.38,
-          1.48
+          -10.78,
+          11.22
         ],
         [
-          -11.38,
-          9.72
+          -5.22,
+          11.22
         ],
         [
-          -15.82,
-          9.72
+          -5.22,
+          16.78
         ],
         [
-          -15.82,
-          1.48
+          -10.78,
+          16.78
         ]
       ]
     },
     {
-      "id": "bldg_a02_ne_pavilion:body",
-      "label": "东街后院重檐商楼",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_ne_pavilion",
-      "points": [
-        [
-          -1.11,
-          9.74
-        ],
-        [
-          7.51,
-          9.74
-        ],
-        [
-          7.51,
-          14.66
-        ],
-        [
-          -1.11,
-          14.66
-        ]
-      ]
-    },
-    {
-      "id": "bldg_a02_south_shop_w:body",
-      "label": "东街南排临街民居",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_south_shop_w",
-      "points": [
-        [
-          -1.08,
-          -10.78
-        ],
-        [
-          -9.32,
-          -10.78
-        ],
-        [
-          -9.32,
-          -15.22
-        ],
-        [
-          -1.08,
-          -15.22
-        ]
-      ]
-    },
-    {
-      "id": "bldg_a02_south_corner:body",
-      "label": "东街南排商号偏楼",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_south_corner",
-      "points": [
-        [
-          8.92,
-          -10.38
-        ],
-        [
-          0.68,
-          -10.38
-        ],
-        [
-          0.68,
-          -14.82
-        ],
-        [
-          8.92,
-          -14.82
-        ]
-      ]
-    },
-    {
-      "id": "bldg_a02_south_inn_e:body",
-      "label": "东街望街飞檐酒阁",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "bldg_a02_south_inn_e",
-      "points": [
-        [
-          10.74,
-          -1.64
-        ],
-        [
-          10.74,
-          -9.96
-        ],
-        [
-          15.66,
-          -9.96
-        ],
-        [
-          15.66,
-          -1.64
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_stall_cloth:stall",
-      "label": "市集摊位(cloth)",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_stall_cloth",
-      "points": [
-        [
-          -2.4,
-          -8.1
-        ],
-        [
-          0.8,
-          -8.1
-        ],
-        [
-          0.8,
-          -6.3
-        ],
-        [
-          -2.4,
-          -6.3
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_stall_goods:stall",
-      "label": "市集摊位(goods)",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_stall_goods",
-      "points": [
-        [
-          4.8,
-          -3.5
-        ],
-        [
-          8.0,
-          -3.5
-        ],
-        [
-          8.0,
-          -1.7
-        ],
-        [
-          4.8,
-          -1.7
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_wall_west:pier_left",
-      "label": "院墙左石砌角台",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_wall_west",
-      "points": [
-        [
-          -13.425,
-          -12.9
-        ],
-        [
-          -13.425,
-          -11.25
-        ],
-        [
-          -14.975,
-          -11.25
-        ],
-        [
-          -14.975,
-          -12.9
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_wall_west:wall",
-      "label": "朱红黛瓦院墙",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_wall_west",
-      "points": [
-        [
-          -13.86,
-          -11.25
-        ],
-        [
-          -13.86,
-          -7.15
-        ],
-        [
-          -14.54,
-          -7.15
-        ],
-        [
-          -14.54,
-          -11.25
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_wall_west:pier_right",
-      "label": "院墙右石砌角台",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_wall_west",
-      "points": [
-        [
-          -13.425,
-          -7.15
-        ],
-        [
-          -13.425,
-          -5.5
-        ],
-        [
-          -14.975,
-          -5.5
-        ],
-        [
-          -14.975,
-          -7.15
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_tree_east:trunk",
+      "id": "feat_2_ancient_tree:trunk",
       "label": "古槐树干根基",
       "layer": 0,
       "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_tree_east",
+      "sourceInstanceId": "feat_2_ancient_tree",
       "points": [
         [
-          13.717,
-          1.317
+          -13.437,
+          10.563
         ],
         [
-          14.683,
-          1.317
+          -12.563,
+          10.563
         ],
         [
-          14.683,
-          2.283
+          -12.563,
+          11.437
         ],
         [
-          13.717,
-          2.283
-        ]
-      ]
-    },
-    {
-      "id": "feat_a02_tree_west:trunk",
-      "label": "古槐树干根基",
-      "layer": 0,
-      "paddingMode": "raw",
-      "sourceInstanceId": "feat_a02_tree_west",
-      "points": [
-        [
-          -12.437,
-          -14.637
-        ],
-        [
-          -11.563,
-          -14.637
-        ],
-        [
-          -11.563,
-          -13.763
-        ],
-        [
-          -12.437,
-          -13.763
+          -13.437,
+          11.437
         ]
       ]
     }
   ],
   "junctions": [
     {
-      "id": "jnc_bldg_a02_minju_4bay:door_0",
-      "x": -9.65,
-      "y": -4.97,
+      "id": "jnc_河东白墙院:door_0",
+      "x": -7.0,
+      "y": -13.37,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_minju_4bay"
+      "sourceInstanceId": "河东白墙院"
     },
     {
-      "id": "jnc_bldg_a02_zahuopu:door_0",
-      "x": -3.3,
-      "y": 0.93,
+      "id": "jnc_河畔院落:door_0",
+      "x": -4.63,
+      "y": 15.0,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
+      "sourceInstanceId": "河畔院落"
     },
     {
-      "id": "jnc_bldg_a02_zahuopu:door_1",
-      "x": -0.6,
-      "y": 0.93,
+      "id": "jnc_桥头茶肆:door_0",
+      "x": 13.8,
+      "y": -6.43,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "jnc_bldg_a02_chaguan:door_0",
-      "x": 5.8,
-      "y": 2.03,
+      "id": "jnc_桥头茶肆:door_1",
+      "x": 11.0,
+      "y": -6.43,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "jnc_bldg_a02_chaguan:door_1",
-      "x": 8.6,
-      "y": 2.03,
+      "id": "jnc_feat_0_roadside_pavilion:front",
+      "x": -8.0,
+      "y": 10.25,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "feat_0_roadside_pavilion"
     },
     {
-      "id": "jnc_bldg_a02_nw_hall:door_0",
-      "x": -10.33,
-      "y": 5.6,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_nw_hall"
-    },
-    {
-      "id": "jnc_bldg_a02_ne_pavilion:door_0",
-      "x": 3.2,
-      "y": 8.69,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_ne_pavilion"
-    },
-    {
-      "id": "jnc_bldg_a02_south_shop_w:door_0",
-      "x": -5.2,
-      "y": -9.73,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_shop_w"
-    },
-    {
-      "id": "jnc_bldg_a02_south_corner:door_0",
-      "x": 4.8,
-      "y": -9.33,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_corner"
-    },
-    {
-      "id": "jnc_bldg_a02_south_inn_e:door_0",
-      "x": 9.69,
-      "y": -5.8,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_inn_e"
-    },
-    {
-      "id": "jnc_feat_a02_stall_cloth:front",
-      "x": -0.8,
-      "y": -9.05,
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_cloth"
-    },
-    {
-      "id": "jnc_feat_a02_stall_goods:front",
-      "x": 6.4,
-      "y": -4.45,
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_goods"
+      "id": "jnc_a02_spawn",
+      "x": 0,
+      "y": -2,
+      "layer": 0
     },
     {
       "id": "jnc_a02_border_north",
-      "x": -7.8,
-      "y": 7.8,
+      "x": -15,
+      "y": 15,
       "layer": 0
     },
     {
       "id": "jnc_a02_border_east",
-      "x": 11.2,
-      "y": 11.2,
+      "x": 15,
+      "y": 15,
       "layer": 0
     },
     {
-      "id": "jnc_a02_north_alley",
-      "x": -7.6,
-      "y": 3.4,
+      "id": "jnc_a02_border_west",
+      "x": -11.2,
+      "y": -11.2,
       "layer": 0
     },
     {
-      "id": "jnc_a02_street_west",
-      "x": -5.6,
-      "y": -6.8,
-      "layer": 0
-    },
-    {
-      "id": "jnc_a02_street_mid",
-      "x": 1.4,
-      "y": -1.6,
-      "layer": 0
-    },
-    {
-      "id": "jnc_a02_street_east",
-      "x": 7.4,
-      "y": 1.2,
-      "layer": 0
-    },
-    {
-      "id": "jnc_a02_east_turn",
-      "x": 11.2,
-      "y": 2.2,
+      "id": "jnc_a02_inner",
+      "x": 0,
+      "y": 0,
       "layer": 0
     }
   ],
   "landmarks": [
     {
-      "id": "lm_bldg_a02_minju_4bay:door_0",
-      "name": "东街四间青砖民居入口1",
+      "id": "lm_河东白墙院:door_0",
+      "name": "江南青砖民居入口1",
       "kind": "landmark",
-      "x": -9.65,
-      "y": -4.97,
+      "x": -7.0,
+      "y": -13.37,
       "doorWorld": [
-        -9.65,
-        -3.7
+        -7.0,
+        -12.1
       ],
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_minju_4bay"
+      "sourceInstanceId": "河东白墙院"
     },
     {
-      "id": "lm_bldg_a02_zahuopu:door_0",
-      "name": "西市杂货铺入口1",
+      "id": "lm_河畔院落:door_0",
+      "name": "江南青砖民居入口1",
       "kind": "landmark",
-      "x": -3.3,
-      "y": 0.93,
+      "x": -4.63,
+      "y": 15.0,
       "doorWorld": [
-        -3.3,
-        3.2
+        -5.9,
+        15.0
       ],
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
+      "sourceInstanceId": "河畔院落"
     },
     {
-      "id": "lm_bldg_a02_zahuopu:door_1",
-      "name": "西市杂货铺入口2",
-      "kind": "landmark",
-      "x": -0.6,
-      "y": 0.93,
-      "doorWorld": [
-        -0.6,
-        3.2
-      ],
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
-    },
-    {
-      "id": "lm_bldg_a02_chaguan:door_0",
+      "id": "lm_桥头茶肆:door_0",
       "name": "东门茶肆入口1",
       "kind": "landmark",
-      "x": 5.8,
-      "y": 2.03,
+      "x": 13.8,
+      "y": -6.43,
       "doorWorld": [
-        5.8,
-        4.5
+        13.8,
+        -8.9
       ],
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "lm_bldg_a02_chaguan:door_1",
+      "id": "lm_桥头茶肆:door_1",
       "name": "东门茶肆入口2",
       "kind": "landmark",
-      "x": 8.6,
-      "y": 2.03,
+      "x": 11.0,
+      "y": -6.43,
       "doorWorld": [
-        8.6,
-        4.5
+        11.0,
+        -8.9
       ],
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "lm_bldg_a02_nw_hall:door_0",
-      "name": "东街北巷口青砖厢房入口1",
+      "id": "lm_feat_0_roadside_pavilion:front",
+      "name": "六角湖心重檐亭歇脚茶位",
       "kind": "landmark",
-      "x": -10.33,
-      "y": 5.6,
+      "x": -8.0,
+      "y": 10.25,
       "doorWorld": [
-        -11.6,
-        5.6
+        -8.0,
+        11.4
       ],
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_nw_hall"
+      "sourceInstanceId": "feat_0_roadside_pavilion"
     },
     {
-      "id": "lm_bldg_a02_ne_pavilion:door_0",
-      "name": "东街后院重檐商楼入口1",
-      "kind": "landmark",
-      "x": 3.2,
-      "y": 8.69,
-      "doorWorld": [
-        3.2,
-        10.9
-      ],
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_ne_pavilion"
-    },
-    {
-      "id": "lm_bldg_a02_south_shop_w:door_0",
-      "name": "东街南排临街民居入口1",
-      "kind": "landmark",
-      "x": -5.2,
-      "y": -9.73,
-      "doorWorld": [
-        -5.2,
-        -11.0
-      ],
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_shop_w"
-    },
-    {
-      "id": "lm_bldg_a02_south_corner:door_0",
-      "name": "东街南排商号偏楼入口1",
-      "kind": "landmark",
-      "x": 4.8,
-      "y": -9.33,
-      "doorWorld": [
-        4.8,
-        -10.6
-      ],
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_corner"
-    },
-    {
-      "id": "lm_bldg_a02_south_inn_e:door_0",
-      "name": "东街望街飞檐酒阁入口1",
-      "kind": "landmark",
-      "x": 9.69,
-      "y": -5.8,
-      "doorWorld": [
-        11.9,
-        -5.8
-      ],
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_inn_e"
-    },
-    {
-      "id": "lm_feat_a02_stall_cloth:front",
-      "name": "市集摊位前侧",
-      "kind": "landmark",
-      "x": -0.8,
-      "y": -9.05,
-      "doorWorld": [
-        -0.8,
-        -8.1
-      ],
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_cloth"
-    },
-    {
-      "id": "lm_feat_a02_stall_goods:front",
-      "name": "市集摊位前侧",
-      "kind": "landmark",
-      "x": 6.4,
-      "y": -4.45,
-      "doorWorld": [
-        6.4,
-        -3.5
-      ],
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_goods"
-    },
-    {
-      "id": "lm_a02_east_street_spawn",
-      "name": "东门主街中段",
+      "id": "lm_a02_spawn",
+      "name": "A02 · 城中心湖湾与曲拱廊桥",
       "kind": "spawn",
-      "x": 1.4,
-      "y": -1.6,
-      "layer": 0
-    },
-    {
-      "id": "lm_a02_teahouse_front",
-      "name": "清风茶肆门前",
-      "kind": "landmark",
-      "x": 7.4,
-      "y": 1.2,
+      "x": 0,
+      "y": -2,
       "layer": 0
     }
   ],
-  "spawns": [
-    {
-      "id": "spn_a02_street_guard",
-      "name": "东门主街巡逻卫士",
-      "kind": "npc",
-      "templateId": "city_guard",
-      "x": 1.4,
-      "y": -1.6,
-      "radius": 1.2,
-      "count": 1,
-      "layer": 0
-    },
-    {
-      "id": "spn_a02_cloth_vendor",
-      "name": "东街绸缎摊主",
-      "kind": "npc",
-      "templateId": "npc_vendor_cloth",
-      "x": 0.6,
-      "y": -8.6,
-      "radius": 0.9,
-      "count": 1,
-      "layer": 0
-    }
-  ],
+  "spawns": [],
   "atmosphereZones": [
     {
-      "id": "atm_bldg_a02_minju_4bay:lantern_0",
-      "name": "bldg_a02_minju_4bay 檐下灯笼 1",
+      "id": "atm_河东白墙院:lantern_0",
+      "name": "河东白墙院 檐下灯笼 1",
       "kind": "lantern",
-      "x": -8.6,
-      "y": -4.04,
+      "x": -5.908,
+      "y": -12.44,
       "radius": 4.8,
       "intensity": 0.85,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_minju_4bay"
+      "sourceInstanceId": "河东白墙院"
     },
     {
-      "id": "atm_bldg_a02_zahuopu:lantern_0",
-      "name": "bldg_a02_zahuopu 檐下灯笼 1",
+      "id": "atm_河畔院落:lantern_0",
+      "name": "河畔院落 檐下灯笼 1",
       "kind": "lantern",
-      "x": -4.51,
-      "y": 1.86,
-      "radius": 5.0,
-      "intensity": 0.88,
+      "x": -5.56,
+      "y": 16.092,
+      "radius": 4.8,
+      "intensity": 0.85,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
+      "sourceInstanceId": "河畔院落"
     },
     {
-      "id": "atm_bldg_a02_zahuopu:lantern_1",
-      "name": "bldg_a02_zahuopu 檐下灯笼 2",
+      "id": "atm_桥头茶肆:lantern_0",
+      "name": "桥头茶肆 檐下灯笼 1",
       "kind": "lantern",
-      "x": 0.61,
-      "y": 1.86,
-      "radius": 5.0,
-      "intensity": 0.88,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_zahuopu"
-    },
-    {
-      "id": "atm_bldg_a02_chaguan:lantern_0",
-      "name": "bldg_a02_chaguan 檐下灯笼 1",
-      "kind": "lantern",
-      "x": 4.54,
-      "y": 2.96,
+      "x": 15.06,
+      "y": -7.36,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "atm_bldg_a02_chaguan:lantern_1",
-      "name": "bldg_a02_chaguan 檐下灯笼 2",
+      "id": "atm_桥头茶肆:lantern_1",
+      "name": "桥头茶肆 檐下灯笼 2",
       "kind": "lantern",
-      "x": 9.86,
-      "y": 2.96,
+      "x": 9.74,
+      "y": -7.36,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_chaguan"
+      "sourceInstanceId": "桥头茶肆"
     },
     {
-      "id": "atm_bldg_a02_nw_hall:lantern_0",
-      "name": "bldg_a02_nw_hall 檐下灯笼 1",
+      "id": "atm_feat_0_roadside_pavilion:lantern_0",
+      "name": "六角湖心重檐亭暖绢茶灯1",
       "kind": "lantern",
-      "x": -11.26,
-      "y": 6.692,
+      "x": -9.768,
+      "y": 11.15,
       "radius": 4.8,
-      "intensity": 0.85,
+      "intensity": 0.92,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_nw_hall"
+      "sourceInstanceId": "feat_0_roadside_pavilion"
     },
     {
-      "id": "atm_bldg_a02_ne_pavilion:lantern_0",
-      "name": "bldg_a02_ne_pavilion 檐下灯笼 1",
+      "id": "atm_feat_0_roadside_pavilion:lantern_1",
+      "name": "六角湖心重檐亭暖绢茶灯2",
       "kind": "lantern",
-      "x": -0.71,
-      "y": 9.66,
-      "radius": 4.4,
-      "intensity": 0.72,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_ne_pavilion"
-    },
-    {
-      "id": "atm_bldg_a02_ne_pavilion:lantern_1",
-      "name": "bldg_a02_ne_pavilion 檐下灯笼 2",
-      "kind": "lantern",
-      "x": 7.11,
-      "y": 9.66,
-      "radius": 4.4,
-      "intensity": 0.72,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_ne_pavilion"
-    },
-    {
-      "id": "atm_bldg_a02_south_shop_w:lantern_0",
-      "name": "bldg_a02_south_shop_w 檐下灯笼 1",
-      "kind": "lantern",
-      "x": -6.292,
-      "y": -10.66,
+      "x": -6.232,
+      "y": 11.15,
       "radius": 4.8,
-      "intensity": 0.85,
+      "intensity": 0.92,
       "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_shop_w"
-    },
-    {
-      "id": "atm_bldg_a02_south_corner:lantern_0",
-      "name": "bldg_a02_south_corner 檐下灯笼 1",
-      "kind": "lantern",
-      "x": 3.708,
-      "y": -10.26,
-      "radius": 4.8,
-      "intensity": 0.85,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_corner"
-    },
-    {
-      "id": "atm_bldg_a02_south_inn_e:lantern_0",
-      "name": "bldg_a02_south_inn_e 檐下灯笼 1",
-      "kind": "lantern",
-      "x": 10.66,
-      "y": -2.04,
-      "radius": 4.5,
-      "intensity": 0.72,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_inn_e"
-    },
-    {
-      "id": "atm_bldg_a02_south_inn_e:lantern_1",
-      "name": "bldg_a02_south_inn_e 檐下灯笼 2",
-      "kind": "lantern",
-      "x": 10.66,
-      "y": -9.56,
-      "radius": 4.5,
-      "intensity": 0.72,
-      "layer": 0,
-      "sourceInstanceId": "bldg_a02_south_inn_e"
-    },
-    {
-      "id": "atm_feat_a02_stall_cloth:lantern_0",
-      "name": "feat_a02_stall_cloth 檐下灯笼 1",
-      "kind": "lantern",
-      "x": 0.66,
-      "y": -8.28,
-      "radius": 4.2,
-      "intensity": 0.78,
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_cloth"
-    },
-    {
-      "id": "atm_feat_a02_stall_goods:lantern_0",
-      "name": "feat_a02_stall_goods 檐下灯笼 1",
-      "kind": "lantern",
-      "x": 7.86,
-      "y": -3.68,
-      "radius": 4.2,
-      "intensity": 0.78,
-      "layer": 0,
-      "sourceInstanceId": "feat_a02_stall_goods"
+      "sourceInstanceId": "feat_0_roadside_pavilion"
     }
   ],
   "dependencies": {
     "recipe": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
     "buildings": [
       {
-        "instanceId": "bldg_a02_minju_4bay",
+        "instanceId": "河东白墙院",
         "recipeId": "minju_courtyard",
         "revision": "v1",
         "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
       },
       {
-        "instanceId": "bldg_a02_zahuopu",
-        "recipeId": "zahuopu_shop",
+        "instanceId": "河畔院落",
+        "recipeId": "minju_courtyard",
         "revision": "v1",
-        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8"
+        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
       },
       {
-        "instanceId": "bldg_a02_chaguan",
+        "instanceId": "桥头茶肆",
         "recipeId": "chaguan_shop",
         "revision": "v1",
         "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941"
-      },
-      {
-        "instanceId": "bldg_a02_nw_hall",
-        "recipeId": "minju_courtyard",
-        "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
-      },
-      {
-        "instanceId": "bldg_a02_ne_pavilion",
-        "recipeId": "kezhan_inn",
-        "revision": "v1",
-        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4"
-      },
-      {
-        "instanceId": "bldg_a02_south_shop_w",
-        "recipeId": "minju_courtyard",
-        "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
-      },
-      {
-        "instanceId": "bldg_a02_south_corner",
-        "recipeId": "minju_courtyard",
-        "revision": "v1",
-        "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0"
-      },
-      {
-        "instanceId": "bldg_a02_south_inn_e",
-        "recipeId": "kezhan_inn",
-        "revision": "v1",
-        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4"
       }
     ],
     "features": [
       {
-        "instanceId": "feat_a02_stall_cloth",
-        "kind": "market_stall",
+        "instanceId": "feat_0_roadside_pavilion",
+        "kind": "lakeheart_pavilion",
         "partsUsed": [
-          "feature:market_stall",
-          "lantern_silk_warm",
-          "market_variant:cloth"
+          "feature:roadside_pavilion",
+          "pavilion_timber_frame",
+          "roof_xuanshan_tiles"
         ]
       },
       {
-        "instanceId": "feat_a02_stall_goods",
-        "kind": "market_stall",
-        "partsUsed": [
-          "feature:market_stall",
-          "lantern_silk_warm",
-          "market_variant:goods"
-        ]
-      },
-      {
-        "instanceId": "feat_a02_wall_west",
-        "kind": "courtyard_wall",
-        "partsUsed": [
-          "feature:courtyard_wall",
-          "feature_prop:mansion_corner_piers",
-          "wall_style:vermilion_mansion"
-        ]
-      },
-      {
-        "instanceId": "feat_a02_tree_east",
-        "kind": "ancient_tree",
-        "partsUsed": [
-          "feature:ancient_tree",
-          "foliage:ancient_sophora_canopy"
-        ]
-      },
-      {
-        "instanceId": "feat_a02_tree_west",
+        "instanceId": "feat_2_ancient_tree",
         "kind": "ancient_tree",
         "partsUsed": [
           "feature:ancient_tree",
@@ -1774,38 +788,25 @@
     "partsUsed": [
       "door_double",
       "feature:ancient_tree",
-      "feature:courtyard_wall",
-      "feature:market_stall",
-      "feature_prop:mansion_corner_piers",
+      "feature:roadside_pavilion",
       "foliage:ancient_sophora_canopy",
       "frame_timber_courtyard",
-      "frame_timber_inn_grand",
       "frame_timber_shop_porch",
-      "inn_grand_door",
-      "lantern_silk_red",
       "lantern_silk_warm",
       "lattice_window",
-      "market_variant:cloth",
-      "market_variant:goods",
-      "plinth_bluestone_high",
+      "pavilion_timber_frame",
       "plinth_bluestone_std",
       "prop_ceramic_jar",
-      "prop_wood_crate",
-      "roof_xieshan_double_eave",
       "roof_xuanshan_tiles",
       "roof_yingshan_tiles",
       "shop_counter_open",
-      "sign_banner_herb",
       "sign_banner_tea",
-      "sign_banner_wine",
       "sign_plaque_horizontal",
-      "upper_corridor_gallery",
-      "wall_brick",
-      "wall_style:vermilion_mansion"
+      "wall_brick"
     ],
     "regionRecipe": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a02_east_street.json",
-      "sha256": "fa558389b392ef1fe4ba9dc1baa2df9178978ccde782de33755fda80014eb8c9"
+      "sha256": "bfb1d87831888ccedbd26183ba23306926828c35af27201185fe2e605745a275"
     },
     "worldContract": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
@@ -1818,19 +819,8 @@
         "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\minju_courtyard.json",
         "sha256": "6d94af9a8d23fd8483e1d8dc997e9936fee11932fae34906cd3326e601d327b0",
         "instances": [
-          "bldg_a02_minju_4bay",
-          "bldg_a02_nw_hall",
-          "bldg_a02_south_shop_w",
-          "bldg_a02_south_corner"
-        ]
-      },
-      {
-        "recipe": "zahuopu_shop",
-        "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\zahuopu_shop.json",
-        "sha256": "6e47c8e669ef9d27506d79dc9c3b2deaf2e772912296acdfbf3ee6f4f78da2d8",
-        "instances": [
-          "bldg_a02_zahuopu"
+          "河东白墙院",
+          "河畔院落"
         ]
       },
       {
@@ -1839,17 +829,7 @@
         "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\chaguan_shop.json",
         "sha256": "31b9f28133be07f97b67087f7d0d98e4236351135684b3997b5fad4e00d15941",
         "instances": [
-          "bldg_a02_chaguan"
-        ]
-      },
-      {
-        "recipe": "kezhan_inn",
-        "version": "v1",
-        "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\buildings\\kezhan_inn.json",
-        "sha256": "d9306d3d4409e23b7b7b7c327cc79a901986830db02acbb62c01fc2cd758e8a4",
-        "instances": [
-          "bldg_a02_ne_pavilion",
-          "bldg_a02_south_inn_e"
+          "桥头茶肆"
         ]
       }
     ]
@@ -1867,17 +847,5 @@
       2048,
       3072
     ]
-  },
-  "comfyRefine": {
-    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
-    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
-    "styleReference": {
-      "path": "docs/art-review/round-01/A01-v1.png",
-      "sha256": "1cca184e46004dcbe739c4a7aeae7d3512509fb78fd2d30c129f9d524226ea8d"
-    },
-    "edgeCorrelation": {
-      "clear": 0.6493,
-      "snow": 0.5933
-    }
   }
 }

@@ -72,7 +72,8 @@ describe('modularCatalog 多素体目录与跨清单挂件解析', () => {
 
   it('全部男性与女性预设配方均通过多素体校验且满足 1.8MB / 32000 面红线', () => {
     expect(FEMALE_PRESET_CHARACTER_RECIPES.length).toBeGreaterThanOrEqual(2);
-    expect(ALL_PRESET_CHARACTER_RECIPES.length).toBe(5 + FEMALE_PRESET_CHARACTER_RECIPES.length);
+    // Wave 3 增加男侠 C3 候选；基础男性预设仍为 5 套，额外候选由 modularCatalog 显式追加。
+    expect(ALL_PRESET_CHARACTER_RECIPES.length).toBe(6 + FEMALE_PRESET_CHARACTER_RECIPES.length);
 
     for (const recipe of ALL_PRESET_CHARACTER_RECIPES) {
       const res = validateModularRecipe(recipe);

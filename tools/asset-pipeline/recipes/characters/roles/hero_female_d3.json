@@ -1,0 +1,28 @@
+{
+  "schema": "legendary.character.recipe.v1",
+  "id": "hero_female_d3",
+  "name": "旗舰女侠 D3 云白霁蓝",
+  "archetype": "player",
+  "bodyPreset": "female_01",
+  "rigPreset": "game_engine",
+  "weaponFamily": "one-hand-sword",
+  "slots": {
+    "body": "body_female_01",
+    "hair": "hair_female_chignon",
+    "hat": null,
+    "robe": "robe_female_wuxia",
+    "pants": "pants_female_slim",
+    "boots": "boots_female_cloth",
+    "cape": null,
+    "weapon": "weapon_hunyuan_sword",
+    "sheath": "sheath_hunyuan_sword"
+  },
+  "dye": {
+    "skin": "#dfbaa0",
+    "primary": "#f4f5f0",
+    "secondary": "#88a9bb",
+    "trim": "#d15858"
+  },
+  "prototypeRef": "docs/art-review/prototypes/hero-female-d3-cloudwhite.jpg",
+  "status": "vertical-sample-candidate"
+}

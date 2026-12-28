@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description="将外部 BVH/FBX 重定向至 Male_01 53 骨标准轨道 JSON")
     p.add_argument("--input", required=True, help="源 BVH 或 FBX 动作文件")
-    p.add_argument("--source-rig", choices=("soma_77", "mixamo", "game_engine"), default="soma_77")
+    p.add_argument("--source-rig", choices=("soma_77", "mixamo", "gameshipkit", "game_engine"), default="soma_77")
     p.add_argument("--motion-id", required=True)
     p.add_argument("--label", default="外部重定向招式")
     p.add_argument("--weapon-family", default="one-hand-sword")

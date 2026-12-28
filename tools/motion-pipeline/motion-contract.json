@@ -98,6 +98,27 @@
       "mixamorig:RightUpLeg": "thigh_r",
       "mixamorig:RightLeg": "calf_r",
       "mixamorig:RightFoot": "foot_r"
+    },
+    "gameshipkit": {
+      "Hips": "pelvis",
+      "Spine": "spine_01",
+      "Chest": "spine_03",
+      "Neck": "neck_01",
+      "Head": "head",
+      "LeftShoulder": "clavicle_l",
+      "LeftUpperArm": "upperarm_l",
+      "LeftLowerArm": "lowerarm_l",
+      "LeftHand": "hand_l",
+      "RightShoulder": "clavicle_r",
+      "RightUpperArm": "upperarm_r",
+      "RightLowerArm": "lowerarm_r",
+      "RightHand": "hand_r",
+      "LeftUpperLeg": "thigh_l",
+      "LeftLowerLeg": "calf_l",
+      "LeftFoot": "foot_l",
+      "RightUpperLeg": "thigh_r",
+      "RightLowerLeg": "calf_r",
+      "RightFoot": "foot_r"
     }
   }
 }

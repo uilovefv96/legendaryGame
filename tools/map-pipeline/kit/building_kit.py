@@ -833,6 +833,17 @@ def _derive_city_feature_internal(feature_spec: dict[str, Any]) -> tuple[dict[st
     from kit.suburb_kit import SUBURB_FEATURE_KINDS, derive_suburb_feature_metadata
 
     raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    # 主城新原型复用同一套可验证的桥/亭几何：
+    # 曲拱木顶廊桥对应 covered_bridge，六角湖心亭对应 roadside_pavilion。
+    # 通过别名进入城郊模块，避免在主城脚本中复制一套不可维护的 Blender 硬编码。
+    if raw_kind == "wooden_gallery_bridge":
+        feature_spec = dict(feature_spec)
+        feature_spec["kind"] = "covered_bridge"
+        raw_kind = "covered_bridge"
+    elif raw_kind == "lakeheart_pavilion":
+        feature_spec = dict(feature_spec)
+        feature_spec["kind"] = "roadside_pavilion"
+        raw_kind = "roadside_pavilion"
     if raw_kind in SUBURB_FEATURE_KINDS:
         return derive_suburb_feature_metadata(feature_spec)
 
@@ -1619,6 +1630,18 @@ def build_city_material_palette(catalog: dict[str, Any] | None = None) -> dict[s
                 moss_strength=float(cfg.get("mossStrength", 0.0)),
                 damp_height=float(cfg.get("dampHeight", 0.0)),
             )
+
+    # 原型中的院墙是明快粉墙黛瓦。mossy_stone_wall 作为 PBR 底材在整城远景会
+    # 被阴影压成青灰，因此对白墙预设的 wall 槽使用浅色程序材质做稳定色阶，
+    # 仍保留细微噪声与粗糙度，避免成为无纹理的纯色方块。
+    if "white_plaster_jianan:wall" in mats:
+        mats["white_plaster_jianan:wall"] = _make_procedural_mat(
+            "City_WhitePlaster_Jianan_Bright",
+            (0.78, 0.72, 0.60),
+            roughness=0.86,
+            noise_scale=7.5,
+            noise_contrast=0.12,
+        )
 
     # 2) 街面与校色地台青石板材质（CC0 stone_tiles_02 + mossy_cobblestone）
     mats["street_bluestone"] = build_pbr_material(
@@ -3504,6 +3527,14 @@ def assemble_city_feature(
     from kit.suburb_kit import SUBURB_FEATURE_KINDS, assemble_suburb_feature
 
     raw_kind = str(feature_spec.get("kind") or "").strip() if isinstance(feature_spec, dict) else ""
+    if raw_kind == "wooden_gallery_bridge":
+        feature_spec = dict(feature_spec)
+        feature_spec["kind"] = "covered_bridge"
+        raw_kind = "covered_bridge"
+    elif raw_kind == "lakeheart_pavilion":
+        feature_spec = dict(feature_spec)
+        feature_spec["kind"] = "roadside_pavilion"
+        raw_kind = "roadside_pavilion"
     if raw_kind in SUBURB_FEATURE_KINDS:
         local_rng = rng if rng is not None else random.Random(hash((feature_spec.get("instanceId"), raw_kind)) & 0xFFFFFFFF)
         return assemble_suburb_feature(col, feature_spec, mats=mats or {}, rng=local_rng)

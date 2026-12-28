@@ -136,10 +136,10 @@ class TestCharacterModularPipeline(unittest.TestCase):
         self.assertEqual(res_q["occludedSlots"], [])
 
     def test_reverse_lookup_part_dependencies(self) -> None:
-        self.assertEqual(len(find_roles_using_part("body_male_01", self.roles)), 5)
+        self.assertEqual(len(find_roles_using_part("body_male_01", self.roles)), 6)
         self.assertEqual(
             find_roles_using_part("body_female_01", self.roles),
-            ["female_swordsman", "town_woman"],
+            ["female_swordsman", "hero_female_d3", "town_woman"],
         )
         self.assertEqual(
             find_roles_using_part("hat_bamboo_douli", self.roles),

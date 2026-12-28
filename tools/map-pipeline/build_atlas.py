@@ -18,6 +18,7 @@ import math
 import random
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,9 @@ def _offset_ground_cfg(ground_cfg: dict[str, Any], ox: float, oy: float) -> dict
         e = weed.get("end") or [0.0, 0.0]
         weed["start"] = [float(s[0]) + ox, float(s[1]) + oy]
         weed["end"] = [float(e[0]) + ox, float(e[1]) + oy]
+    for zone in out.get("terrainZones") or []:
+        c = zone.get("center") or [0.0, 0.0]
+        zone["center"] = [float(c[0]) + ox, float(c[1]) + oy]
     return out
 
 
@@ -117,6 +121,8 @@ def _dress_city_organic_scenery(
     col_ground: Any,
     col_props: Any,
     region_meta_inputs: list[dict[str, Any]],
+    *,
+    include_recipe_canals: bool = True,
 ) -> None:
     """为主城整图合烘叠加有机生态细节：混元 3D 精模（拴马桩/青石狮）、Poly Haven CC0 苔石/蕨草/古树与穿城水渠。
 
@@ -198,6 +204,8 @@ def _dress_city_organic_scenery(
     for item in region_meta_inputs:
         ox, oy = float(item["entry"]["atlasCenterWorldM"][0]), float(item["entry"]["atlasCenterWorldM"][1])
         canals = ((item["recipe"].get("ground") or {}).get("waterCanals")) or []
+        if not include_recipe_canals:
+            canals = []
         if not canals:
             continue
         if water_mat is None:
@@ -211,68 +219,70 @@ def _dress_city_organic_scenery(
             if len(pts) < 2:
                 continue
             width_m = float(canal.get("widthM", 3.6))
-            p0 = Vector((float(pts[0][0]) + ox, float(pts[0][1]) + oy, 0.0))
-            p1 = Vector((float(pts[1][0]) + ox, float(pts[1][1]) + oy, 0.0))
-            seg = p1 - p0
-            seg_len = seg.length
-            if seg_len < 0.5:
-                continue
-            mid = (p0 + p1) * 0.5
-            ang = math.atan2(seg.y, seg.x)
-            perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
+            # 折线运河按相邻点逐段铺设，避免只渲染首段导致整城水系断裂。
+            for si in range(len(pts) - 1):
+                p0 = Vector((float(pts[si][0]) + ox, float(pts[si][1]) + oy, 0.0))
+                p1 = Vector((float(pts[si + 1][0]) + ox, float(pts[si + 1][1]) + oy, 0.0))
+                seg = p1 - p0
+                seg_len = seg.length
+                if seg_len < 0.5:
+                    continue
+                mid = (p0 + p1) * 0.5
+                ang = math.atan2(seg.y, seg.x)
+                perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
 
-            # 水面条带（标记 ground 角色）
-            bpy.ops.mesh.primitive_plane_add(size=1.0, location=(mid.x, mid.y, 0.045))
-            w_obj = bpy.context.active_object
-            w_obj.name = f"CityCanalWater_{item['entry']['code']}_{ci}"
-            w_obj.scale = (seg_len, width_m, 1.0)
-            w_obj.rotation_euler = (0.0, 0.0, ang)
-            if water_mat is not None:
-                w_obj.data.materials.append(water_mat)
-            for c in list(w_obj.users_collection):
-                c.objects.unlink(w_obj)
-            col_ground.objects.link(w_obj)
-            mark_pass_role(w_obj, "ground")
+                # 水面条带（标记 ground 角色）
+                bpy.ops.mesh.primitive_plane_add(size=1.0, location=(mid.x, mid.y, 0.045))
+                w_obj = bpy.context.active_object
+                w_obj.name = f"CityCanalWater_{item['entry']['code']}_{ci}_{si}"
+                w_obj.scale = (seg_len, width_m, 1.0)
+                w_obj.rotation_euler = (0.0, 0.0, ang)
+                if water_mat is not None:
+                    w_obj.data.materials.append(water_mat)
+                for c in list(w_obj.users_collection):
+                    c.objects.unlink(w_obj)
+                col_ground.objects.link(w_obj)
+                mark_pass_role(w_obj, "ground")
 
-            # 两侧青石驳岸护堤 + 苔石/蕨草/垂柳
-            for side in (-1.0, 1.0):
-                b_mid = mid + perp * (side * (width_m * 0.5 + 0.28))
-                bpy.ops.mesh.primitive_cube_add(size=1.0, location=(b_mid.x, b_mid.y, 0.24))
-                b_obj = bpy.context.active_object
-                b_obj.name = f"CityCanalBank_{item['entry']['code']}_{ci}_{int(side)}"
-                b_obj.scale = (seg_len + 0.4, 0.56, 0.48)
-                b_obj.rotation_euler = (0.0, 0.0, ang)
-                if bank_mat is not None:
-                    b_obj.data.materials.append(bank_mat)
-                for c in list(b_obj.users_collection):
-                    c.objects.unlink(b_obj)
-                col_props.objects.link(b_obj)
-                mark_pass_role(b_obj, "structure")
+                # 两侧青石驳岸护堤 + 苔石/蕨草/垂柳
+                for side in (-1.0, 1.0):
+                    b_mid = mid + perp * (side * (width_m * 0.5 + 0.28))
+                    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(b_mid.x, b_mid.y, 0.24))
+                    b_obj = bpy.context.active_object
+                    b_obj.name = f"CityCanalBank_{item['entry']['code']}_{ci}_{si}_{int(side)}"
+                    b_obj.scale = (seg_len + 0.4, 0.56, 0.48)
+                    b_obj.rotation_euler = (0.0, 0.0, ang)
+                    if bank_mat is not None:
+                        b_obj.data.materials.append(bank_mat)
+                    for c in list(b_obj.users_collection):
+                        c.objects.unlink(b_obj)
+                    col_props.objects.link(b_obj)
+                    mark_pass_role(b_obj, "structure")
 
-                # 沿驳岸点缀苔石与蕨草，彻底打破直岸感
-                n_rocks = max(3, int(seg_len / 2.2))
-                for rk in range(n_rocks):
-                    frac = (rk + 0.5) / n_rocks
-                    rp = p0.lerp(p1, frac) + perp * (side * (width_m * 0.5 + rng.uniform(0.18, 0.62)))
-                    if not is_safe_decor_pt(rp.x, rp.y, min_dist=1.3):
-                        continue
-                    for aid, sc_range in (("coast_rocks_01", (0.55, 0.95)), ("fern_02", (0.7, 1.15)), ("grass_medium_01", (0.65, 1.1))):
-                        if aid in cc0_keys and (aid != "coast_rocks_01" or rk % 2 == 0):
-                            for ob in lib.spawn(
+                    # 沿驳岸点缀苔石与蕨草，彻底打破直岸感
+                    n_rocks = max(3, int(seg_len / 2.2))
+                    for rk in range(n_rocks):
+                        frac = (rk + 0.5) / n_rocks
+                        rp = p0.lerp(p1, frac) + perp * (side * (width_m * 0.5 + rng.uniform(0.18, 0.62)))
+                        if not is_safe_decor_pt(rp.x, rp.y, min_dist=1.3):
+                            continue
+                        for aid, sc_range in (("coast_rocks_01", (0.55, 0.95)), ("fern_02", (0.7, 1.15)), ("grass_medium_01", (0.65, 1.1))):
+                            if aid in cc0_keys and (aid != "coast_rocks_01" or rk % 2 == 0):
+                                for ob in lib.spawn(
                                 cc0_keys[aid],
                                 col_props,
                                 (rp.x + rng.uniform(-0.28, 0.28), rp.y + rng.uniform(-0.28, 0.28), 0.02),
                                 rot_z=rng.uniform(0.0, 6.28),
                                 scale=rng.uniform(*sc_range),
-                            ):
-                                mark_pass_role(ob, "structure")
+                                ):
+                                    mark_pass_role(ob, "structure")
 
-            # 岸边点缀 1 株探水垂柳/古树
-            if "island_tree_01" in cc0_keys:
-                tp = p0.lerp(p1, 0.35) + perp * (width_m * 0.5 + 1.15)
-                if is_safe_decor_pt(tp.x, tp.y, min_dist=1.6):
-                    for ob in lib.spawn(cc0_keys["island_tree_01"], col_props, (tp.x, tp.y, 0.0), rot_z=ang + 0.6, scale=0.82):
-                        mark_pass_role(ob, "structure")
+                # 岸边点缀 1 株探水垂柳/古树
+                if "island_tree_01" in cc0_keys:
+                    tp = p0.lerp(p1, 0.35) + perp * (width_m * 0.5 + 1.15)
+                    if is_safe_decor_pt(tp.x, tp.y, min_dist=1.6):
+                        for ob in lib.spawn(cc0_keys["island_tree_01"], col_props, (tp.x, tp.y, 0.0), rot_z=ang + 0.6, scale=0.82):
+                            mark_pass_role(ob, "structure")
 
     # 3) 全城建筑四角柔化（CC0 苔石/蕨草/野花）+ 客栈/茶肆/城门前混元拴马桩 + 礼制大殿混元青石狮
     spawned_hitching = 0
@@ -349,6 +359,121 @@ def _dress_city_organic_scenery(
         f"[build_atlas] 主城有机生态布景完成: CC0 植被苔石={spawned_foliage}, "
         f"混元拴马桩={spawned_hitching}, 混元青石狮={spawned_lions}"
     )
+
+
+def _build_global_city_water_system(
+    scene: Any,
+    col_ground: Any,
+    col_props: Any,
+    water_cfg: dict[str, Any] | None,
+) -> None:
+    """按整城世界坐标一次性铺设连续主运河。
+
+    主城水系不能再由 84m 区块各自画一段。该函数使用 atlas 配方中的全局曲线，
+    每个相邻点都生成下凹河床、水面和两侧驳岸，因此跨区不会出现断缝，也不会把
+    水路错误地送进东门城门洞。
+    """
+    if not water_cfg:
+        return
+    import bpy
+    from mathutils import Vector
+    from kit.pbr_materials import build_pbr_material, build_realistic_stream_material
+
+    points = water_cfg.get("points") or []
+    if len(points) < 2:
+        return
+    width_m = max(2.8, float(water_cfg.get("widthM", 5.2)))
+    bed_z = float(water_cfg.get("bedZM", -0.32))
+    # 连续地坪顶面位于 Z=0；河床仍下凹，但水面必须高于地坪才能在整图烘焙中可见。
+    # 旧默认值 -0.12 会被 Ground_Base 完全遮住，造成“配置有运河、画面无水”的假完成。
+    water_z = float(water_cfg.get("waterZM", 0.065))
+    bank_h = max(0.28, float(water_cfg.get("bankHeightM", 0.52)))
+    try:
+        water_mat = build_realistic_stream_material()
+        bank_mat = build_pbr_material(
+            "Linchuan_Canal_Bank", "mossy_cobblestone", scale=0.38,
+            sat=0.58, val=0.72, moss_strength=0.24,
+        )
+        bed_mat = build_pbr_material(
+            "Linchuan_Canal_Bed", "stone_tiles_02", scale=0.52,
+            sat=0.34, val=0.52, moss_strength=0.18,
+        )
+    except Exception:
+        water_mat = bank_mat = bed_mat = None
+
+    # 先按整条折线生成一张连续水面网格。逐段 primitive_plane 会在每个拐点留下
+    # 矩形接缝，视觉上像十几块蓝布；这里用相邻点法线平均形成真正连续的河面带。
+    water_verts: list[tuple[float, float, float]] = []
+    water_faces: list[tuple[int, int, int, int]] = []
+    center_points = [Vector((float(p[0]), float(p[1]), 0.0)) for p in points]
+    for pi, center in enumerate(center_points):
+        prev_p = center_points[max(0, pi - 1)]
+        next_p = center_points[min(len(center_points) - 1, pi + 1)]
+        tangent = next_p - prev_p
+        if tangent.length < 1e-4:
+            tangent = Vector((1.0, 0.0, 0.0))
+        tangent.normalize()
+        perp = Vector((-tangent.y, tangent.x, 0.0))
+        left = center + perp * (width_m * 0.5)
+        right = center - perp * (width_m * 0.5)
+        water_verts.extend([(left.x, left.y, water_z), (right.x, right.y, water_z)])
+    for pi in range(len(center_points) - 1):
+        base = pi * 2
+        water_faces.append((base, base + 1, base + 3, base + 2))
+    water_mesh = bpy.data.meshes.new("Linchuan_GlobalCanalWater_Mesh")
+    water_mesh.from_pydata(water_verts, [], water_faces)
+    water_mesh.update()
+    water = bpy.data.objects.new("Linchuan_GlobalCanalWater_Continuous", water_mesh)
+    col_ground.objects.link(water)
+    if water_mat is not None:
+        water.data.materials.append(water_mat)
+    mark_pass_role(water, "ground")
+
+    for si in range(len(points) - 1):
+        p0 = center_points[si]
+        p1 = center_points[si + 1]
+        seg = p1 - p0
+        seg_len = seg.length
+        if seg_len < 0.5:
+            continue
+        mid = (p0 + p1) * 0.5
+        ang = math.atan2(seg.y, seg.x)
+
+        # 真正低于地坪的河床，避免仅贴一张蓝色平面。
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(mid.x, mid.y, bed_z))
+        bed = bpy.context.active_object
+        bed.name = f"Linchuan_GlobalCanalBed_{si:02d}"
+        bed.scale = (seg_len * 0.5 + 0.25, width_m * 0.5 + 0.42, 0.34)
+        bed.rotation_euler = (0.0, 0.0, ang)
+        if bed_mat is not None:
+            bed.data.materials.append(bed_mat)
+        for c in list(bed.users_collection):
+            c.objects.unlink(bed)
+        col_ground.objects.link(bed)
+        mark_pass_role(bed, "ground")
+
+        # 两侧连续青石驳岸，形成石阶码头可落脚的河岸边界。
+        perp = Vector((-seg.y / seg_len, seg.x / seg_len, 0.0))
+        for side in (-1.0, 1.0):
+            bank_mid = mid + perp * (width_m * 0.5 + 0.24)
+            bank_mid.y += 0.0
+            bank_mid = Vector((bank_mid.x, bank_mid.y, 0.12 + bank_h * 0.5))
+            if side < 0:
+                bank_mid = mid - perp * (width_m * 0.5 + 0.24)
+                bank_mid.z = 0.12 + bank_h * 0.5
+            bpy.ops.mesh.primitive_cube_add(size=1.0, location=bank_mid)
+            bank = bpy.context.active_object
+            bank.name = f"Linchuan_GlobalCanalBank_{si:02d}_{'L' if side < 0 else 'R'}"
+            bank.scale = (seg_len * 0.5 + 0.35, 0.34, bank_h * 0.5)
+            bank.rotation_euler = (0.0, 0.0, ang)
+            if bank_mat is not None:
+                bank.data.materials.append(bank_mat)
+            for c in list(bank.users_collection):
+                c.objects.unlink(bank)
+            col_props.objects.link(bank)
+            mark_pass_role(bank, "structure")
+
+    print(f"[build_atlas] 全局连续主运河完成: segments={len(points) - 1}, width={width_m:.2f}m, bedZ={bed_z:.2f}m")
 
 
 def build_unified_atlas(
@@ -502,13 +627,17 @@ def build_unified_atlas(
         )
     else:
         unified_ground_cfg: dict[str, Any] = {
-            "baseMaterial": (ref_recipe.get("ground") or {}).get("baseMaterial", "stone_street"),
+            "baseMaterial": "warm_earth",
             "baseSizeM": [180.0, 180.0],
             "baseZ": 0.0,
             "streetStrips": [],
             "curbs": [],
             "wheelRuts": [],
             "wallWeeds": [],
+            "terrainZones": [],
+            # 全城连续翡翠主运河由各区局部折线统一平移合并；水面只在这里生成，
+            # 避免每个区域各自铺水造成断缝或误穿东门城门洞。
+            "waterCanals": [],
         }
         for entry, _, recipe, _ in loaded_regions:
             ox, oy = float(entry["atlasCenterWorldM"][0]), float(entry["atlasCenterWorldM"][1])
@@ -517,7 +646,16 @@ def build_unified_atlas(
             unified_ground_cfg["curbs"].extend(shifted.get("curbs") or [])
             unified_ground_cfg["wheelRuts"].extend(shifted.get("wheelRuts") or [])
             unified_ground_cfg["wallWeeds"].extend(shifted.get("wallWeeds") or [])
+            unified_ground_cfg["terrainZones"].extend(shifted.get("terrainZones") or [])
+            for canal in shifted.get("waterCanals") or []:
+                # 保留分段折线，_dress_city_organic_scenery 会逐段铺设水面与驳岸。
+                # 避免仅按区首段生成导致跨区水系中断。
+                unified_ground_cfg["waterCanals"].append(canal)
         build_region_ground(col_ground, unified_ground_cfg, dummy_render_spec, mats)
+
+    # 主城水系为整城单源曲线，不能继续依赖每个 84m 子区的局部 waterCanals。
+    if not is_nature_atlas:
+        _build_global_city_water_system(scene, col_ground, col_props, atlas.get("globalWater"))
 
     # 2) 按各自 atlasCenterWorldM 偏移，将 6 个区的全部建筑、地标、古槐与树荫代理装入同一 3D 世界
     catalog = load_building_catalog()
@@ -705,7 +843,15 @@ def build_unified_atlas(
         )
 
     if not is_nature_atlas:
-        _dress_city_organic_scenery(scene, col_ground, col_props, region_meta_inputs)
+        # 整城烘焙只认 city-atlas.json 的 globalWater；各区旧 waterCanals 不再重复生成，
+        # 避免跨区重复水面、河岸与装饰树把主运河加粗成多层重影。
+        _dress_city_organic_scenery(
+            scene,
+            col_ground,
+            col_props,
+            region_meta_inputs,
+            include_recipe_canals=False,
+        )
 
     if all_gobo_zones:
         gobo_obj = build_canopy_gobo_proxy(col_gobo, sun_dir, all_gobo_zones, mats["bamboo_leaf_dark"], random.Random(202699))
@@ -738,13 +884,25 @@ def build_unified_atlas(
         scene.render.filepath = str(beauty_path)
         bpy.ops.render.render(write_still=True)
 
-        passes = render_controlnet_and_25d_passes(
-            scene,
-            work_dir,
-            near_dist=max(10.0, cam_distance - 48.0),
-            far_dist=cam_distance + 48.0,
-            export_floor=export_floor,
-        )
+    # 每次整城实烘都从本轮 beauty.png 直接生成独立时间戳预览，禁止继续复用
+    # 旧的 refined_clear_4096x3072.png 或覆盖式 scene.webp 作为评审证据。
+    preview_stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    preview_path = work_dir / f"linchuan-city-preview-{preview_stamp}.png"
+    try:
+        # Blender 自带 Python 不保证安装 Pillow；PNG 已由本轮 Cycles 直接写出，
+        # 复制字节即可确保预览与 beauty.png 100% 同源且不触发任何旧图读取。
+        preview_path.write_bytes(beauty_path.read_bytes())
+        print(f"[build_atlas] 最新 beauty.png 时间戳预览: {preview_path} sha256={sha256_file(preview_path)}")
+    except Exception as exc:
+        print(f"[build_atlas] 警告：时间戳预览导出失败（不影响切片发布）: {exc}")
+
+    passes = render_controlnet_and_25d_passes(
+        scene,
+        work_dir,
+        near_dist=max(10.0, cam_distance - 48.0),
+        far_dist=cam_distance + 48.0,
+        export_floor=export_floor,
+    )
 
     # 4) 从同一张无缝整城 4224×3200 大图精确裁切分发到每个区域的发布目录与 region.meta.json
     web_root = (repo / "game-web-client").resolve()

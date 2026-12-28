@@ -2,19 +2,27 @@
   "schema": "legendary.region.recipe.v1",
   "id": "city_a06_inn_quarter",
   "regionId": "city_a06_inn_quarter",
-  "revision": "r2",
-  "name": "A06 · 客栈与民居坊",
+  "revision": "v2-master-city",
+  "name": "A06 · 西北白墙黛瓦里坊",
   "biome": "city-gate",
   "allowViewportBleed": true,
   "assets": {
     "baseUrl": "/visual-a01/regions/city-a06"
   },
-  "description": "对标 A01(r3) 深巷围合构图的临川城北客栈与静谧民居里坊：双层重檐迎仙大客栈与青砖黛瓦门楼院墙坐镇核心，西、北、南三缘以客栈厢房、江南四间后院、朱红坊墙、临街酒肆与里坊宅院紧密围合出画，大块青石板巷道配车辙、墙根青苔野草与三株浓荫古槐。",
+  "description": "西北白墙黛瓦四合院群",
   "contractRef": "../../world-contract.json",
-  "seed": 20261206,
-  "worldOriginM": [0.0, 0.0],
+  "seed": 20261228,
+  "worldOriginM": [
+    0.0,
+    0.0
+  ],
   "aimHeightM": 0.8,
-  "bounds": [-18.0, -18.0, 18.0, 18.0],
+  "bounds": [
+    -18.0,
+    -18.0,
+    18.0,
+    18.0
+  ],
   "chunkGrid": {
     "cols": 2,
     "rows": 1,
@@ -24,384 +32,255 @@
     "overlapPx": 64
   },
   "render": {
-    "samples": 48,
+    "samples": 32,
     "cameraDistanceM": 52.0
   },
   "sun": {
-    "direction": [-0.70, -0.34, 0.62],
-    "energy": 5.45,
-    "angleDeg": 2.3,
-    "color": [1.0, 0.86, 0.66],
-    "skyColor": [0.17, 0.23, 0.31],
-    "skyStrength": 0.80,
-    "exposure": 0.11
+    "direction": [
+      -0.58,
+      -0.34,
+      0.72
+    ],
+    "energy": 6.2,
+    "angleDeg": 3.0,
+    "color": [
+      1.0,
+      0.9,
+      0.72
+    ],
+    "skyColor": [
+      0.28,
+      0.36,
+      0.44
+    ],
+    "skyStrength": 0.92,
+    "exposure": 0.2
   },
   "ground": {
-    "baseMaterial": "stone_street",
-    "baseSizeM": [84.0, 84.0],
+    "baseMaterial": "flagstone_road",
+    "baseSizeM": [
+      84.0,
+      84.0
+    ],
     "baseZ": 0.0,
     "streetStrips": [
       {
-        "center": [0.8, -2.8],
-        "size": [48.0, 6.4],
-        "rotDeg": 45.0,
-        "z": 0.010,
-        "thickness": 0.04,
-        "material": "flagstone_road"
-      },
-      {
-        "center": [3.8, -3.8],
-        "size": [24.0, 5.6],
-        "rotDeg": 135.0,
-        "z": 0.010,
-        "thickness": 0.04,
-        "material": "flagstone_road"
-      },
-      {
-        "center": [3.6, 2.2],
-        "size": [8.4, 7.6],
-        "rotDeg": 0.0,
-        "z": 0.011,
+        "center": [
+          0,
+          0
+        ],
+        "size": [
+          30,
+          6
+        ],
+        "rotDeg": 45,
+        "z": 0.01,
         "thickness": 0.04,
         "material": "flagstone_road"
       }
     ],
-    "wheelRuts": [
+    "terrainZones": [
+      {"center": [-8, 8], "size": [10, 7], "shape": "ellipse", "rotDeg": 0, "material": "grass_bank", "z": 0.013, "thickness": 0.026}
+    ],
+    "waterCanals": [
       {
-        "center": [0.8, -2.8],
-        "lengthM": 44.0,
-        "rotDeg": 135.0,
-        "spacingM": 2.8,
-        "grooveWidthM": 0.13,
-        "borderWidthM": 0.24,
-        "z": 0.014,
-        "doubleTrack": false
+        "id": "global_main_A06",
+        "widthM": 4.2,
+        "points": [
+          [
+            -17,
+            -8
+          ],
+          [
+            -12,
+            -5
+          ],
+          [
+            -8,
+            -2
+          ],
+          [
+            -4,
+            1
+          ]
+        ]
       }
     ],
-    "wallWeeds": [
-      {
-        "start": [1.2, 0.8],
-        "end": [7.6, 0.8],
-        "widthM": 0.48,
-        "density": 0.90,
-        "seed": 6061
-      },
-      {
-        "start": [-11.4, -8.2],
-        "end": [-11.4, -0.6],
-        "widthM": 0.56,
-        "density": 1.00,
-        "seed": 6062
-      },
-      {
-        "start": [-12.0, 5.4],
-        "end": [-3.0, 5.4],
-        "widthM": 0.52,
-        "density": 0.95,
-        "seed": 6063
-      },
-      {
-        "start": [-13.2, -16.0],
-        "end": [-13.2, -9.0],
-        "widthM": 0.62,
-        "density": 1.10,
-        "seed": 6064
-      }
-    ],
+    "wheelRuts": [],
+    "wallWeeds": [],
     "curbs": []
   },
   "buildings": [
     {
-      "instanceId": "bldg_a06_kezhan",
+      "instanceId": "白墙黛瓦四合院甲",
+      "recipe": "minju_courtyard",
+      "pos": [
+        -9,
+        -5,
+        0.0
+      ],
+      "rotDeg": 0,
+      "overrides": {
+        "materialPreset": "white_plaster_jianan"
+      }
+    },
+    {
+      "instanceId": "白墙黛瓦四合院乙",
+      "recipe": "minju_courtyard",
+      "pos": [
+        1,
+        7,
+        0.0
+      ],
+      "rotDeg": 0,
+      "overrides": {
+        "materialPreset": "white_plaster_jianan"
+      }
+    },
+    {
+      "instanceId": "白墙黛瓦四合院丙",
+      "recipe": "minju_courtyard",
+      "pos": [
+        10,
+        8,
+        0.0
+      ],
+      "rotDeg": 90,
+      "overrides": {
+        "materialPreset": "white_plaster_jianan"
+      }
+    },
+    {
+      "instanceId": "北巷重檐客舍",
       "recipe": "kezhan_inn",
-      "pos": [-6.2, -1.6, 0.0],
-      "rotDeg": 0.0,
+      "pos": [
+        -10,
+        13,
+        0
+      ],
+      "rotDeg": 0,
       "overrides": {}
-    },
-    {
-      "instanceId": "bldg_a06_minju_std",
-      "recipe": "minju_courtyard",
-      "pos": [3.2, 6.4, 0.0],
-      "rotDeg": 0.0,
-      "overrides": {}
-    },
-    {
-      "instanceId": "bldg_a06_minju_small",
-      "recipe": "minju_courtyard",
-      "pos": [10.4, 5.2, 0.0],
-      "rotDeg": 90.0,
-      "overrides": {
-        "name": "里坊二间静谧小院",
-        "dimensions": {
-          "bays": 2,
-          "bayWidthM": 2.6,
-          "depthM": 4.0
-        },
-        "groundFacadeSlots": [
-          "door_double",
-          "lattice_window"
-        ],
-        "lanternConfig": {
-          "slotIndices": [0]
-        },
-        "propPlacements": [
-          {
-            "partId": "prop_ceramic_jar",
-            "slotIndex": 1,
-            "offsetXM": 0.0,
-            "scale": 0.9
-          }
-        ]
-      }
-    },
-    {
-      "instanceId": "bldg_a06_inn_west_wing",
-      "recipe": "minju_courtyard",
-      "pos": [-15.2, -6.2, 0.0],
-      "rotDeg": 90.0,
-      "overrides": {
-        "name": "迎仙客栈西厢客房",
-        "materialPreset": "inn_dark_lacquer",
-        "dimensions": {
-          "bays": 3,
-          "bayWidthM": 2.5,
-          "depthM": 3.8
-        },
-        "groundFacadeSlots": ["lattice_window", "door_double", "wall_brick"],
-        "lanternConfig": {
-          "slotIndices": [1]
-        },
-        "propPlacements": []
-      }
-    },
-    {
-      "instanceId": "bldg_a06_inn_north_wing",
-      "recipe": "minju_courtyard",
-      "pos": [-7.4, 8.2, 0.0],
-      "rotDeg": 0.0,
-      "overrides": {
-        "name": "里坊北排四间静宅",
-        "dimensions": {
-          "bays": 4,
-          "bayWidthM": 2.5,
-          "depthM": 3.8
-        },
-        "groundFacadeSlots": ["wall_brick", "lattice_window", "door_double", "lattice_window"],
-        "lanternConfig": {
-          "slotIndices": [2]
-        },
-        "propPlacements": []
-      }
-    },
-    {
-      "instanceId": "bldg_a06_north_mansion",
-      "recipe": "minju_courtyard",
-      "pos": [2.4, 13.8, 0.0],
-      "rotDeg": 0.0,
-      "overrides": {
-        "name": "里坊北院重脊民居",
-        "materialPreset": "old_timber_shop",
-        "dimensions": {
-          "bays": 3,
-          "bayWidthM": 2.6,
-          "depthM": 3.8
-        },
-        "groundFacadeSlots": ["lattice_window", "door_double", "lattice_window"],
-        "lanternConfig": {
-          "slotIndices": [1]
-        },
-        "propPlacements": []
-      }
-    },
-    {
-      "instanceId": "bldg_a06_sw_tavern",
-      "recipe": "chaguan_shop",
-      "pos": [-3.8, -13.2, 0.0],
-      "rotDeg": 180.0,
-      "overrides": {
-        "name": "里坊南口竹影小酒肆",
-        "dimensions": {
-          "bays": 3,
-          "bayWidthM": 2.5,
-          "depthM": 4.0,
-          "frontPorchM": 0.9,
-          "clearDoorWidthM": 1.8
-        }
-      }
-    },
-    {
-      "instanceId": "bldg_a06_se_house",
-      "recipe": "minju_courtyard",
-      "pos": [13.8, -3.0, 0.0],
-      "rotDeg": 270.0,
-      "overrides": {
-        "name": "里坊东南青砖小宅",
-        "dimensions": {
-          "bays": 3,
-          "bayWidthM": 2.5,
-          "depthM": 3.8
-        },
-        "groundFacadeSlots": ["lattice_window", "door_double", "wall_brick"],
-        "lanternConfig": {
-          "slotIndices": [1]
-        },
-        "propPlacements": []
-      }
     }
   ],
   "features": [
     {
-      "instanceId": "feat_a06_courtyard_wall",
+      "instanceId": "feat_0_courtyard_wall",
       "kind": "courtyard_wall",
-      "name": "民居里坊重脊带门院墙",
-      "pos": [4.4, 0.4, 0.0],
-      "rotDeg": 0.0,
+      "name": "courtyard_wall",
+      "pos": [
+        -3,
+        -3,
+        0
+      ],
+      "rotDeg": 0,
       "params": {
-        "lengthM": 6.6,
-        "thicknessM": 0.52,
-        "heightM": 2.8,
-        "gateWidthM": 2.3,
+        "lengthM": 15,
+        "heightM": 2.7,
+        "thicknessM": 0.55,
+        "gateWidthM": 2.5,
+        "style": "white_plaster",
         "gateRoofStyle": "mansion_grand",
         "withEndPiers": true
       }
     },
     {
-      "instanceId": "feat_a06_west_wall",
-      "kind": "courtyard_wall",
-      "name": "里坊西界朱红院墙",
-      "pos": [-14.4, -14.2, 0.0],
-      "rotDeg": 90.0,
-      "params": {
-        "lengthM": 5.8,
-        "thicknessM": 0.56,
-        "heightM": 2.85,
-        "gateWidthM": 0.0,
-        "style": "vermilion_mansion",
-        "withEndPiers": true
-      }
-    },
-    {
-      "instanceId": "feat_a06_tree_nw",
+      "instanceId": "feat_1_ancient_tree",
       "kind": "ancient_tree",
-      "name": "迎仙客栈庭院古槐",
-      "pos": [-13.0, 3.6, 0.0],
-      "rotDeg": 0.0,
-      "params": {
-        "heightM": 7.6,
-        "canopyRadiusM": 3.5,
-        "trunkRadiusM": 0.42,
-        "leanDeg": -30.0,
-        "leanM": 0.9,
-        "seed": 202661
-      }
-    },
-    {
-      "instanceId": "feat_a06_tree_ne",
-      "kind": "ancient_tree",
-      "name": "里坊北院老槐",
-      "pos": [8.4, 12.2, 0.0],
-      "rotDeg": 0.0,
+      "name": "ancient_tree",
+      "pos": [
+        -12,
+        3,
+        0.0
+      ],
+      "rotDeg": 0,
       "params": {
         "heightM": 7.4,
-        "canopyRadiusM": 3.4,
-        "trunkRadiusM": 0.40,
-        "leanDeg": -145.0,
-        "leanM": 0.85,
-        "seed": 202662
+        "canopyRadiusM": 3.2,
+        "trunkRadiusM": 0.4,
+        "leanDeg": -25,
+        "leanM": 0.8,
+        "seed": 801
       }
     },
     {
-      "instanceId": "feat_a06_tree_se",
+      "instanceId": "feat_2_ancient_tree",
       "kind": "ancient_tree",
-      "name": "里坊东南巷口古槐",
-      "pos": [12.4, -11.6, 0.0],
-      "rotDeg": 0.0,
+      "name": "ancient_tree",
+      "pos": [
+        8,
+        12,
+        0.0
+      ],
+      "rotDeg": 0,
       "params": {
-        "heightM": 7.2,
-        "canopyRadiusM": 3.3,
+        "heightM": 7.0,
+        "canopyRadiusM": 3.0,
         "trunkRadiusM": 0.38,
-        "leanDeg": 150.0,
-        "leanM": 0.85,
-        "seed": 202663
+        "leanDeg": 140,
+        "leanM": 0.7,
+        "seed": 802
       }
     }
   ],
-  "goboShadows": [
-    {
-      "id": "gobo_a06_inn_courtyard_tree",
-      "center": [-9.6, -8.8],
-      "radius": 4.4
-    },
-    {
-      "id": "gobo_a06_lane_shade",
-      "center": [2.2, -8.4],
-      "radius": 4.2
-    },
-    {
-      "id": "gobo_a06_east_garden",
-      "center": [10.4, -0.8],
-      "radius": 4.0
-    }
-  ],
-  "scaleMannequins": [
-    {"pos": [-5.2, -6.2, 0.0]},
-    {"pos": [4.4, 0.4, 0.0]},
-    {"pos": [4.4, 2.4, 0.0]}
-  ],
+  "goboShadows": [],
   "junctions": [
-    {"id": "jnc_a06_border_south", "x": 7.8, "y": -7.8, "layer": 0},
-    {"id": "jnc_a06_border_east", "x": 11.2, "y": 11.2, "layer": 0},
-    {"id": "jnc_a06_inn_front", "x": -5.2, "y": -6.2, "layer": 0},
-    {"id": "jnc_a06_lane_center", "x": 4.4, "y": -3.2, "layer": 0},
-    {"id": "jnc_a06_wall_gate_center", "x": 4.4, "y": 0.4, "layer": 0},
-    {"id": "jnc_a06_inner_courtyard", "x": 4.4, "y": 2.4, "layer": 0},
-    {"id": "jnc_a06_se_alley_south", "x": 9.4, "y": -3.2, "layer": 0},
-    {"id": "jnc_a06_se_alley_mid", "x": 9.4, "y": 1.65, "layer": 0},
-    {"id": "jnc_a06_se_alley_east", "x": 14.2, "y": 1.65, "layer": 0},
-    {"id": "jnc_a06_east_lane", "x": 13.8, "y": 4.8, "layer": 0},
-    {"id": "jnc_a06_ne_alley_corner", "x": 13.8, "y": 9.8, "layer": 0},
-    {"id": "jnc_a06_north_alley_east", "x": 9.8, "y": 10.2, "layer": 0},
-    {"id": "jnc_a06_north_alley_mid", "x": 5.8, "y": 10.2, "layer": 0}
-  ],
-  "spawns": [
     {
-      "id": "spn_a06_innkeeper",
-      "name": "迎仙客栈掌柜",
-      "kind": "npc",
-      "templateId": "npc_innkeeper",
-      "x": -6.2,
-      "y": -6.0,
-      "radius": 1.1,
-      "count": 1,
+      "id": "jnc_a06_spawn",
+      "x": 0,
+      "y": -2,
       "layer": 0
     },
     {
-      "id": "spn_a06_rumor_teller",
-      "name": "里坊江湖说书人",
-      "kind": "npc",
-      "templateId": "npc_rumor_teller",
-      "x": 1.6,
-      "y": -4.6,
-      "radius": 1.0,
-      "count": 1,
+      "id": "jnc_a06_border_south",
+      "x": 15,
+      "y": -15,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_border_east",
+      "x": 15,
+      "y": 15,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_border_north",
+      "x": -7.8,
+      "y": 7.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_border_west",
+      "x": -11.2,
+      "y": -11.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_north_lane",
+      "x": -9.0,
+      "y": 8.2,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_courtyard_lane",
+      "x": 1.0,
+      "y": 3.6,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a06_gate_lane",
+      "x": -3.0,
+      "y": -3.5,
       "layer": 0
     }
   ],
+  "spawns": [],
   "landmarks": [
     {
-      "id": "lm_a06_inn_quarter_spawn",
-      "name": "迎仙客栈门前广场",
+      "id": "lm_a06_spawn",
+      "name": "A06 · 西北白墙黛瓦里坊",
       "kind": "spawn",
-      "x": -5.2,
-      "y": -6.2,
-      "layer": 0
-    },
-    {
-      "id": "lm_a06_courtyard_gate",
-      "name": "民居里坊院门",
-      "kind": "landmark",
-      "x": 4.4,
-      "y": 0.4,
+      "x": 0,
+      "y": -2,
       "layer": 0
     }
   ]

@@ -41,7 +41,7 @@
 - **多色系衍生**：单套明快精雕白模通过 `primary / secondary / trim` 四通道 PBR 染色，直接衍生「月白霁蓝」「玄黑绯红」「竹青象牙」「暮雪鎏金」等多套高辨识度时装，不再沉闷。
 
 ### 3. 真实光学动捕替换僵硬手写关键帧 + 大世界全角色共享出招
-- **大世界接通**：将已验证跨 7 角色通用的 `modularMotionPlayer.ts`（`applyWorldDeltaFrame`）正式接入 `WorldStreamStage.tsx` 的 `assembledHero` 与市井 NPC，不再只让青衫 V5 独享动作；
+- **当前状态**：工作台已经可以复用 53 骨外置轨道；大世界模块化角色目前仍走 `assembledHero.applyPose(...)` 的待机/走路姿态路径，`modularMotionPlayer.ts` 尚未正式接入主角与市井 NPC。本条是 Wave 3 待完成项，不能视为已交付；
 - **商用合规真人动捕引入**（严格遵守 `motion-contract.json` 商用许可防火墙，禁止 SFU / Bandai Namco 等 `CC-BY-NC` 研究集入正式包）：
   1. **Mixamo（免费商用 FBX）** + **MoCap Online Free Samplers（T.C. Sword）** + **Rokoko Free Packs**：快速导入 10～15 条真人光学动捕剑术连招、格挡、翻滚、受击与走跑急停，经 `tools/motion-pipeline/cli.mjs retarget` 批量重定向到 53 骨共享轨道；
   2. **KinemIQ（`kinemiq.app`，CC0 / CC-BY 4.0 可商用）**：引入 100STYLE 多风格步态（侠客大步、书生缓行、老人慢步、守卫巡逻）与 ACCAD 格斗动作，消除市井 NPC 机械同款步态；
