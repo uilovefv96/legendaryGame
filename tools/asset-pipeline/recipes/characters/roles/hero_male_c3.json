@@ -14,8 +14,8 @@
     "pants": "pants_cloth_wide",
     "boots": "boots_leather_tall",
     "cape": "cape_jianghu_cloak",
-    "weapon": "weapon_straight_sword",
-    "sheath": "sheath_straight_sword"
+    "weapon": "weapon_hunyuan_sword",
+    "sheath": "sheath_hunyuan_sword"
   },
   "dye": {
     "skin": "#d6b092",

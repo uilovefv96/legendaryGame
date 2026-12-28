@@ -6,6 +6,7 @@ import villagerRecipe from '../../../tools/asset-pipeline/recipes/characters/rol
 import keeperRecipe from '../../../tools/asset-pipeline/recipes/characters/roles/shop_keeper.json';
 import banditRecipe from '../../../tools/asset-pipeline/recipes/characters/roles/road_bandit.json';
 import manifestRaw from '../../visual-a01/modular-male-01/manifest.json';
+import femaleManifestRaw from '../../visual-a01/modular-female-01/manifest.json';
 
 export type ModularSlotId =
   | 'body'
@@ -92,6 +93,9 @@ export const MODULAR_MANIFEST = manifestRaw as {
   sockets: string[];
   parts: Record<string, ModularPartManifestEntry>;
 };
+const FEMALE_SOCKET_FALLBACK_PARTS = (femaleManifestRaw as {
+  parts: Record<string, ModularPartManifestEntry>;
+}).parts;
 
 export const SLOT_LABELS: Record<ModularSlotId, string> = {
   body: '基础素体',
@@ -224,7 +228,9 @@ export function validateCharacterRecipe(recipe: CharacterRecipeV1): ModularValid
     const part = equipped[slotName];
     if (!part || occluded.has(slotName)) continue;
     activePartIds.push(part.id);
-    const meta = MODULAR_MANIFEST.parts[part.id];
+    const meta =
+      MODULAR_MANIFEST.parts[part.id] ??
+      (part.kind === 'socket' ? FEMALE_SOCKET_FALLBACK_PARTS[part.id] : undefined);
     if (!meta) {
       errors.push(`导出清单缺少部件统计: ${part.id}`);
       continue;

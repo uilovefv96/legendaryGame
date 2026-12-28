@@ -47,9 +47,9 @@
       "kind": "socket",
       "socket": "Socket_HeadGear",
       "file": "parts/hat_bamboo_douli.glb",
-      "bytes": 64120,
-      "triangles": 284,
-      "sha256": "3b2809295e7f5d7cb21f14932b399cef54ab4caef1d5cd60c2b15bcb944085d3"
+      "bytes": 129020,
+      "triangles": 2012,
+      "sha256": "8b5d49699a5eeb4a616b41791469d9eb9c41c3cac5f44d5bcda7f6e8bf5aa5ff"
     },
     "hat_guard_helm": {
       "id": "hat_guard_helm",
@@ -196,9 +196,9 @@
       "kind": "socket",
       "socket": "Socket_RightHandGrip",
       "file": "parts/weapon_bandit_blade.glb",
-      "bytes": 46208,
-      "triangles": 108,
-      "sha256": "a1d8c789b3dbeeaab84c9f9c5678b900a0ce11a0bfefee1321a408f18fddc877"
+      "bytes": 98788,
+      "triangles": 1996,
+      "sha256": "cc33f3dea541d80af6984bd1b9c9c8b1d05b50f1098d5c84ec9cf0f12bb4bb51"
     },
     "sheath_straight_sword": {
       "id": "sheath_straight_sword",
@@ -236,15 +236,27 @@
         "maxTriangles": 32000
       }
     },
+    "hero_male_c3": {
+      "name": "旗舰男侠 C3 月白霁蓝",
+      "archetype": "player",
+      "weaponFamily": "one-hand-sword",
+      "occludedSlots": [],
+      "budget": {
+        "totalBytes": 1413016,
+        "maxBytes": 1800000,
+        "totalTriangles": 28795,
+        "maxTriangles": 32000
+      }
+    },
     "qingshan_swordsman": {
       "name": "青衫剑客",
       "archetype": "player",
       "weaponFamily": "one-hand-sword",
       "occludedSlots": [],
       "budget": {
-        "totalBytes": 1286920,
+        "totalBytes": 1413016,
         "maxBytes": 1800000,
-        "totalTriangles": 26038,
+        "totalTriangles": 28795,
         "maxTriangles": 32000
       }
     },
@@ -256,9 +268,9 @@
         "hair"
       ],
       "budget": {
-        "totalBytes": 1213412,
+        "totalBytes": 1330892,
         "maxBytes": 1800000,
-        "totalTriangles": 24726,
+        "totalTriangles": 28342,
         "maxTriangles": 32000
       }
     },
@@ -284,9 +296,9 @@
         "hair"
       ],
       "budget": {
-        "totalBytes": 1083156,
+        "totalBytes": 1148056,
         "maxBytes": 1800000,
-        "totalTriangles": 24274,
+        "totalTriangles": 26002,
         "maxTriangles": 32000
       }
     }
