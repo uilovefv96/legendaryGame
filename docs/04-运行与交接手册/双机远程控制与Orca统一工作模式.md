@@ -1,31 +1,36 @@
 # 双机远程控制与 Orca 统一工作模式
 
-本文约定 RX 6800 台式机（以下简称“本机”）与 RTX 4060 Windows 笔记本（Tailscale 主机名 `skyler`）之间的远程控制、文件协作和 Orca 使用方式。本文只记录连接与工作流，不改变[大世界区块规划与双机总分工](../02-技术架构与协议/大世界区块规划与双机总分工.md)中的职责边界。
+本文约定 **RX 6800 台式机（`DESKTOP-O8Q897J` · 传奇管家，以下简称“6800 / 台式机”）** 与 **RTX 4060 Windows 笔记本（Tailscale 主机名 `skyler` · 传奇大管家，以下简称“4060 / `skyler`”）** 之间的远程控制、Orca 双向配对协同与大文件中转方式。职责边界与资产/决策治理统一服从 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 与 [大世界区块规划与双机总分工](../02-技术架构与协议/大世界区块规划与双机总分工.md)。
 
-## 1. 目标与当前状态
+## 1. 目标、协作角色与当前状态
+
+### 1.1 双机协作角色（双向 Orca 配对 + Bot 协同）
+
+2026-12-28 起双机已打通 **Orca 双向配对与 Bot 协作（4060 传奇大管家 ↔ 6800 传奇管家）**，并按 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 正式废止旧的「按目录固定机器独占写」分工：
+
+- **4060（`skyler` · 传奇大管家）**：总调度、架构与方案评审、最终集成合入者、Markdown 决策索引单点维护者与云端母版资产库（`us-assets:`）默认唯一上传者；
+- **6800（`DESKTOP-O8Q897J` · 传奇管家）**：独立分支/worktree 代码开发、测试与验收构建、AMD RX 6800 跨显卡视觉与性能回归、按单 Blender 烘焙/资产生产及算力备援。
+
+### 1.2 远程链路目标与网络基线
 
 目标是让两台 Windows 机器互相能够：
 
 1. 通过 Tailscale 私网访问对方；
 2. 通过 Windows OpenSSH 登录对方并执行命令；
 3. 使用 SSH 公钥登录，避免把密码写进脚本或 Orca 配置；
-4. 在 Orca 中把另一台机器作为远程工作区，智能体和 Git worktree 在目标机器运行；
-5. 继续遵守 `origin/main` 同步规则，避免两台机器同时覆盖同一集成入口。
+4. 在 Orca 中完成双向配对并支持远程 SSH 工作区，智能体和 Git worktree 在目标机器运行；
+5. 严格遵守 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 防撞车五条铁律、派单六要素与切机显式交接，避免两台机器同时覆盖同一共享分支或同一 `<资产ID>/vNNN`。
 
-已完成的本机准备：
+网络与配对基线（具体端口/防火墙状态以当前实测为准）：
 
-| 项目 | 状态 |
+| 项目 | 基线说明 |
 | --- | --- |
-| Tailscale | 本机已安装，版本 `1.106.6` |
-| Orca | 本机已安装，版本 `1.4.323` |
-| Windows OpenSSH Server | 本机 `sshd` 已运行，启动类型为 `Automatic` |
-| 本机 Tailscale 地址 | `100.106.49.67` |
-| `skyler` Tailscale 地址 | `100.77.31.104` |
-| `skyler` 在线状态 | Tailscale 显示 `active` |
-| 本机到 `skyler` 的 ICMP | 已实测可达 |
-| 本机到 `skyler:22` | 当前超时，远端 SSH 服务或防火墙尚未完成 |
+| Tailscale | 双机同尾网在线：6800（`desktop-o8q897j`）`100.106.49.67` ↔ 4060（`skyler`）`100.77.31.104` |
+| Orca 双向配对与 Bot | 已建立 **4060 传奇大管家 ↔ 6800 传奇管家** 双向配对协作链路（若出现单向连不通，优先检查 4060 侧防火墙/GlassWire 对 `Orca.exe` 与 `orca-runtime.exe` 入站放行） |
+| 4060 仓库主路径 | `E:\code\games\legendaryGame`（同级源资产盘 `E:\code\games\legendaryGame-assets`） |
+| Windows OpenSSH Server | 两端均须确认 `sshd` 为 `Running` / `Automatic` 且 TCP `22` 处于 `Listen` |
 
-`skyler` 在线不等于 SSH 已开启。必须分别验证 Tailscale、TCP 22、SSH 用户认证三层状态。
+`skyler` 在线不等于 SSH 或 Orca 入站端口已放行；排障时必须分别验证 Tailscale、目标 TCP 端口与认证三层状态。
 
 ## 2. 连接拓扑
 
@@ -178,16 +183,19 @@ Orca 作为统一入口，编辑器、差异审查和会话界面可以留在当
 6. 确认目标机已安装 Git，并且仓库路径在目标机真实存在；
 7. 远端工作区仍须遵守 `git fetch origin main`、检查 `git status -sb` 和小步提交推送规则。
 
-建议的工作模式：
+建议的工作模式（已按 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 统一收口，废止旧按目录固定机器独占写）：
 
-| 操作 | 推荐运行位置 |
+| 操作 | 推荐运行位置与协作角色 |
 | --- | --- |
-| 地图烘图、Blender、RTX 4060 GPU 任务 | `skyler` |
-| 角色资产、RX 6800 任务 | 本机 |
-| 服务端、协议、Bot | 当前资源充足且已同步的机器 |
-| 文档审查、Git diff、会话管理 | 当前打开 Orca 的机器 |
+| 总调度、架构与方案评审、最终集成合入、Markdown 决策索引维护 | `4060（skyler · 传奇大管家）` |
+| 主线全产线（地图/角色/动作）、ComfyUI 精绘、CUDA 动捕与 `us-assets:` 默认母版归档 | `4060（skyler · 传奇大管家）` |
+| 独立分支/worktree 代码开发、测试与验收构建、AMD RX 6800 跨显卡视觉与性能回归 | `6800（DESKTOP-O8Q897J · 传奇管家）` |
+| 按单 Blender 烘焙/资产生产与算力备援 | `6800（DESKTOP-O8Q897J · 传奇管家）`（按派单六要素执行；产出先经 Tailscale 隔离 staging + SHA-256 验签，或按显式交接写权入 `us-assets:`） |
+| 服务端、协议、Bot 与文档审查 | 双方均可按独立分支/worktree 执行，最终由 4060 复核合入 |
 
-Orca 远程 SSH 工作区不等于 Git 自动同步。远端 worktree 的提交仍需推送到 `origin/main`，另一台机器再按交接手册主动 `fetch` 和快进合并。
+> **Orca 独立子工作树资产路径注意**：仓库现行离线管线脚本默认通过 `../legendaryGame-assets` 解析本机源资产盘；在 Orca 独立子工作树（如 `.../orca/workspaces/legendaryGame/<name>`）下该相对路径会断裂，运行离线烘焙/校验管线前须先核验实际资产根路径（后续工程任务将统一补齐 `LEGENDARY_ASSETS_ROOT` 环境变量）。
+
+Orca 双向配对与远程 SSH 工作区不等于 Git 自动同步。独立 worktree 的提交仍需按[双机同步](开发工具与会话交接.md#双机同步)核对 `origin/main` 与基线 SHA，由 4060 总控验收合入，另一端再主动 `fetch` 并按需快进。
 
 ## 6. 连接失败时的排查顺序
 
@@ -324,9 +332,9 @@ ssh -i "$env:USERPROFILE\.ssh\id_ed25519_to_desktop" <本机实际用户名>@100
 你运行在 Legendary Online 的 RTX 4060 Windows 机器 skyler 上。你的任务是把这台机器配置成可被本机 RX 6800 通过 Tailscale + Windows OpenSSH + Orca SSH 工作区远程驱动的协作节点。
 
 已知地址：
-- 本机 RX 6800：100.106.49.67
-- skyler：100.77.31.104
-- 仓库：D:\develop\code\legendaryGame（如果实际路径不同，先报告实际路径）
+- 本机 RX 6800（`DESKTOP-O8Q897J`）：100.106.49.67
+- skyler（RTX 4060）：100.77.31.104
+- 仓库：E:\code\games\legendaryGame（如果实际路径不同，先报告实际路径）
 
 安全边界：
 1. 永远不输出、复制、提交或发送任何私钥、密码、Tailscale 登录链接、令牌、浏览器 Cookie 或完整个人配置。
@@ -343,7 +351,7 @@ ssh -i "$env:USERPROFILE\.ssh\id_ed25519_to_desktop" <本机实际用户名>@100
 - `& 'C:\Program Files\Tailscale\tailscale.exe' status`
 - `Get-Service sshd -ErrorAction SilentlyContinue | Select Name,Status,StartType`
 - `Get-NetTCPConnection -LocalPort 22 -State Listen -ErrorAction SilentlyContinue | Select LocalAddress,LocalPort,State`
-- `git -C D:\develop\code\legendaryGame status -sb`
+- `git -C E:\code\games\legendaryGame status -sb`
 - `git --version`
 - `node --version`、`pnpm.cmd --version`、`java -version`、`mvn -version`、`blender --version`（命令不存在只报告缺失）
 - `nvidia-smi`（命令不存在只报告缺失）
@@ -423,7 +431,7 @@ ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> worktree list"
 | Tailscale | `tailscale status` 显示双方 | 私网寻址 |
 | Node.js/pnpm | `node --version`、`pnpm.cmd --version` | Web 客户端构建与测试 |
 | Python | `python --version` | 地图管线脚本 |
-| Blender | `blender --version` | 4060 地图烘图与导出 |
+| Blender | `blender --version` | 4060 地图/角色/动作 Blender 烘图与导出 |
 | NVIDIA 驱动 | `nvidia-smi` | OptiX/GPU 任务验证 |
 | Orca | SSH target 测试、远端 worktree 创建 | 统一智能体工作模式 |
 
