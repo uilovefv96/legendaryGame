@@ -1,6 +1,6 @@
 # 双机远程控制与 Orca 统一工作模式
 
-本文约定 RX 6800 台式机（以下简称“本机”）与 RTX 4060 Windows 笔记本（Tailscale 主机名 `skyler`）之间的远程控制、文件协作和 Orca 使用方式。本文只记录连接与工作流，不改变[大世界区块规划与双机总分工](大世界区块规划与双机总分工.md)中的职责边界。
+本文约定 RX 6800 台式机（以下简称“本机”）与 RTX 4060 Windows 笔记本（Tailscale 主机名 `skyler`）之间的远程控制、文件协作和 Orca 使用方式。本文只记录连接与工作流，不改变[大世界区块规划与双机总分工](../02-技术架构与协议/大世界区块规划与双机总分工.md)中的职责边界。
 
 ## 1. 目标与当前状态
 
@@ -314,3 +314,132 @@ ssh -i "$env:USERPROFILE\.ssh\id_ed25519_to_desktop" <本机实际用户名>@100
 - 未完成项和下一步。
 
 不记录密码、私钥、登录链接、个人邮箱、完整 SSH 配置或完整 Tailscale 管理页面截图。
+
+
+## 9. 给 4060 端 Codex 的代理初始化提示词
+
+将下面代码块完整交给 `skyler` 上的 Codex 执行。它的职责是配置和报告 4060 端能力，不是把 4060 的私钥交给本机，也不是绕过用户确认执行破坏性操作。
+
+```text
+你运行在 Legendary Online 的 RTX 4060 Windows 机器 skyler 上。你的任务是把这台机器配置成可被本机 RX 6800 通过 Tailscale + Windows OpenSSH + Orca SSH 工作区远程驱动的协作节点。
+
+已知地址：
+- 本机 RX 6800：100.106.49.67
+- skyler：100.77.31.104
+- 仓库：D:\develop\code\legendaryGame（如果实际路径不同，先报告实际路径）
+
+安全边界：
+1. 永远不输出、复制、提交或发送任何私钥、密码、Tailscale 登录链接、令牌、浏览器 Cookie 或完整个人配置。
+2. 只把公钥（`.pub` 文件的一整行）交给对端；私钥永远留在生成它的机器。
+3. 不执行删除、格式化、重装系统、强制推送、清空工作区、覆盖他人未提交修改等不可逆操作。
+4. 修改仓库前先执行 `git status -sb`、`git fetch origin main`，发现未提交修改或分叉时暂停并报告。
+5. 只执行本机用户明确授权的命令；需要管理员权限、修改防火墙或安装软件时先报告将要修改的项目。
+6. 不声称未实际执行的测试、连接、构建或性能数据已经成功。
+
+第一阶段：只读盘点
+请执行并返回摘要（不要返回敏感值）：
+- hostname
+- whoami
+- `& 'C:\Program Files\Tailscale\tailscale.exe' status`
+- `Get-Service sshd -ErrorAction SilentlyContinue | Select Name,Status,StartType`
+- `Get-NetTCPConnection -LocalPort 22 -State Listen -ErrorAction SilentlyContinue | Select LocalAddress,LocalPort,State`
+- `git -C D:\develop\code\legendaryGame status -sb`
+- `git --version`
+- `node --version`、`pnpm.cmd --version`、`java -version`、`mvn -version`、`blender --version`（命令不存在只报告缺失）
+- `nvidia-smi`（命令不存在只报告缺失）
+
+第二阶段：准备 SSH 服务
+只有在用户允许后，使用管理员 PowerShell：
+- 安装或确认 Windows OpenSSH Server；
+- 设置 `sshd` 为 Automatic 并启动；
+- 创建或启用 `OpenSSH-Server-In-TCP` 入站 TCP 22 规则；
+- 输出服务状态和本地 22 监听状态。
+完成后等待本机确认 `Test-NetConnection 100.77.31.104 -Port 22` 成功。
+
+第三阶段：配置 Orca 所需远端能力
+确认以下条件，缺失项只报告，不伪造通过：
+- Git 可用；
+- 目标仓库存在且能读取；
+- 目标仓库是 Git 工作树；
+- `git worktree list` 可执行；
+- Orca managed server 可以由 Orca 在首次 SSH 连接时安装；
+- 地图工作所需 Blender、Python、Node/pnpm 和 NVIDIA 驱动可用；
+- 远程任务的源资产路径存在，但不得把源资产、密钥、缓存或凭据提交到 Git。
+
+第四阶段：仓库与任务纪律
+每次接收任务时先报告：当前提交、工作区是否干净、计划修改的文件、预计验证命令。执行地图或前端任务时遵守根 AGENTS.md、`plan/实施计划.md`、`world-contract.json` 和对应 docs 规范。完成后执行匹配验证和 `git diff --check`，提交前只暂存自己的文件。
+
+第五阶段：回报格式
+每次任务结束只返回：
+1. 已执行的命令类别和结果；
+2. 修改文件列表；
+3. 实际验证命令及通过/失败；
+4. 当前 Git 提交和是否已推送；
+5. 阻塞项与下一步。
+绝不返回私钥、密码、令牌或完整环境变量。
+```
+
+## 10. 本机控制 4060 所需能力
+
+本机控制 `skyler` 的最小能力分为网络、身份、远端工作区和项目工具四层。缺一层只能算部分接通。
+
+### 10.1 网络与身份
+
+- 两台机器登录同一 Tailscale tailnet；
+- 本机能看到 `skyler` 为 `active`，并能访问 `100.77.31.104`；
+- `skyler` 入站 TCP 22 可达；
+- 本机拥有自己的 SSH 私钥，`skyler` 只保存对应的本机公钥；
+- 反向控制时，`skyler` 也拥有自己的 SSH 私钥，本机只保存对应公钥；
+- SSH 用户名、仓库路径和主机名明确记录在本地 Orca 配置，不写入 Git。
+
+### 10.2 远端执行能力
+
+本机通过 SSH 至少要能执行以下只读命令：
+
+```powershell
+ssh <skyler用户名>@100.77.31.104 "hostname; whoami; git --version"
+ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> status -sb"
+ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> worktree list"
+```
+
+需要执行安装、启动服务、写入防火墙或修改系统配置时，远端必须由 skyler 用户明确授权管理员 PowerShell；SSH 登录成功本身不等于拥有管理员权限。
+
+### 10.3 Orca 远程工作区能力
+
+- Orca **Settings → SSH** 中存在 skyler target；
+- **Test connection** 成功；
+- 目标仓库可以在 Orca 中选择 skyler 作为 **Run on**；
+- Orca 能在远端建立 managed server 和 Git worktree；
+- Agent 运行、构建、Blender/NVIDIA 任务在 skyler 执行，编辑器和 diff 可以留在本机；
+- 断线重连后能重新查看远端工作区状态；
+- Orca 不能替代 Git 同步，提交仍需推送 `origin/main`，另一台机器再主动 `fetch`。
+
+### 10.4 4060 项目工具能力
+
+| 能力 | 最小验收 | 用途 |
+| --- | --- | --- |
+| Git | `git --version`、`git worktree list` | 远程 worktree 与交接 |
+| Windows OpenSSH | `sshd Running`、TCP 22 Listen | 远程命令与 Orca SSH |
+| Tailscale | `tailscale status` 显示双方 | 私网寻址 |
+| Node.js/pnpm | `node --version`、`pnpm.cmd --version` | Web 客户端构建与测试 |
+| Python | `python --version` | 地图管线脚本 |
+| Blender | `blender --version` | 4060 地图烘图与导出 |
+| NVIDIA 驱动 | `nvidia-smi` | OptiX/GPU 任务验证 |
+| Orca | SSH target 测试、远端 worktree 创建 | 统一智能体工作模式 |
+
+缺失工具可以列为安装计划，但不能在报告中写成已安装。安装工具、启用服务和修改防火墙都要记录版本、实际命令和结果。
+
+## 11. 本机控制 4060 的验收清单
+
+```powershell
+# 网络和 SSH
+Test-NetConnection 100.77.31.104 -Port 22
+ssh <skyler用户名>@100.77.31.104 "hostname; whoami; git --version"
+ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> status -sb"
+ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> worktree list"
+
+# 远端工具盘点
+ssh <skyler用户名>@100.77.31.104 "node --version; pnpm.cmd --version; python --version; blender --version; nvidia-smi"
+```
+
+只有网络、身份、远端命令、Git worktree 和 Orca Test connection 全部成功，才可声明“本机可以控制 4060”。
