@@ -1,4 +1,4 @@
-"""Legendary Online 2.5D 写实道具批产烘焙管线（Blender 4.5 LTS + RTX 4060 OptiX + Pillow）。
+"""Legendary Online 2.5D 写实道具批产烘焙管线（Blender 4.5 LTS + Pillow）。
 
 功能概述：
 1. 与 A01 / B01 100% 同源的 45° 正交相机 + 西南斜射暖阳 + 冷青天光 + AgX 胶片色调映射；
@@ -35,6 +35,8 @@ REPO_ROOT = SCRIPT_DIR.parents[1]
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+sys.path.insert(0, str(SCRIPT_DIR.parent))
+from blender_cycles import configure_cycles  # noqa: E402
 from kit.assets_root import ASSETS_ROOT  # noqa: E402
 
 WORK_DIR = ASSETS_ROOT / "work" / "props-pack"
@@ -93,38 +95,18 @@ def run_blender_render(
             anchors_data = {}
 
     # -----------------------------------------------------------------------
-    # 1) 同源 Cycles OptiX + AgX + 透明底渲染配置
+    # 1) 同源 Cycles + AgX + 透明底渲染配置
     # -----------------------------------------------------------------------
     def init_scene(exposure: float = 0.22) -> tuple[bpy.types.Scene, bpy.types.Collection]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene = bpy.context.scene
         scene.render.engine = "CYCLES"
-        prefs = bpy.context.preferences.addons["cycles"].preferences
-        gpu_ready = False
-        for backend in ("OPTIX", "CUDA"):
-            try:
-                prefs.compute_device_type = backend
-                prefs.get_devices()
-                gpus = [d for d in prefs.devices if d.type != "CPU"]
-                if gpus:
-                    for d in prefs.devices:
-                        d.use = d.type != "CPU"
-                    scene.cycles.device = "GPU"
-                    gpu_ready = True
-                    break
-            except Exception:
-                continue
-        if not gpu_ready:
-            scene.cycles.device = "CPU"
+        configure_cycles(scene)
 
         scene.cycles.samples = samples
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.adaptive_threshold = 0.02
         scene.cycles.use_denoising = True
-        try:
-            scene.cycles.denoiser = "OPTIX"
-        except Exception:
-            scene.cycles.denoiser = "OPENIMAGEDENOISE"
         scene.cycles.max_bounces = 8
         scene.cycles.diffuse_bounces = 4
         scene.cycles.glossy_bounces = 3
@@ -1427,7 +1409,7 @@ def parse_cli_args() -> argparse.Namespace:
     parser.add_argument("--mode", choices=("all", "render", "post"), default="all")
     parser.add_argument("--only", default="", help="仅重烘指定 ID，逗号分隔，例如 prop-campfire,prop-pine-tree")
     parser.add_argument("--res", type=int, default=384, help="单件渲染分辨率（默认 384）")
-    parser.add_argument("--samples", type=int, default=32, help="Cycles OptiX 采样数（默认 32）")
+    parser.add_argument("--samples", type=int, default=32, help="Cycles 采样数（默认 32）")
     parser.add_argument("--quality", type=int, default=84, help="WebP 质量（默认 84）")
     parser.add_argument("--blender", default=str(DEFAULT_BLENDER_EXE), help="Blender 可执行文件路径")
     return parser.parse_args(argv)
@@ -1464,7 +1446,7 @@ def main() -> None:
     ]
     if only_ids:
         cmd.extend(["--only", ",".join(only_ids)])
-    print("[bake_props] 调用 Blender 4.5 OptiX 批产渲染...")
+    print("[bake_props] 调用 Blender 4.5 Cycles 批产渲染...")
     subprocess.run(cmd, check=True)
     run_postprocess(only_ids=only_ids, webp_quality=args.quality, resolution=args.res, samples=args.samples)
 

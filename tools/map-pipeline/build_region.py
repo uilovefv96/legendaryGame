@@ -6,7 +6,7 @@
 3. 自动铺设地面/街面/路缘并标记 `pass_role = "ground"`（同步加入 `Pass_Ground` Collection）；
 4. 调用 `kit.building_kit.assemble_building_from_recipe` 装配模块化建筑并回收全部阻挡、门洞、灯源与依赖清单；
 5. 仅在评审开关 `--with-mannequin` 时放置 1.75m 尺度人偶（默认发布图严禁带人偶）；
-6. Cycles OptiX/CUDA（回退 CPU）渲染 `beauty.png` + 多通道 `depth.png / height.png / light.png`，
+6. Cycles OptiX/CUDA/HIP（回退 CPU）渲染 `beauty.png` + 多通道 `depth.png / height.png / light.png`，
    调用 `slice_region_to_chunks` 切片打包并写出 `legendary.region.meta.v1` 格式的 `region.meta.json`。
 
 调用方式：
@@ -29,6 +29,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+sys.path.insert(0, str(SCRIPT_DIR.parent))
+from blender_cycles import configure_cycles  # noqa: E402
 from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.contract import (  # noqa: E402
     CONTRACT_PATH,
@@ -978,34 +980,12 @@ def reset_and_setup_cycles(samples: int = 32, exposure: float = 0.14):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
 
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    device_set = False
-    for backend in ("OPTIX", "CUDA"):
-        try:
-            prefs.compute_device_type = backend
-            prefs.get_devices()
-            gpus = [d for d in prefs.devices if d.type != "CPU"]
-            if gpus:
-                for d in prefs.devices:
-                    d.use = d.type != "CPU"
-                scene.cycles.device = "GPU"
-                device_set = True
-                print(f"[build_region] 启用 Cycles GPU 加速: {backend} ({', '.join(d.name for d in gpus)})")
-                break
-        except Exception:
-            continue
-    if not device_set:
-        scene.cycles.device = "CPU"
-        print("[build_region] 未检测到可用 OptiX/CUDA GPU，自动回退 Cycles CPU")
+    configure_cycles(scene)
 
     scene.cycles.samples = int(samples)
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.02
     scene.cycles.use_denoising = True
-    try:
-        scene.cycles.denoiser = "OPTIX" if device_set else "OPENIMAGEDENOISE"
-    except Exception:
-        scene.cycles.denoiser = "OPENIMAGEDENOISE"
     scene.cycles.max_bounces = 8
     scene.cycles.diffuse_bounces = 4
     scene.cycles.glossy_bounces = 3

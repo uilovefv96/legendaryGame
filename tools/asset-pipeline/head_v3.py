@@ -10,6 +10,9 @@ import sys
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blender_cycles import configure_cycles  # noqa: E402
+
 
 repo = Path(__file__).resolve().parents[2]
 _configured = os.environ.get("LEGENDARY_ASSETS_ROOT", "").strip()
@@ -282,6 +285,7 @@ def hair():
 
 def render():
     scene.render.engine='CYCLES'
+    configure_cycles(scene)
     scene.cycles.samples=4
     scene.render.resolution_x, scene.render.resolution_y=480,580
     scene.render.resolution_percentage=100

@@ -3,6 +3,9 @@ from pathlib import Path
 import sys
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blender_cycles import configure_cycles  # noqa: E402
+
 s = bpy.context.scene
 assert bpy.app.background and Path(bpy.data.filepath).name in ('A01-court-v1.blend', 'A01-props-v1.blend')
 out = Path(sys.argv[sys.argv.index('--out') + 1]).resolve()
@@ -24,6 +27,7 @@ if '--detail' in sys.argv:
     assert '--wide' in sys.argv and Path(bpy.data.filepath).name == 'A01-props-v1.blend'
     s.render.resolution_x *= 2
     s.render.resolution_y *= 2
+configure_cycles(s)
 render('scene')
 if '--detail' in sys.argv:
     s.render.resolution_x //= 2

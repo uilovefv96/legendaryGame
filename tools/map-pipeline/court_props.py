@@ -10,6 +10,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blender_cycles import configure_cycles  # noqa: E402
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -221,4 +224,5 @@ scene.render.filepath = '//review-####'
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=str(out / 'A01-props-v1.blend'), compress=True)
 scene.render.filepath = str(out / 'review.png')
+configure_cycles(scene)
 bpy.ops.render.render(write_still=True)

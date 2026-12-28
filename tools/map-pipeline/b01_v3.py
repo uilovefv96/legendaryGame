@@ -23,6 +23,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+sys.path.insert(0, str(SCRIPT_DIR.parent))
+from blender_cycles import configure_cycles  # noqa: E402
 from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.arch_modules import (  # noqa: E402
     build_arch_bridge_module,
@@ -155,33 +157,12 @@ def reset_and_setup_cycles(samples: int = 48, res_x: int = 1600, res_y: int = 80
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    device_set = False
-    for backend in ("OPTIX", "CUDA"):
-        try:
-            prefs.compute_device_type = backend
-            prefs.get_devices()
-            gpus = [d for d in prefs.devices if d.type != "CPU"]
-            if gpus:
-                for d in prefs.devices:
-                    d.use = d.type != "CPU"
-                scene.cycles.device = "GPU"
-                device_set = True
-                print(f"[B01 V3] 启用 GPU 加速: {backend} ({', '.join(d.name for d in gpus)})")
-                break
-        except Exception:
-            continue
-    if not device_set:
-        scene.cycles.device = "CPU"
+    configure_cycles(scene)
 
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.02
     scene.cycles.use_denoising = True
-    try:
-        scene.cycles.denoiser = "OPTIX"
-    except Exception:
-        scene.cycles.denoiser = "OPENIMAGEDENOISE"
     scene.cycles.max_bounces = 8
     scene.cycles.diffuse_bounces = 4
     scene.cycles.glossy_bounces = 3
@@ -781,7 +762,7 @@ def main() -> None:
         print(f"[B01 V3] 已输出精确深度与遮挡通道: {passes}")
 
     elapsed = time.perf_counter() - t0
-    print(f"[B01 V3] OptiX 渲染完成 -> {out_path} ({elapsed:.1f}s)")
+    print(f"[B01 V3] Cycles 渲染完成 -> {out_path} ({elapsed:.1f}s)")
 
 
 if __name__ == "__main__":

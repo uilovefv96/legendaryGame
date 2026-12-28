@@ -7,6 +7,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from blender_cycles import configure_cycles  # noqa: E402
+
 
 scene = bpy.context.scene
 rng = random.Random(20261227)
@@ -386,6 +389,7 @@ sky.inputs['Color'].default_value = (.241,.271,.332,1)
 bpy.context.view_layer.update()
 if '--proof' in sys.argv:
     scene.render.filepath = str(out/'proof.png')
+    configure_cycles(scene)
     scene.cycles.samples = 8
     bpy.ops.render.render(write_still=True)
 else:
