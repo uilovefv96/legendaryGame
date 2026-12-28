@@ -37,8 +37,12 @@ export interface RegionMetaChunkEntry {
   scene: string;
   height: string;
   light: string;
+  /** 可选离线烘焙/精绘的真实雪景底图与雪罩图（存在时替代程序化雪罩回退）。 */
+  snowScene?: string;
+  snowMask?: string;
   sceneBytes: number;
-  sha256?: { scene?: string; height?: string; light?: string };
+  snowSceneBytes?: number;
+  sha256?: { scene?: string; height?: string; light?: string; snowScene?: string; snowMask?: string };
 }
 
 export interface RegionMetaCalibrationAnchor {
@@ -82,6 +86,8 @@ export interface RegionMetaV1 {
     height: string;
     light: string;
     floor?: string;
+    snowScene?: string;
+    snowMask?: string;
   };
   chunks: RegionMetaChunkEntry[];
   blocks: EditorBlock[];

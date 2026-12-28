@@ -2,10 +2,10 @@
   "schema": "legendary.region.meta.v1",
   "contractSchema": "legendary.world.contract.v1",
   "regionId": "city_a03_central_plaza",
-  "revision": "r2",
+  "revision": "r3",
   "name": "A03 · 临川中心广场",
   "biome": "city-gate",
-  "generatedAt": "2026-12-27T13:29:17.553552Z",
+  "generatedAt": "2026-12-27T16:58:17.068527Z",
   "seed": 20261203,
   "withMannequin": false,
   "worldOriginM": [
@@ -111,21 +111,23 @@
     "files": {
       "scene": {
         "path": "scene.webp",
-        "bytes": 488288,
-        "sha256": "c6fe8935a1022546f2f10a5dba77077ce0a2d412815403df098266eca182024c"
+        "bytes": 316334,
+        "sha256": "eebee1be6f22de8fbf438b901a4f923485d451c48c628a790865cd00a574acf5"
       },
       "height": {
         "path": "height.png",
-        "bytes": 295233,
-        "sha256": "309895b1aad31981081a46cbd4d412c98ec02c8163c374af35541468a07b12f8"
+        "bytes": 364497,
+        "sha256": "a08fbf02d929533ad99d96fc2367eb94578672742ecb848460aa10c1df647a1b"
       },
       "light": {
         "path": "light.png",
-        "bytes": 269467,
-        "sha256": "dfaf66704fe10b2b0b67ce64d3a4521dadaf7cb15d2b3f7ba8f0476bb17cc22d"
+        "bytes": 302681,
+        "sha256": "66bbf3dcd70083d4749a17f3e1f77dab83727eb0fd3d9a2217c5206a59af4a07"
       }
     },
-    "webpQuality": 90
+    "webpQuality": 88,
+    "snowScene": "snow_scene.webp",
+    "snowMask": "snow_mask.png"
   },
   "chunks": [
     {
@@ -137,12 +139,17 @@
       "scene": "chunks/c2_r1_scene.webp",
       "height": "chunks/c2_r1_height.png",
       "light": "chunks/c2_r1_light.png",
-      "sceneBytes": 247840,
+      "sceneBytes": 160318,
       "sha256": {
-        "scene": "64377a0b4c46df01b5a8eb7649f23606ca01a4460407a08c2760bd1fc4e98e47",
-        "height": "40433cac9ca19ace44972e8ebfb4f1c7e2c5ff8bbf4a1ec5c01893063425691f",
-        "light": "b87c06f9035b15d14a6c19e1acf52e25d3778f43007650767832327fae8dbb20"
-      }
+        "scene": "a38ee5557b2522b04722c3117be406a4db9ea2625c876e07cc1256592c2f5453",
+        "height": "0dc59a7fce36bc7bfa91d6b00b181eb5da5003b9663e897abe06ca878274ed83",
+        "light": "799c83e6591cdf29e73bad8ccde8eaf9c5f88bd59bbbe39d25e6443b479efc03",
+        "snowScene": "8fd49b387d78a25ac7ef6892884ffdbc097f8e816e24c9f1ec4ddf618ff64339",
+        "snowMask": "bb7bbd3194465aee9411f159ef5b68de9f9ca3c4b6c7b8eeeaf99d61d53ddfb9"
+      },
+      "snowScene": "chunks/c2_r1_snow_scene.webp",
+      "snowMask": "chunks/c2_r1_snow_mask.png",
+      "snowSceneBytes": 127958
     },
     {
       "col": 1,
@@ -153,12 +160,17 @@
       "scene": "chunks/c3_r1_scene.webp",
       "height": "chunks/c3_r1_height.png",
       "light": "chunks/c3_r1_light.png",
-      "sceneBytes": 247682,
+      "sceneBytes": 155130,
       "sha256": {
-        "scene": "62a0c3673dfbf6eadb470a8040440eb3e2ecb2cc36bf037b7ef0c56e03bd5161",
-        "height": "917ed029dbcd3dc688a1ef6f32e8f51d517b1b5aef438bb33d48db6c6dffb120",
-        "light": "68d86fcd4d553315298c1c950be7f09fa200c23c8847139daf087a9e1735a9ab"
-      }
+        "scene": "9cc87e734a18d74690c5706708fc9d197b6aef44625991763da221f4049c9cc7",
+        "height": "b75012b08cebba258556a576c52bfe01ca8a80f207ca8f7ea5c542164ffe9c52",
+        "light": "7942e4fa2f488cde88cfa7cb26baf3a7029881bbabee8cf4119d19381bad81c0",
+        "snowScene": "1bd05c64fa46d748a89e90bc7ceedd34e388d0945eaa5d5d34707f7aedc3c341",
+        "snowMask": "3318a68cb4b487a3a2ff174cb0e7549971531928938707dbe878bedd32c91c76"
+      },
+      "snowScene": "chunks/c3_r1_snow_scene.webp",
+      "snowMask": "chunks/c3_r1_snow_mask.png",
+      "snowSceneBytes": 114980
     }
   ],
   "buildings": [
@@ -215,35 +227,35 @@
       "instanceId": "bldg_a03_east_tower",
       "recipe": "kezhan_inn",
       "pos": [
-        13.2,
-        6.8,
+        13.4,
+        6.6,
         0.0
       ],
       "rotDeg": 270.0,
       "totalHeightM": 8.32,
       "eaveBounds": {
-        "minX": 10.08,
-        "maxX": 16.32,
-        "minY": 1.87,
-        "maxY": 11.73,
+        "minX": 10.28,
+        "maxX": 16.52,
+        "minY": 1.67,
+        "maxY": 11.53,
         "minZ": 0.0,
         "maxZ": 8.32,
         "corners": [
           [
-            10.08,
-            11.73
+            10.28,
+            11.53
           ],
           [
-            10.08,
-            1.87
+            10.28,
+            1.67
           ],
           [
-            16.32,
-            1.87
+            16.52,
+            1.67
           ],
           [
-            16.32,
-            11.73
+            16.52,
+            11.53
           ]
         ]
       },
@@ -313,35 +325,35 @@
       "instanceId": "bldg_a03_sw_pavilion",
       "recipe": "chaguan_shop",
       "pos": [
-        -2.2,
-        -13.2,
+        -3.0,
+        -13.6,
         0.0
       ],
       "rotDeg": 180.0,
       "totalHeightM": 5.51,
       "eaveBounds": {
-        "minX": -6.84,
-        "maxX": 2.44,
-        "minY": -16.12,
-        "maxY": -10.28,
+        "minX": -7.64,
+        "maxX": 1.64,
+        "minY": -16.52,
+        "maxY": -10.68,
         "minZ": 0.0,
         "maxZ": 5.51,
         "corners": [
           [
-            2.44,
-            -10.28
+            1.64,
+            -10.68
           ],
           [
-            -6.84,
-            -10.28
+            -7.64,
+            -10.68
           ],
           [
-            -6.84,
-            -16.12
+            -7.64,
+            -16.52
           ],
           [
-            2.44,
-            -16.12
+            1.64,
+            -16.52
           ]
         ]
       },
@@ -364,8 +376,8 @@
       "kind": "archway_paifang",
       "name": "临川四柱三楼大牌坊",
       "pos": [
-        -2.6,
-        2.6,
+        -3.6,
+        3.6,
         0.0
       ],
       "rotDeg": 45.0,
@@ -377,28 +389,28 @@
       },
       "totalHeightM": 8.8,
       "eaveBounds": {
-        "minX": -7.5498,
-        "maxX": 2.3497,
-        "minY": -2.3498,
-        "maxY": 7.5497,
+        "minX": -8.5498,
+        "maxX": 1.3497,
+        "minY": -1.3498,
+        "maxY": 8.5497,
         "minZ": 0.0,
         "maxZ": 8.8,
         "corners": [
           [
-            -5.2163,
-            -2.3498
+            -6.2163,
+            -1.3498
           ],
           [
-            2.3497,
-            5.2163
+            1.3497,
+            6.2163
           ],
           [
-            0.0163,
-            7.5497
+            -0.9837,
+            8.5497
           ],
           [
-            -7.5498,
-            -0.0163
+            -8.5498,
+            0.9837
           ]
         ]
       },
@@ -414,40 +426,40 @@
       "kind": "plaza_monument",
       "name": "临川广场青铜大鼎基台",
       "pos": [
-        2.2,
-        -2.2,
+        4.8,
+        1.4,
         0.0
       ],
-      "rotDeg": 45.0,
+      "rotDeg": 35.0,
       "params": {
-        "baseSizeM": 3.8,
+        "baseSizeM": 3.4,
         "style": "cauldron",
         "withCornerLanterns": true
       },
       "totalHeightM": 3.85,
       "eaveBounds": {
-        "minX": -0.7133,
-        "maxX": 5.1133,
-        "minY": -5.1133,
-        "maxY": 0.7133,
+        "minX": 2.2095,
+        "maxX": 7.3905,
+        "minY": -1.1905,
+        "maxY": 3.9905,
         "minZ": 0.0,
         "maxZ": 3.85,
         "corners": [
           [
-            2.2,
-            -5.1133
+            4.3432,
+            -1.1905
           ],
           [
-            5.1133,
-            -2.2
+            7.3905,
+            0.9432
           ],
           [
-            2.2,
-            0.7133
+            5.2568,
+            3.9905
           ],
           [
-            -0.7133,
-            -2.2
+            2.2095,
+            1.8568
           ]
         ]
       },
@@ -458,17 +470,63 @@
       ]
     },
     {
+      "instanceId": "feat_a03_well",
+      "kind": "stone_well",
+      "name": "临川市井古石井",
+      "pos": [
+        -0.8,
+        -4.0,
+        0.0
+      ],
+      "rotDeg": 18.0,
+      "params": {
+        "radiusM": 1.15,
+        "withRoof": true
+      },
+      "totalHeightM": 3.15,
+      "eaveBounds": {
+        "minX": -2.8161,
+        "maxX": 1.2161,
+        "minY": -6.0161,
+        "maxY": -1.9839,
+        "minZ": 0.0,
+        "maxZ": 3.15,
+        "corners": [
+          [
+            -1.8273,
+            -6.0161
+          ],
+          [
+            1.2161,
+            -5.0273
+          ],
+          [
+            0.2273,
+            -1.9839
+          ],
+          [
+            -2.8161,
+            -2.9727
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:stone_well",
+        "feature_prop:ancient_stone_well"
+      ]
+    },
+    {
       "instanceId": "feat_a03_wall_nw",
       "kind": "courtyard_wall",
       "name": "广场北西朱红坊墙",
       "pos": [
-        -9.0,
-        -1.6,
+        -10.0,
+        -2.6,
         0.0
       ],
       "rotDeg": 45.0,
       "params": {
-        "lengthM": 6.4,
+        "lengthM": 5.8,
         "thicknessM": 0.52,
         "heightM": 2.8,
         "gateWidthM": 0.0,
@@ -477,28 +535,28 @@
       },
       "totalHeightM": 3.75,
       "eaveBounds": {
-        "minX": -12.1643,
-        "maxX": -5.8357,
-        "minY": -4.7643,
-        "maxY": 1.5643,
+        "minX": -12.9522,
+        "maxX": -7.0478,
+        "minY": -5.5522,
+        "maxY": 0.3522,
         "minZ": 0.0,
         "maxZ": 3.75,
         "corners": [
           [
-            -10.7572,
-            -4.7643
+            -11.545,
+            -5.5522
           ],
           [
-            -5.8357,
-            0.1571
+            -7.0478,
+            -1.055
           ],
           [
-            -7.2429,
-            1.5643
+            -8.455,
+            0.3522
           ],
           [
-            -12.1643,
-            -3.3572
+            -12.9522,
+            -4.145
           ]
         ]
       },
@@ -514,7 +572,7 @@
       "name": "广场北东朱红坊墙",
       "pos": [
         1.8,
-        9.4,
+        9.6,
         0.0
       ],
       "rotDeg": 45.0,
@@ -530,26 +588,26 @@
       "eaveBounds": {
         "minX": -0.4451,
         "maxX": 4.0451,
-        "minY": 7.1549,
-        "maxY": 11.6451,
+        "minY": 7.3549,
+        "maxY": 11.8451,
         "minZ": 0.0,
         "maxZ": 3.75,
         "corners": [
           [
             0.9621,
-            7.1549
+            7.3549
           ],
           [
             4.0451,
-            10.2379
+            10.4379
           ],
           [
             2.6379,
-            11.6451
+            11.8451
           ],
           [
             -0.4451,
-            8.5621
+            8.7621
           ]
         ]
       },
@@ -565,7 +623,7 @@
       "name": "广场东界朱红官邸高墙",
       "pos": [
         12.8,
-        -0.6,
+        -0.8,
         0.0
       ],
       "rotDeg": 90.0,
@@ -581,26 +639,26 @@
       "eaveBounds": {
         "minX": 11.805,
         "maxX": 13.795,
-        "minY": -2.88,
-        "maxY": 1.68,
+        "minY": -3.08,
+        "maxY": 1.48,
         "minZ": 0.0,
         "maxZ": 3.8,
         "corners": [
           [
             13.795,
-            -2.88
+            -3.08
           ],
           [
             13.795,
-            1.68
+            1.48
           ],
           [
             11.805,
-            1.68
+            1.48
           ],
           [
             11.805,
-            -2.88
+            -3.08
           ]
         ]
       },
@@ -613,15 +671,15 @@
     {
       "instanceId": "feat_a03_stall_w",
       "kind": "market_stall",
-      "name": "广场西侧摆摊预留位",
+      "name": "西廊江湖百货摊",
       "pos": [
         -6.8,
-        -5.4,
+        -4.4,
         0.0
       ],
-      "rotDeg": 45.0,
+      "rotDeg": 24.0,
       "params": {
-        "widthM": 3.2,
+        "widthM": 3.1,
         "depthM": 1.8,
         "heightM": 2.7,
         "variant": "goods",
@@ -629,28 +687,28 @@
       },
       "totalHeightM": 2.94,
       "eaveBounds": {
-        "minX": -9.0628,
-        "maxX": -4.5373,
-        "minY": -7.6628,
-        "maxY": -3.1373,
+        "minX": -9.0087,
+        "maxX": -4.5913,
+        "minY": -6.3502,
+        "maxY": -2.4498,
         "minZ": 0.0,
         "maxZ": 2.94,
         "corners": [
           [
-            -7.196,
-            -7.6628
+            -7.9349,
+            -6.3502
           ],
           [
-            -4.5373,
-            -5.004
+            -4.5913,
+            -4.8616
           ],
           [
-            -6.404,
-            -3.1373
+            -5.6651,
+            -2.4498
           ],
           [
-            -9.0628,
-            -5.796
+            -9.0087,
+            -3.9385
           ]
         ]
       },
@@ -663,15 +721,15 @@
     {
       "instanceId": "feat_a03_stall_e",
       "kind": "market_stall",
-      "name": "广场东侧摆摊预留位",
+      "name": "东岸绸缎油伞摊",
       "pos": [
-        7.2,
-        4.4,
+        4.8,
+        -2.6,
         0.0
       ],
-      "rotDeg": 45.0,
+      "rotDeg": 58.0,
       "params": {
-        "widthM": 3.2,
+        "widthM": 3.1,
         "depthM": 1.8,
         "heightM": 2.7,
         "variant": "cloth",
@@ -679,28 +737,28 @@
       },
       "totalHeightM": 2.94,
       "eaveBounds": {
-        "minX": 4.9372,
-        "maxX": 9.4627,
-        "minY": 2.1372,
-        "maxY": 6.6627,
+        "minX": 2.7108,
+        "maxX": 6.8892,
+        "minY": -4.8514,
+        "maxY": -0.3486,
         "minZ": 0.0,
         "maxZ": 2.94,
         "corners": [
           [
-            6.804,
-            2.1372
+            4.9497,
+            -4.8514
           ],
           [
-            9.4627,
-            4.796
+            6.8892,
+            -1.7476
           ],
           [
-            7.596,
-            6.6627
+            4.6503,
+            -0.3486
           ],
           [
-            4.9372,
-            4.004
+            2.7108,
+            -3.4524
           ]
         ]
       },
@@ -708,6 +766,56 @@
         "feature:market_stall",
         "lantern_silk_warm",
         "market_variant:cloth"
+      ]
+    },
+    {
+      "instanceId": "feat_a03_stall_herbs",
+      "kind": "market_stall",
+      "name": "南巷草药茶果摊",
+      "pos": [
+        -5.2,
+        -8.4,
+        0.0
+      ],
+      "rotDeg": 14.0,
+      "params": {
+        "widthM": 2.9,
+        "depthM": 1.7,
+        "heightM": 2.6,
+        "variant": "herbs",
+        "withLantern": true
+      },
+      "totalHeightM": 2.84,
+      "eaveBounds": {
+        "minX": -7.1859,
+        "maxX": -3.2142,
+        "minY": -10.0508,
+        "maxY": -6.7492,
+        "minZ": 0.0,
+        "maxZ": 2.84,
+        "corners": [
+          [
+            -6.5714,
+            -10.0508
+          ],
+          [
+            -3.2142,
+            -9.2138
+          ],
+          [
+            -3.8286,
+            -6.7492
+          ],
+          [
+            -7.1859,
+            -7.5863
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:market_stall",
+        "lantern_silk_warm",
+        "market_variant:herbs"
       ]
     },
     {
@@ -722,36 +830,36 @@
       "rotDeg": 0.0,
       "params": {
         "heightM": 7.6,
-        "canopyRadiusM": 3.5,
+        "canopyRadiusM": 3.6,
         "trunkRadiusM": 0.42,
         "leanDeg": -35.0,
-        "leanM": 0.85,
+        "leanM": 0.9,
         "seed": 202631
       },
       "totalHeightM": 7.6,
       "eaveBounds": {
-        "minX": -17.3,
-        "maxX": -7.9,
-        "minY": 5.9,
-        "maxY": 15.3,
+        "minX": -17.45,
+        "maxX": -7.75,
+        "minY": 5.75,
+        "maxY": 15.45,
         "minZ": 0.0,
         "maxZ": 7.6,
         "corners": [
           [
-            -17.3,
-            5.9
+            -17.45,
+            5.75
           ],
           [
-            -7.9,
-            5.9
+            -7.75,
+            5.75
           ],
           [
-            -7.9,
-            15.3
+            -7.75,
+            15.45
           ],
           [
-            -17.3,
-            15.3
+            -17.45,
+            15.45
           ]
         ]
       },
@@ -772,36 +880,86 @@
       "rotDeg": 0.0,
       "params": {
         "heightM": 7.8,
-        "canopyRadiusM": 3.6,
+        "canopyRadiusM": 3.7,
         "trunkRadiusM": 0.44,
         "leanDeg": -135.0,
-        "leanM": 0.9,
+        "leanM": 0.95,
         "seed": 202632
       },
       "totalHeightM": 7.8,
       "eaveBounds": {
-        "minX": 8.95,
-        "maxX": 18.65,
-        "minY": 8.75,
-        "maxY": 18.45,
+        "minX": 8.8,
+        "maxX": 18.8,
+        "minY": 8.6,
+        "maxY": 18.6,
         "minZ": 0.0,
         "maxZ": 7.8,
         "corners": [
           [
-            8.95,
-            8.75
+            8.8,
+            8.6
           ],
           [
-            18.65,
-            8.75
+            18.8,
+            8.6
           ],
           [
-            18.65,
-            18.45
+            18.8,
+            18.6
           ],
           [
-            8.95,
-            18.45
+            8.8,
+            18.6
+          ]
+        ]
+      },
+      "partsUsed": [
+        "feature:ancient_tree",
+        "foliage:ancient_sophora_canopy"
+      ]
+    },
+    {
+      "instanceId": "feat_a03_tree_plaza",
+      "kind": "ancient_tree",
+      "name": "醉仙楼旁探檐古槐",
+      "pos": [
+        8.8,
+        8.6,
+        0.0
+      ],
+      "rotDeg": 0.0,
+      "params": {
+        "heightM": 7.4,
+        "canopyRadiusM": 3.5,
+        "trunkRadiusM": 0.4,
+        "leanDeg": -145.0,
+        "leanM": 0.9,
+        "seed": 202634
+      },
+      "totalHeightM": 7.4,
+      "eaveBounds": {
+        "minX": 4.05,
+        "maxX": 13.55,
+        "minY": 3.85,
+        "maxY": 13.35,
+        "minZ": 0.0,
+        "maxZ": 7.4,
+        "corners": [
+          [
+            4.05,
+            3.85
+          ],
+          [
+            13.55,
+            3.85
+          ],
+          [
+            13.55,
+            13.35
+          ],
+          [
+            4.05,
+            13.35
           ]
         ]
       },
@@ -889,26 +1047,26 @@
     },
     {
       "id": "bldg_a03_east_tower:body",
-      "label": "广场东侧钟鼓廊楼",
+      "label": "广场东侧望江酒楼",
       "layer": 0,
       "paddingMode": "raw",
       "sourceInstanceId": "bldg_a03_east_tower",
       "points": [
         [
-          10.74,
-          11.11
+          10.94,
+          10.91
         ],
         [
-          10.74,
-          2.49
+          10.94,
+          2.29
         ],
         [
-          15.66,
-          2.49
+          15.86,
+          2.29
         ],
         [
-          15.66,
-          11.11
+          15.86,
+          10.91
         ]
       ]
     },
@@ -939,26 +1097,26 @@
     },
     {
       "id": "bldg_a03_sw_pavilion:body",
-      "label": "广场南缘观礼茶亭",
+      "label": "广场南缘临水茶肆",
       "layer": 0,
       "paddingMode": "raw",
       "sourceInstanceId": "bldg_a03_sw_pavilion",
       "points": [
         [
-          1.92,
-          -10.88
+          1.12,
+          -11.28
         ],
         [
-          -6.32,
-          -10.88
+          -7.12,
+          -11.28
         ],
         [
-          -6.32,
-          -15.52
+          -7.12,
+          -15.92
         ],
         [
-          1.92,
-          -15.52
+          1.12,
+          -15.92
         ]
       ]
     },
@@ -970,20 +1128,20 @@
       "sourceInstanceId": "feat_a03_paifang",
       "points": [
         [
-          -5.5699,
-          -0.8648
+          -6.5699,
+          0.1352
         ],
         [
-          -5.0749,
-          -0.3699
+          -6.0749,
+          0.6301
         ],
         [
-          -5.5699,
-          0.1251
+          -6.5699,
+          1.1251
         ],
         [
-          -6.0648,
-          -0.3699
+          -7.0648,
+          0.6301
         ]
       ]
     },
@@ -995,20 +1153,20 @@
       "sourceInstanceId": "feat_a03_paifang",
       "points": [
         [
-          -4.0849,
-          0.6201
+          -5.0849,
+          1.6201
         ],
         [
-          -3.59,
-          1.1151
+          -4.59,
+          2.1151
         ],
         [
-          -4.0849,
-          1.61
+          -5.0849,
+          2.61
         ],
         [
-          -4.5799,
-          1.1151
+          -5.5799,
+          2.1151
         ]
       ]
     },
@@ -1020,20 +1178,20 @@
       "sourceInstanceId": "feat_a03_paifang",
       "points": [
         [
-          -1.1151,
-          3.5899
+          -2.1151,
+          4.5899
         ],
         [
-          -0.6201,
-          4.0849
+          -1.6201,
+          5.0849
         ],
         [
-          -1.1151,
-          4.5799
+          -2.1151,
+          5.5799
         ],
         [
-          -1.6101,
-          4.0849
+          -2.6101,
+          5.0849
         ]
       ]
     },
@@ -1045,20 +1203,20 @@
       "sourceInstanceId": "feat_a03_paifang",
       "points": [
         [
-          0.3698,
-          5.0749
+          -0.6302,
+          6.0749
         ],
         [
-          0.8648,
-          5.5698
+          -0.1352,
+          6.5698
         ],
         [
-          0.3698,
-          6.0648
+          -0.6302,
+          7.0648
         ],
         [
-          -0.1251,
-          5.5698
+          -1.1251,
+          6.5698
         ]
       ]
     },
@@ -1070,20 +1228,45 @@
       "sourceInstanceId": "feat_a03_monument",
       "points": [
         [
-          2.2,
-          -4.887
+          4.3825,
+          -0.9677
         ],
         [
-          4.887,
-          -2.2
+          7.1676,
+          0.9825
         ],
         [
-          2.2,
-          0.487
+          5.2175,
+          3.7676
         ],
         [
-          -0.487,
-          -2.2
+          2.4323,
+          1.8175
+        ]
+      ]
+    },
+    {
+      "id": "feat_a03_well:well_base",
+      "label": "古石井井台",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a03_well",
+      "points": [
+        [
+          -1.5384,
+          -5.4491
+        ],
+        [
+          0.6491,
+          -4.7384
+        ],
+        [
+          -0.0617,
+          -2.5509
+        ],
+        [
+          -2.2491,
+          -3.2617
         ]
       ]
     },
@@ -1095,20 +1278,20 @@
       "sourceInstanceId": "feat_a03_wall_nw",
       "points": [
         [
-          -10.7147,
-          -4.4108
+          -11.5026,
+          -5.1986
         ],
         [
-          -9.548,
-          -3.244
+          -10.3359,
+          -4.0319
         ],
         [
-          -10.644,
-          -2.148
+          -11.4319,
+          -2.9359
         ],
         [
-          -11.8108,
-          -3.3147
+          -12.5986,
+          -4.1026
         ]
       ]
     },
@@ -1120,20 +1303,20 @@
       "sourceInstanceId": "feat_a03_wall_nw",
       "points": [
         [
-          -9.8698,
-          -2.9223
+          -10.6576,
+          -3.7102
         ],
         [
-          -7.6777,
-          -0.7303
+          -8.8899,
+          -1.9424
         ],
         [
-          -8.1303,
-          -0.2777
+          -9.3424,
+          -1.4899
         ],
         [
-          -10.3223,
-          -2.4698
+          -11.1102,
+          -3.2576
         ]
       ]
     },
@@ -1145,20 +1328,20 @@
       "sourceInstanceId": "feat_a03_wall_nw",
       "points": [
         [
-          -7.356,
-          -1.052
+          -8.5681,
+          -2.2641
         ],
         [
-          -6.1893,
-          0.1147
+          -7.4014,
+          -1.0974
         ],
         [
-          -7.2853,
-          1.2107
+          -8.4974,
+          -0.0014
         ],
         [
-          -8.452,
-          0.044
+          -9.6641,
+          -1.1681
         ]
       ]
     },
@@ -1171,19 +1354,19 @@
       "points": [
         [
           1.0045,
-          7.5085
+          7.7085
         ],
         [
           2.1712,
-          8.6752
+          8.8752
         ],
         [
           1.0752,
-          9.7712
+          9.9712
         ],
         [
           -0.0915,
-          8.6045
+          8.8045
         ]
       ]
     },
@@ -1196,19 +1379,19 @@
       "points": [
         [
           1.8495,
-          8.9969
+          9.1969
         ],
         [
           2.203,
-          9.3505
+          9.5505
         ],
         [
           1.7505,
-          9.803
+          10.003
         ],
         [
           1.3969,
-          9.4495
+          9.6495
         ]
       ]
     },
@@ -1221,19 +1404,19 @@
       "points": [
         [
           2.5248,
-          9.0288
+          9.2288
         ],
         [
           3.6915,
-          10.1955
+          10.3955
         ],
         [
           2.5955,
-          11.2915
+          11.4915
         ],
         [
           1.4288,
-          10.1248
+          10.3248
         ]
       ]
     },
@@ -1246,19 +1429,19 @@
       "points": [
         [
           13.575,
-          -2.6
+          -2.8
         ],
         [
           13.575,
-          -0.95
+          -1.15
         ],
         [
           12.025,
-          -0.95
+          -1.15
         ],
         [
           12.025,
-          -2.6
+          -2.8
         ]
       ]
     },
@@ -1271,19 +1454,19 @@
       "points": [
         [
           13.14,
-          -0.95
+          -1.15
         ],
         [
           13.14,
-          -0.25
+          -0.45
         ],
         [
           12.46,
-          -0.25
+          -0.45
         ],
         [
           12.46,
-          -0.95
+          -1.15
         ]
       ]
     },
@@ -1296,19 +1479,19 @@
       "points": [
         [
           13.575,
-          -0.25
+          -0.45
         ],
         [
           13.575,
-          1.4
+          1.2
         ],
         [
           12.025,
-          1.4
+          1.2
         ],
         [
           12.025,
-          -0.25
+          -0.45
         ]
       ]
     },
@@ -1320,20 +1503,20 @@
       "sourceInstanceId": "feat_a03_stall_w",
       "points": [
         [
-          -7.295,
-          -7.1678
+          -7.8499,
+          -5.8526
         ],
         [
-          -5.0322,
-          -4.905
+          -5.018,
+          -4.5918
         ],
         [
-          -6.305,
-          -3.6322
+          -5.7501,
+          -2.9474
         ],
         [
-          -8.5678,
-          -5.895
+          -8.5821,
+          -4.2083
         ]
       ]
     },
@@ -1345,20 +1528,45 @@
       "sourceInstanceId": "feat_a03_stall_e",
       "points": [
         [
-          6.705,
-          2.6322
+          4.7419,
+          -4.3914
         ],
         [
-          8.9678,
-          4.895
+          6.3846,
+          -1.7625
         ],
         [
-          7.695,
-          6.1678
+          4.8581,
+          -0.8086
         ],
         [
-          5.4322,
-          3.905
+          3.2154,
+          -3.4376
+        ]
+      ]
+    },
+    {
+      "id": "feat_a03_stall_herbs:stall",
+      "label": "市集摊位(herbs)",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a03_stall_herbs",
+      "points": [
+        [
+          -6.4013,
+          -9.5756
+        ],
+        [
+          -3.5875,
+          -8.874
+        ],
+        [
+          -3.9987,
+          -7.2245
+        ],
+        [
+          -6.8126,
+          -7.926
         ]
       ]
     },
@@ -1413,6 +1621,31 @@
       ]
     },
     {
+      "id": "feat_a03_tree_plaza:trunk",
+      "label": "古槐树干根基",
+      "layer": 0,
+      "paddingMode": "raw",
+      "sourceInstanceId": "feat_a03_tree_plaza",
+      "points": [
+        [
+          8.34,
+          8.14
+        ],
+        [
+          9.26,
+          8.14
+        ],
+        [
+          9.26,
+          9.06
+        ],
+        [
+          8.34,
+          9.06
+        ]
+      ]
+    },
+    {
       "id": "feat_a03_tree_sw:trunk",
       "label": "古槐树干根基",
       "layer": 0,
@@ -1455,8 +1688,8 @@
     },
     {
       "id": "jnc_bldg_a03_east_tower:door_0",
-      "x": 9.69,
-      "y": 6.8,
+      "x": 9.89,
+      "y": 6.6,
       "layer": 0,
       "sourceInstanceId": "bldg_a03_east_tower"
     },
@@ -1469,45 +1702,52 @@
     },
     {
       "id": "jnc_bldg_a03_sw_pavilion:door_0",
-      "x": 0.4,
-      "y": -9.83,
+      "x": -0.4,
+      "y": -10.23,
       "layer": 0,
       "sourceInstanceId": "bldg_a03_sw_pavilion"
     },
     {
       "id": "jnc_bldg_a03_sw_pavilion:door_1",
-      "x": -2.2,
-      "y": -9.83,
+      "x": -3.0,
+      "y": -10.23,
       "layer": 0,
       "sourceInstanceId": "bldg_a03_sw_pavilion"
     },
     {
       "id": "jnc_feat_a03_paifang:center_south",
-      "x": -1.4333,
-      "y": 1.4333,
+      "x": -2.4333,
+      "y": 2.4333,
       "layer": 0,
       "sourceInstanceId": "feat_a03_paifang"
     },
     {
       "id": "jnc_feat_a03_paifang:center_north",
-      "x": -3.7667,
-      "y": 3.7667,
+      "x": -4.7667,
+      "y": 4.7667,
       "layer": 0,
       "sourceInstanceId": "feat_a03_paifang"
     },
     {
       "id": "jnc_feat_a03_stall_w:front",
-      "x": -5.4919,
-      "y": -6.7082,
+      "x": -6.0476,
+      "y": -6.0901,
       "layer": 0,
       "sourceInstanceId": "feat_a03_stall_w"
     },
     {
       "id": "jnc_feat_a03_stall_e:front",
-      "x": 8.5081,
-      "y": 3.0918,
+      "x": 6.3689,
+      "y": -3.5804,
       "layer": 0,
       "sourceInstanceId": "feat_a03_stall_e"
+    },
+    {
+      "id": "jnc_feat_a03_stall_herbs:front",
+      "x": -4.7646,
+      "y": -10.1465,
+      "layer": 0,
+      "sourceInstanceId": "feat_a03_stall_herbs"
     },
     {
       "id": "jnc_a03_border_north",
@@ -1529,14 +1769,14 @@
     },
     {
       "id": "jnc_a03_paifang_north",
-      "x": -4.4,
-      "y": 4.4,
+      "x": -5.6,
+      "y": 5.6,
       "layer": 0
     },
     {
       "id": "jnc_a03_paifang_center",
-      "x": -2.6,
-      "y": 2.6,
+      "x": -3.6,
+      "y": 3.6,
       "layer": 0
     },
     {
@@ -1547,20 +1787,26 @@
     },
     {
       "id": "jnc_a03_plaza_west",
-      "x": -4.2,
-      "y": -4.2,
+      "x": -3.2,
+      "y": -1.6,
       "layer": 0
     },
     {
       "id": "jnc_a03_plaza_east",
-      "x": 4.4,
-      "y": 4.4,
+      "x": 3.4,
+      "y": 5.4,
       "layer": 0
     },
     {
       "id": "jnc_a03_plaza_south",
-      "x": 5.4,
-      "y": -5.4,
+      "x": 3.6,
+      "y": -4.8,
+      "layer": 0
+    },
+    {
+      "id": "jnc_a03_well_north",
+      "x": 0.8,
+      "y": -2.2,
       "layer": 0
     }
   ],
@@ -1593,13 +1839,13 @@
     },
     {
       "id": "lm_bldg_a03_east_tower:door_0",
-      "name": "广场东侧钟鼓廊楼入口1",
+      "name": "广场东侧望江酒楼入口1",
       "kind": "landmark",
-      "x": 9.69,
-      "y": 6.8,
+      "x": 9.89,
+      "y": 6.6,
       "doorWorld": [
-        11.9,
-        6.8
+        12.1,
+        6.6
       ],
       "layer": 0,
       "sourceInstanceId": "bldg_a03_east_tower"
@@ -1619,26 +1865,26 @@
     },
     {
       "id": "lm_bldg_a03_sw_pavilion:door_0",
-      "name": "广场南缘观礼茶亭入口1",
+      "name": "广场南缘临水茶肆入口1",
       "kind": "landmark",
-      "x": 0.4,
-      "y": -9.83,
+      "x": -0.4,
+      "y": -10.23,
       "doorWorld": [
-        0.4,
-        -12.0
+        -0.4,
+        -12.4
       ],
       "layer": 0,
       "sourceInstanceId": "bldg_a03_sw_pavilion"
     },
     {
       "id": "lm_bldg_a03_sw_pavilion:door_1",
-      "name": "广场南缘观礼茶亭入口2",
+      "name": "广场南缘临水茶肆入口2",
       "kind": "landmark",
-      "x": -2.2,
-      "y": -9.83,
+      "x": -3.0,
+      "y": -10.23,
       "doorWorld": [
-        -2.2,
-        -12.0
+        -3.0,
+        -12.4
       ],
       "layer": 0,
       "sourceInstanceId": "bldg_a03_sw_pavilion"
@@ -1647,11 +1893,11 @@
       "id": "lm_feat_a03_paifang:center_south",
       "name": "牌坊主门南侧",
       "kind": "landmark",
-      "x": -1.4333,
-      "y": 1.4333,
+      "x": -2.4333,
+      "y": 2.4333,
       "doorWorld": [
-        -2.3525,
-        2.3525
+        -3.3525,
+        3.3525
       ],
       "layer": 0,
       "sourceInstanceId": "feat_a03_paifang"
@@ -1660,11 +1906,11 @@
       "id": "lm_feat_a03_paifang:center_north",
       "name": "牌坊主门北侧",
       "kind": "landmark",
-      "x": -3.7667,
-      "y": 3.7667,
+      "x": -4.7667,
+      "y": 4.7667,
       "doorWorld": [
-        -2.8475,
-        2.8475
+        -3.8475,
+        3.8475
       ],
       "layer": 0,
       "sourceInstanceId": "feat_a03_paifang"
@@ -1673,11 +1919,11 @@
       "id": "lm_feat_a03_stall_w:front",
       "name": "市集摊位前侧",
       "kind": "landmark",
-      "x": -5.4919,
-      "y": -6.7082,
+      "x": -6.0476,
+      "y": -6.0901,
       "doorWorld": [
-        -6.1636,
-        -6.0364
+        -6.434,
+        -5.2222
       ],
       "layer": 0,
       "sourceInstanceId": "feat_a03_stall_w"
@@ -1686,37 +1932,50 @@
       "id": "lm_feat_a03_stall_e:front",
       "name": "市集摊位前侧",
       "kind": "landmark",
-      "x": 8.5081,
-      "y": 3.0918,
+      "x": 6.3689,
+      "y": -3.5804,
       "doorWorld": [
-        7.8364,
-        3.7636
+        5.5632,
+        -3.0769
       ],
       "layer": 0,
       "sourceInstanceId": "feat_a03_stall_e"
     },
     {
+      "id": "lm_feat_a03_stall_herbs:front",
+      "name": "市集摊位前侧",
+      "kind": "landmark",
+      "x": -4.7646,
+      "y": -10.1465,
+      "doorWorld": [
+        -4.9944,
+        -9.2248
+      ],
+      "layer": 0,
+      "sourceInstanceId": "feat_a03_stall_herbs"
+    },
+    {
       "id": "lm_a03_plaza_spawn",
       "name": "临川中心广场集结点",
       "kind": "spawn",
-      "x": 5.2,
-      "y": -5.2,
+      "x": 3.6,
+      "y": -4.8,
       "layer": 0
     },
     {
       "id": "lm_a03_paifang_arch",
       "name": "临川牌坊中门",
       "kind": "landmark",
-      "x": -2.6,
-      "y": 2.6,
+      "x": -3.6,
+      "y": 3.6,
       "layer": 0
     },
     {
-      "id": "lm_a03_cauldron_south",
-      "name": "青铜大鼎南阶",
+      "id": "lm_a03_stone_well",
+      "name": "市井古石井",
       "kind": "landmark",
-      "x": 5.4,
-      "y": -5.4,
+      "x": 0.8,
+      "y": -2.2,
       "layer": 0
     }
   ],
@@ -1737,8 +1996,8 @@
       "name": "临川城防总巡",
       "kind": "npc",
       "templateId": "city_guard_captain",
-      "x": 4.4,
-      "y": 4.4,
+      "x": 3.4,
+      "y": 5.4,
       "radius": 1.2,
       "count": 1,
       "layer": 0
@@ -1771,10 +2030,10 @@
       "id": "atm_bldg_a03_east_tower:lantern_0",
       "name": "bldg_a03_east_tower 檐下灯笼 1",
       "kind": "lantern",
-      "x": 10.66,
-      "y": 10.71,
+      "x": 10.86,
+      "y": 10.51,
       "radius": 4.6,
-      "intensity": 0.76,
+      "intensity": 0.8,
       "layer": 0,
       "sourceInstanceId": "bldg_a03_east_tower"
     },
@@ -1782,10 +2041,10 @@
       "id": "atm_bldg_a03_east_tower:lantern_1",
       "name": "bldg_a03_east_tower 檐下灯笼 2",
       "kind": "lantern",
-      "x": 10.66,
-      "y": 2.89,
+      "x": 10.86,
+      "y": 2.69,
       "radius": 4.6,
-      "intensity": 0.76,
+      "intensity": 0.8,
       "layer": 0,
       "sourceInstanceId": "bldg_a03_east_tower"
     },
@@ -1804,8 +2063,8 @@
       "id": "atm_bldg_a03_sw_pavilion:lantern_0",
       "name": "bldg_a03_sw_pavilion 檐下灯笼 1",
       "kind": "lantern",
-      "x": 1.56,
-      "y": -10.76,
+      "x": 0.76,
+      "y": -11.16,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1815,8 +2074,8 @@
       "id": "atm_bldg_a03_sw_pavilion:lantern_1",
       "name": "bldg_a03_sw_pavilion 檐下灯笼 2",
       "kind": "lantern",
-      "x": -3.36,
-      "y": -10.76,
+      "x": -4.16,
+      "y": -11.16,
       "radius": 5.2,
       "intensity": 0.92,
       "layer": 0,
@@ -1826,8 +2085,8 @@
       "id": "atm_feat_a03_paifang:lantern_0",
       "name": "feat_a03_paifang 檐下灯笼 1",
       "kind": "lantern",
-      "x": -3.59,
-      "y": 1.1009,
+      "x": -4.59,
+      "y": 2.1009,
       "radius": 5.4,
       "intensity": 0.95,
       "layer": 0,
@@ -1837,8 +2096,8 @@
       "id": "atm_feat_a03_paifang:lantern_1",
       "name": "feat_a03_paifang 檐下灯笼 2",
       "kind": "lantern",
-      "x": -1.1009,
-      "y": 3.5899,
+      "x": -2.1009,
+      "y": 4.5899,
       "radius": 5.4,
       "intensity": 0.95,
       "layer": 0,
@@ -1848,8 +2107,8 @@
       "id": "atm_feat_a03_monument:lantern_0",
       "name": "feat_a03_monument 檐下灯笼 1",
       "kind": "lantern",
-      "x": 2.2,
-      "y": -4.4062,
+      "x": 4.466,
+      "y": -0.4941,
       "radius": 4.6,
       "intensity": 0.76,
       "layer": 0,
@@ -1859,8 +2118,8 @@
       "id": "atm_feat_a03_monument:lantern_1",
       "name": "feat_a03_monument 檐下灯笼 2",
       "kind": "lantern",
-      "x": 4.4062,
-      "y": -2.2,
+      "x": 6.6941,
+      "y": 1.066,
       "radius": 4.6,
       "intensity": 0.76,
       "layer": 0,
@@ -1870,8 +2129,8 @@
       "id": "atm_feat_a03_monument:lantern_2",
       "name": "feat_a03_monument 檐下灯笼 3",
       "kind": "lantern",
-      "x": 2.2,
-      "y": 0.0062,
+      "x": 5.134,
+      "y": 3.2941,
       "radius": 4.6,
       "intensity": 0.76,
       "layer": 0,
@@ -1881,8 +2140,8 @@
       "id": "atm_feat_a03_monument:lantern_3",
       "name": "feat_a03_monument 檐下灯笼 4",
       "kind": "lantern",
-      "x": -0.0062,
-      "y": -2.2,
+      "x": 2.9059,
+      "y": 1.734,
       "radius": 4.6,
       "intensity": 0.76,
       "layer": 0,
@@ -1892,8 +2151,8 @@
       "id": "atm_feat_a03_stall_w:lantern_0",
       "name": "feat_a03_stall_w 檐下灯笼 1",
       "kind": "lantern",
-      "x": -5.004,
-      "y": -5.1313,
+      "x": -5.0726,
+      "y": -4.8131,
       "radius": 4.2,
       "intensity": 0.78,
       "layer": 0,
@@ -1903,12 +2162,23 @@
       "id": "atm_feat_a03_stall_e:lantern_0",
       "name": "feat_a03_stall_e 檐下灯笼 1",
       "kind": "lantern",
-      "x": 8.996,
-      "y": 4.6687,
+      "x": 6.4631,
+      "y": -1.9766,
       "radius": 4.2,
       "intensity": 0.78,
       "layer": 0,
       "sourceInstanceId": "feat_a03_stall_e"
+    },
+    {
+      "id": "atm_feat_a03_stall_herbs:lantern_0",
+      "name": "feat_a03_stall_herbs 檐下灯笼 1",
+      "kind": "lantern",
+      "x": -3.6797,
+      "y": -9.0825,
+      "radius": 4.2,
+      "intensity": 0.78,
+      "layer": 0,
+      "sourceInstanceId": "feat_a03_stall_herbs"
     }
   ],
   "dependencies": {
@@ -1960,6 +2230,14 @@
         ]
       },
       {
+        "instanceId": "feat_a03_well",
+        "kind": "stone_well",
+        "partsUsed": [
+          "feature:stone_well",
+          "feature_prop:ancient_stone_well"
+        ]
+      },
+      {
         "instanceId": "feat_a03_wall_nw",
         "kind": "courtyard_wall",
         "partsUsed": [
@@ -2005,6 +2283,15 @@
         ]
       },
       {
+        "instanceId": "feat_a03_stall_herbs",
+        "kind": "market_stall",
+        "partsUsed": [
+          "feature:market_stall",
+          "lantern_silk_warm",
+          "market_variant:herbs"
+        ]
+      },
+      {
         "instanceId": "feat_a03_tree_nw",
         "kind": "ancient_tree",
         "partsUsed": [
@@ -2014,6 +2301,14 @@
       },
       {
         "instanceId": "feat_a03_tree_ne",
+        "kind": "ancient_tree",
+        "partsUsed": [
+          "feature:ancient_tree",
+          "foliage:ancient_sophora_canopy"
+        ]
+      },
+      {
+        "instanceId": "feat_a03_tree_plaza",
         "kind": "ancient_tree",
         "partsUsed": [
           "feature:ancient_tree",
@@ -2038,6 +2333,8 @@
       "feature:courtyard_wall",
       "feature:market_stall",
       "feature:plaza_monument",
+      "feature:stone_well",
+      "feature_prop:ancient_stone_well",
       "feature_prop:mansion_corner_piers",
       "feature_prop:stone_corner_lanterns",
       "foliage:ancient_sophora_canopy",
@@ -2050,6 +2347,7 @@
       "lattice_window",
       "market_variant:cloth",
       "market_variant:goods",
+      "market_variant:herbs",
       "monument_style:cauldron",
       "plinth_bluestone_high",
       "plinth_bluestone_std",
@@ -2070,7 +2368,7 @@
     ],
     "regionRecipe": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\recipes\\regions\\city_a03_central_plaza.json",
-      "sha256": "25fb4e3fed794054ec2dbf2179d5f4c04fec6b43d2081af61e39b824f00c6593"
+      "sha256": "c4bdb4be7198a67e6c99a31c6d6d9758cc80e3b6234a5fb8f29ef2a0a93167a5"
     },
     "worldContract": {
       "path": "E:\\code\\games\\legendaryGame\\tools\\map-pipeline\\world-contract.json",
@@ -2128,5 +2426,17 @@
       4096,
       2048
     ]
+  },
+  "comfyRefine": {
+    "checkpoint": "juggernautXL_juggXIByRundiffusion.safetensors",
+    "controlnet": "xinsir-controlnet-depth-sdxl-v1.safetensors",
+    "styleReference": {
+      "path": "docs/art-review/round-01/A01-v1.png",
+      "sha256": "1cca184e46004dcbe739c4a7aeae7d3512509fb78fd2d30c129f9d524226ea8d"
+    },
+    "edgeCorrelation": {
+      "clear": 0.6493,
+      "snow": 0.5933
+    }
   }
 }

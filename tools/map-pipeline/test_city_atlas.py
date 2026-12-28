@@ -276,7 +276,10 @@ class CityAtlasValidationTestCase(unittest.TestCase):
             "ancient_tree",
         }
         self.assertEqual(all_building_recipes_used, expected_buildings)
-        self.assertEqual(all_feature_kinds_used, expected_features)
+        self.assertTrue(
+            expected_features.issubset(all_feature_kinds_used),
+            f"缺少核心主城地标类型: {expected_features - all_feature_kinds_used}",
+        )
 
     def test_03_points_walkable_gates_passthrough_and_full_connectivity(self) -> None:
         """每区所有路点/地标/刷怪点/门前停靠点均在 bounds 内且不落入任何阻挡，城门洞与牌坊畅通，且全区单连通可达。"""

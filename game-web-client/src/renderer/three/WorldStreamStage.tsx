@@ -75,7 +75,11 @@ import { createWorldCombatEngine } from './worldCombat';
 import { getWorldMotionCue, isMotionContactPhase, type MotionCue } from '../../data/motionRuntime';
 import { isSequence } from '../../data/swordSeries';
 import { getEnemyAppearanceRecipe, ROLE_APPEARANCE_RECIPES, type RoleAppearanceRecipe } from '../../data/roleAppearance';
-import { ALL_PRESET_CHARACTER_RECIPES, type CharacterRecipeV1 } from '../../data/modularCatalog';
+import {
+  ALL_PRESET_CHARACTER_RECIPES,
+  cloneCharacterRecipe,
+  type CharacterRecipeV1,
+} from '../../data/modularCatalog';
 import { assembleModularCharacter, type AssembledModularCharacter } from './characterAssembler';
 import { createCrowdSimulation } from '../../world/crowdSimulation';
 import type { CrowdInteractableNpc } from '../../world/crowdTypes';
@@ -104,7 +108,7 @@ import '../../styles/court.css';
 
 type WuxiaHudTarget = NonNullable<WuxiaHudShowcaseProps['target']>;
 
-const OCCLUSION_MAX_ACTORS = 16;
+const OCCLUSION_MAX_ACTORS = 28;
 
 interface ChunkMeshResource {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -547,11 +551,22 @@ export function WorldStreamStage() {
         heightTex.generateMipmaps = false;
         heightTex.minFilter = THREE.LinearFilter;
       }
+      const snowSceneTex = chunkEntry.snowSceneUrl ? texLoader.load(chunkEntry.snowSceneUrl) : null;
+      if (snowSceneTex) {
+        snowSceneTex.colorSpace = THREE.SRGBColorSpace;
+      }
+      const snowMaskTex = chunkEntry.snowMaskUrl ? texLoader.load(chunkEntry.snowMaskUrl) : null;
+      if (snowMaskTex) {
+        snowMaskTex.generateMipmaps = false;
+        snowMaskTex.minFilter = THREE.LinearFilter;
+      }
       const feet = Array.from({ length: OCCLUSION_MAX_ACTORS }, () => new THREE.Vector2(-9999, -9999));
       const mapFeet = Array.from({ length: OCCLUSION_MAX_ACTORS }, () => new THREE.Vector2(-9999, -9999));
       const backMat = createDualStateGroundMaterial({
         sceneTex,
         heightTex,
+        snowSceneTex,
+        snowMaskTex,
         initialSnowAmount: weatherState.snowAmount,
         worldOriginPx: new THREE.Vector2(rox, roy),
         worldSizePx: new THREE.Vector2(rw, rh),
@@ -560,6 +575,8 @@ export function WorldStreamStage() {
         ? createDualStateOcclusionMaterial({
             sceneTex,
             heightTex,
+            snowSceneTex,
+            snowMaskTex,
             sizePx: new THREE.Vector2(rw, rh),
             worldOriginPx: new THREE.Vector2(rox, roy),
             worldSizePx: new THREE.Vector2(rw, rh),
@@ -617,6 +634,8 @@ export function WorldStreamStage() {
         sceneTex.dispose();
         heightTex?.dispose();
         lightTex?.dispose();
+        snowSceneTex?.dispose();
+        snowMaskTex?.dispose();
       };
       mountedRegions.push(region);
     }
@@ -1033,17 +1052,156 @@ export function WorldStreamStage() {
       }
     };
 
-    // Wave 1 B 线：20 人市井生态 + 7 只小动物漫游与视野外骨骼冻结（替代旧 2 名硬编码 RoamingNpc）
+    // Wave 1/2 B 线：20 人市井生态 + 7 只小动物漫游，默认优先异步替换为 MPFB2 53 骨写实模块化角色（消除积木人）
     const crowdGroup = new THREE.Group();
     scene.add(crowdGroup);
     const crowdSim = createCrowdSimulation(manifest, {
       router,
       getElevationPx: sampleBridgeLift,
     });
+
+    // 为市井 20 名 NPC 建立低饱和明代市井多色系配方映射 + 并发限流队列（杜绝高饱和纯白肩领撞衫）
+    const npcDyeOverrides: Record<string, Partial<CharacterRecipeV1['dye']>> = {
+      'city-guard-sword-v1': { primary: '#2d3f4a', secondary: '#55656d', trim: '#8a693e' },
+      'market-vendor-peach-v1': { primary: '#724642', secondary: '#9c7c6d', trim: '#a67b4b' },
+      'market-vendor-amber-v1': { primary: '#634c37', secondary: '#8f7b62', trim: '#9c7742' },
+      'market-vendor-tea-v1': { primary: '#3d5244', secondary: '#6c7c6d', trim: '#876840' },
+      'inn-keeper-brocade-v1': { primary: '#4f3829', secondary: '#7c664f', trim: '#a37e42' },
+      'scholar-indigo-v1': { primary: '#2b3b4f', secondary: '#5c6b7a', trim: '#74828f' },
+      'town-villager-brown-v1': { primary: '#56493c', secondary: '#7c7060', trim: '#6f5c43' },
+      'town-villager-indigo-v1': { primary: '#374857', secondary: '#61717d', trim: '#7c6a4a' },
+      'villager-linen-v1': { primary: '#5c5546', secondary: '#827966', trim: '#736148' },
+      'town-woman-ochre-v1': { primary: '#6f543b', secondary: '#96806a', trim: '#9e7644' },
+      'town-woman-jade-v1': { primary: '#395750', secondary: '#69817a', trim: '#9b7946' },
+      'town-woman-plum-v1': { primary: '#593b49', secondary: '#826773', trim: '#9a7445' },
+      'traveler-cloak-v1': { primary: '#3d4549', secondary: '#636c70', trim: '#7d6343' },
+    };
+    const fallbackTownDyes: Array<Partial<CharacterRecipeV1['dye']>> = [
+      { primary: '#594b3d', secondary: '#7d6f5e', trim: '#8b6a41' },
+      { primary: '#374856', secondary: '#606f7a', trim: '#856e48' },
+      { primary: '#445346', secondary: '#6a786b', trim: '#876d44' },
+      { primary: '#63433e', secondary: '#8a6c64', trim: '#967247' },
+      { primary: '#4c4640', secondary: '#726b62', trim: '#7e6a4b' },
+      { primary: '#533e4b', secondary: '#7a6571', trim: '#947448' },
+    ];
+    const hashActorId = (id: string): number => {
+      let h = 2166136261;
+      for (let i = 0; i < id.length; i++) {
+        h ^= id.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    };
+    const pickNpcModularRecipe = (
+      actorId: string,
+      appearanceId: string,
+      bodyPreset: 'male_01' | 'female_01'
+    ): CharacterRecipeV1 | null => {
+      const baseId =
+        bodyPreset === 'female_01'
+          ? appearanceId.includes('sword') || appearanceId.includes('guard')
+            ? 'female_swordsman'
+            : 'town_woman'
+          : appearanceId.includes('guard')
+            ? 'city_guard'
+            : appearanceId.includes('keeper') || appearanceId.includes('scholar') || appearanceId.includes('vendor')
+              ? 'merchant_keeper'
+              : appearanceId.includes('traveler')
+                ? 'qingshan_swordsman'
+                : 'town_villager';
+      const tpl =
+        ALL_PRESET_CHARACTER_RECIPES.find((r) => r.id === baseId) ??
+        ALL_PRESET_CHARACTER_RECIPES.find((r) => r.bodyPreset === bodyPreset) ??
+        ALL_PRESET_CHARACTER_RECIPES[0];
+      if (!tpl) return null;
+      const cloned = cloneCharacterRecipe(tpl);
+      cloned.id = `crowd_${actorId}`;
+      const dyePatch =
+        npcDyeOverrides[appearanceId] ?? fallbackTownDyes[hashActorId(actorId) % fallbackTownDyes.length];
+      if (dyePatch) {
+        cloned.dye = { ...cloned.dye, ...dyePatch };
+      }
+      return cloned;
+    };
+
+    let activeModularLoads = 0;
+    const modularLoadQueue: Array<{ run: () => void; cancel: () => void }> = [];
+    const runQueuedModularLoad = <T,>(fn: () => Promise<T>): Promise<T> =>
+      new Promise<T>((resolve, reject) => {
+        if (qingshanDisposed) {
+          resolve(null as T);
+          return;
+        }
+        const exec = () => {
+          if (qingshanDisposed) {
+            resolve(null as T);
+            return;
+          }
+          activeModularLoads++;
+          fn()
+            .then(resolve, reject)
+            .finally(() => {
+              activeModularLoads--;
+              const nextJob = modularLoadQueue.shift();
+              if (nextJob) nextJob.run();
+            });
+        };
+        if (activeModularLoads < 3) exec();
+        else modularLoadQueue.push({ run: exec, cancel: () => resolve(null as T) });
+      });
+
     const crowdRenderer = createCrowdRenderer(crowdGroup, {
       shadowTex,
       getElevationPx: sampleBridgeLift,
+      sampleWindSway: (wx, wy) => {
+        if (windModeRef.current === 'off') return 0;
+        const w = sampleWindField(wx, wy, windTimeSec, DEFAULT_WIND_CONFIG, manifest.windZones);
+        const boost = windModeRef.current === 'gust' ? 1.45 : 1;
+        return (w.fx * 0.65 + w.fy * 0.35 + w.sway * 0.35) * 0.1 * boost;
+      },
+      loadModularAppearance: (actorId, appearanceId, bodyPreset) =>
+        runQueuedModularLoad(async () => {
+          if (qingshanDisposed) return null;
+          const recipe = pickNpcModularRecipe(actorId, appearanceId, bodyPreset);
+          if (!recipe) return null;
+          const assembled = await assembleModularCharacter(recipe);
+          if (qingshanDisposed) {
+            assembled.dispose();
+            return null;
+          }
+          return {
+            object: assembled.root,
+            applyPose: assembled.applyPose,
+            dispose: assembled.dispose,
+          };
+        }),
     });
+
+    // 踏雪脚印复用池（32 枚柔和青蓝雪印，积雪 >= 0.28 时随主角步履落印并在 5.5 秒内淡出）
+    const maxFootprints = 32;
+    const footprintGeo = new THREE.PlaneGeometry(14, 9);
+    const footprintGroup = new THREE.Group();
+    scene.add(footprintGroup);
+    const footprintPool = Array.from({ length: maxFootprints }, () => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        color: 0x3b4d63,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(footprintGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 15;
+      footprintGroup.add(mesh);
+      return { mesh, mat, age: 99, maxAge: 5.5 };
+    });
+    let footprintCursor = 0;
+    let footprintStepAccum = 0;
+    let footprintLeftSide = 1;
+    let lastFootprintX = 0;
+    let lastFootprintY = 0;
+    let footprintInit = false;
 
     // 50 人同屏性能压测池（47 名共享几何/材质的江湖侠客，连同主角共 50 档位兼容）
     const stressCount = 47;
@@ -1445,7 +1603,15 @@ export function WorldStreamStage() {
         if (modularReadyTimer > 0) modularReadyTimer = Math.max(0, modularReadyTimer - dt);
         assembledHero.root.rotation.y = yaw;
         const mPose = modularReadyTimer > 0 ? 'ready' : moving ? 'walk' : 'idle';
-        assembledHero.applyPose(mPose, elapsedSec);
+        const heroWindSway =
+          windModeRef.current === 'off'
+            ? 0
+            : (() => {
+                const w = sampleWindField(px, py, windTimeSec, DEFAULT_WIND_CONFIG, manifest.windZones);
+                const boost = windModeRef.current === 'gust' ? 1.45 : 1;
+                return (w.fx * 0.65 + w.fy * 0.35 + w.sway * 0.35) * 0.11 * boost;
+              })();
+        assembledHero.applyPose(mPose, elapsedSec, heroWindSway);
         applyIndependentLightTint(assembledHero.root, heroLight);
         trailPoints.length = 0;
       } else {
@@ -1469,6 +1635,47 @@ export function WorldStreamStage() {
       blockMesh.scale.setScalar(1 + (1 - combat.blockFlash / .24) * .5);
       blockMaterial.opacity = Math.max(0, combat.blockFlash / .24) * .82;
       hero.shadow.material.opacity = computeActorLightTint(heroLight).shadowOpacity;
+
+      // 踏雪足印更新：积雪覆盖 >= 0.28 时随主角步行每 26px 交替落印，淡出后自动回收
+      if (!footprintInit) {
+        lastFootprintX = px;
+        lastFootprintY = py;
+        footprintInit = true;
+      } else {
+        const stepMoved = Math.hypot(px - lastFootprintX, py - lastFootprintY);
+        if (weatherState.snowAmount >= 0.28 && stepMoved > 0.5 && stepMoved < 120) {
+          footprintStepAccum += stepMoved;
+          if (footprintStepAccum >= 26) {
+            footprintStepAccum = 0;
+            const slot = footprintPool[footprintCursor];
+            footprintCursor = (footprintCursor + 1) % maxFootprints;
+            const sideOff = footprintLeftSide * 5.5;
+            footprintLeftSide = -footprintLeftSide;
+            slot.age = 0;
+            slot.mesh.position.set(
+              px + Math.cos(yaw) * sideOff,
+              -(py + Math.sin(yaw) * sideOff) + heroLiftPx,
+              8 + py * 0.005
+            );
+            slot.mesh.rotation.z = -yaw;
+            slot.mesh.visible = true;
+          }
+        }
+        lastFootprintX = px;
+        lastFootprintY = py;
+      }
+      for (const fp of footprintPool) {
+        if (!fp.mesh.visible) continue;
+        fp.age += dt;
+        const lifeFrac = 1 - fp.age / fp.maxAge;
+        const snowScale = THREE.MathUtils.clamp((weatherState.snowAmount - 0.18) / 0.45, 0, 1);
+        if (lifeFrac <= 0 || snowScale <= 0.02) {
+          fp.mesh.visible = false;
+          fp.mat.opacity = 0;
+        } else {
+          fp.mat.opacity = lifeFrac * snowScale * 0.34;
+        }
+      }
 
       camera.zoom = zoomRef.current;
       camera.updateProjectionMatrix();
@@ -1888,6 +2095,11 @@ export function WorldStreamStage() {
       shadowTex.dispose();
       moteGeo.dispose();
       moteMat.dispose();
+      footprintGeo.dispose();
+      for (const fp of footprintPool) fp.mat.dispose();
+      for (const pendingJob of modularLoadQueue.splice(0)) {
+        pendingJob.cancel();
+      }
       renderer.dispose();
     };
   }, [a01Art, a01NavVersion, manifest, router, hudEventBus]);

@@ -27,53 +27,53 @@
       "kind": "socket",
       "socket": "Socket_HeadGear",
       "file": "parts/hair_female_chignon.glb",
-      "bytes": 12136,
-      "triangles": 556,
-      "sha256": "2cc1d892731c2a8ebc2f737816c39ad036c5a1083813babbde5b33460f1518ad"
+      "bytes": 52188,
+      "triangles": 844,
+      "sha256": "d796b2f3e673098ef99189b5e94ff1ac8596f3f7c36850fa59c09cfa613579aa"
     },
     "robe_female_wuxia": {
       "id": "robe_female_wuxia",
       "slot": "robe",
       "kind": "skinned",
       "file": "parts/robe_female_wuxia.glb",
-      "bytes": 149508,
-      "triangles": 3488,
+      "bytes": 182472,
+      "triangles": 3472,
       "maxSkinInfluences": 4,
       "unweightedVertices": 0,
-      "sha256": "9838f0f341cb2d2097030086359b633561b2f2da3a75d4ca2ace2cf9570c36f2"
+      "sha256": "6be3cd06621a13d2b29ccbfb4972456b7d648e90c724b58070f20186d04fb811"
     },
     "robe_female_town": {
       "id": "robe_female_town",
       "slot": "robe",
       "kind": "skinned",
       "file": "parts/robe_female_town.glb",
-      "bytes": 132100,
-      "triangles": 2980,
+      "bytes": 167724,
+      "triangles": 2972,
       "maxSkinInfluences": 4,
       "unweightedVertices": 0,
-      "sha256": "178c6c46c6fc81eae1a4faacf6d4c5879bc2b32a58722eb9a122faeeece6d0f1"
+      "sha256": "10df51eca18184e945f32c3531f7f95049616da7f4efe66bbc1e0d8dea41eb16"
     },
     "pants_female_slim": {
       "id": "pants_female_slim",
       "slot": "pants",
       "kind": "skinned",
       "file": "parts/pants_female_slim.glb",
-      "bytes": 73168,
+      "bytes": 105784,
       "triangles": 1648,
       "maxSkinInfluences": 4,
       "unweightedVertices": 0,
-      "sha256": "c419395dfa1d6ae83aec6251f1fb8903381e293cc694461747f773378cf45e0c"
+      "sha256": "4d1d0eee7ed90096b5920d67f4dc1f105c0d33a1cb1e54e9d001ed233eac9bb7"
     },
     "boots_female_cloth": {
       "id": "boots_female_cloth",
       "slot": "boots",
       "kind": "skinned",
       "file": "parts/boots_female_cloth.glb",
-      "bytes": 104564,
+      "bytes": 133524,
       "triangles": 2184,
       "maxSkinInfluences": 3,
       "unweightedVertices": 0,
-      "sha256": "3d72c8738f053b2def2c0badaa06e60f2c154e216f0b4b0c07cb69e4e3b8e9d8"
+      "sha256": "81be0665975510cae394be49262cd8aa984a559249ae8958c29573f51f25c5ef"
     },
     "weapon_hunyuan_sword": {
       "id": "weapon_hunyuan_sword",
@@ -103,9 +103,9 @@
       "weaponFamily": "one-hand-sword",
       "occludedSlots": [],
       "budget": {
-        "totalBytes": 1190912,
+        "totalBytes": 1325504,
         "maxBytes": 1800000,
-        "totalTriangles": 28315,
+        "totalTriangles": 28587,
         "maxTriangles": 32000
       }
     },
@@ -115,9 +115,9 @@
       "weaponFamily": "unarmed",
       "occludedSlots": [],
       "budget": {
-        "totalBytes": 939188,
+        "totalBytes": 1076440,
         "maxBytes": 1800000,
-        "totalTriangles": 24758,
+        "totalTriangles": 25038,
         "maxTriangles": 32000
       }
     }

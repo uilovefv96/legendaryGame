@@ -19,8 +19,8 @@ export interface AssembledModularCharacter {
   boneMap: Map<string, THREE.Bone>;
   sockets: Map<string, THREE.Object3D>;
   validation: ModularValidationResult;
-  /** 仅用于工作台姿态联检：在角色世界坐标系驱动共享 53 骨，验证蒙皮衣装与刚性挂件跟随。 */
-  applyPose: (mode: WorkbenchPoseMode, elapsedSec: number) => void;
+  /** 仅用于工作台或大世界模块化 NPC 姿态联检：在角色世界坐标系驱动共享 53 骨并支持行波风场微幅摆动。 */
+  applyPose: (mode: WorkbenchPoseMode, elapsedSec: number, windSway?: number) => void;
   /** 应用外置烘焙轨道的世界增量四元数姿态（供动作播放器、武学编排台与大世界共用同一骨架）。 */
   applyWorldDeltaFrame: (deltas: Record<string, THREE.Quaternion>, hipOffsetY?: number) => void;
   /** 先刷新世界矩阵，再采样主手握柄与剑尖/刀尖世界坐标，供五段式剑光/刀罡轨迹使用。 */
@@ -336,8 +336,9 @@ export async function assembleModularCharacter(
             // 垂手握持：剑锋沿前下方自然伸出（绕 X 前倾 108°、略微外摆）
             group.rotation.set(Math.PI * 0.60, 0.08, -0.08);
           } else if (slot === 'sheath') {
-            // 左腰佩鞘：鞘口在前上方、鞘尾斜向后下方
-            group.rotation.set(-Math.PI * 0.64, 0.14, 0.12);
+            // 左腰佩鞘：剑鞘局部轴沿 -Y，绕 +X 正转约 41° 使鞘口朝前上、鞘尾自然斜垂向后下方
+            group.position.set(0.015, 0.02, 0.035);
+            group.rotation.set(0.72, -0.08, 0.12);
           }
           gltf.scene.traverse((obj) => {
             if (obj instanceof THREE.Mesh) {
@@ -402,25 +403,26 @@ export async function assembleModularCharacter(
     root.updateMatrixWorld(true);
   }
 
-  function applyPose(mode: WorkbenchPoseMode, elapsedSec: number): void {
+  function applyPose(mode: WorkbenchPoseMode, elapsedSec: number, windSway = 0): void {
     resetAllBones();
     const breath = Math.sin(elapsedSec * 2.2);
+    const sway = Math.max(-0.12, Math.min(0.12, windSway));
     if (mode === 'idle') {
-      // 从 A-Pose 自然垂落双臂到江湖放松站姿（绕世界 Z：左臂负转向下，右臂正转向下）
-      applyWorldDelta('spine_01', breath * 0.018, 0, 0);
-      applyWorldDelta('spine_02', breath * 0.022, 0, 0);
-      applyWorldDelta('head', -breath * 0.015, Math.sin(elapsedSec * 0.65) * 0.07, 0);
-      applyWorldDelta('upperarm_l', 0.06, 0, -0.52 + breath * 0.015);
+      // 从 A-Pose 自然垂落双臂到江湖放松站姿（叠加行波风场微幅衣袍/上身晃动）
+      applyWorldDelta('spine_01', breath * 0.018 + sway * 0.18, 0, sway * 0.25);
+      applyWorldDelta('spine_02', breath * 0.022 + sway * 0.22, 0, sway * 0.30);
+      applyWorldDelta('head', -breath * 0.015, Math.sin(elapsedSec * 0.65) * 0.07, -sway * 0.12);
+      applyWorldDelta('upperarm_l', 0.06, 0, -0.52 + breath * 0.015 + sway * 0.15);
       applyWorldDelta('lowerarm_l', -0.14, 0, -0.56);
-      applyWorldDelta('upperarm_r', 0.08, 0, 0.52 - breath * 0.015);
+      applyWorldDelta('upperarm_r', 0.08, 0, 0.52 - breath * 0.015 + sway * 0.15);
       applyWorldDelta('lowerarm_r', -0.18, 0, 0.56);
     } else if (mode === 'walk') {
       const w = elapsedSec * 4.8;
       const swing = Math.sin(w);
       const kneeL = Math.max(0, -Math.cos(w)) * 0.55;
       const kneeR = Math.max(0, Math.cos(w)) * 0.55;
-      applyWorldDelta('pelvis', 0.03, swing * 0.07, 0);
-      applyWorldDelta('spine_02', 0.04, -swing * 0.09, 0);
+      applyWorldDelta('pelvis', 0.03, swing * 0.07, sway * 0.14);
+      applyWorldDelta('spine_02', 0.04 + sway * 0.16, -swing * 0.09, sway * 0.22);
       applyWorldDelta('head', -0.03, 0, 0);
       // 腿部前后摆（角色朝 +Z，绕世界 +X 负转为抬大腿向前，正转为小腿向后屈膝）
       applyWorldDelta('thigh_l', -swing * 0.42, 0, 0);

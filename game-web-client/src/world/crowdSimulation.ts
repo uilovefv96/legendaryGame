@@ -287,17 +287,45 @@ export function createCrowdSimulation(
                 rt.path.shift();
                 rt.moving = dist > 0.5;
               } else {
+                // 轻量防扎堆横向微避让：非结伴 NPC 间距 < 42px 时温和侧向错身，消除牌坊下排成一列现象
+                let sepX = 0;
+                let sepY = 0;
+                for (const other of npcRuntimes) {
+                  if (other === rt || other.recipe.id === rt.recipe.chatPartnerId) continue;
+                  const ox = rt.x - other.x;
+                  const oy = rt.y - other.y;
+                  const od = Math.hypot(ox, oy);
+                  if (od > 0.5 && od < 42) {
+                    const push = ((42 - od) / 42) * 0.45;
+                    sepX += (ox / od) * push;
+                    sepY += (oy / od) * push;
+                  }
+                }
+                const dirX = dx / dist + sepX;
+                const dirY = dy / dist + sepY;
+                const dirLen = Math.hypot(dirX, dirY) || 1;
                 const candidate: StreetPoint = {
-                  x: rt.x + (dx / dist) * moveStep,
-                  y: rt.y + (dy / dist) * moveStep,
+                  x: rt.x + (dirX / dirLen) * moveStep,
+                  y: rt.y + (dirY / dirLen) * moveStep,
                 };
                 if (isWorldPointWalkable(manifest, candidate)) {
                   rt.x = candidate.x;
                   rt.y = candidate.y;
-                  rt.yaw = computeYaw(dx, dy, rt.yaw);
+                  rt.yaw = computeYaw(dirX, dirY, rt.yaw);
                   rt.moving = true;
                 } else {
-                  rt.path = [];
+                  const directCand: StreetPoint = {
+                    x: rt.x + (dx / dist) * moveStep,
+                    y: rt.y + (dy / dist) * moveStep,
+                  };
+                  if (isWorldPointWalkable(manifest, directCand)) {
+                    rt.x = directCand.x;
+                    rt.y = directCand.y;
+                    rt.yaw = computeYaw(dx, dy, rt.yaw);
+                    rt.moving = true;
+                  } else {
+                    rt.path = [];
+                  }
                 }
               }
             }

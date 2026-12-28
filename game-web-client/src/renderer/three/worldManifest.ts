@@ -56,10 +56,13 @@ export interface WorldChunkManifestEntry {
   row: number;
   biome: WorldZoneBiome;
   title: string;
-  /** 可选真实底图与分层图（6800 烘出 B01 等新块后直接填入即可零代码上线）。 */
+  /** 可选真实底图与分层图（烘出新块后直接填入即可零代码上线）。 */
   sceneUrl?: string;
   heightUrl?: string;
   lightUrl?: string;
+  /** 可选离线烘焙/精绘的真实雪景底图与雪罩图（接入双态晴雪 Shader，缺省自动回退程序化雪罩）。 */
+  snowSceneUrl?: string;
+  snowMaskUrl?: string;
   /** 源图裁切/映射参数（用于把整张 A01 等连续图无损映射到所属分块）。 */
   sourceWidth?: number;
   sourceHeight?: number;
@@ -355,6 +358,8 @@ export function mountRegionMetaIntoWorld(
       sceneUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.scene),
       heightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.height),
       lightUrl: resolveRegionAssetUrl(meta.assets.baseUrl, ch.light),
+      snowSceneUrl: ch.snowScene ? resolveRegionAssetUrl(meta.assets.baseUrl, ch.snowScene) : undefined,
+      snowMaskUrl: ch.snowMask ? resolveRegionAssetUrl(meta.assets.baseUrl, ch.snowMask) : undefined,
       sourceWidth: chunkSize,
       sourceHeight: chunkSize,
       sourceOffsetX: worldCol * chunkSize,
