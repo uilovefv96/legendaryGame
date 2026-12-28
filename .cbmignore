@@ -1,5 +1,8 @@
-# 冻结的 Unity 客户端与原始美术资产
-/game-client/
+# Unity 缓存、构建产物与原始美术资产
+/game-unity-client/Library/
+/game-unity-client/Builds/
+/game-unity-client/Temp/
+/game-unity-client/Assets/WuxiaGame/Art/Resources/Local/
 assets-raw/
 
 # 本地配置、依赖和构建产物

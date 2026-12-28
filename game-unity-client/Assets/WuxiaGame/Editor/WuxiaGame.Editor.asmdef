@@ -1,0 +1,5 @@
+{
+  "name": "WuxiaGame.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["EngineCore", "WuxiaGame", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
+}

@@ -1,0 +1,58 @@
+# Legendary Online · Unity 主力客户端
+
+使用 Unity **6000.0.30f1 LTS** + URP 17。Windows 与 WebGL 默认进入 [LinchuanCore4Chunk](Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity)，Windows 加 `-studio` 可回到 [LinchuanA03](Assets/WuxiaGame/Scenes/LinchuanA03.unity) 双侠演武棚。两者均为离线样板，尚未接入服务端。旧 Unity 2D TCP 壳仅在 Git 历史中保留，不运行旧版协议生成脚本。
+
+- `Assets/EngineCore`：通用相机、分块与高度采样、移动和 Humanoid 挂点、动作时钟、特效、HUD 接口。禁止引用业务程序集。
+- `Assets/WuxiaGame`：场景、世界和双侠配方、青锋三式、演武与 HUD。运行程序集只引用 `EngineCore`；`Editor` 单独编译，负责 URP 资源和构建。
+
+## 6800 本地启动
+
+在本目录执行，需 Node.js、Sharp（在 `D:\develop\legendary-tools` 安装，或用 `NODE_PATH` 指向安装目录）、Blender 4.5（在 PATH 中提供 `blender` 或设 `BLENDER_EXE`）、对应 Unity 平台模块。先关闭编辑器再批处理。
+
+```powershell
+$env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
+./sync-assets.ps1
+```
+
+同步脚本依据 [世界契约](../tools/map-pipeline/world-contract.json) 和 [A03 元数据](../game-web-client/visual-a01/regions/city-a03/region.meta.json) 校验雪景切片。贴图来自资产根下 `work/tiandao-original-v1/converted/hero_tiandao_{male,female}_{0,1,2}.png`，带骨 `male.fbx`、`female.fbx` 优先取同级 `rigged/`，缺失时取 `-RigRoot`（默认 `D:\develop\experiments\three-way-tiandao-compare`）。双侠为本地预览候选，使用命名骨骼演武；正式换装、重定向和发布许可另验。副本及派生材质仅留在忽略的 `Assets/WuxiaGame/Art/Resources/Local/`，不提交母版；入库运行资产单件 ≤ 1.8 MB。
+
+用 Unity 打开本目录，执行 `Legendary → Prepare Local Art`，打开场景后 Play。WASD 移动，空格或左键连续出招（起云 → 流风 → 归雪），Shift 闪避，J 轻功，按住右键格挡；F1/F2/F3/F4 依次换月白男侠、月白女侠、红黑男侠、青墨女侠；1/2/3 切风格，R/T/Y 切晴、雨、雪，N 切昼夜。批处理会自动同步并准备材质：
+
+```powershell
+./build.ps1 Win64
+./build.ps1 WebGL
+```
+
+输出为 `Builds/Windows/Legendary.exe` 和 `Builds/WebGL/`，日志为 `%TEMP%\Linchuan-{Win64,WebGL}.log`。Windows 演武棚离线探针预热 4 秒后统计 10 秒无垂直同步平均 FPS，截图保存为 `%TEMP%\LinchuanA03.jpg`，完成后自动退出：
+
+```powershell
+./Builds/Windows/Legendary.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -bench -logFile "$env:TEMP\Linchuan-player.log"
+```
+
+## 风格评审
+
+默认采用方案 A「清雅水墨天刀」（`TiandaoInk`），B/C 供对照。参见[视觉圣经](../docs/art-review/unity6-urp-wuxia-style-bible.md)。数字键 `1/2/3` 切换 A/B/C，演武棚中 `T` 轮换晴、雨、雪， `V` 轮换远景、特写、天气机位。演武棚独立端也可指定 `-stylePreset A|B|C`、`-weather clear|rain|snow`、`-cameraShot wide|closeup|weather`。
+
+```powershell
+./build.ps1 Win64
+./Builds/Windows/Legendary.exe -studio -stylePreset B -weather rain -cameraShot weather
+```
+
+关闭手动预览窗口后执行 `./capture-styles.ps1`。需 Python 3.11、Pillow 12.2 和微软雅黑，自动启动 PC 旗舰档，逐格实拍并检查，默认输出到 `D:\develop\experiments\overnight-20261229\phase1-style-lookdev`，可用 `-Output` 指定其他目录。采样期间保持窗口可见且不操作键盘。`./build.ps1 WebGL` 使用单独的 Web Balanced 配置。
+
+## 临川四区样板
+
+[同步入口](CityPipeline/sync.cjs) 取 [城市总图](../tools/map-pipeline/recipes/city-atlas.json) 的中心差值，以 A03 为原点，X/Z 单位为米。A01 为 (17.778, −17.778)，A04 为 (−25.142, −25.142)，A02 为 (−7.364, −42.919)。四区对应八张投影切片，运行时使用立体网格。距区中心 42 米载入，超过 50 米卸载该区实例；原型网格、地形与碰撞常驻。移动由本地样板采样，未做全城寻路和联网裁决。
+
+- 首次同步用 [Blender 导出器](CityPipeline/export-kit.py) 复用建筑套件，再从资产根的 `environments/polyhaven/registry.json` 读取九套 1K 材质。修改套件或建筑配方会重新导出。道路来自区域配方；[水道、桥和灯光参数](CityPipeline/core.json) 供样板复拍，不改共享地图契约。水面与禁行区共用岸线，接桥坡道和通行高度共用正弦拱形。
+- `1/2/3` 选风格，`R/T/Y` 选天气，`N` 切昼夜。PC 用 Forward+、36 盏点灯（四区同时可见时）、五盏软阴影和 512 像素平面反射；WebGL 最多启用最近六灯，以水纹替代镜像相机。屋檐、古树和竹林以屏幕空间有序抖动透出角色。
+- 两端共用内嵌 Noto Sans SC Medium 子集（59,704 字节，见 [OFL 许可](Assets/WuxiaGame/Resources/LinchuanHUD-OFL.txt)），覆盖区名、青锋三式和操作提示。增加新文案时需同步补字。
+- Windows 构建后执行 `./capture-map.ps1`，保持窗口可见，依赖同上。默认在 `D:\develop\experiments\overnight-20261229\phase3-linchuan-map` 输出原图、日志和 `linchuan-unity-map-board.jpg`。全景后跳到远区再回中心检查卸载和回载；每桥沿中线采样 256 步并检查桥侧禁行。静态机位预热 1 秒、采样 2 秒，步行按 A01 至 A03 实际路段计时。显存为 Windows 计数器按播放器 PID 采样的专用显存峰值，不是整卡显存占用。
+
+## 四区演武与复拍
+
+[角色与招式同步](sync-combat.cjs) 读取资产库 `work/tiandao-humanoid-rigged-v1/` 下五个角色目录、`animations/` 内 11 段 FBX 和 `moveset-manifest.json`。保留已验 Humanoid 导入元数据、三套材质通道及引用，输出到忽略的 `Local/Combat/`。`Legendary → Prepare Local Art` 会检查 Avatar、`Socket_Weapon_R` 和动作类型，并按源片长度与设计时长的比例生成唯一的 `Shared.controller`。旧演武棚仍单独使用双侠候选。
+
+- 主城按 60 Hz 帧表演算，起云、流风、归雪的接触窗口为 19–28、18–26、22–35 帧；前两式可预输入下一式。原地动作与水平前冲曲线分离，走、闪、击退共用桥面高度与河岸阻挡。双方顿帧分别为 45、55、75 毫秒（末式从 85 毫秒限幅）。仅模拟离线演武，无服务端伤害或奖励。
+- 距离超过 6 米时刺客返回广场巡逻，进入警戒圈后接近、出剑或格挡。热切换继承状态进度与根坐标。四套主角与刺客共享 11 根次级骨、眨眼与皱眉驱动，青金或朱红拖尾绑定剑尖。弹簧限幅并非全身布料碰撞模拟。
+- Windows 执行 `./capture-combat.ps1`，需 Pillow 与微软雅黑。默认在 `D:\develop\experiments\overnight-20261229` 的 `phase2b-combat` 写入动作板、原始帧、日志和显存峰值，在 `phase4-final` 写入横幅。测帧段为 1080p 关闭垂直同步、四区雪景固定跟随镜头、三轮连续三式，不含截图编码时间。预览版直接双击 `playable-preview-win64\Legendary.exe`，保留同目录运行库。

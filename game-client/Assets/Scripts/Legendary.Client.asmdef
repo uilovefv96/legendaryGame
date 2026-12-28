@@ -1,7 +1,0 @@
-{
-    "name": "Legendary.Client",
-    "references": [],
-    "precompiledReferences": [
-        "Google.Protobuf.dll"
-    ]
-}

@@ -1,0 +1,22 @@
+{
+  "areas": {"A03":"河西广场", "A01":"东门箭楼", "A04":"西市工坊", "A02":"湖心亭"},
+  "waterways": [
+    {"path":[[-49,-25,2.7],[-41,-18.75,1.75],[-30.5,-18.75,1.75],[-29.5,-19.75,1.85],[-23,-20,2.1],[-16,-21.1,1.35],[-10.5,-21.1,1.35],[-7,-11,2.1],[-4,-9.2,2.1],[9,-9.2,2.1],[10,-4,2.1],[12,0,2.1],[20,2,2.7],[40,6,2.7]]},
+    {"path":[[-49,-42,2.7],[-34,-43,2.7],[-24,-40,2.7],[-19,-38,2.7],[-10,-36,3.1],[-6,-34,3.5],[0,-34,3.5],[2,-38.5,3.8],[13,-37,2.1],[14.75,-36.5,2.1],[17.25,-29.778,2.1],[24,-29.778,2.1],[40,-33,2.1]]}
+  ],
+  "bridges": {
+    "wooden_gallery_bridge":{"width":7,"length":8.56,"baseHeight":0.12,"rise":0.95,"rail":0.22},
+    "arch_bridge":{"width":3.52,"length":8.2,"baseHeight":0,"rise":1.35,"rail":0.34}
+  },
+  "groves": {"A03":[[-11,7],[13,7]],"A04":[[-5,9],[5,11]],"A02":[[8,1],[-11,0]],"A01":[[14,9]]},
+  "lights": {
+    "kezhan_inn":[3.15,5.8,4.8,"FF843B"], "archway_paifang":[3.35,5.4,4.5,"FF843B"],
+    "wooden_gallery_bridge":[3.05,4.8,4,"FFB454"], "plaza_monument":[1.45,4.6,3,"FFBE6B"],
+    "city_gate_fortress":[3.6,6.2,5.2,"FF843B"], "tiejiangpu_forge":[2.55,5.4,4.6,"FF6A2B"],
+    "yaopu_shop":[2.55,5.2,3.8,"FFB454"], "zahuopu_shop":[2.55,5,3.5,"FFB454"],
+    "chaguan_shop":[2.55,5.2,3.8,"FFB454"], "courtyard_wall":[2.85,5.2,3.6,"FF964A"],
+    "lakeheart_pavilion":[2.75,4.8,4,"FFB454"], "market_stall":[2.35,4.2,3.2,"FFB454"],
+    "minju_courtyard":[2.55,4.8,3.2,"FFB454"]
+  },
+  "textures":["stone_tiles_02","grey_roof_tiles_02","old_wooden_floor_01","mossy_stone_wall","bark_willow_02","mossy_cobblestone","forest_ground_04","brown_mud_leaves_01","mossy_rock"]
+}

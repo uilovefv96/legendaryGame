@@ -1,0 +1,158 @@
+using System;
+using UnityEngine;
+using EngineCore.World;
+
+namespace EngineCore
+{
+    // 离线演武的接触反馈。联网时只提交输入意图，位置、命中与伤害由服务端决定。
+    public sealed class HumanoidCombatController : MonoBehaviour
+    {
+        public CharacterSwapController body;
+        public CombatSet set;
+        public WalkSurface map;
+        public FollowCamera view;
+        public HumanoidCombatController opponent;
+        public TrailRenderer trail,trim;
+        public ParticleSystem sparks;
+        public float speed;
+        public CombatMotion State {get;private set;}
+        public float Frame {get;private set;}
+        public MoveTrack Track=>set.moves[(int)State];
+        public float Phase=>Mathf.Clamp01(Frame/Track.frames);
+        public bool Striking=>State>=CombatMotion.First && State<=CombatMotion.Third;
+        public bool Free=>State==CombatMotion.Idle || State==CombatMotion.Run;
+        public int Hits {get;private set;}
+        public bool Paused=>freeze>0;
+        SpringBoneChain springs;
+        float freeze;
+        bool connected,queued;
+        Vector3 push;
+
+        public void Bind()
+        {
+            springs=body.Rig.GetComponent<SpringBoneChain>();
+            body.Rig.Play(Track.Hash,0,Phase);
+            body.Rig.Update(0);
+            body.Rig.speed=Paused?0:1;
+            ConfigureTrail();
+        }
+
+        public void Play(CombatMotion next)
+        {
+            if(!Paused) body.Rig.speed=1;
+            State=next;
+            Frame=0;
+            queued=connected=false;
+            ConfigureTrail();
+            body.Rig.CrossFadeInFixedTime(Track.Hash,Free?.14f:next==CombatMotion.Hit?.08f:.1f,0,0);
+        }
+
+        void ConfigureTrail()
+        {
+            trail.emitting=trim.emitting=false;
+            trail.Clear(); trim.Clear();
+            trail.time=trim.time=Mathf.Max(.01f,Track.fade*.001f);
+            trim.widthMultiplier=.045f;
+            trail.widthMultiplier=Track.width;
+        }
+
+        float ready;
+        void LateUpdate()
+        {
+            // 原始待机握柄轴指向腰间。旋转手腕而非挪动剑柄，避免剑刃穿过衣摆。
+            ready=Mathf.MoveTowards(ready,Free?1:0,Time.deltaTime*9);
+            if(ready<=0) return;
+            var wrist=body.Rig.GetBoneTransform(HumanBodyBones.RightHand);
+            var aim=transform.TransformDirection(new Vector3(.4f,-.36f,.95f));
+            var correction=Quaternion.FromToRotation(-body.Grip.up,aim);
+            wrist.rotation=Quaternion.Slerp(Quaternion.identity,correction,ready)*wrist.rotation;
+        }
+
+        void StopFor(float seconds)
+        {
+            freeze=seconds;
+            body.Rig.speed=0;
+        }
+
+        void Contact()
+        {
+            if(!opponent || opponent.State==CombatMotion.Dodge || opponent.State==CombatMotion.Air) return;
+            Vector3 d=opponent.transform.position-transform.position;
+            if(d.magnitude>2.25f || Vector3.Dot(transform.forward,d.normalized)<.22f) return;
+            connected=true;
+            bool guard=opponent.State==CombatMotion.Block;
+            if(!guard)
+            {
+                Hits++;
+                opponent.Play(CombatMotion.Hit);
+                opponent.push=d.normalized*(State==CombatMotion.Third?1.15f:.32f);
+                // 在冻结前先让受击姿势进入过渡，避免完全定格在待机。
+                opponent.body.Rig.Update(.065f);
+            }
+            sparks.transform.position=opponent.transform.position+Vector3.up*1.1f-d.normalized*.23f;
+            sparks.Emit(guard?12:36);
+            float duration=Mathf.Clamp(guard?Track.guard:Track.stop,40,75)*.001f;
+            StopFor(duration);
+            opponent.StopFor(duration);
+            if(view) view.Shake(guard?Track.shake*.5f:Track.shake);
+            Debug.Log($"CONTACT {State} frame={Frame:F1} guard={guard} stop={duration*1000:F0}ms");
+        }
+
+        public void Tick(Vector3 dir,bool attack=false,bool dodge=false,bool jump=false,bool block=false)
+        {
+            if(attack && Striking && Frame<=Track.limit && Track.limit>0) queued=true;
+            if(freeze>0)
+            {
+                freeze-=Time.unscaledDeltaTime;
+                if(freeze>0) return;
+                body.Rig.speed=1;
+            }
+            if(State==CombatMotion.Block && !block) { body.Rig.speed=1; Play(CombatMotion.Idle); }
+            if(Free || (Striking && Frame>=Track.cancel && (block||dodge)))
+            {
+                if(dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
+                if(dodge) Play(CombatMotion.Dodge);
+                else if(block) Play(CombatMotion.Block);
+                else if(jump) Play(CombatMotion.Jump);
+                else if(attack) Play(CombatMotion.First);
+                else if(Free)
+                {
+                    var move=dir.sqrMagnitude>.01f?CombatMotion.Run:CombatMotion.Idle;
+                    if(State!=move) Play(move);
+                }
+            }
+            float dt=Time.deltaTime,prev=Frame,old=Phase;
+            Frame+=dt*60;
+            if(State==CombatMotion.Block && Frame>=Track.frames*.45f)
+            {
+                Frame=Track.frames*.45f;
+                body.Rig.speed=0;
+            }
+            if(Free) Frame%=Track.frames;
+            bool flying=State==CombatMotion.Jump || State==CombatMotion.Air;
+            var delta=(Free||flying)?dir*(speed*dt):Vector3.zero;
+            if(Striking || State==CombatMotion.Dodge || State==CombatMotion.Hit)
+            {
+                // 对前冲曲线取差分，帧率波动不会累积额外距离。
+                float Ease(float t)=>Mathf.SmoothStep(0,1,t*(State==CombatMotion.Dodge?1.15f:2));
+                var displacement=State==CombatMotion.Hit?push:transform.forward*(State==CombatMotion.Dodge?2.65f:.34f);
+                delta=displacement*(Ease(Phase)-Ease(old));
+            }
+            var p=map.Move(transform.position,delta);
+            if(flying)
+            {
+                float take=set.moves[(int)CombatMotion.Jump].frames;
+                float t=(State==CombatMotion.Jump?Frame:take+Frame)/(take+set.moves[(int)CombatMotion.Air].frames);
+                p.y+=1.65f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(t));
+            }
+            transform.position=p;
+            springs.effort=Mathf.MoveTowards(springs.effort,Striking||State==CombatMotion.Hit?1:0,dt*7);
+            trail.emitting=trim.emitting=Striking && Frame>=Track.emit && Frame<=Track.finish;
+            if(Striking && !connected && prev<=Track.end && Frame>=Mathf.Lerp(Track.start,Track.end,.46f)) Contact();
+            if(Paused) return;
+            if(queued && Frame>=Track.chain) Play(State+1);
+            else if(!Free && Frame>=Track.frames)
+                Play(State==CombatMotion.Jump?CombatMotion.Air:State==CombatMotion.Air?CombatMotion.Land:CombatMotion.Idle);
+        }
+    }
+}

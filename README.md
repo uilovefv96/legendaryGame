@@ -1,10 +1,11 @@
 # Legendary Online
 
-面向浏览器的**多人联机武侠 2.5D 斜视角 ARPG**（城镇与郊外探索 + 野外刷怪/首领战 + 装备成长 + 模块化换装与装饰）。
+面向桌面和浏览器的**多人联机武侠 2.5D 斜视角 ARPG**（城镇与郊外探索 + 野外刷怪/首领战 + 装备成长 + 模块化换装与装饰）。
 
 ## 技术栈基线
 
-- **Web 主线客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + **`Three.js` 单引擎 2.5D（锁 45° 正交视角）** + `protobufjs` + `Vitest` + `pnpm`。
+- **[Unity 主力客户端](game-unity-client/README.md)**：Unity 6000.0.30f1 LTS + URP，Windows 与 WebGL 共源，默认进入临川四区离线演武。WASD 移动，空格或左键连续出招（起云 → 流风 → 归雪），Shift 闪避，J 轻功，按住右键格挡；F1/F2/F3/F4 依次换月白男侠、月白女侠、红黑男侠、青墨女侠；1/2/3 切风格，R/T/Y 切晴、雨、雪，N 切昼夜。在 `game-unity-client/` 设置 `$env:LEGENDARY_ASSETS_ROOT` 指向资产库，运行 `./sync-assets.ps1`、`./build.ps1 Win64`、`./build.ps1 WebGL`。
+- **轻量 Web 客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + **`Three.js` 单引擎 2.5D（锁 45° 正交视角）** + `protobufjs` + `Vitest` + `pnpm`。
 - **Java 权威服务端（`game-server`）**：`Java 21` + `Maven` 多模块单体 + `Netty 4.1`（TCP `9000` + WebSocket `9001/ws` 双协议接入）+ `20 Tick/s` 单线程场景队列。
 - **跨端通信协议（`game-protocol`）**：`Protocol Buffers`（`.proto` 唯一事实源）+ 14 字节大端序自定义消息头。
 - **3D 资产管线**：目标为 Blender 可编辑场景、AI 局部增强与实时骨骼角色。免费优先，采购需单独确认。

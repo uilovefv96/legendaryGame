@@ -1,0 +1,127 @@
+using System.IO;
+using System.Linq;
+using EngineCore;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace WuxiaGame.Editor
+{
+    public static class ClientBuild
+    {
+        const string Data = "Assets/WuxiaGame/Data/";
+        const string City = "Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity";
+        const string Scene = "Assets/WuxiaGame/Scenes/LinchuanA03.unity";
+        const string Local = "Assets/WuxiaGame/Art/Resources/Local/";
+
+        static T Save<T>(string path, T asset) where T : Object
+        {
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        static T Load<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(path)
+            ?? throw new FileNotFoundException("资源缺失，请同步资产：" + path);
+
+        static void PrepareCombat()
+        {
+            const string dir=Local+"Combat/";
+            var set=JsonUtility.FromJson<CombatSet>(Load<TextAsset>(dir+"moves.json").text);
+            foreach(var id in set.actors)
+            {
+                var actor=Load<GameObject>(dir+id+".fbx");
+                var rig=actor.GetComponent<Animator>();
+                if(!rig || !rig.avatar || !rig.avatar.isValid || !rig.avatar.isHuman ||
+                   !actor.GetComponentsInChildren<Transform>().Any(t=>t.name=="Socket_Weapon_R"))
+                    throw new InvalidDataException("角色或挂点无效："+id);
+            }
+            const string path=dir+"Shared.controller";
+            var controller=AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if(!controller) controller=AnimatorController.CreateAnimatorControllerAtPath(path);
+            var machine=controller.layers[0].stateMachine;
+            foreach(var move in set.moves)
+            {
+                var clip=AssetDatabase.LoadAllAssetsAtPath(dir+move.clip+".fbx").OfType<AnimationClip>()
+                    .Single(c=>c.name==move.clip && c.humanMotion);
+                var state=machine.states.Select(s=>s.state).FirstOrDefault(s=>s.name==move.clip) ?? machine.AddState(move.clip);
+                state.motion=clip;
+                state.speed=clip.length*60f/move.frames;
+                state.iKOnFeet=move==set.moves[0];
+                EditorUtility.SetDirty(state);
+            }
+            if(machine.states.Length!=11) throw new InvalidDataException("共享动作表数量错误");
+            EditorUtility.SetDirty(controller);
+            Debug.Log($"COMBAT actors={set.actors.Length} humanoidClips={machine.states.Length}");
+        }
+        [MenuItem("Legendary/Prepare Local Art")]
+        public static void Prepare()
+        {
+            AssetDatabase.Refresh();
+            Load<Texture2D>(Local + "street.png");
+            Load<Texture2D>(Local + "clear.png");
+            Load<TextAsset>(Local + "City/city.json");
+            for (int i=0;i<9;i++)
+            foreach (var channel in new[] { "normal", "roughness" })
+            {
+                string file = Local + $"City/{channel}{i}.png";
+                var importer = (TextureImporter)AssetImporter.GetAtPath(file);
+                if (!importer) throw new FileNotFoundException(file);
+                importer.sRGBTexture = false;
+                if (channel == "normal") importer.textureType = TextureImporterType.NormalMap;
+                if (AssetDatabase.WriteImportSettingsIfDirty(file)) AssetDatabase.ImportAsset(file);
+            }
+            Load<TextAsset>(Local + "world.json");
+            foreach (var id in new[] { "male", "female" })
+            {
+                var model = Load<GameObject>(Local + id + ".fbx");
+                if (!model.GetComponentInChildren<SkinnedMeshRenderer>()) throw new InvalidDataException(id);
+                string path = Local + id + "Silk.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!mat) mat = Save(path, new Material(Load<Material>(Data + "Street.mat")));
+                var maps = new[] { "_BaseMap", "_MetallicGlossMap", "_BumpMap" };
+                for (int i = 0; i < maps.Length; i++)
+                {
+                    string file = Local + id + i + ".png";
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(file);
+                    if (!importer) throw new FileNotFoundException(file);
+                    importer.sRGBTexture = i == 0;
+                    if (i == 2) importer.textureType = TextureImporterType.NormalMap;
+                    if (AssetDatabase.WriteImportSettingsIfDirty(file)) AssetDatabase.ImportAsset(file);
+                    mat.SetTexture(maps[i], Load<Texture2D>(file));
+                }
+                mat.EnableKeyword("_NORMALMAP");
+                mat.EnableKeyword("_METALLICSPECGLOSSMAP");
+                mat.SetFloat("_Smoothness", .72f);
+                EditorUtility.SetDirty(mat);
+            }
+            PrepareCombat();
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void Build()
+        {
+            if (typeof(Move).Assembly.GetReferencedAssemblies().Any(a => a.Name.StartsWith("WuxiaGame")))
+                throw new InvalidDataException("EngineCore 反向依赖业务层");
+            Load<SceneAsset>(Scene);
+            Prepare();
+            var target = EditorUserBuildSettings.activeBuildTarget;
+            string output = target switch
+            {
+                BuildTarget.StandaloneWindows64 => "Builds/Windows/Legendary.exe",
+                BuildTarget.WebGL => "Builds/WebGL",
+                _ => throw new System.NotSupportedException(target.ToString())
+            };
+            // 生成前验证目标平台的默认档位，避免跨端复用上一次编辑器选中的画质。
+            bool web = target == BuildTarget.WebGL;
+            var expected = Load<UniversalRenderPipelineAsset>(Data + (web ? "WebBalanced.asset" : "PCFlagship.asset"));
+            var levels = QualitySettings.GetActiveQualityLevelsForPlatform(web ? "WebGL" : "Standalone");
+            if (levels.Length != 1 || QualitySettings.GetRenderPipelineAssetAt(levels[0]) != expected)
+                throw new InvalidDataException($"{target} 画质档位没有指向 {expected.name}");
+            var report = BuildPipeline.BuildPlayer(new[] { City, Scene }, output, target, BuildOptions.None);
+            Debug.Log($"RESULT {target} {report.summary.result} {report.summary.totalSize} bytes");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+    }
+}

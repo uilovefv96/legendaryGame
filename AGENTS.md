@@ -39,9 +39,9 @@
 
 - **服务端（`game-server`）**：`Java 21` + `Maven` 多模块单体；实时网络采用 `Netty 4.1` 双协议入口——原生 `TCP`（默认 `9000`，服务于 `game-bot` 与原生客户端）与 `WebSocket` 二进制帧网关（默认 `9001/ws`，服务于 Web 客户端），两条入口共用同一套 14 字节消息头、`Protocol Buffers` 编解码、Session 与 `20 Tick/s` 单线程场景分发链路。
 - **通信协议（`game-protocol`）**：`Protocol Buffers`（`.proto` 为跨端唯一事实源）+ 14 字节自定义消息头。
-- **主线客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + **`Three.js` 单引擎 2.5D（锁 45° 正交视角，统一承载地面、2.5D 混合遮挡、3D 角色与特效）** + `protobufjs` + `Vitest` + `pnpm`，重 UI 与高清铭牌由 `React 19 + HTML/CSS` 渲染。
+- **轻量 Web 客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + **`Three.js` 单引擎 2.5D（锁 45° 正交视角，统一承载地面、2.5D 混合遮挡、3D 角色与特效）** + `protobufjs` + `Vitest` + `pnpm`，重 UI 与高清铭牌由 `React 19 + HTML/CSS` 渲染。
 - **持久化与基础设施**：`MySQL`（角色与长期存档）、`Redis`（在线状态/缓存/排行）、`Prometheus + Grafana`（运行指标）；`Spring Boot` 管理端与 `Kafka` 事件流按产品里程碑后置接入，不阻塞核心玩法与实时主链路。
-- **历史客户端（`game-client`）**：原 `Unity 2D + C#` 工程已冻结为历史参考与原生 TCP 协议验证壳，不再并行开发。
+- **[主力客户端（`game-unity-client`）](game-unity-client/README.md)**：Unity 6000.0.30f1 LTS + URP，Windows 与 WebGL 共源。`EngineCore` 禁止反向依赖 `WuxiaGame`。
 - 模块级细则分别见 [game-server/AGENTS.md](game-server/AGENTS.md) 与 [game-web-client/AGENTS.md](game-web-client/AGENTS.md)。
 
 ## 4. 服务端权威与数据驱动红线

@@ -82,11 +82,15 @@ for (const skill of REQUIRED_SKILLS) {
 }
 
 // 3. 全仓 Markdown 相对路径链接 0 断链校验
+const unityRoot = join(repoRoot, 'game-unity-client');
+const unityGenerated = new Set(['Library', 'Temp', 'Obj', 'Logs', 'UserSettings', 'Builds', 'MemoryCaptures']);
 function collectMarkdownFiles(dir, out = []) {
   const SKIP_DIRS = new Set(['.git', 'node_modules', 'target', 'dist', 'test-results', '.idea', 'assets-raw']);
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
+      // 只排除 Unity 工程根下的生成目录，保留其他同名目录及 Git 文件体积检查。
+      if (dir === unityRoot && unityGenerated.has(entry.name)) continue;
       collectMarkdownFiles(join(dir, entry.name), out);
     } else if (entry.name.endsWith('.md')) {
       out.push(join(dir, entry.name));
