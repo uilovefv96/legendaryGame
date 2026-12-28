@@ -11,12 +11,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .assets_root import ASSETS_ROOT
+
 import bpy
 
 
 def get_polyhaven_root() -> Path:
-    repo = Path(__file__).resolve().parents[3]
-    root = (repo.parent / "legendaryGame-assets" / "environments" / "polyhaven").resolve()
+    root = (ASSETS_ROOT / "environments" / "polyhaven").resolve()
     if not (root / "registry.json").exists():
         raise FileNotFoundError(
             f"未找到 CC0 资产注册表: {root / 'registry.json'}，请先运行 python tools/map-pipeline/fetch_cc0_kit.py"

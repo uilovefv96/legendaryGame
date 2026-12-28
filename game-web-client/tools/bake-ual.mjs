@@ -1,4 +1,6 @@
 // CC0 原片批量适配。根曲线仅供离线舞台展示，导出的局部骨骼不含世界位移。
+import { join } from 'node:path';
+import { assetsRoot } from '../../tools/assets-root.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import * as T from 'three';
@@ -8,7 +10,7 @@ import {rigs,sides,jianGrip} from '../src/data/swordMotions.ts';
 import {parts,seriesRevision,ualSource} from '../src/data/swordSeries.ts';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const srcBytes=readFileSync(process.argv[2]??'../../legendaryGame-assets/work/quaternius-ual2/Unreal-Godot/UAL2_Standard_RM.glb');
+const srcBytes=readFileSync(process.argv[2]??join(assetsRoot, 'work/quaternius-ual2/Unreal-Godot/UAL2_Standard_RM.glb'));
 const body=readFileSync('visual-a01/'+rigs.v5.file);
 if(hash(srcBytes)!==ualSource.sha)throw Error('请核对 Standard RM 原件、版本与许可');
 async function read(bytes){

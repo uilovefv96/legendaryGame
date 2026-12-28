@@ -5,13 +5,13 @@
  *   1. docs/ 根目录严格白名单（仅允许 README.md 与 00-项目全景与工具能力总览.md，禁止继续平铺）；
  *   2. 三大机读硬契约与全部项目级 .agents/skills/<name>/SKILL.md 存在且 schema / frontmatter 合法；
  *   3. 全仓所有 Markdown 文档内部相对链接 100% 可达（0 断链）；
- *   4. Git 追踪文件安全与体积体检（禁止追踪 .env.local / rclone.conf / 私钥文件，拦截未压缩超大源资产 > 2.5 MB）。
+ *   4. Git 追踪文件安全与体积体检（禁止追踪 .env.local / rclone.conf / 私钥文件，阻断新增未走 LFS 的超限文件 > 2 MB）。
  *
  * 用法：node scripts/check-repo-hygiene.mjs
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const errors = [];
@@ -140,8 +140,33 @@ for (const mdFile of mdFiles) {
 const trackedRaw = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot }).toString('utf8');
 const trackedFiles = trackedRaw.split('\0').filter(Boolean);
 const FORBIDDEN_TRACKED_RE = /(^|\/)(\.env\.local|rclone\.conf|id_rsa|id_ed25519|\.codex\/config\.toml)$/i;
-const MAX_TRACKED_BYTES = 2.6 * 1024 * 1024;
-const ALLOWED_LARGE_EXTS = new Set(['.mp4']); // 评审录像允许略超 2.6 MB
+const MAX_TRACKED_BYTES = 2 * 1024 * 1024;
+// 仅保留 9512294 已超限的历史路径，禁止向白名单新增条目。
+const LEGACY_LARGE_FILE_ALLOWLIST = new Set([
+  'docs/art-review/S1-A01/finish-v1.png',
+  'docs/art-review/S1-heroes/A-jian-v1.png',
+  'docs/art-review/S1-heroes/B-dao-v1.png',
+  'docs/art-review/S1-heroes/jian-b1/liuyun.mp4',
+  'docs/art-review/S1-heroes/jian-q1/q1.mp4',
+  'docs/art-review/S1-heroes/jian-q1/q2.mp4',
+  'docs/art-review/S1-heroes/jian-r1/slash.mp4',
+  'docs/art-review/S1-heroes/shared-motion.mp4',
+  'docs/art-review/S1-heroes/v5/court.mp4',
+  'docs/art-review/S1-heroes/v5/run.mp4',
+  'docs/art-review/round-01/A01-v1.png',
+  'docs/art-review/round-01/B01-v1.png',
+  'game-client/Assets/Settings/Lit2DSceneTemplate.scenetemplate',
+  'game-web-client/public/assets/models/ally.glb',
+  'game-web-client/public/assets/models/boss.glb',
+  'game-web-client/public/assets/models/enemy.glb',
+  'game-web-client/public/assets/models/hero.fbx',
+  'game-web-client/public/assets/models/hero.glb',
+  'game-web-client/public/assets/models/npc.glb',
+  'game-web-client/public/assets/wuxia/maps/linchuan.png',
+  'game-web-client/visual-a01/court-v2/scene.png',
+  'game-web-client/visual-a01/props/scene.png',
+]);
+const largeFiles = new Map();
 
 for (const f of trackedFiles) {
   if (FORBIDDEN_TRACKED_RE.test(f)) {
@@ -150,8 +175,25 @@ for (const f of trackedFiles) {
   const full = join(repoRoot, f);
   if (!existsSync(full)) continue;
   const size = statSync(full).size;
-  if (size > MAX_TRACKED_BYTES && !ALLOWED_LARGE_EXTS.has(extname(f).toLowerCase())) {
-    warnings.push(`追踪文件偏大 (${(size / 1024 / 1024).toFixed(2)} MB): ${f}`);
+  if (size > MAX_TRACKED_BYTES) largeFiles.set(f, size);
+}
+
+if (largeFiles.size) {
+  // 批量查询，NUL 分隔可兼容中文、空格及换行文件名。每条记录为路径、属性名、属性值。
+  const attrs = execFileSync('git', ['check-attr', '-z', '--stdin', 'filter'], {
+    cwd: repoRoot,
+    input: [...largeFiles.keys()].join('\0') + '\0',
+    encoding: 'utf8',
+  }).split('\0');
+  const lfsFiles = new Set();
+  for (let i = 0; i + 2 < attrs.length; i += 3) {
+    if (attrs[i + 2] === 'lfs') lfsFiles.add(attrs[i]);
+  }
+  for (const [file, size] of largeFiles) {
+    if (lfsFiles.has(file)) continue;
+    const detail = `${file} (${size} 字节，超过 2 MB，未走 Git LFS)`;
+    if (LEGACY_LARGE_FILE_ALLOWLIST.has(file)) warnings.push(`历史白名单: ${detail}`);
+    else errors.push(`禁止新增超限文件: ${detail}`);
   }
 }
 

@@ -11,6 +11,7 @@
  *
  * 密钥自动从项目根目录 `.env.local` 读取（TENCENT_SECRET_ID / TENCENT_SECRET_KEY），禁止硬编码。
  */
+import { assetsRoot } from '../tools/assets-root.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -180,7 +181,7 @@ async function main() {
   }
   if (!glbUrl) throw new Error('轮询超时（超过 7.5 分钟）');
 
-  const rawDir = path.join(rootDir, 'assets-raw', 'api-downloads');
+  const rawDir = path.join(assetsRoot, 'work', 'api-downloads');
   fs.mkdirSync(rawDir, { recursive: true });
   const rawGlb = path.join(rawDir, `${name}-raw.glb`);
 

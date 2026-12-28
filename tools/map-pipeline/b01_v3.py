@@ -23,6 +23,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.arch_modules import (  # noqa: E402
     build_arch_bridge_module,
     build_bamboo_grove_module,
@@ -711,7 +712,7 @@ def main() -> None:
     samples = int(get_arg("--samples", "48"))
     res_x = int(get_arg("--res-x", "1600"))
     res_y = int(get_arg("--res-y", "800"))
-    out_path = Path(get_arg("--out", "../legendaryGame-assets/work/b01-v3/b01-proof-v3.png")).resolve()
+    out_path = Path(get_arg("--out", str(ASSETS_ROOT / "work/b01-v3/b01-proof-v3.png"))).resolve()
     save_blend = get_arg("--save-blend", "")
 
     scene = reset_and_setup_cycles(samples=samples, res_x=res_x, res_y=res_y)

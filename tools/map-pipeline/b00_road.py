@@ -23,12 +23,11 @@ import bpy
 from mathutils import Matrix, Vector
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parents[1]
-ASSETS_ROOT = (REPO_ROOT.parent / "legendaryGame-assets").resolve()
 
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.arch_modules import (  # noqa: E402
     Parts,
     build_bamboo_grove_module,

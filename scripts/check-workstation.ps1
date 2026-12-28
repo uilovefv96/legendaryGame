@@ -42,8 +42,12 @@ Write-Host '辅助工具（按任务选用，仅检查 PATH）：'
 foreach ($tool in 'git','rg','npx.cmd','python','blender','ffmpeg','ffprobe','gltf-transform.cmd','java','mvn.cmd','docker') {
     if (Has-Command $tool) { Write-Host "  $tool 已发现" } else { Write-Host "  $tool 未发现" }
 }
-if (!(Test-Path -LiteralPath (Join-Path $root '../legendaryGame-assets/maps/city/A01/A01-court-v1.blend'))) {
-    Write-Host '  缺少同级 A01 母版，仅影响重导和美术制作。'
+$assetPath = ([string]$env:LEGENDARY_ASSETS_ROOT).Trim()
+if (!$assetPath) { $assetPath = Join-Path $root '../legendaryGame-assets' }
+$assetsRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($assetPath)
+Write-Host "  资产根目录：$assetsRoot"
+if (!(Test-Path -LiteralPath (Join-Path $assetsRoot 'maps/city/A01/A01-court-v1.blend'))) {
+    Write-Host '  缺少 A01 母版，仅影响重导和美术制作。'
 }
 Write-Host 'Codex MCP（仅配置状态，不代表连接成功）：'
 if (Has-Command 'codex') {

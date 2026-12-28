@@ -4,6 +4,7 @@ from hashlib import sha256
 from math import cos, sin, exp, pi, sqrt, atan2
 from pathlib import Path
 from random import Random
+import os
 import sys
 
 import bpy
@@ -11,7 +12,9 @@ from mathutils import Vector
 
 
 repo = Path(__file__).resolve().parents[2]
-work = repo.parent / 'legendaryGame-assets/work'
+_configured = os.environ.get("LEGENDARY_ASSETS_ROOT", "").strip()
+ASSETS_ROOT = Path(_configured or repo.parent / "legendaryGame-assets").resolve()
+work = ASSETS_ROOT / 'work'
 source = work / 'legendary-mpfb-base.obj'
 portrait = repo / 'docs/art-review/S1-heroes/A-neutral-v1.png'
 lean = '--v4' in sys.argv

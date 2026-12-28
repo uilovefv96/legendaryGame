@@ -14,6 +14,7 @@ PIPELINE_DIR = Path(__file__).resolve().parent
 if str(PIPELINE_DIR) not in sys.path:
     sys.path.insert(0, str(PIPELINE_DIR))
 
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.building_kit import (  # noqa: E402
     CITY_FEATURE_KINDS,
     REGIONS_DIR,
@@ -84,7 +85,7 @@ class BuildingRecipesTestCase(unittest.TestCase):
             self.assertIn(part_id, parts)
 
         # 若本地 Poly Haven CC0 注册表存在，核对所有 materialPresets 引用的 textureId 均为真实贴图 ID
-        registry_path = (PIPELINE_DIR.parents[2] / "legendaryGame-assets" / "environments" / "polyhaven" / "registry.json")
+        registry_path = (ASSETS_ROOT / "environments" / "polyhaven" / "registry.json")
         if registry_path.exists():
             reg = json.loads(registry_path.read_text(encoding="utf-8"))
             real_tex_ids = set(reg.get("textures", {}).keys())

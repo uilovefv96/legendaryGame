@@ -1,3 +1,4 @@
+import { assetsRoot } from '../assets-root.mjs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { check, inspectGlb, MiB, readBounded } from './assets.mjs';
@@ -5,7 +6,7 @@ import { loadPlan } from './plan.mjs';
 import { importStudio, resume, status, submit } from './jobs.mjs';
 import { tokenHub } from './tokenhub.mjs';
 
-const root = resolve(import.meta.dirname, '../../../legendaryGame-assets/source/hunyuan');
+const root = resolve(assetsRoot, 'source/hunyuan');
 const help = `混元 3D 离线道具工具（从仓库根运行 node tools/hunyuan/cli.mjs）
   plan <清单.json>                                      离线检查与估算
   inspect <模型.glb>                                    离线检查模型

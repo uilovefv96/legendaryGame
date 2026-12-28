@@ -32,7 +32,11 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]
-ASSETS_ROOT = (REPO_ROOT.parent / "legendaryGame-assets").resolve()
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
+
 WORK_DIR = ASSETS_ROOT / "work" / "props-pack"
 RAW_DIR = WORK_DIR / "raw"
 CONTACT_SHEET_PATH = WORK_DIR / "props-contact-sheet.png"
@@ -74,9 +78,6 @@ def run_blender_render(
     import bpy
     from bpy_extras.object_utils import world_to_camera_view
     from mathutils import Euler, Matrix, Vector
-
-    if str(SCRIPT_DIR) not in sys.path:
-        sys.path.insert(0, str(SCRIPT_DIR))
 
     from kit.arch_modules import Parts, build_bamboo_grove_module
     from kit.asset_loader import CC0AssetLibrary, tint_material_hsv

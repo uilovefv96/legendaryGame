@@ -39,6 +39,7 @@ from build_region import (  # noqa: E402
     reset_and_setup_cycles,
     setup_region_lighting,
 )
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.building_kit import (  # noqa: E402
     assemble_building_from_recipe,
     assemble_city_feature,
@@ -510,7 +511,7 @@ def build_unified_atlas(
     atlas_id = str(atlas.get("atlasId") or atlas_path.stem)
 
     if work_dir is None:
-        work_dir = (repo.parent / "legendaryGame-assets" / "work" / f"{atlas_id}-unified").resolve()
+        work_dir = (ASSETS_ROOT / "work" / f"{atlas_id}-unified").resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
 
     region_entries: list[dict[str, Any]] = list(atlas.get("regions") or [])

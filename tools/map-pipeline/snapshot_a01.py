@@ -6,8 +6,9 @@ import shutil
 import subprocess
 import sys
 
+from kit.assets_root import ASSETS_ROOT as assets
+
 repo = Path(__file__).resolve().parents[2]
-assets = repo.parent / 'legendaryGame-assets'
 
 
 def digest(path):
@@ -25,7 +26,7 @@ def files():
     for name in ['AGENTS.md', '.gitignore', '.env.example', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'index.html', 'tsconfig.json', 'vite.config.ts']:
         yield web / name
     yield from sorted(web.glob('playwright*.ts'))
-    for name in ['character/README.md', 'character/build_qingshan.py', 'character/court_swordsman.py',
+    for name in ['assets-root.mjs', 'character/README.md', 'character/build_qingshan.py', 'character/court_swordsman.py',
                  'hunyuan/assets.mjs', 'hunyuan/cli.mjs', 'hunyuan/example.json', 'hunyuan/jobs.mjs',
                  'hunyuan/pipeline.test.mjs', 'hunyuan/plan.mjs', 'hunyuan/repair_tangents.mjs', 'hunyuan/tokenhub.mjs']:
         yield repo / 'tools' / name
@@ -45,7 +46,11 @@ def freeze(folder):
     folder.mkdir(parents=True, exist_ok=False)
     records = {}
     for source in files():
-        relative = source.relative_to(repo.parent)
+        # 跨盘工作树和资产盘在快照内恢复为标准同级目录。
+        if source.is_relative_to(repo):
+            relative = Path('legendaryGame') / source.relative_to(repo)
+        else:
+            relative = Path('legendaryGame-assets') / source.relative_to(assets)
         target = folder / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         checksum = digest(source)

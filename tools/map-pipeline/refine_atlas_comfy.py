@@ -37,6 +37,7 @@ from comfy_refine import (  # noqa: E402
     validate_refine_request,
     wait_server,
 )
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.contract import (  # noqa: E402
     get_contract_metrics,
     load_contract,
@@ -420,7 +421,7 @@ def main() -> None:
     work_dir = (
         Path(args.work_dir).resolve()
         if args.work_dir
-        else (repo.parent / "legendaryGame-assets" / "work" / f"{atlas_id}-unified").resolve()
+        else (ASSETS_ROOT / "work" / f"{atlas_id}-unified").resolve()
     )
     style_ref = Path(args.style_ref).resolve()
     contract = load_contract()

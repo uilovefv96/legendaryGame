@@ -16,13 +16,13 @@
  *   node tools/map-pipeline/cli.mjs bake b01|b00 [--samples 48]     [legacy 过渡] 按 2048x1024 烘出单图与通道
  *   node tools/map-pipeline/cli.mjs refine b01|b00 [--publish] ...  [legacy 过渡] 受控低幅精绘（须提供 --prompt 与 --style-ref）
  */
+import { assetsRoot } from '../assets-root.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const repo = resolve(import.meta.dirname, '../..');
 const contractPath = join(import.meta.dirname, 'world-contract.json');
-const assetsRoot = resolve(repo, '../legendaryGame-assets');
 const polyhavenRoot = join(assetsRoot, 'environments/polyhaven');
 const webRoot = join(repo, 'game-web-client');
 
@@ -51,7 +51,7 @@ function findBlender() {
 }
 
 function run(bin, argv, cwd = repo) {
-  const res = spawnSync(bin, argv, { cwd, stdio: 'inherit' });
+  const res = spawnSync(bin, argv, { cwd, env: { ...process.env, LEGENDARY_ASSETS_ROOT: assetsRoot }, stdio: 'inherit' });
   if (res.status !== 0) {
     throw new Error(`命令执行失败 (${res.status}): ${bin} ${argv.join(' ')}`);
   }

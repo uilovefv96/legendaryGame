@@ -11,6 +11,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from .assets_root import ASSETS_ROOT
+
 import bpy
 from mathutils import Euler, Matrix, Vector
 
@@ -18,13 +20,11 @@ from .pbr_materials import get_polyhaven_root, load_registry
 
 
 def get_hunyuan_source_root() -> Path:
-    repo = Path(__file__).resolve().parents[3]
-    return (repo.parent / "legendaryGame-assets" / "source" / "hunyuan").resolve()
+    return (ASSETS_ROOT / "source" / "hunyuan").resolve()
 
 
 def get_hunyuan_props_root() -> Path:
-    repo = Path(__file__).resolve().parents[3]
-    return (repo.parent / "legendaryGame-assets" / "environments" / "props").resolve()
+    return (ASSETS_ROOT / "environments" / "props").resolve()
 
 
 _SCENE_LIB_CACHE: dict[int, "CC0AssetLibrary"] = {}

@@ -14,6 +14,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from kit.assets_root import ASSETS_ROOT
+
 USER_AGENT = "LegendaryOnlineMapPipeline/1.0"
 
 TEXTURE_IDS = [
@@ -151,8 +153,7 @@ def fetch_model(asset_id: str, root: Path, res: str = "2k") -> dict:
 
 
 def main() -> None:
-    repo = Path(__file__).resolve().parents[2]
-    root = (repo.parent / "legendaryGame-assets" / "environments" / "polyhaven").resolve()
+    root = (ASSETS_ROOT / "environments" / "polyhaven").resolve()
     root.mkdir(parents=True, exist_ok=True)
     res = "1k" if "--1k" in sys.argv else "2k"
 

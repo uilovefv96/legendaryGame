@@ -4,7 +4,12 @@ $ErrorActionPreference='Stop'
 $repo=Resolve-Path (Join-Path $PSScriptRoot '../..')
 $sequence=Get-ChildItem (Join-Path $repo 'game-web-client/test-results/visual') -Directory -Filter 'qingshan-v4*'
 if (@($sequence).Count -ne 1) {throw '需要先采集一次 V4 步态序列'}
-if (!$Destination) { $Destination=Join-Path $repo '../legendaryGame-assets/work/qingshan-v4' }
+if (!$Destination) {
+    $assetPath = ([string]$env:LEGENDARY_ASSETS_ROOT).Trim()
+    if (!$assetPath) { $assetPath = Join-Path $repo '../legendaryGame-assets' }
+    $assetsRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($assetPath)
+    $Destination = Join-Path $assetsRoot 'work/qingshan-v4'
+}
 foreach ($view in 'front','side','angle') {
     foreach ($rev in 'v3','v4') {
         $frames=Get-ChildItem -LiteralPath $sequence.FullName -Filter "$view-$rev-*.jpg"

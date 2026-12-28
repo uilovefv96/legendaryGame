@@ -29,6 +29,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.contract import (  # noqa: E402
     CONTRACT_PATH,
     get_contract_metrics,
@@ -1338,8 +1339,7 @@ def build_region_from_recipe(
     rng = random.Random(seed)
 
     if work_dir is None:
-        repo = Path(__file__).resolve().parents[2]
-        work_dir = (repo.parent / "legendaryGame-assets" / "work" / f"{region_id}-{revision}").resolve()
+        work_dir = (ASSETS_ROOT / "work" / f"{region_id}-{revision}").resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
 
     render_cfg = recipe.get("render") or {}

@@ -1,3 +1,4 @@
+import { assetsRoot } from '../assets-root.mjs';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
@@ -5,7 +6,7 @@ import { check, inspectGlb, MiB, readBounded } from '../hunyuan/assets.mjs';
 import { status } from '../hunyuan/jobs.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
-const source = resolve(repo, '../legendaryGame-assets/source/hunyuan');
+const source = resolve(assetsRoot, 'source/hunyuan');
 const [command, ...args] = process.argv.slice(2);
 const trailing=args[0]==='--v5';
 const tailored=trailing || args[0]==='--v4';
@@ -14,14 +15,14 @@ const refined=fitting || args[0]==='--v2';
 if (refined) args.shift();
 const version = trailing?'v5':tailored?'v4':fitting?'v3':refined?'v2':'v1';
 const revision = `qingshan-${version}`;
-const work = resolve(repo, '../legendaryGame-assets/work', revision);
+const work = resolve(assetsRoot, 'work', revision);
 const web = join(repo, 'game-web-client');
 const lab = join(web, 'visual-a01', revision);
 const heads = join(web, 'visual-a01', `qingshan-head-${trailing?'v4':version}`);
 const variants = { hero: trailing ? .69 : tailored ? .78 : refined ? .84 : .66, detail: 1 };
 
 function run(bin, argv, cwd = repo) {
-  const result = spawnSync(bin, argv, { cwd, stdio: 'inherit' });
+  const result = spawnSync(bin, argv, { cwd, env: { ...process.env, LEGENDARY_ASSETS_ROOT: assetsRoot }, stdio: 'inherit' });
   check(result.status === 0, `${bin} 执行失败，请检查依赖或上一步产物`);
 }
 
@@ -137,7 +138,7 @@ function buildBaseBody(cliArgs) {
     else if (a === '--save-blend') saveBlend = true;
     else throw new Error(`base-body 不支持参数: ${a}`);
   }
-  const outDir = customOutDir ? resolve(repo, customOutDir) : resolve(repo, '../legendaryGame-assets/work', `mpfb-${preset}`);
+  const outDir = customOutDir ? resolve(repo, customOutDir) : resolve(assetsRoot, 'work', `mpfb-${preset}`);
   mkdirSync(outDir, { recursive: true });
   const pyArgs = ['--preset', preset, '--rig', rig, '--out-dir', outDir];
   if (heightM !== null) pyArgs.push('--height-m', String(heightM));

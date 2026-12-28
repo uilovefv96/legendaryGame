@@ -1,4 +1,6 @@
 // 从仓库外的 CC0 原件烘焙目标骨架局部轨道。只读 GLB，输出不含身体、贴图或技能数据。
+import { join } from 'node:path';
+import { assetsRoot } from '../../tools/assets-root.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import * as T from 'three';
@@ -9,7 +11,7 @@ import {checkRig} from '../src/renderer/three/motionRig.ts';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const revision=process.argv.includes('--r1')?motionRevision:thrustGrip.revision;
 const samples=60, folder='visual-a01/'+revision;
-const source=readFileSync(process.argv.slice(2).find(arg=>arg!=='--r1')??'../../legendaryGame-assets/work/motion-study-91cb9c2/humanoid_all_motions.glb');
+const source=readFileSync(process.argv.slice(2).find(arg=>arg!=='--r1')??join(assetsRoot, 'work/motion-study-91cb9c2/humanoid_all_motions.glb'));
 const sha=digest(source);
 if(sha!=='193fafe9128df66309b72e6cda1c585876497317f4ba8556f560f27c127eae88') throw Error('原件与许可记录不符');
 async function load(bytes){

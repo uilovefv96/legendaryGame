@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,8 @@ import bpy
 from mathutils import Quaternion, Vector
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+_configured = os.environ.get("LEGENDARY_ASSETS_ROOT", "").strip()
+ASSETS_ROOT = Path(_configured or SCRIPT_DIR.parents[2] / "legendaryGame-assets").resolve()
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
@@ -40,7 +43,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--license", required=True, help="如 Apache-2.0 / CC0-1.0 / MIT")
     p.add_argument("--source", default="external-mocap")
     p.add_argument("--usage-scope", choices=("commercial", "research-only"), default="commercial")
-    p.add_argument("--base-blend", default=str((SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / "mpfb-male_01" / "source.blend").resolve()))
+    p.add_argument("--base-blend", default=str((ASSETS_ROOT / "work" / "mpfb-male_01" / "source.blend").resolve()))
     p.add_argument("--out", required=True, help="输出轨道 JSON 路径")
     return p.parse_args(argv)
 

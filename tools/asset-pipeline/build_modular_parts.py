@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import shutil
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,8 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+_configured = os.environ.get("LEGENDARY_ASSETS_ROOT", "").strip()
+ASSETS_ROOT = Path(_configured or SCRIPT_DIR.parents[2] / "legendaryGame-assets").resolve()
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
@@ -62,7 +65,7 @@ def parse_args() -> argparse.Namespace:
     )
     args = parser.parse_args(argv)
     if args.base_dir is None:
-        args.base_dir = str((SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / f"mpfb-{args.preset}").resolve())
+        args.base_dir = str((ASSETS_ROOT / "work" / f"mpfb-{args.preset}").resolve())
     if args.publish_dir is None:
         slug = args.preset.replace("_", "-")
         args.publish_dir = str((SCRIPT_DIR.parents[1] / "game-web-client" / "visual-a01" / f"modular-{slug}").resolve())
@@ -1025,7 +1028,7 @@ def main() -> None:
     if rig is None or base_body is None:
         raise RuntimeError("source.blend 中缺少素体或骨架")
 
-    hunyuan_work_dir = (SCRIPT_DIR.parents[2] / "legendaryGame-assets" / "work" / "hunyuan-parts").resolve()
+    hunyuan_work_dir = (ASSETS_ROOT / "work" / "hunyuan-parts").resolve()
 
     for part_id, meta in catalog["parts"].items():
         if meta["kind"] == "base":

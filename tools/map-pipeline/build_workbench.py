@@ -24,12 +24,11 @@ import bpy
 from mathutils import Vector
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPT_DIR.parents[1]
-ASSETS_WORK_DIR = (REPO_ROOT.parent / "legendaryGame-assets" / "work" / "workbench-buildings").resolve()
 
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from kit.assets_root import ASSETS_ROOT  # noqa: E402
 from kit.arch_modules import Parts  # noqa: E402
 from kit.building_kit import (  # noqa: E402
     assemble_building_from_recipe,
@@ -408,7 +407,7 @@ def main() -> None:
         return args[args.index(flag) + 1] if flag in args else default
 
     samples = int(get_arg("--samples", "48"))
-    out_dir = Path(get_arg("--out-dir", str(ASSETS_WORK_DIR))).resolve()
+    out_dir = Path(get_arg("--out-dir", str(ASSETS_ROOT / "work/workbench-buildings"))).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     run_variant = "--variant-proof" in args or "--all" in args
