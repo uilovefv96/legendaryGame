@@ -1,6 +1,25 @@
 import * as THREE from 'three';
-import { CHUNK_LOD_PIXELS, type ChunkCoord, type ChunkLod } from './worldChunkManager';
-import type { WorldChunkManifestEntry, WorldZoneBiome } from './worldManifest';
+import { CHUNK_LOD_PIXELS, chunkKey, type ChunkCoord, type ChunkLod } from './worldChunkManager';
+import type { WorldStreamManifest, WorldChunkManifestEntry, WorldZoneBiome } from './worldManifest';
+
+/** 按实际贴图矩形判断，兼容一图跨两块的 B00/B01；A01 上下留白仍需底板。 */
+export function paintedChunkKeys(manifest: WorldStreamManifest): Set<string> {
+  const { chunkSize: size } = manifest.grid;
+  const keys = new Set<string>();
+  for (const entry of Object.values(manifest.chunks)) {
+    if (!entry.sceneUrl) continue;
+    const x = entry.sourceOffsetX ?? entry.col * size;
+    const y = entry.sourceOffsetY ?? entry.row * size;
+    const endX = x + (entry.sourceWidth ?? size);
+    const endY = y + (entry.sourceHeight ?? size);
+    for (let row = Math.ceil(y / size); (row + 1) * size <= endY; row++) {
+      for (let col = Math.ceil(x / size); (col + 1) * size <= endX; col++) {
+        keys.add(chunkKey(col, row));
+      }
+    }
+  }
+  return keys;
+}
 
 /** 确定性 2D 网格哈希（基于全局世界坐标，保证相邻 1024 分块边缘 100% 连续无缝）。 */
 function hash2(ix: number, iy: number): number {

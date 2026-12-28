@@ -172,18 +172,28 @@ export class WorldChunkStreamCache<T> {
     viewport: WorldViewportRect,
     onLoad: (coord: ChunkCoord, lod: ChunkLod) => T,
     onVisibilityChange: (resource: T, visible: boolean) => void,
-    onDispose: (resource: T, coord: ChunkCoord) => void
+    onDispose: (resource: T, coord: ChunkCoord) => void,
+    background?: { painted: ReadonlySet<string>; placeholder: T }
   ): ChunkStreamStats {
     this.tick++;
     const { visible, keep } = computeVisibleChunks(viewport, this.config);
     const visibleSet = new Set(visible.map((c) => c.key));
     const keepSet = new Set(keep.map((c) => c.key));
 
-    // 1. 加载视口及预加载环内缺失的块
-    for (const coord of keep) {
+    // 精绘块仅登记缓存占位；程序底板优先补可见块，每帧至多一块。通用缓存调用不设限。
+    let budget = background ? 1 : Infinity;
+    const ordered = background ? [...visible, ...keep.filter(c => !visibleSet.has(c.key))] : keep;
+    for (const coord of ordered) {
       let entry = this.entries.get(coord.key);
       if (!entry) {
-        const resource = onLoad(coord, this.lod);
+        let resource: T;
+        if (background?.painted.has(coord.key)) {
+          resource = background.placeholder;
+        } else {
+          if (budget === 0) continue;
+          budget--;
+          resource = onLoad(coord, this.lod);
+        }
         entry = {
           coord,
           lod: this.lod,

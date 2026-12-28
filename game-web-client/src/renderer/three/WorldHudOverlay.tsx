@@ -1,3 +1,5 @@
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import type { HudBubbleViewItem } from '../../components/hud';
 import type { StreetPoint } from '../../state/streetNavigation';
 import type { WorldStreamManifest } from './worldManifest';
 
@@ -21,14 +23,24 @@ export interface ProjectedFloater {
   opacity: number;
 }
 
+interface AttachmentFrame {
+  nameplates: readonly ProjectedNameplate[];
+  floaters: readonly ProjectedFloater[];
+  bubbles: readonly HudBubbleViewItem[];
+}
+
+export interface WorldHudHandle {
+  sync: (frame: AttachmentFrame) => void;
+}
+
 export interface WorldHudOverlayProps {
+  attachmentRef: Ref<WorldHudHandle>;
   manifest: WorldStreamManifest;
   heroPos: StreetPoint;
   heroPath: ReadonlyArray<StreetPoint>;
   npcPositions: ReadonlyArray<{ id: string; x: number; y: number }>;
   enemyPositions?: ReadonlyArray<{ id: string; x: number; y: number }>;
-  nameplates: ReadonlyArray<ProjectedNameplate>;
-  floaters?: ReadonlyArray<ProjectedFloater>;
+
   zoneBanner?: string;
   combatSummary?: {
     comboCount: number;
@@ -162,13 +174,54 @@ export function WorldHudOverlay({
   heroPath,
   npcPositions,
   enemyPositions = [],
-  nameplates,
-  floaters = [],
+  attachmentRef,
   zoneBanner = '',
   combatSummary,
   onRouteTo,
   hideMinimap = false,
 }: WorldHudOverlayProps) {
+  // 帧循环只写合成属性。React 异步挂载时由 ref 补写最新位置，避免首帧闪到原点。
+  const nodes = useRef(new Map<string, HTMLDivElement>());
+  const latest = useRef<AttachmentFrame>({ nameplates: [], floaters: [], bubbles: [] });
+  const [content, setContent] = useState(latest.current);
+  const { nameplates, floaters, bubbles } = content;
+  function place(key: string, item: { screenX: number; screenY: number; opacity?: number }) {
+    const el = nodes.current.get(key);
+    if (!el) return;
+    el.style.transform = `translate3d(${item.screenX}px, ${item.screenY}px, 0) translate(-50%, -100%)`;
+    if (item.opacity !== undefined) el.style.opacity = String(item.opacity);
+  }
+  function bind(key: string) {
+    return (el: HTMLDivElement | null) => {
+      if (!el) { nodes.current.delete(key); return; }
+      nodes.current.set(key, el);
+      const frame = latest.current;
+      const item = frame.nameplates.find(p => `plate:${p.id}` === key)
+        ?? frame.floaters.find(f => `float:${f.id}` === key)
+        ?? frame.bubbles.find(b => `bubble:${b.actorId}` === key);
+      if (item) place(key, item);
+    };
+  }
+  useImperativeHandle(attachmentRef, () => ({
+    sync(frame) {
+      const prev = latest.current;
+      latest.current = frame;
+      for (const p of frame.nameplates) place(`plate:${p.id}`, p);
+      for (const f of frame.floaters) place(`float:${f.id}`, f);
+      for (const b of frame.bubbles) place(`bubble:${b.actorId}`, b);
+      if (frame.nameplates.length !== prev.nameplates.length || frame.floaters.length !== prev.floaters.length ||
+          frame.bubbles.length !== prev.bubbles.length || frame.nameplates.some((p, i) => {
+            const old = prev.nameplates[i];
+            return p.id !== old.id || p.label !== old.label || p.title !== old.title || p.kind !== old.kind || p.hpRatio !== old.hpRatio;
+          }) || frame.floaters.some((f, i) => {
+            const old = prev.floaters[i];
+            return f.id !== old.id || f.text !== old.text || f.crit !== old.crit || f.kind !== old.kind;
+          }) || frame.bubbles.some((b, i) => {
+            const old = prev.bubbles[i];
+            return b.actorId !== old.actorId || b.text !== old.text || b.speakerName !== old.speakerName || b.kind !== old.kind;
+          })) setContent(frame);
+    },
+  }), []);
   const worldW = manifest.grid.cols * manifest.grid.chunkSize;
   const worldH = manifest.grid.rows * manifest.grid.chunkSize;
 
@@ -181,11 +234,10 @@ export function WorldHudOverlay({
       {nameplates.map((np) => (
         <div
           key={np.id}
+          ref={bind(`plate:${np.id}`)}
           style={{
             position: 'absolute',
-            left: np.screenX,
-            top: np.screenY,
-            transform: 'translate(-50%, -100%)',
+            left: 0, top: 0, transition: 'none',
             textAlign: 'center',
             whiteSpace: 'nowrap',
             textShadow: '0 1px 3px rgba(0,0,0,0.92)',
@@ -247,12 +299,10 @@ export function WorldHudOverlay({
       {floaters.map((fl) => (
         <div
           key={fl.id}
+          ref={bind(`float:${fl.id}`)}
           style={{
             position: 'absolute',
-            left: fl.screenX,
-            top: fl.screenY,
-            transform: 'translate(-50%, -100%)',
-            opacity: fl.opacity,
+            left: 0, top: 0, transition: 'none',
             fontSize: fl.crit ? 17 : fl.kind === 'loot' ? 13 : 14,
             fontWeight: 700,
             color: fl.kind === 'loot' ? '#7ef5b4' : fl.crit ? '#ffd452' : '#fff3db',
@@ -263,6 +313,18 @@ export function WorldHudOverlay({
           {fl.text}
         </div>
       ))}
+
+      <div className="ha-speech-layer" aria-live="off">
+        {bubbles.map(b => (
+          <div key={b.actorId} ref={bind(`bubble:${b.actorId}`)} className="ha-speech-pill"
+            data-testid={`wh-speech-bubble-${b.actorId}`} data-speech-kind={b.kind}
+            style={{ left: 0, top: 0, transition: 'none', color: 'var(--ha-text, #fff3db)' }}>
+            <span className="ha-speech-speaker">{b.speakerName}：</span>
+            <span className="ha-speech-text">{b.text}</span>
+            <i className="ha-speech-pointer" aria-hidden="true" />
+          </div>
+        ))}
+      </div>
 
       {/* 古风区域切换水墨浮层 */}
       {zoneBanner && (

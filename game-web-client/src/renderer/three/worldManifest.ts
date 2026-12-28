@@ -1,6 +1,9 @@
 import {
   createA01EditorDocument,
   exportDualPayloads,
+  isPointWalkable,
+  isPointInsideBounds,
+  isPointBlocked,
   importRegionMetaToEditorDocument,
   isPointInPolygon,
   projectWorldToPixel,
@@ -329,7 +332,36 @@ export function mountRegionMetaIntoWorld(
     throw new Error(`RegionMeta 契约校验失败 (${meta?.regionId ?? 'unknown'})：${detail}`);
   }
 
-  const exported = exportDualPayloads(imported.doc);
+  const doc = imported.doc;
+  const unifiedAtlas = 'unifiedAtlasSource' in meta && Boolean(meta.unifiedAtlasSource);
+  // 整城切片可能把邻区入口或被建筑覆盖的装饰地标带入本区。仅裁掉离线预览的
+  // 无效普通地标及路点，出生点、传送门、碰撞仍严格校验；导航摘要由裁后文档重算。
+  if (unifiedAtlas) {
+    const valid = (p: StreetPoint & { layer: number }) => isPointInsideBounds(doc, p) && !isPointBlocked(doc, p, p.layer);
+    doc.junctions = doc.junctions.filter(valid);
+    doc.landmarks = doc.landmarks.filter(lm => lm.kind !== 'landmark' || valid(lm));
+    doc.atmosphereZones = doc.atmosphereZones?.filter(zone => isPointInsideBounds(doc, zone));
+  }
+  let exported = exportDualPayloads(doc);
+  // 统一图集部分街坊的原始路点不足以绕过院墙。只在纯连通性失败时补充外角路点，
+  // 保留原始碰撞、地标及服务端导航摘要，并重新执行完整双端校验。
+  if (unifiedAtlas && !exported.ok && exported.issues.every(issue => issue.code === 'NAV_DISCONNECTED')) {
+    const junctions = [...doc.junctions];
+    const clearance = 0.25; // 米，避免线段恰好接触阻挡顶点
+    for (const { points, layer } of doc.blocks) {
+      const cx = points.reduce((sum, [x]) => sum + x, 0) / points.length;
+      const cy = points.reduce((sum, [, y]) => sum + y, 0) / points.length;
+      for (const [x, y] of points) {
+        const node = {
+          id: `corner-${junctions.length}`, layer,
+          x: x + Math.sign(x - cx) * clearance,
+          y: y + Math.sign(y - cy) * clearance,
+        };
+        if (isPointWalkable(doc, node, layer)) junctions.push(node);
+      }
+    }
+    exported = exportDualPayloads({ ...doc, junctions });
+  }
   if (!exported.ok || !exported.client || !exported.server) {
     const detail = exported.issues.map((i) => `[${i.code}] ${i.message}`).join('；');
     throw new Error(`RegionMeta 地图文档校验失败 (${meta.regionId})：${detail}`);
@@ -541,6 +573,9 @@ export function createWorldManifestFromRegionMetas(
     waterZones,
     props,
   };
+
+  // 拼装后才能判断全图外沿的 48px 安全带，避免舆图和巡游选中无法抵达的边缘地标。
+  manifest.landmarks = landmarks.filter(lm => lm.kind !== 'landmark' || isWorldPointWalkable(manifest, lm));
 
   // 跨区自动连通增强：扫描相邻但分属不同区域的公共 1024 接缝，在无阻挡中段自动注入轻量中继路点
   if (metas.length > 1) {

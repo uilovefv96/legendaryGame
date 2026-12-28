@@ -466,6 +466,7 @@ export function createDualStateGroundMaterial(opts: DualStateGroundMaterialOptio
   const worldSizePx = opts.worldSizePx ? opts.worldSizePx.clone() : new THREE.Vector2(1024, 1024);
 
   return new THREE.ShaderMaterial({
+    toneMapped: false,
     uniforms: {
       colorMap: { value: opts.sceneTex },
       heightMap: { value: opts.heightTex ?? fallback },
@@ -526,6 +527,7 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
   const worldSizePx = opts.worldSizePx ? opts.worldSizePx.clone() : opts.sizePx.clone();
 
   return new THREE.ShaderMaterial({
+    toneMapped: false,
     uniforms: {
       colorMap: { value: opts.sceneTex },
       heightMap: { value: opts.heightTex ?? fallback },
@@ -545,6 +547,7 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
       feet: { value: feetArray },
       mapFeet: { value: mapFeetArray },
       footCount: { value: 0 },
+      heroIndex: { value: 0 },
       rise: { value: opts.risePx },
       stature: { value: opts.staturePx ?? 72 },
     },
@@ -565,10 +568,12 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
       uniform vec2 feet[MAX_ACTORS];
       uniform vec2 mapFeet[MAX_ACTORS];
       uniform int footCount;
+      uniform int heroIndex;
       uniform float rise;
       uniform float stature;
       ${DUAL_STATE_SNOW_GLSL}
       void main() {
+        if (footCount == 0) discard;
         vec2 pixelPos = vec2(tex.x, 1.0 - tex.y) * size;
         float fade = 0.0;
         bool occluded = false;
@@ -589,8 +594,8 @@ export function createDualStateOcclusionMaterial(opts: DualStateOcclusionMateria
             float relLift = lift - footLift;
             if (relLift > 10.0 && delta.y * stature + relLift > 4.0) {
               occluded = true;
-              // 仅对主角（i == 0）启用屋顶/门楼半透明透视以便辨识自身位置；市井 NPC 与怪物由建筑实遮挡，避免屋顶“透影穿帮”
-              if (i == 0) {
+              // 仅对主角（i == heroIndex）启用屋顶/门楼半透明透视以便辨识自身位置；市井 NPC 与怪物由建筑实遮挡，避免屋顶“透影穿帮”
+              if (i == heroIndex) {
                 float actorFade = (1.0 - smoothstep(0.45, 1.0, radius)) * smoothstep(0.48, 1.25, relLift / stature);
                 fade = max(fade, actorFade);
               }

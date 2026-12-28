@@ -49,7 +49,7 @@ import {
   type ChunkLod,
   type ChunkStreamStats,
 } from './worldChunkManager';
-import { createWuxiaChunkTexture } from './worldChunkTexture';
+import { createWuxiaChunkTexture, paintedChunkKeys } from './worldChunkTexture';
 import {
   clearEditorExportForWorldPreview,
   createDefaultWorldManifest,
@@ -84,10 +84,11 @@ import { assembleModularCharacter, type AssembledModularCharacter } from './char
 import { createCrowdSimulation } from '../../world/crowdSimulation';
 import type { CrowdInteractableNpc } from '../../world/crowdTypes';
 import { createCrowdRenderer, projectCrowdBubbles } from './crowdRenderer';
-import { buildTrailRibbon, sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
+import { sampleGripTip, shouldRenderMotionTrail, type MotionTrailPoint } from './motionTrail';
 import { applyBakedClipToModularActor, loadBakedMotionClip, type BakedMotionClipV1 } from './modularMotionPlayer';
 import {
   WorldHudOverlay,
+  type WorldHudHandle,
   WorldMinimapSvg,
   type ProjectedFloater,
   type ProjectedNameplate,
@@ -101,7 +102,7 @@ import {
 import {
   createHudEventBus,
   HudAncientShell,
-  type HudBubbleViewItem,
+  clampSpeechBubbles,
   type HudDressingOption,
   type HudNpcDialogueState,
 } from '../../components/hud';
@@ -162,7 +163,7 @@ export function WorldStreamStage() {
     const params = new URLSearchParams(location.search);
     const regionMeta = params.get('regionMeta')?.trim() || '';
     if (regionMeta) return { kind: 'region' as const, url: regionMeta };
-    if (params.get('atlas') === 'city') return { kind: 'city' as const, url: '' };
+    if (!params.has('atlas') || params.get('atlas') === 'city') return { kind: 'city' as const, url: '' };
     if (params.get('atlas') === 'suburb') return { kind: 'suburb' as const, url: '' };
     return { kind: 'default' as const, url: '' };
   }, []);
@@ -177,7 +178,8 @@ export function WorldStreamStage() {
   }, [a01Art, overrideNonce]);
   const [customManifest, setCustomManifest] = useState<WorldStreamManifest | null>(null);
   const [atlasMode, setAtlasMode] = useState<'default' | 'city' | 'suburb' | 'region'>('default');
-  const [atlasLoading, setAtlasLoading] = useState(false);
+  const [atlasLoading, setAtlasLoading] = useState(initialAtlasRequest.kind !== 'default');
+  const waitingForAtlas = atlasLoading && !customManifest && initialAtlasRequest.kind !== 'default';
   const [atlasNotice, setAtlasNotice] = useState('');
   const manifest = customManifest ?? defaultWorld.manifest;
   const overrideWarning = atlasNotice || defaultWorld.overrideWarning;
@@ -306,10 +308,10 @@ export function WorldStreamStage() {
   const [cruise, setCruise] = useState(false);
   const [zoomPreset, setZoomPreset] = useState<0.8 | 1 | 1.3>(1);
   const [blockedHint, setBlockedHint] = useState('');
-  const [heroModelLabel, setHeroModelLabel] = useState(import.meta.env.DEV ? '加载青衫剑客 V5…' : '默认剑客');
+  const [heroModelLabel, setHeroModelLabel] = useState('加载青衫剑客 V5…');
   const [activeDressingId, setActiveDressingId] = useState<string>('qingshan_swordsman');
   const [activeDialogue, setActiveDialogue] = useState<HudNpcDialogueState | null>(null);
-  const [crowdBubbles, setCrowdBubbles] = useState<HudBubbleViewItem[]>([]);
+  const attachmentRef = useRef<WorldHudHandle>(null);
   const [perf, setPerf] = useState({ fps: 60, frameMs: 16.7, drawCalls: 0, triangles: 0 });
   const hudEventBus = useMemo(() => createHudEventBus(), []);
   const dressingOptions: HudDressingOption[] = useMemo(
@@ -335,8 +337,6 @@ export function WorldStreamStage() {
     heroPath: StreetPoint[];
     npcPositions: Array<{ id: string; x: number; y: number }>;
     enemyPositions: Array<{ id: string; x: number; y: number }>;
-    nameplates: ProjectedNameplate[];
-    floaters: ProjectedFloater[];
     zoneBanner: string;
     heroHp: number;
     heroMaxHp: number;
@@ -356,8 +356,6 @@ export function WorldStreamStage() {
     heroPath: [],
     npcPositions: [],
     enemyPositions: [],
-    nameplates: [],
-    floaters: [],
     zoneBanner: '',
     heroHp: 180,
     heroMaxHp: 180,
@@ -483,13 +481,16 @@ export function WorldStreamStage() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || waitingForAtlas) return;
 
     const worldW = manifest.grid.cols * manifest.grid.chunkSize;
     const worldH = manifest.grid.rows * manifest.grid.chunkSize;
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.25, getGraphicsQualityProfile(qualityRef.current).maxPixelRatio);
+    renderer.setPixelRatio(pixelRatio());
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.07;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
@@ -498,7 +499,9 @@ export function WorldStreamStage() {
     const sun = new THREE.DirectionalLight(0xfff1dc, 1.6);
     sun.position.set(-320, 560, 420);
     const sky = new THREE.HemisphereLight(0xd9e8f5, 0x4d584e, 1.35);
-    scene.add(sun, sky);
+    const rim = new THREE.DirectionalLight(0xd6eaff, 0.72);
+    rim.position.set(280, 360, -420);
+    scene.add(sun, sky, rim);
 
     const chunkGroup = new THREE.Group();
     scene.add(chunkGroup);
@@ -519,7 +522,8 @@ export function WorldStreamStage() {
     let appliedQuality: GraphicsQualityPresetId = qualityRef.current;
 
     const chunkGeo = new THREE.PlaneGeometry(manifest.grid.chunkSize, manifest.grid.chunkSize);
-    const cache = new WorldChunkStreamCache<ChunkMeshResource>(manifest.grid, lodRef.current);
+    const background = { painted: paintedChunkKeys(manifest), placeholder: null };
+    const cache = new WorldChunkStreamCache<ChunkMeshResource | null>(manifest.grid, lodRef.current);
     let appliedGridFlag = showGridRef.current;
 
     // 通用多区域分层加载器：自动挂接 manifest.chunks 中所有带真实 sceneUrl/heightUrl/lightUrl 的区域（A01、B00、B01、A01~A06 共用）
@@ -537,8 +541,27 @@ export function WorldStreamStage() {
     }
     const texLoader = new THREE.TextureLoader();
     const mountedRegions: MountedRealRegion[] = [];
-    for (const chunkEntry of Object.values(manifest.chunks)) {
-      if (!chunkEntry.sceneUrl) continue;
+    const pendingRegions = Object.values(manifest.chunks).filter(entry => entry.sceneUrl);
+    let regionsDisposed = false;
+    // 每帧只启动一个区域，优先视口内最近的块，再预取相邻一环。按贴图矩形兼容跨块旧图。
+    const streamRegion = (cx: number, cy: number, halfW: number, halfH: number) => {
+      let best = -1;
+      let priority = Infinity;
+      const size = manifest.grid.chunkSize;
+      for (let i = 0; i < pendingRegions.length; i++) {
+        const e = pendingRegions[i];
+        const w = (e.sourceWidth ?? size) / 2;
+        const h = (e.sourceHeight ?? size) / 2;
+        const dx = Math.abs((e.sourceOffsetX ?? e.col * size) + w - cx);
+        const dy = Math.abs((e.sourceOffsetY ?? e.row * size) + h - cy);
+        const gap = Math.max(dx - w - halfW, dy - h - halfH);
+        if (gap > size * manifest.grid.preloadMargin) continue;
+        const score = (gap >= 0 ? worldW + worldH : 0) + Math.hypot(dx, dy);
+        if (score < priority) { best = i; priority = score; }
+      }
+      if (best < 0) return;
+      const [chunkEntry] = pendingRegions.splice(best, 1);
+      if (!chunkEntry.sceneUrl) return;
       const rw = chunkEntry.sourceWidth ?? manifest.grid.chunkSize;
       const rh = chunkEntry.sourceHeight ?? manifest.grid.chunkSize;
       const rox = chunkEntry.sourceOffsetX ?? chunkEntry.col * manifest.grid.chunkSize;
@@ -603,13 +626,14 @@ export function WorldStreamStage() {
       };
       const lightTex = chunkEntry.lightUrl
         ? texLoader.load(chunkEntry.lightUrl, (tex) => {
+            if (regionsDisposed) return;
             const img = tex.image as HTMLImageElement;
             const c = document.createElement('canvas');
-            c.width = img.width;
-            c.height = img.height;
+            c.width = Math.min(128, img.width);
+            c.height = Math.min(128, img.height);
             const ctx = c.getContext('2d')!;
-            ctx.drawImage(img, 0, 0);
-            region.lightData = ctx.getImageData(0, 0, img.width, img.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            region.lightData = ctx.getImageData(0, 0, c.width, c.height);
           })
         : null;
 
@@ -639,7 +663,7 @@ export function WorldStreamStage() {
         snowMaskTex?.dispose();
       };
       mountedRegions.push(region);
-    }
+    };
 
     /** 按大世界任意脚点独立采样光照（自动命中所属已挂载真实分层区域，否则自然日光）。 */
     const sampleWorldLight = (wx: number, wy: number): number => {
@@ -682,6 +706,7 @@ export function WorldStreamStage() {
         -(coord.row * manifest.grid.chunkSize + manifest.grid.chunkSize / 2),
         -400
       );
+      mesh.visible = false;
       chunkGroup.add(mesh);
       return { mesh, texture };
     };
@@ -739,7 +764,8 @@ export function WorldStreamStage() {
     }
     scene.add(propsGroup);
 
-    const disposeChunk = (res: ChunkMeshResource) => {
+    const disposeChunk = (res: ChunkMeshResource | null) => {
+      if (!res) return;
       chunkGroup.remove(res.mesh);
       res.mesh.material.dispose();
       res.texture.dispose();
@@ -780,6 +806,8 @@ export function WorldStreamStage() {
     let qingshanAction: 'Draw' | 'Sheathe' | 'Attack' | 'Liuyun' | undefined;
     let liuyunReady = false;
     const trailPoints: MotionTrailPoint[] = [];
+    const trailPool = Array.from({ length: 10 }, () => ({ grip: new THREE.Vector3(), tip: new THREE.Vector3(), age: 0 }));
+    let trailCursor = 0;
     let qingshanElapsed = 0;
     let qingshanCycle = 0;
     let qingshanSeconds = 0;
@@ -862,46 +890,42 @@ export function WorldStreamStage() {
         });
     };
 
-    if (import.meta.env.DEV) {
-      void import('./qingshan')
-        .then((m) => m.loadSwordsman('hero', 'v5'))
-        .then((instance) => {
-          if (qingshanDisposed) {
-            instance.destroy();
-            return;
-          }
-          qingshanHero = instance;
-          qingshanHolder.add(instance.root);
-          const usingQingshan = activeDressingIdRef.current === 'qingshan_swordsman';
-          instance.root.visible = usingQingshan;
-          if (usingQingshan) {
-            hero.rig.root.visible = false;
-            setHeroModelLabel('青衫剑客 V5');
-            canvas.dataset.hero = 'qingshan-v5';
-          }
-          // 资产仍由同一角色实例装配；失败时保留通用 Attack，不阻塞大世界启动。
-          void Promise.all((['fuyun', 'chuanlin', 'huifeng'] as const).map(async (part) => {
-            const response = await fetch(`/visual-a01/jian-b1/v5-${part}.json`);
-            if (!response.ok) throw new Error(`流云片段 ${part} 加载失败`);
-            const data = await response.json();
-            if (qingshanDisposed) return;
-            instance.installSeriesPart(part, data);
-          })).then(() => {
-            if (qingshanDisposed) return;
-            liuyunReady = Boolean(instance.series?.ready('fuyun') && instance.series.ready('chuanlin') && instance.series.ready('huifeng'));
-          }).catch(() => {
-            if (!qingshanDisposed) liuyunReady = false;
-          });
-        })
-        .catch(() => {
-          if (!qingshanDisposed) {
-            setHeroModelLabel('默认剑客');
-            canvas.dataset.hero = 'fallback';
-          }
+    void import('./qingshan')
+      .then((m) => m.loadSwordsman('hero', 'v5'))
+      .then((instance) => {
+        if (qingshanDisposed) {
+          instance.destroy();
+          return;
+        }
+        qingshanHero = instance;
+        qingshanHolder.add(instance.root);
+        const usingQingshan = activeDressingIdRef.current === 'qingshan_swordsman';
+        instance.root.visible = usingQingshan;
+        if (usingQingshan) {
+          hero.rig.root.visible = false;
+          setHeroModelLabel('青衫剑客 V5');
+          canvas.dataset.hero = 'qingshan-v5';
+        }
+        // 资产仍由同一角色实例装配；失败时保留通用 Attack，不阻塞大世界启动。
+        void Promise.all((['fuyun', 'chuanlin', 'huifeng'] as const).map(async (part) => {
+          const response = await fetch(`/visual-a01/jian-b1/v5-${part}.json`);
+          if (!response.ok) throw new Error(`流云片段 ${part} 加载失败`);
+          const data = await response.json();
+          if (qingshanDisposed) return;
+          instance.installSeriesPart(part, data);
+        })).then(() => {
+          if (qingshanDisposed) return;
+          liuyunReady = Boolean(instance.series?.ready('fuyun') && instance.series.ready('chuanlin') && instance.series.ready('huifeng'));
+        }).catch(() => {
+          if (!qingshanDisposed) liuyunReady = false;
         });
-    } else {
-      canvas.dataset.hero = 'fallback';
-    }
+      })
+      .catch(() => {
+        if (!qingshanDisposed) {
+          setHeroModelLabel('默认剑客');
+          canvas.dataset.hero = 'fallback';
+        }
+      });
     canvas.dataset.a01Art = a01Art;
     canvas.dataset.heroPreset = activeDressingRecipeRef.current.bodyPreset;
     canvas.dataset.heroRecipe = activeDressingRecipeRef.current.id;
@@ -947,7 +971,20 @@ export function WorldStreamStage() {
       scene.add(mesh);
       return mesh;
     });
+    // 每段四顶点、两三角形，固定索引和动态位置缓冲，挥剑时只改有效范围。
     const trailGeometry = new THREE.BufferGeometry();
+    const trailPosition = new THREE.BufferAttribute(new Float32Array((trailPool.length - 1) * 12), 3);
+    trailPosition.setUsage(THREE.DynamicDrawUsage);
+    trailGeometry.setAttribute('position', trailPosition);
+    const indices: number[] = [];
+    for (let i = 0; i < trailPool.length - 1; i++) {
+      const j = i * 4;
+      indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
+    }
+    trailGeometry.setIndex(indices);
+    const side = new THREE.Vector3();
+    const base = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
     const trailMaterial = new THREE.MeshBasicMaterial({
       color: 0xb9f4ff,
       transparent: true,
@@ -957,6 +994,7 @@ export function WorldStreamStage() {
       depthWrite: false,
     });
     const trailMesh = new THREE.Mesh(trailGeometry, trailMaterial);
+    trailMesh.frustumCulled = false;
     trailMesh.visible = false;
     trailMesh.renderOrder = 955;
     scene.add(trailMesh);
@@ -1111,7 +1149,7 @@ export function WorldStreamStage() {
           : appearanceId.includes('guard')
             ? 'city_guard'
             : appearanceId.includes('keeper') || appearanceId.includes('scholar') || appearanceId.includes('vendor')
-              ? 'merchant_keeper'
+              ? 'shop_keeper'
               : appearanceId.includes('traveler')
                 ? 'qingshan_swordsman'
                 : 'town_villager';
@@ -1246,7 +1284,18 @@ export function WorldStreamStage() {
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
     moteGeo.setDrawRange(0, getGraphicsQualityProfile(qualityRef.current).moteCount);
-    const moteMat = new THREE.PointsMaterial({ color: 0xe9dec4, size: 4, transparent: true, opacity: 0.45 });
+    const moteCanvas = document.createElement('canvas');
+    moteCanvas.width = moteCanvas.height = 32;
+    const ctx = moteCanvas.getContext('2d')!;
+    const glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, '#fff');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 32, 32);
+    const moteMap = new THREE.CanvasTexture(moteCanvas);
+    const moteMat = new THREE.PointsMaterial({
+      map: moteMap, color: 0xe9dec4, size: 4, transparent: true, opacity: 0.45, depthWrite: false, alphaTest: 0.01,
+    });
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
 
@@ -1316,8 +1365,11 @@ export function WorldStreamStage() {
     };
 
     teleportRef.current = (nx: number, ny: number) => {
-      px = THREE.MathUtils.clamp(nx, 64, worldW - 64);
-      py = THREE.MathUtils.clamp(ny, 64, worldH - 64);
+      const x = THREE.MathUtils.clamp(nx, 64, worldW - 64);
+      const y = THREE.MathUtils.clamp(ny, 64, worldH - 64);
+      if (!isWorldPointWalkable(manifest, { x, y })) return;
+      px = x;
+      py = y;
       heroLiftPx = sampleBridgeLift(px, py);
       heroPath = [];
       setBlockedHint('');
@@ -1395,7 +1447,7 @@ export function WorldStreamStage() {
       const activeProfile = getGraphicsQualityProfile(qualityRef.current);
       if (appliedQuality !== qualityRef.current) {
         appliedQuality = qualityRef.current;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeProfile.maxPixelRatio));
+        renderer.setPixelRatio(pixelRatio());
         moteGeo.setDrawRange(0, activeProfile.moteCount);
       }
 
@@ -1557,6 +1609,7 @@ export function WorldStreamStage() {
             const next = { x: px + dirX * dist, y: py + dirY * dist };
             if (isWorldPointWalkable(manifest, next) && isWorldSegmentClear(manifest, cur, next)) {
               px = next.x; py = next.y;
+              hero.anchor.position.set(px, -py + heroLiftPx, 20 + py * 0.01);
             }
             const result = combat.performHeroStrike(pendingStrike.mode, { x: px, y: py }, pendingStrike.yaw, {
               step: pendingStrike.comboStep,
@@ -1588,8 +1641,13 @@ export function WorldStreamStage() {
           }
           if ((qingshanAction === 'Attack' || qingshanAction === 'Liuyun') && qingshanDrawn) {
             const sample = sampleGripTip(qingshanHero.sword, qingshanSpec.tip, trailSample);
-            trailPoints.unshift({ grip: sample.grip.clone(), tip: sample.tip.clone(), age: 0 });
-            trailPoints.splice(10);
+            const point = trailPool[trailCursor];
+            trailCursor = (trailCursor + 1) % trailPool.length;
+            point.grip.copy(sample.grip);
+            point.tip.copy(sample.tip);
+            point.age = 0;
+            trailPoints.unshift(point);
+            if (trailPoints.length > trailPool.length) trailPoints.pop();
           } else {
             trailPoints.length = 0;
           }
@@ -1623,12 +1681,6 @@ export function WorldStreamStage() {
             if (modularMotionClipId === desiredClipId) modularMotionClip = null;
           });
         }
-        if (modularMotionClip) {
-          const phase = (elapsedSec % modularMotionClip.durationSec) / modularMotionClip.durationSec;
-          applyBakedClipToModularActor(assembledHero, modularMotionClip, phase, modularMotionDeltas);
-        } else {
-          assembledHero.applyPose(mPose, elapsedSec, 0);
-        }
         const heroWindSway =
           windModeRef.current === 'off'
             ? 0
@@ -1637,7 +1689,14 @@ export function WorldStreamStage() {
                 const boost = windModeRef.current === 'gust' ? 1.45 : 1;
                 return (w.fx * 0.65 + w.fy * 0.35 + w.sway * 0.35) * 0.11 * boost;
               })();
-        assembledHero.applyPose(mPose, elapsedSec, heroWindSway);
+        if (modularMotionClip && modularMotionClip.durationSec > 0) {
+          const phase = (elapsedSec % modularMotionClip.durationSec) / modularMotionClip.durationSec;
+          applyBakedClipToModularActor(assembledHero, modularMotionClip, phase, modularMotionDeltas);
+          // 动捕每帧重建基础骨姿，仅附加微风偏转，不再调用会清空整套骨骼的 applyPose。
+          assembledHero.boneMap.get('spine_02')?.rotateZ(heroWindSway * 0.22);
+        } else {
+          assembledHero.applyPose(mPose, elapsedSec, heroWindSway);
+        }
         applyIndependentLightTint(assembledHero.root, heroLight);
         trailPoints.length = 0;
       } else {
@@ -1649,9 +1708,21 @@ export function WorldStreamStage() {
 
       for (const point of trailPoints) point.age = Math.min(1, point.age + dt * 4.5);
       if (useQingshanV5 && shouldRenderMotionTrail(activeProfile.id) && trailPoints.length > 1 && (qingshanAction === 'Attack' || qingshanAction === 'Liuyun')) {
-        const vertices = buildTrailRibbon(trailPoints, 7);
-        trailGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-        trailGeometry.computeBoundingSphere();
+        for (let i = 1; i < trailPoints.length; i++) {
+          const tip = trailPoints[i - 1].tip;
+          const current = trailPoints[i];
+          side.subVectors(current.tip, tip).cross(up);
+          if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
+          side.normalize().multiplyScalar(7 * (1 - current.age));
+          base.copy(current.grip).lerp(current.tip, 0.22);
+          const j = (i - 1) * 4;
+          trailPosition.setXYZ(j, tip.x + side.x, tip.y + side.y, tip.z + side.z);
+          trailPosition.setXYZ(j + 1, tip.x - side.x, tip.y - side.y, tip.z - side.z);
+          trailPosition.setXYZ(j + 2, base.x - side.x, base.y - side.y, base.z - side.z);
+          trailPosition.setXYZ(j + 3, base.x + side.x, base.y + side.y, base.z + side.z);
+        }
+        trailPosition.needsUpdate = true;
+        trailGeometry.setDrawRange(0, (trailPoints.length - 1) * 6);
         trailMesh.visible = true;
         trailMaterial.opacity = qingshanAction === 'Liuyun' ? .84 : .58;
       } else {
@@ -1703,14 +1774,17 @@ export function WorldStreamStage() {
         }
       }
 
-      camera.zoom = zoomRef.current;
+      // 连续图集以实际网格为边界；超宽屏和单区域预览也不能缩到露出地图外侧。
+      camera.zoom = Math.max(zoomRef.current, viewW / worldW, viewH / worldH);
       camera.updateProjectionMatrix();
       const halfW = viewW / 2 / camera.zoom;
       const halfH = viewH / 2 / camera.zoom;
-      const camX = THREE.MathUtils.clamp(px, Math.min(halfW, worldW / 2), Math.max(halfW, worldW - halfW));
-      const camY = THREE.MathUtils.clamp(py, Math.min(halfH, worldH / 2), Math.max(halfH, worldH - halfH));
+      const camX = THREE.MathUtils.clamp(px, halfW, worldW - halfW);
+      const camY = THREE.MathUtils.clamp(py, halfH, worldH - halfH);
       camera.position.x = camX;
       camera.position.y = -camY;
+      camera.updateMatrixWorld();
+      streamRegion(camX, camY, halfW, halfH);
 
       // 更新 20 人市井人群与小动物（含视野外骨骼冻结与过桥高差同步）
       const crowdStep = crowdSim.step({
@@ -1781,16 +1855,22 @@ export function WorldStreamStage() {
       // 将视觉抬升脚点 feet (-liftPx) 与未抬升地面脚点 mapFeet 分别喂给双态前景遮挡 Shader
       for (const r of mountedRegions) {
         if (!r.frontMat) continue;
+        r.frontMat.uniforms.heroIndex.value = -1;
         let count = 0;
         for (const f of activeFeet) {
           if (count >= OCCLUSION_MAX_ACTORS) break;
-          if (f.x >= r.offX - 120 && f.x <= r.offX + r.width + 120 && f.y >= r.offY - 120 && f.y <= r.offY + r.height + 120) {
+          // 与着色器的椭圆外接框一致，跨缝角色须同时进入相邻两块。
+          const fy = f.y - f.liftPx;
+          if (f.x + 133 >= Math.max(r.offX, camX - halfW) && f.x - 133 <= Math.min(r.offX + r.width, camX + halfW) &&
+              fy + 122 >= Math.max(r.offY, camY - halfH) && fy - 183 <= Math.min(r.offY + r.height, camY + halfH)) {
+            if (f === activeFeet[0]) r.frontMat.uniforms.heroIndex.value = count;
             r.feet[count].set(f.x - r.offX, f.y - f.liftPx - r.offY);
             r.mapFeet[count].set(f.x - r.offX, f.y - r.offY);
             count++;
           }
         }
         r.frontMat.uniforms.footCount.value = count;
+        r.frontMat.visible = count > 0;
       }
 
       // 更新 50 人同屏性能压测池（InstancedMesh 合批，仅增加 2 次 DrawCall）
@@ -1819,9 +1899,10 @@ export function WorldStreamStage() {
         },
         loadChunk,
         (res, visible) => {
-          res.mesh.visible = visible;
+          if (res) res.mesh.visible = visible;
         },
-        disposeChunk
+        disposeChunk,
+        background
       );
 
       sun.color.setRGB(todLighting.sunColor[0], todLighting.sunColor[1], todLighting.sunColor[2]);
@@ -1898,6 +1979,58 @@ export function WorldStreamStage() {
 
       renderer.render(scene, camera);
 
+      const projectToScreen = (wx: number, wy: number, lift = 84) => ({
+        sx: viewW / 2 + (wx - camX) * camera.zoom,
+        sy: viewH / 2 + (wy - camY) * camera.zoom - lift * camera.zoom,
+      });
+      const heroScreen = projectToScreen(px, py, 84 + heroLiftPx);
+      const plates: ProjectedNameplate[] = [
+        {
+          id: 'hero',
+          label: activeDressingRecipeRef.current.name,
+          title: '〈临川游侠〉',
+          kind: 'hero' as const,
+          screenX: heroScreen.sx,
+          screenY: heroScreen.sy,
+          hpRatio: combat.heroHp / combat.heroMaxHp,
+        },
+        ...combat.enemies
+          .filter((en) => en.state !== 'dead')
+          .map((en) => {
+            const eLift = sampleBridgeLift(en.pos.x, en.pos.y);
+            const p = projectToScreen(en.pos.x, en.pos.y, 84 + eLift);
+            return {
+              id: en.template.id,
+              label: en.template.name,
+              title: en.template.title,
+              kind: 'enemy' as const,
+              screenX: p.sx,
+              screenY: p.sy,
+              hpRatio: en.hp / en.template.maxHp,
+            };
+          }),
+      ].filter((p) => p.screenX > -40 && p.screenX < viewW + 40 && p.screenY > 40 && p.screenY < viewH - 40);
+
+      const floaters: ProjectedFloater[] = combat.floaters.map((fl) => {
+        const prog = fl.age / fl.life;
+        const fLift = sampleBridgeLift(fl.x, fl.y);
+        const p = projectToScreen(fl.x, fl.y, 48 + prog * 42 + fLift);
+        return {
+          id: fl.id,
+          text: fl.text,
+          screenX: p.sx,
+          screenY: p.sy,
+          crit: fl.crit,
+          kind: fl.kind,
+          opacity: Math.max(0, 1 - prog * prog),
+        };
+      });
+
+      const bubbles = clampSpeechBubbles(projectCrowdBubbles(crowdStep.bubbles, {
+        camX, camY, zoom: camera.zoom, viewW, viewH,
+      }), viewW, viewH);
+      attachmentRef.current?.sync({ nameplates: plates, floaters, bubbles });
+
       if (now - lastStatsReport > 200) {
         const elapsedMs = Math.max(1, now - perfWindowStart);
         const fps = Math.round((frameCount * 1000) / elapsedMs);
@@ -1921,63 +2054,6 @@ export function WorldStreamStage() {
           drawCalls: renderer.info.render.calls,
           triangles: renderer.info.render.triangles,
         });
-        const projectToScreen = (wx: number, wy: number, lift = 84) => ({
-          sx: viewW / 2 + (wx - camX) * camera.zoom,
-          sy: viewH / 2 + (wy - camY) * camera.zoom - lift * camera.zoom,
-        });
-        const heroScreen = projectToScreen(px, py, 84 + heroLiftPx);
-        const plates: ProjectedNameplate[] = [
-          {
-            id: 'hero',
-            label: activeDressingRecipeRef.current.name,
-            title: '〈临川游侠〉',
-            kind: 'hero' as const,
-            screenX: heroScreen.sx,
-            screenY: heroScreen.sy,
-            hpRatio: combat.heroHp / combat.heroMaxHp,
-          },
-          ...combat.enemies
-            .filter((en) => en.state !== 'dead')
-            .map((en) => {
-              const eLift = sampleBridgeLift(en.pos.x, en.pos.y);
-              const p = projectToScreen(en.pos.x, en.pos.y, 84 + eLift);
-              return {
-                id: en.template.id,
-                label: en.template.name,
-                title: en.template.title,
-                kind: 'enemy' as const,
-                screenX: p.sx,
-                screenY: p.sy,
-                hpRatio: en.hp / en.template.maxHp,
-              };
-            }),
-        ].filter((p) => p.screenX > -40 && p.screenX < viewW + 40 && p.screenY > 40 && p.screenY < viewH - 40);
-
-        const floaters: ProjectedFloater[] = combat.floaters.map((fl) => {
-          const prog = fl.age / fl.life;
-          const fLift = sampleBridgeLift(fl.x, fl.y);
-          const p = projectToScreen(fl.x, fl.y, 48 + prog * 42 + fLift);
-          return {
-            id: fl.id,
-            text: fl.text,
-            screenX: p.sx,
-            screenY: p.sy,
-            crit: fl.crit,
-            kind: fl.kind,
-            opacity: Math.max(0, 1 - prog * prog),
-          };
-        });
-
-        setCrowdBubbles(
-          projectCrowdBubbles(crowdStep.bubbles, {
-            camX,
-            camY,
-            zoom: camera.zoom,
-            viewW,
-            viewH,
-          })
-        );
-
         let nearestTarget: WuxiaHudTarget | null = null;
         let nearestDist = 420;
         for (const en of combat.enemies) {
@@ -2017,8 +2093,6 @@ export function WorldStreamStage() {
           enemyPositions: combat.enemies
             .filter((en) => en.state !== 'dead')
             .map((en) => ({ id: en.template.id, x: en.pos.x, y: en.pos.y })),
-          nameplates: plates,
-          floaters,
           zoneBanner: zoneBannerText,
           heroHp: Math.round(combat.heroHp),
           heroMaxHp: combat.heroMaxHp,
@@ -2080,6 +2154,7 @@ export function WorldStreamStage() {
       atmosphere.dispose();
       weatherParticles.dispose();
       crowdRenderer.dispose();
+      regionsDisposed = true;
       for (const r of mountedRegions) r.dispose();
       for (const g of propGeos) g.dispose();
       for (const m of propMaterials.values()) m.dispose();
@@ -2121,6 +2196,7 @@ export function WorldStreamStage() {
       shadowTex.dispose();
       moteGeo.dispose();
       moteMat.dispose();
+      moteMap.dispose();
       footprintGeo.dispose();
       for (const fp of footprintPool) fp.mat.dispose();
       for (const pendingJob of modularLoadQueue.splice(0)) {
@@ -2128,7 +2204,7 @@ export function WorldStreamStage() {
       }
       renderer.dispose();
     };
-  }, [a01Art, a01NavVersion, manifest, router, hudEventBus]);
+  }, [a01Art, a01NavVersion, manifest, router, hudEventBus, waitingForAtlas]);
 
   const comboStep = Math.min(3, Math.max(0, hudState.combatSummary.comboCount % 4)) as 0 | 1 | 2 | 3;
 
@@ -2145,8 +2221,7 @@ export function WorldStreamStage() {
         heroPath={hudState.heroPath}
         npcPositions={hudState.npcPositions}
         enemyPositions={hudState.enemyPositions}
-        nameplates={hudState.nameplates}
-        floaters={hudState.floaters}
+        attachmentRef={attachmentRef}
         zoneBanner={hudState.zoneBanner}
         combatSummary={hudState.combatSummary}
         onRouteTo={(wx, wy) => routeToRef.current(wx, wy)}
@@ -2324,7 +2399,6 @@ export function WorldStreamStage() {
           snowAmount: targetSnowAmount,
         }}
         zoneName={currentZone}
-        bubbles={crowdBubbles}
         dialogue={activeDialogue}
         dressingOptions={dressingOptions}
         activeDressingId={activeDressingId}

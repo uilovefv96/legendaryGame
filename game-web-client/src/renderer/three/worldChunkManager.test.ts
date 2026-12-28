@@ -1,3 +1,5 @@
+import { paintedChunkKeys } from './worldChunkTexture';
+import { createDefaultWorldManifest } from './worldManifest';
 import { describe, expect, it } from 'vitest';
 import {
   CHUNK_LOD_PIXELS,
@@ -17,6 +19,28 @@ const TEST_GRID: WorldChunkGridConfig = {
 };
 
 describe('大世界 1024 标准块流式管理与 LRU 回收', () => {
+  it('跨块精绘免底板，局部覆盖仍补底板，每帧只生成一个且可见块优先', () => {
+    const manifest = createDefaultWorldManifest();
+    const painted = paintedChunkKeys(manifest);
+    expect(painted).toEqual(new Set(['c2_r0', 'c3_r0', 'c1_r1', 'c2_r1']));
+    const cache = new WorldChunkStreamCache<string>(TEST_GRID);
+    const generated: string[] = [];
+    const frame = () => cache.syncViewport(
+      { minX: 1050, maxX: 2100, minY: 0, maxY: 900 },
+      ({ key }) => {
+        generated.push(key);
+        return key;
+      }, () => {}, () => {}, { painted, placeholder: '' }
+    );
+    expect(frame().cachedCount).toBe(5);
+    expect(generated).toEqual(['c1_r0']);
+    frame();
+    expect(generated).toEqual(['c1_r0', 'c0_r0']);
+    frame();
+    frame();
+    expect(generated).toHaveLength(4);
+  });
+
   it('块坐标严格遵守左闭右开、上闭下开，边界点无双归属', () => {
     expect(worldPointToChunk(0, 0, 1024)).toMatchObject({ col: 0, row: 0, localX: 0, localY: 0, key: 'c0_r0' });
     expect(worldPointToChunk(1023.99, 1023.99, 1024)).toMatchObject({ col: 0, row: 0, key: 'c0_r0' });
