@@ -231,36 +231,76 @@ ssh -vvv -i <私钥路径> <用户名>@<Tailscale地址> "hostname; whoami"
 ## 7. 可直接发给 skyler 的执行提示词
 
 ```text
-请在 skyler（RTX 4060 Windows 机器）上使用“管理员 PowerShell”完成双向 SSH 的远端准备。
+你是 skyler（RTX 4060 Windows 机器）的协作者。请严格按“先通端口、再交换公钥、最后验收”的阶段执行。不要索取、复制、粘贴或回传任何私钥、密码、Tailscale 登录链接、个人令牌或完整用户配置。
 
-目标：让本机 RX 6800 通过 Tailscale 地址 100.106.49.67 连接 skyler，同时为 skyler 反向连接本机做好 SSH 服务准备。不要索取、复制或回传任何私钥、密码、Tailscale 登录链接或个人令牌。
+已知地址：
+- 本机 RX 6800：100.106.49.67
+- skyler：100.77.31.104
 
-请依次执行：
+【阶段 1：只准备 skyler 的 SSH 服务】
+请使用“管理员 PowerShell”执行：
 
-1. 确认 Tailscale 已登录并显示本机：
-   & 'C:\Program Files\Tailscale\tailscale.exe' status
+$ErrorActionPreference = 'Stop'
+$cap = Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH.Server*'
+if ($cap.State -ne 'Installed') { Add-WindowsCapability -Online -Name $cap.Name }
+Set-Service -Name sshd -StartupType Automatic
+Start-Service -Name sshd
+$rule = Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue
+if (-not $rule) {
+  New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server (TCP-In)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 | Out-Null
+} else {
+  Enable-NetFirewallRule -Name 'OpenSSH-Server-In-TCP'
+}
 
-2. 安装、启动并设置 Windows OpenSSH Server：
-   $cap = Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH.Server*'
-   if ($cap.State -ne 'Installed') { Add-WindowsCapability -Online -Name $cap.Name }
-   Set-Service sshd -StartupType Automatic
-   Start-Service sshd
+请输出以下结果：
+Get-Service sshd | Select-Object Name,Status,StartType
+Get-NetTCPConnection -LocalPort 22 -State Listen | Select-Object LocalAddress,LocalPort,State
+& 'C:\Program Files\Tailscale\tailscale.exe' status
+whoami
 
-3. 创建或启用防火墙规则：
-   $rule = Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue
-   if (-not $rule) {
-     New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server (TCP-In)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
-   } else { Enable-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' }
+阶段 1 的成功条件是：sshd 为 Running，并且本地 22 端口处于 Listen。完成后暂停，不要生成密钥，不要修改 authorized_keys，等待本机确认：
+Test-NetConnection 100.77.31.104 -Port 22
+已经成功。
 
-4. 输出以下诊断结果：
-   Get-Service sshd | Select Name,Status,StartType
-   Get-NetTCPConnection -LocalPort 22 -State Listen | Select LocalAddress,LocalPort,State
-   Test-NetConnection 100.106.49.67 -Port 22
-   & 'C:\Program Files\Tailscale\tailscale.exe' status
+【阶段 2：只生成 skyler → 本机的密钥】
+收到本机确认后，在 skyler 的普通 PowerShell 执行：
 
-5. 如果第 3 步中的 Test-NetConnection 失败，只报告失败结果和原因判断，不要修改本机配置；如果成功，再等待本机提供公钥，将该公钥追加到当前登录用户的 $env:USERPROFILE\.ssh\authorized_keys。
+$key = "$env:USERPROFILE\.ssh\id_ed25519_to_desktop"
+New-Item -ItemType Directory -Force (Split-Path $key) | Out-Null
+if (-not (Test-Path $key)) { ssh-keygen -t ed25519 -f $key -C 'skyler-to-desktop' }
 
-请最后返回：sshd 状态、22 端口监听结果、到 100.106.49.67 的 TCP 测试结果、Tailscale 状态和 skyler 的实际 Windows 用户名。不要返回任何私钥内容。
+只输出下面命令的结果（这是公钥，可以发送）：
+Get-Content "$key.pub"
+
+禁止输出以下文件或内容：
+- $key（私钥）
+- 任何没有 .pub 后缀的密钥文件
+- 密码、令牌、Tailscale 登录信息
+
+把公钥整行发给本机。等待本机确认已经把它写入本机目标用户的 authorized_keys，并回复“本机反向公钥已安装”。
+
+【阶段 3：安装本机 → skyler 的公钥】
+本机将发送一整行、以 ssh-ed25519 开头的公钥。收到后，在 skyler 的普通 PowerShell 执行：
+
+$sshDir = "$env:USERPROFILE\.ssh"
+$authorized = "$sshDir\authorized_keys"
+New-Item -ItemType Directory -Force $sshDir | Out-Null
+Add-Content -LiteralPath $authorized -Value '<把本机发送的整行公钥粘贴到这里>'
+icacls $sshDir /inheritance:r /grant:r "$env:USERNAME`:(OI)(CI)F" | Out-Null
+icacls $authorized /inheritance:r /grant:r "$env:USERNAME`:(F)" | Out-Null
+Restart-Service sshd
+
+不要把本机公钥改写成私钥，也不要把 skyler 私钥发给本机。完成后只回复：本机公钥已写入 authorized_keys。
+
+【阶段 4：双向验收】
+本机先执行：
+Test-NetConnection 100.77.31.104 -Port 22
+ssh -i '<本机到 skyler 的私钥路径>' <skyler实际用户名>@100.77.31.104 "hostname; whoami"
+
+本机确认第一条和第二条成功后，请在 skyler 执行：
+ssh -i "$env:USERPROFILE\.ssh\id_ed25519_to_desktop" <本机实际用户名>@100.106.49.67 "hostname; whoami"
+
+验收只看 hostname 和 whoami 是否对应目标机器与目标用户。不要用 ping 代替 TCP 22 验收，不要声称未执行的测试已经成功。
 ```
 
 ## 8. 交接记录要求
