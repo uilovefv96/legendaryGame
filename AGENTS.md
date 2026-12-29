@@ -21,7 +21,7 @@
   - **Gate 1（立项与尺度标定）**：输出策划尺度与跑图时长表（S/M/L 分级）或角色拆件清单；
   - **Gate 2（可视化原型审签）**：输出**可视化 2D 俯视原型规划图**（含比例尺/等高线/主干动线/视野焦点/跑图秒数/氛围参考）或 **A-Pose 角色概念定妆图**，**经主人审签通过**后方可进入 3D 阶段（大地图 1 km/2 km 与人物 2.0 首批已审签锁定真源见 [docs/01-产品与设计/gate2-world-and-char20/README.md](docs/01-产品与设计/gate2-world-and-char20/README.md)）；
   - **Gate 3（灰盒 / 白模验尺）**：M/L 级地图先做灰盒跑图验尺，角色先做白模 55 骨绑定与动捕验尺；
-  - **Gate 4（美术精修与审美一票否决实拍验收）**：完成高精写实 Modular Kit + Trim Sheet PBR、LOD/分包、Unity 6 光影四件套与 PC 旗舰实拍验收（含「写实端游审美一票否决闸口」，WebGL 仅在里程碑发布前做独立裁剪校验；细则分见 [wuxia-3d-world-pipeline](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) 与 [wuxia-character-and-combat](.agents/skills/wuxia-character-and-combat/SKILL.md)）。
+  - **Gate 4（美术精修与审美一票否决实拍验收）**：完成高精写实 Modular Kit + Trim Sheet PBR、LOD/分包、Unity 6 光影四件套与 PC 旗舰实拍验收（含「写实端游审美一票否决闸口」，WebGL 仅在后期发布 / 明确发 Web Demo 时独立裁剪校验；细则分见 [wuxia-3d-world-pipeline](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) 与 [wuxia-character-and-combat](.agents/skills/wuxia-character-and-combat/SKILL.md)）。
 
 ---
 
@@ -33,9 +33,14 @@
   - `Assets/EngineCore/`（`EngineCore.asmdef`）：通用相机、分块流送、地形高度、Humanoid 运动/换装/弹簧骨、动作时钟、气候与 HUD 接口；**绝不反向引用 `WuxiaGame`、`Unity.Addressables` 或任何 Editor/MCP 程序集**；
   - `Assets/WuxiaGame/`（`WuxiaGame.asmdef`）：武侠业务、临川世界、招式配方、UI 与着色器，单向引用 `EngineCore`；
   - `Assets/WuxiaGame/Editor/`（`WuxiaGame.Editor.asmdef`，`Editor` 专属）：资产准备、Addressables 打包与 `ClientBuild.CheckPlayerIsolation()` 隔离门禁；`CoplayDev/unity-mcp#v10.4.0` 仅限 Editor，严禁污染 Player 产物。
+- **快速迭代期验证铁律（先做产品再优化 · Codex / Gemini 执行者必读）**：
+  - **日常仅构建并验证 Win64 单端**：日常功能、地图与美术迭代统一只跑 `./build.ps1 Win64`，彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线；
+  - **禁止日常自发跑性能基准压测**：明确提醒 Codex / Gemini 执行者——**非主人明确要求优化时，禁止自发编写或运行 FPS / 显存 / 批次数（`≤ 1200`）/ `0 B GC` / GPU 分项耗时等基准压测套件**；
+  - **日常验收仅看三项**：① Win64 编译 0 报错；② 运行无紫材质 / 崩溃 / 关键报错；③ 关键功能或视觉实拍目检。
+  - **后期指标降级定位**：原有帧率（`≥ 90/120 FPS`）、批次数（`≤ 1200`）、显存（`≤ 3.5 GB` / `≤ 1.5 GB`）、`0 B GC`、WebGL `20 MB` 首包等指标保留工程价值，**统一降级为「后期发布 / 专项性能优化参考指标（仅产品成型或主人明确要求压测 / 发 Web Demo 时启用）」**。
 - **画质与多端铁律（彻底解绑 PC 旗舰开发与 WebGL 预览包）**：
   - **`PCFlagship`（Win64 / `URP_PC_Ultra`）为唯一画质验收真源**：保留 Forward+、4096 阴影、重点灯软阴影、平面水反射、SSAO、GPU Baked Lightmap + APV、HDR 4× MSAA 与 4K HDRI/大气雾/ACES 校色；
-  - **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`，首包 `≤ 20 MB`）降级为「阶段性发布前独立裁剪校验项」**（历史 12 块临川已实测 **18.323 MB**），不再作为日常美术/场景开发的紧箍咒；未来移动端（iOS/Android）按 `URP_Mobile_High` 独立分级扩展；
+  - **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`，首包 `≤ 20 MB`）降级为「后期发布 / 发 Web Demo 时的独立裁剪参考指标」**（历史 12 块临川已实测 **18.323 MB**），彻底取消日常构建与首包门禁；未来移动端（iOS/Android）按 `URP_Mobile_High` 独立分级扩展；
   - **严禁降配红线**：明令禁止任何美术/场景开发工单因迁就 WebGL 而缩水 PC 端高精资产、PBR 分辨率、植被层次或光照烘焙质量。
 - **反 Three.js 积木化 / 反 AI 泥塑化三条死红线（2026-12-29 拍板锁定）**：
   - ❌ **严禁再用 C# 代码拼最终古建外观**：代码只负责流式加载、碰撞、玩法与 GPU 实例化；
@@ -63,7 +68,7 @@
 遵循 [ADR-010](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 防撞车五条铁律与 [ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) 同版 Unity 6 协同升级（完整细则见 [开发工具与会话交接](docs/04-运行与交接手册/开发工具与会话交接.md) 与 [dual-machine-unity-ops](.agents/skills/dual-machine-unity-ops/SKILL.md)）：
 
 - **4060（`skyler` · RTX 4060 8 GB · 计费 Wi-Fi 门槛 ≥ 500 MB 先汇报确认 · Antigravity/Gemini 主力）**：总控调度、`main` 集成与终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护权。
-- **6800（`DESKTOP-O8Q897J` · RX 6800 16 GB · 不计费宽带 · Codex 主力）**：外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）不限流直下并落盘 `LEGENDARY_ASSETS_ROOT`、Blender 4.5 RX 6800 HIP 装配/减面与 55 骨精绑、AI 3D（仅限 `0.5–1.5 m` 小摆件，余额 230 分 / 仅限 H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / Win64 主端（及发布前 WebGL 裁剪）构建与 1080p 真机实拍、`CoplayDev/unity-mcp` 实时联调。
+- **6800（`DESKTOP-O8Q897J` · RX 6800 16 GB · 不计费宽带 · Codex 主力）**：外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）不限流直下并落盘 `LEGENDARY_ASSETS_ROOT`、Blender 4.5 RX 6800 HIP 装配/减面与 55 骨精绑、AI 3D（仅限 `0.5–1.5 m` 小摆件，余额 230 分 / 仅限 H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / Win64 单端日常构建与 1080p 真机实拍（WebGL 裁剪仅在后期发布 / 发 Web Demo 时按需执行）、`CoplayDev/unity-mcp` 实时联调。
 - **Unity 序列化防冲突硬规则**：两机**严禁**向同一分支并行修改同一 `.unity` 场景、`.prefab` 或 `.asset` 序列化文件；必须使用可读任务名独立 worktree 分支（`<模块>-<具体任务>`）并按职责切分交接，严禁 `git checkout -- .` 或强推共享分支。
 
 ---
@@ -97,6 +102,6 @@
 - **体积与安全红线**：Git 单文件硬限 **`≤ 2 MB`**（仅历史白名单与既定 `.gitattributes` 原型视频除外，严禁新增超限二进制）；严禁提交 `.env.local`、`rclone.conf`、本机 MCP 配置、私钥或真实内网/公网凭据。
 - **聚焦验证门槛**：
   - 文档 / 治理 / Skill 改动：根目录执行 `node scripts/check-repo-hygiene.mjs`（必须 **0 errors、0 断链**）与 `git diff --check`；
-  - Unity 6 客户端改动：在 `game-unity-client/` 执行对应 `./sync-assets.ps1`、`./build.ps1 Win64`（及涉 Web 时 `./build.ps1 WebGL`）、Player 隔离检查与对应实拍验收；
+  - Unity 6 客户端改动（遵循「快速迭代期验证铁律」）：在 `game-unity-client/` 执行对应 `./sync-assets.ps1`、`./build.ps1 Win64`、Player 隔离检查，验收仅看三项：① Win64 编译 0 报错；② 运行无紫材质 / 崩溃 / 关键报错；③ 关键功能或视觉实拍目检（**日常不跑 WebGL 构建，也不自发跑 FPS / 显存 / 批次数 / 0 B GC / GPU 分项耗时基准压测**）；
   - 服务端 / 协议 / Bot 改动：根目录执行 `mvn clean test`（或对应模块聚焦测试）；
   - 未实际执行的构建、测试或实机验收严禁声称已通过。

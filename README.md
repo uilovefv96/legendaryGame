@@ -8,7 +8,7 @@
 
 - **唯一主力客户端（[`game-unity-client/`](game-unity-client/README.md)）**：`Unity 6000.0.30f1 LTS` + `URP 17.0.3` + `Addressables 2.3.16` + `InputSystem 1.11.2`。
   - 强制两层单向架构：`Assets/EngineCore/`（通用引擎底座）→ `Assets/WuxiaGame/`（高武武侠业务层）+ `Assets/WuxiaGame/Editor/`（Editor 专属构建与 `CoplayDev/unity-mcp v10.4.0` 隔离校验）；
-  - **画质与端游写实铁律**：`PCFlagship`（Win64 / `URP_PC_Ultra`）为唯一画质验收真源，绝不为 WebGL 降配 PC；WebGL（`URP_WebGL_Medium`，首包 `≤ 20 MB`，历史 12 块临川已实测 **18.323 MB**）仅作为**阶段性发布前独立裁剪校验项**；未来移动端按 `URP_Mobile_High` 独立分级；
+  - **快速迭代期验证铁律（先做产品再优化）**：日常功能、地图与美术迭代**仅构建并验证 Win64 单端**（编译 0 报错、无紫材质/崩溃/关键报错、关键功能或视觉实拍目检），彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线，并**禁止非主人要求下自发编写或运行 FPS / 显存 / 批次数 / `0 B GC` / GPU 分项耗时基准压测**。`PCFlagship`（Win64 / `URP_PC_Ultra`）为唯一画质验收真源，绝不为 WebGL 降配 PC；WebGL（`URP_WebGL_Medium`，首包 `≤ 20 MB`，历史 12 块临川已实测 **18.323 MB**）与帧率/显存/批次数指标统一降级为**后期发布 / 专项性能优化参考指标（仅产品成型或主人明确要求压测 / 发 Web Demo 时启用）**；未来移动端按 `URP_Mobile_High` 独立分级；
   - **反积木化 / 反泥塑化硬红线**：严禁 C# 代码拼最终古建外观，严禁用 AI 图生 3D 生成 5–10 m 大型古建或近景写实主角脸（Tripo 仅限 `0.5–1.5 m` 小摆件）；全面确立「高精写实中国古建模块化套件（Modular Kit）+ Trim Sheet PBR + 真实扫描山岩/多层 3D 植被 + Unity 6 URP 17 写实光影四件套（GPU Baked Lightmap + APV + SSAO + 4K HDRI/大气雾/ACES）+ CC4/`CCiC-Unity-Tools 2.2.7` 角色」标准，**先完成 `100 m × 100 m` 天刀级写实样板角实拍验真，主人点头后再铺开 1 km 大世界**；
   - 当前已交付临川完整 12 块立体主城（`A01～A12`、三运河八拱桥）与五角色 55 骨 Humanoid 共享演武（起云 → 流风 → 归雪、闪避、轻功、格挡、晴/雨/雪与昼夜切换）。
 - **Java 权威服务端（[`game-server/`](game-server/AGENTS.md)）**：`Java 21` + `Maven` 多模块单体 + `Netty 4.1`（TCP `9000` + WebSocket `9001/ws` 双协议接入）+ `20 Tick/s` 单线程场景队列 + `MySQL` / `Redis`。
@@ -28,11 +28,10 @@ node scripts/check-repo-hygiene.mjs
 cd game-unity-client
 $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'  # 按本机实际资产盘路径设置
 ./sync-assets.ps1
-./build.ps1 Win64      # 输出 Builds/Windows/Legendary.exe（唯一画质验收真源）
-./build.ps1 WebGL      # 阶段性发布前独立裁剪校验（首包 ≤ 20 MB 门禁）
-
-# 3. 本地同源预览 WebGL 构建（自动提供 .bundle.gz / .wasm.gz）
-node serve-webgl.cjs 8090
+./build.ps1 Win64      # 输出 Builds/Windows/Legendary.exe（日常唯一构建与画质验收端）
+# 以下 WebGL 命令仅在后期发布 / 主人明确要求发 Web Demo 时启用：
+# ./build.ps1 WebGL    # 后期发布参考校验（首包 ≤ 20 MB 参考指标）
+# node serve-webgl.cjs 8090
 # 浏览器打开 http://127.0.0.1:8090/
 ```
 

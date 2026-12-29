@@ -16,7 +16,7 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 | 节点 | 核心配置与主力 AI | 明确承担职责 |
 | --- | --- | --- |
 | **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、策划选秀、`main` 集成终审、架构设计与施工蓝图、C# 流式/玩法底盘编码与独立分支验证、轻文档与 Skill 治理、Codex 云端 `imagegen` 概念定妆、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
-| **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | **外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）统一不限流直下并落盘至 `$env:LEGENDARY_ASSETS_ROOT`**（绝不直入 Git 爆 2 MB 门禁）、Blender 4.5 HIP 装配/减面与 55 骨精绑、Tripo3D（仅限 `0.5–1.5 m` 小摆件 / H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / Win64 主端（及发布前 WebGL 裁剪）构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调 |
+| **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | **外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）统一不限流直下并落盘至 `$env:LEGENDARY_ASSETS_ROOT`**（绝不直入 Git 爆 2 MB 门禁）、Blender 4.5 HIP 装配/减面与 55 骨精绑、Tripo3D（仅限 `0.5–1.5 m` 小摆件 / H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / **Win64 单端日常构建与 1080p 实拍**（WebGL 裁剪仅后期发布 / 发 Web Demo 时启用）、`CoplayDev/unity-mcp v10.4.0` 实时联调 |
 
 ### 1.1 双机模型路由与省上下文协作纪律
 
@@ -62,19 +62,25 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 - **云端同步与中转**：
   - 按明确子目录执行 `rclone copy` + `rclone check`（强制排除 `work/**`、`deprecated/**`、`*.blend1`、`legendary-tools/**`）；
   - Tailscale 临时传大文件统一先入隔离目录 `work/staging/<资产ID>/vNNN/`，核对字节数与 `SHA-256` 无误后再由当前写权持有者归档，绝不直写生产目录。
-- **6800 内存错峰**：6800 仅 16 GB 系统内存，跑 Unity 1080p 性能采样或 WebGL 打包前暂停本机 Blender/混元重任务。
+- **6800 内存错峰**：6800 仅 16 GB 系统内存，仅在后期专项性能采样或发 Web Demo 打包前暂停本机 Blender/混元重任务。
 
 ---
 
-## 4. 交付与运行态 6 层验收门禁
+## 4. 快速迭代期验证铁律与交付 6 层状态汇报
+
+> **快速迭代期验证铁律（先做产品再优化 · Codex / Gemini 执行者必读）**：
+> - 日常功能、地图与美术迭代**仅构建并验证 Win64 单端**，彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线；
+> - **明确禁止非主人要求下自发编写或运行 FPS / 显存 / 批次数（`≤ 1200`）/ `0 B GC` / GPU 分项耗时等基准压测套件**；
+> - 日常验收仅看三项：**① Win64 编译 0 报错；② 运行无紫材质 / 崩溃 / 关键报错；③ 关键功能或视觉实拍目检**。
+> - 下表第 3、5 层的 WebGL `20 MB`、FPS、显存、批次数与 `0 B GC` 指标均已降级为**「后期发布 / 专项性能优化参考指标（仅产品成型或主人明确要求压测 / 发 Web Demo 时启用）」**。
 
 任何跨机交付汇报必须严格区分以下 **6 层状态**，严禁用前几层通过掩盖后面的缺口：
 
 | 层级 | 核验内容 | 必须提供的客观证据 |
 | --- | --- | --- |
 | **1. 工作区与卫生** | 仅改授权路径、0 误改业务/无关设置、0 断链、单文件 ≤ 2 MB | `git status --short`、`git diff --check`、`node scripts/check-repo-hygiene.mjs`（默认**停未提交待审**，中文 commit 须授权后再提交） |
-| **2. 隔离与构建** | `EngineCore` 零反向依赖、Player 零 MCP 污染、Win64/WebGL 构建成功 | `ClientBuild.CheckPlayerIsolation` 日志、`RESULT ... Succeeded`、Managed 目录核查 |
-| **3. 包体与实例就绪** | **发布节点**：WebGL 首包 `≤ 20,000,000` 字节；Addressables 分组与远端目录完整（日常 PC 写实开发不强制卡 WebGL 首包） | `WEBGL_INITIAL_BYTES` 日志、`initial.json` 零缓存总传输量（发布节点） |
-| **4. 运行态接口/交互** | 场景启动 `READY A03`、热切换 `F1～F4`、天气/昼夜/跨区流送无报错 | `player.log` / Chrome 控制台 0 error、区块卸载与回载日志 |
-| **5. 副作用与资源收敛** | 专用显存峰值、FPS 采样、本地母版/云端 `rclone check` 哈希一致 | 显存 MiB 峰值、FPS 统计、资产字节数与 `SHA-256` |
-| **6. 视觉实机消费** | 1080p 实拍图板 / `-rigQA` 26 帧 / WebGL 画布截图经目检通过 | 图板与原帧路径、明确列出已验项与未验项 |
+| **2. 隔离与构建** | `EngineCore` 零反向依赖、Player 零 MCP 污染、**Win64 单端构建 0 报错** | `ClientBuild.CheckPlayerIsolation` 日志、`RESULT ... Succeeded`、Managed 目录核查 |
+| **3. 包体与实例就绪（后期参考）** | **后期发布 / 发 Web Demo 时启用**：WebGL 首包 `≤ 20,000,000` 字节；Addressables 分组与远端目录完整（**日常迭代不构建 WebGL、不卡首包**） | `WEBGL_INITIAL_BYTES` 日志、`initial.json` 零缓存总传输量（仅发布节点） |
+| **4. 运行态接口/交互** | 场景启动 `READY A03`、热切换 `F1～F4`、天气/昼夜/跨区流送无紫材质、无崩溃、无关键报错 | `player.log` 0 error / 0 crash、区块卸载与回载日志 |
+| **5. 副作用与资源收敛（后期参考）** | 本地母版/云端 `rclone check` 哈希一致；**FPS / 显存 / 批次数 / `0 B GC` 基准压测仅在主人明确要求优化时启用** | 资产字节数与 `SHA-256`（压测数据仅专项优化轮次附带） |
+| **6. 视觉实机消费** | Win64 1080p 实拍图板 / `-rigQA` 26 帧经目检通过 | 图板与原帧路径、明确列出已验项与未验项 |

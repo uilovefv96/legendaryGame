@@ -3,7 +3,7 @@
 > **文档状态**：✅ Gate 2 主人已正式审签锁定（2026-12-29 · 人物 2.0 双阶段技术与管线配套参考）
 > **关联真源**：[人物 2.0 原型规划与动作标准](../01-产品与设计/gate2-world-and-char20/character-2.0-prototype-plan.md)（面数预算、四层装配契约与挂点父骨以该文档 Gate 2 锁定值为准：游戏档旗舰 `LOD0 ≤ 35k`）· [人物 2.0 概念定妆板](../01-产品与设计/gate2-world-and-char20/char20-prototype-board.jpg) · [Unity 6 客户端全链路生产总图与工具清单](./Unity6客户端全链路生产总图与工具清单.md)
 > **对标标杆**：《天涯明月刀》（清冷东方骨相 + 通透暖肤光影）×《燕云十六声》（真实丝绸织物与冷兵器质感）×《逆水寒》（湿润灵动眼神 + 飘逸发丝）
-> **硬性红线**：`Unity 6000.0.30f1 LTS` + `URP 17.0.3`；**PC 旗舰档（`PCFlagship`）零妥协**；**WebGL 均衡档（`WebBalanced`）首包严守 `≤ 20,000,000` 字节**（现基线 `18.323 MB`）；**SRP Batcher 100% 命中**；**4060 计费 Wi-Fi 零大包下载（所有造人软件一律装在 6800）**。
+> **硬性红线**：`Unity 6000.0.30f1 LTS` + `URP 17.0.3`；**PC 旗舰档（`PCFlagship`）零妥协，日常迭代仅构建并验证 Win64 单端**（不跑日常 WebGL 构建与 FPS/显存/批次数/`0 B GC` 基准压测）；**WebGL 均衡档（`WebBalanced`）首包 `≤ 20,000,000` 字节**（历史基线 `18.323 MB`）仅作**后期发布 / 发 Web Demo 参考指标**；**4060 计费 Wi-Fi 零大包下载（所有造人软件一律装在 6800）**。
 
 ---
 
@@ -116,7 +116,7 @@
 | **丝绸织纹** | `_WeaveTiling` / `_WeaveStrength` | `10.0` / `0.35` | 启用 `_WeaveDetailMap` RNM 混法线 | `#pragma shader_feature_local _DETAIL_WEAVE` 静态裁剪关闭 |
 | **丝绸柔光** | `_SilkSheenStrength` / `_SilkCoatStrength` | `0.32` / `0.24` | 完整 Sheen + 锦缎微 ClearCoat + `ao >= 0.65` | 保留 Sheen（成本极低），关闭 ClearCoat 分支 |
 
-### 2.4 帧率、显存与 WebGL 20 MB 首包预算评估（阶段 A）
+### 2.4 帧率、显存与 WebGL 20 MB 首包预算评估（阶段 A · 后期参考指标，日常不强制压测）
 
 - **Shader 变体与 SRP Batcher**：仅新增 1 个本地关键字 `#pragma shader_feature_local _CHARACTER_FLAGSHIP`（PC 材质勾选、WebGL 材质关闭或打包时按平台剥离），变体数零膨胀；全部属性在 `CBUFFER_START(UnityPerMaterial)` 内，**SRP Batcher 100% 兼容**，同屏 16 名清溪活城 NPC 仍走 `MaterialPropertyBlock` 合批（具体合批情况以实际 Frame Debugger 实测为准）。
 - **性能实测预估（基于当前 RX 6800 1080p 222 FPS / 431 MiB 显存基线）**：
@@ -176,7 +176,7 @@ flowchart LR
      3. `SM_Hair_Cards`（高马尾/束冠 Alpha 透明发片，**`≤ 6k` 面**，1K Alpha/ID/Flow/Root 贴图，`AlphaToMask On` + Kajiya-Kay 各向异性）；
      4. `SM_Hanfu_Outer`（可拆卸多层汉服长袍/腰带/护腕，**`≤ 12k` 面**，2K PBR + 三区染色 Mask，复用阶段 A 升级后的 `Linchuan/Silk` v2）+ 剑佩挂件 **`≤ 3k` 面**。
    - **总面数**：按 [人物 2.0 原型规划](../01-产品与设计/gate2-world-and-char20/character-2.0-prototype-plan.md) Gate 2 审签锁定标准，旗舰男女 `LOD0 / LOD1 / LOD2` 严格控制在 **`35k / 18k / 8k`**（覆盖早期 `38k～45k` 草案）；剧情核心 NPC `30k / 15k / 6k`；批量路人逐步替换至 `20k / 10k / 4k` + 阶段 A 美颜 Shader，绝不盲目全员上重模拖垮帧率！
-   - **WebGL 首包保护红线**：新主角 2.0 默认放入 **`Remote_Heroes` 远端组**（或替换 `Bootstrap_Hero_Default` 时严格用 1K Crunched 贴图 + 关闭非必要 BlendShape，保证 `WEBGL_INITIAL_BYTES ≤ 20,000,000` 字节铁律不被打破）。
+   - **WebGL 首包保护（后期发布 / 发 Web Demo 参考指标）**：新主角 2.0 规划放入 **`Remote_Heroes` 远端组**，以备后期发 Web Demo 时独立控制首包 `≤ 20,000,000` 字节（日常 PC 迭代不构建 WebGL）。
 
 2. **多层古风汉服两条获取路径**：
    - **路径 A（0 元最快落地）**：在 6800 Blender 4.5 中直接把 CC4 素体当内衬人台，拆取/精修已有的混元古风汉服轮廓（切掉旧头手脚、重拓扑出干净袖摆与裙褶 + 烘焙法线与 AO ≥ 0.65），再通过 Blender `Data Transfer` 从 CC4 骨架传递平滑权重；

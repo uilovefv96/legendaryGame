@@ -22,10 +22,13 @@ $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 
 ```powershell
 ./build.ps1 Win64
-./build.ps1 WebGL
+# 以下 WebGL 构建仅在后期发布 / 主人明确要求发 Web Demo 时启用（日常已取消）：
+# ./build.ps1 WebGL
 ```
 
-输出为 `Builds/Windows/Legendary.exe` 和 `Builds/WebGL/`，日志为 `%TEMP%\Linchuan-{Win64,WebGL}.log`。Windows 演武棚离线探针预热 4 秒后统计 10 秒无垂直同步平均 FPS，截图保存为 `%TEMP%\LinchuanA03.jpg`，完成后自动退出：
+> **快速迭代期验证铁律（先做产品再优化）**：日常功能、地图与美术迭代**仅构建并验证 Win64 单端**（① 编译 0 报错；② 运行无紫材质 / 崩溃 / 关键报错；③ 关键功能或视觉实拍目检）。**彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线**，且**非主人明确要求优化时禁止自发编写或运行 FPS / 显存 / 批次数（`≤ 1200`）/ `0 B GC` / GPU 分项耗时基准压测**。下文 `-bench` 与 WebGL 首包指标保留供后期发布 / 专项性能优化轮次参考。
+
+输出为 `Builds/Windows/Legendary.exe`（及发布时按需生成的 `Builds/WebGL/`），日志为 `%TEMP%\Linchuan-{Win64,WebGL}.log`。以下 Windows 演武棚 `-bench` 离线探针（预热 4 秒后统计 10 秒无垂直同步平均 FPS）**仅在主人明确要求性能压测时启用**：
 
 ```powershell
 ./Builds/Windows/Legendary.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -bench -logFile "$env:TEMP\Linchuan-player.log"
@@ -69,7 +72,7 @@ uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url h
 
 `build.ps1` 先从资产库恢复角色导入元数据，再按目标平台生成 Addressables 组和 Player。切换平台请完整执行该脚本。旧版缓存 `Assets/WuxiaGame/Art/Resources/Local` 若存在，先移出 Assets，避免重复 GUID。`PC_Local` 仅用本地包，含旧演武棚。`WebGL_Remote` 的 Bootstrap_Core 和 Bootstrap_Hero_Default 包含 A03 八种原型、地表、月白男侠和共用动作；Remote_Heroes 与 Remote_City_Outer 分别按人和原型独立加载。地名和碰撞留在首屏，F1–F4 加载中保持原角色可操作。WebGL 仅使用浏览器档贴图、网格和动作压缩，省去表情形变。
 
-在本目录运行 `node serve-webgl.cjs 8090`，打开 `http://127.0.0.1:8090/`。部署时完整保留 `Builds/WebGL` 内目录，同源提供 `ServerData/WebGL`；首屏 `.bundle` 请求返回相邻 `.bundle.gz` 并设置 `Content-Encoding: gzip`，`.wasm.gz` 类型为 `application/wasm`。构建门禁按首屏文件总量 20,000,000 字节检查；Chrome 清缓存统计至控制台 `READY A03` 的实际传输量，后续邻区和换装另计。
+在本目录运行 `node serve-webgl.cjs 8090`（**仅后期发布 / 发 Web Demo 时启用**），打开 `http://127.0.0.1:8090/`。部署时完整保留 `Builds/WebGL` 内目录，同源提供 `ServerData/WebGL`；首屏 `.bundle` 请求返回相邻 `.bundle.gz` 并设置 `Content-Encoding: gzip`，`.wasm.gz` 类型为 `application/wasm`。构建脚本中的首屏 20,000,000 字节门禁作为**后期发布 / 发 Web Demo 参考指标**（日常迭代已取消）；启用时由 Chrome 清缓存统计至控制台 `READY A03` 的实际传输量。
 
 复测需安装 `game-web-client` 的 Playwright 依赖和本机 Chrome。在本目录运行 `node capture-webgl.cjs D:/develop/experiments/overnight-20261229/item20-12chunk`，先冷启、切装和按 S 跨区预载湖心亭，再用仅限本机的 `?districtQA` 入口逐区取景。`initial.json` 保存逐请求响应体和传输量。随后 `./capture-map.ps1 -Output D:/develop/experiments/overnight-20261229/item20-12chunk` 在同一目录生成六格图板。
 

@@ -40,9 +40,10 @@ Legendary Online 的客户端技术路线经历了四次务实演进，每一步
   - `CoplayDev/unity-mcp#v10.4.0` 仅限 Editor 运行，由 `ClientBuild.CheckPlayerIsolation()` 在编译前与构建后双门禁硬拦截，确保 Player 产物 0 污染；
   - 后续联机阶段独立演进 `Assets/WuxiaNet/`（协议与状态同步层），保持 `EngineCore` 引擎底座纯净。
 
-### 2.3 画质与多端分级铁律
+### 2.3 画质与多端分级铁律（2026-12-29 补充对齐「快速迭代期验证铁律」）
+- **快速迭代期验证铁律（先做产品再优化）**：日常功能、地图与美术迭代**仅构建并验证 Win64 单端**（编译 0 报错、无紫材质/崩溃/关键报错、关键功能或视觉实拍目检），彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线，并**禁止 Codex / Gemini 执行者非主人明确要求优化时自发跑 FPS / 显存 / 批次数（`≤ 1200`）/ `0 B GC` / GPU 分项耗时基准压测**；
 - **PC 桌面旗舰档（`URP_PC_Ultra` / `PCFlagship.asset`）为全项目唯一画质标杆**：保留 Forward+、4096 四级联阴影、82 m 阴影距离、重点灯软阴影、512 px 平面水反射、全分辨率 SSAO、HDR 4× MSAA 与 ACES Bloom；**严禁为了迁就 WebGL 或低配端而降低 PC 旗舰档表现**；
-- **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`）独立降配与远程分包**：近 6 灯、水纹替代镜像、DXT Crunched 贴图、`Bootstrap_Core` + `Bootstrap_Hero_Default` 首包硬门禁 `≤ 20 MB`（实测 18.323 MB），外围建筑与其余角色按需走 `Remote_City_Outer` / `Remote_Heroes`；
+- **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`）降级为后期发布 / 发 Web Demo 时的独立裁剪参考指标**：近 6 灯、水纹替代镜像、DXT Crunched 贴图、`Bootstrap_Core` + `Bootstrap_Hero_Default` 首包 `≤ 20 MB`（历史实测 18.323 MB），外围建筑与其余角色按需走 `Remote_City_Outer` / `Remote_Heroes`；
 - **未来移动端（iOS / Android）**：新增独立 `URP_Mobile_High` 档位与 ASTC 贴图平台覆盖，与 PC 旗舰档彻底解耦。
 
 ### 2.4 美术风格与双视角基准锁定

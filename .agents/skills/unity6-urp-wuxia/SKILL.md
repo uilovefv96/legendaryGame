@@ -1,6 +1,6 @@
 ---
 name: unity6-urp-wuxia
-description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中修改 Unity 6000.0.30f1 LTS + URP 17、EngineCore/WuxiaGame 程序集、新国风唯美写实渲染与纯自由 3D 视角、Addressables 分包（WebGL 首包 ≤ 20 MB）、CoplayDev/unity-mcp v10.4.0 隔离，或执行 Win64/WebGL 双档构建与实机验收时必须使用本 Skill。
+description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中修改 Unity 6000.0.30f1 LTS + URP 17、EngineCore/WuxiaGame 程序集、新国风唯美写实渲染与纯自由 3D 视角、Addressables 分包、CoplayDev/unity-mcp v10.4.0 隔离，或执行 Win64 单端日常构建与实机验收（WebGL 仅后期发布/发 Demo 时启用）时必须使用本 Skill。
 ---
 
 # unity6-urp-wuxia：Unity 6 主力客户端工程与双档构建规范
@@ -24,8 +24,8 @@ description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中
 - **默认美术基线（新国风唯美写实）**：在 `TiandaoInk`（参数源 `Assets/WuxiaGame/Resources/Looks.json`）基础上明确锁定 **「80% 真实古风 PBR 肌理 + 20% 克制东方水墨远景与招式意境」**——**明确反对过度水墨化导致全屏发灰失真**，吸收《天涯明月刀》（清冷高颜值东方骨相与清雅天光）×《燕云十六声》（真实历史砖木厚重感与凌厉冷兵器打击感）×《逆水寒》（精致园林烟雨、市井活城与 94.5% 留白极简 UI），遵循 7-2-1 克制配色；方案 B/C 仅作对照参考。
 - **纯自由 3D 第三人称唯一设计标准**：所有新地图、关卡高低差、屋顶落脚、立体轻功与战斗运镜**一律只按「纯自由 3D 第三人称」标准设计与验收**（右键 360° 环绕 + 滚轮缩放看脸/时装 + 球形防穿墙弹簧臂 + 水墨天空远山 + 轻功 FOV 联动，桌面与 WebGL 统一非 PointerLock 拖拽）；现有 `V` 键正交俯视（含 `OcclusionCutaway`）**仅降级为内部调试视角，严禁再为 2.5D 妥协任何 3D 设计**。
 - **PC 旗舰唯一验收真源与 WebGL 彻底解绑**：
-  - **`URP_PC_Ultra`（`PCFlagship.asset`）为唯一画质验收真源（RX 6800 1080p ≥ 90 FPS）**：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、HDR 4× MSAA 与 **Unity 6 URP 17 写实光影四件套**（见下）。**明令严禁任何美术/场景工单为了迁就 WebGL 或低配端而缩水 PC 旗舰档高精资产、PBR 分辨率、植被层次或光照烘焙质量**；
-  - **`URP_WebGL_Medium`（`WebBalanced.asset`）降级为阶段性发布前独立裁剪校验项**：独立限制最近 6 盏无阴影灯、程序水纹替代镜像、无 SSAO、DXT1/DXT5 Crunched 贴图与中等网格压缩。
+  - **`URP_PC_Ultra`（`PCFlagship.asset`）为唯一画质验收真源（后期专项优化参考：RX 6800 1080p ≥ 90 FPS）**：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、HDR 4× MSAA 与 **Unity 6 URP 17 写实光影四件套**（见下）。**明令严禁任何美术/场景工单为了迁就 WebGL 或低配端而缩水 PC 旗舰档高精资产、PBR 分辨率、植被层次或光照烘焙质量**；
+  - **`URP_WebGL_Medium`（`WebBalanced.asset`）降级为后期发布 / 发 Web Demo 时的独立裁剪参考项**：日常迭代不构建、不验收；启用时独立限制最近 6 盏无阴影灯、程序水纹替代镜像、无 SSAO、DXT1/DXT5 Crunched 贴图与中等网格压缩。
 
 ### 2.1 Unity 6 URP 17 写实光影四件套（PC 旗舰硬标准）
 
@@ -38,13 +38,13 @@ description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中
 
 ---
 
-## 3. 临川 12 块主城与 Addressables 首包 ≤ 20 MB 门禁
+## 3. 临川 12 块主城与 Addressables 分包（WebGL 20 MB 为后期参考指标）
 
 - **临川 12 块空间布局**：北排 `A07/06/05/10`、中排 `A08/04/03/11`、南排 `A09/02/01/12`，三条运河、八座拱桥、`[-92, 68]` m 边界、101 盏灯；流送半径 PC `42/50 m`、WebGL `38/46 m`（`ChunkStreamManager` 每帧限流 1 块，代次令牌防折返竞态）。
 - **Addressables 分组铁律（`CityBundles.cs`）**：
   - `PC_Local`：本地打包，含 `PC_Studio_Only`；
   - `WebGL_Remote`：`Bootstrap_Core`（A03 首发八原型、地表、材质）+ `Bootstrap_Hero_Default`（月白男侠 + 共用 11 动作）进首屏；`Remote_City_Outer` 与 `Remote_Heroes` 按原型/角色独立远端加载。
-- **WebGL 首包门禁（阶段性发布前独立裁剪校验项）**：`ClientBuild.cs` 校核 `WEBGL_INITIAL_BYTES ≤ 20,000,000` 字节（历史 12 块主城基线 **18.323 MB**），同步输出 `.bundle.gz` 供同源服务器以 `Content-Encoding: gzip` 回传。仅在阶段性发布前独立执行裁剪校验，**不得作为日常 PC 美术/场景开发压缩贴图或删减几何的理由**。
+- **WebGL 首包（后期发布 / 发 Web Demo 参考指标，日常已取消）**：`ClientBuild.cs` 校核 `WEBGL_INITIAL_BYTES ≤ 20,000,000` 字节（历史 12 块主城基线 **18.323 MB**），同步输出 `.bundle.gz` 供同源服务器以 `Content-Encoding: gzip` 回传。**仅在产品成型 / 后期发布 / 主人明确要求发 Web Demo 时启用**，日常迭代严禁运行 WebGL 构建或以此压缩 PC 贴图、删减几何。
 - **开放资产同步规范**：显式设置 `$env:LEGENDARY_ASSETS_ROOT`（禁止依赖相对路径），母版改前备份；同步输出仅写入被 `.gitignore` 忽略的 `Assets/WuxiaGame/Art/Local/`；Git 主仓文件与 `.meta` 成对提交，单件严守 `≤ 2 MB`。
 
 ---
@@ -79,15 +79,21 @@ uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url h
 
 ---
 
-## 5. 双机实战工具选择矩阵与标准构建验收
+## 5. 快速迭代期验证铁律、双机工具矩阵与构建验收
+
+> **快速迭代期验证铁律（先做产品再优化 · Codex / Gemini 执行者必读）**：
+> - 日常功能、地图与美术迭代**仅构建并验证 Win64 单端**（`./build.ps1 Win64`），彻底取消日常 WebGL 构建与 `≤ 20 MB` 首包红线；
+> - **明确禁止非主人明确要求优化时自发编写或运行 FPS / 显存 / 批次数（`≤ 1200`）/ `0 B GC` / GPU 分项耗时等基准压测套件**；
+> - 日常验收仅看三项：**① Win64 编译 0 报错；② 运行无紫材质 / 崩溃 / 关键报错；③ 关键功能或视觉实拍目检**；
+> - FPS（`≥ 90/120`）、批次数（`≤ 1200`）、显存（`≤ 3.5 GB` / `≤ 1.5 GB`）、`0 B GC` 与 WebGL `20 MB` 仅作**后期发布 / 专项性能优化参考指标**。
 
 | 作业场景 | 首选通道 | 实测边界与关键纪律 |
 | --- | --- | --- |
 | 改 C# 算法、输入、单测、JSON 配置 | 普通文本编辑 | 零启动开销；编译与运行效果另验 |
 | 只读探测工程版本与 UPM 包清单 | 官方 Unity CLI `1.4.0` `projects info` | 用完整路径调用 `unity.exe`；**禁装 `com.unity.pipeline`，暂不用 `script eval`** |
 | 开着 Editor 读层级、调灯光/相机/材质/调试 | `CoplayDev/unity-mcp v10.4.0`（优先 `stdio`） | 49 工具；`set_active_instance` 必传完整 **`Name@hash`** 并验 `success=true`；4060 接入前独立跑五步冒烟 |
-| 可重复导入、CI、Addressables、Win64/WebGL 全构建 | 指定 `Unity.exe -batchmode -quit -executeMethod` | 先关闭同工程 Editor；调用 `./build.ps1 Win64` / `./build.ps1 WebGL`（内含 `CheckPlayerIsolation`、`BuildPlayerContent` 与首包 ≤ 20 MB 校验） |
-| 1080p 真机视觉与帧率回归 | batchmode 构建后启动图形 Player | 启动 `Legendary.exe` 传 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 0`（如 `-combatBoard <空目录> -rigQA`、`capture-map.ps1`、`capture-combat.ps1`） |
+| 日常 Win64 单端构建 / 后期发布 WebGL | 指定 `Unity.exe -batchmode -quit -executeMethod` | 先关闭同工程 Editor；日常仅跑 `./build.ps1 Win64`（内含 `CheckPlayerIsolation`）；`./build.ps1 WebGL` 仅后期发布 / 发 Web Demo 时启用 |
+| 1080p 真机功能与视觉目检 | batchmode 构建后启动图形 Player | 启动 `Legendary.exe` 传 `-screen-width 1920 -screen-height 1080 -screen-fullscreen 0`（如 `-combatBoard <空目录> -rigQA`、`capture-map.ps1`、`capture-combat.ps1`）；**日常不跑 FPS/显存/GC 基准压测** |
 
 标准批处理构建命令（执行前先关闭同工程 Unity Editor；4060 如 Unity 路径不同须显式传 `-Unity` 参数）：
 
@@ -95,7 +101,7 @@ uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url h
 $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 ./game-unity-client/sync-assets.ps1
 ./game-unity-client/build.ps1 Win64
-# 阶段性发布前独立裁剪校验时才执行 WebGL 构建：
+# 以下 WebGL 构建仅在后期发布 / 主人明确要求发 Web Demo 时启用：
 # ./game-unity-client/build.ps1 WebGL
 # 仅单查 WebGL Player 隔离边界（不替代完整构建）：
 # <Unity.exe> -batchmode -quit -projectPath game-unity-client -buildTarget WebGL -executeMethod WuxiaGame.Editor.ClientBuild.CheckPlayerIsolation
@@ -104,12 +110,12 @@ node scripts/check-repo-hygiene.mjs
 git diff --check
 ```
 
-交付汇报必须区分：**编译通过 / 隔离检查通过 / Win64 1080p 实拍（`capture-map.ps1`、`capture-combat.ps1`、`-orbitBoard`）/ WebGL 冷启首包字节数（`capture-webgl.cjs`）/ 未验项**——编译成功绝不等同于视觉通过。
+交付汇报必须区分：**Win64 编译 0 报错 / 隔离检查通过 / 无紫材质、崩溃与关键报错 / Win64 1080p 关键功能或视觉实拍目检 / 未验项**——编译成功绝不等同于视觉通过。
 
 ### 5.1 实证优化闸口与 UI 真实视口/IME 验测
 
-- **实证优化与减法优先闸口**：引入任何缓存、并发、池化或渲染优化前，必先量基线并给出实测耗时/基数证据；历史未复现问题（如偶发低帧）严禁虚报涨幅；自研复杂结构出坑时优先删掉退回标准 Unity/URP 原语，不叠防御补丁；同一问题复审收敛最多 **2 轮**，不发散拉锯。
-- **UI 真实视口几何与中文 IME 验测**：任何 UI/HUD 改动必须在 **1080p Win64 与 WebGL 真实产物视口**核验几何边界、安全区、字号可读性与零裁切重叠；凡含文本输入控件，必须补测中文 IME（`compositionstart` / `compositionend`）确认不丢字、不误触快捷键。
+- **实证优化与减法优先闸口（仅主人明确要求优化时启用）**：日常迭代禁止自发跑基准压测；一旦主人下令专项性能优化，引入任何缓存、并发、池化或渲染优化前必先量基线并给出实测耗时/基数证据；历史未复现问题（如偶发低帧）严禁虚报涨幅；自研复杂结构出坑时优先删掉退回标准 Unity/URP 原语，不叠防御补丁；同一问题复审收敛最多 **2 轮**，不发散拉锯。
+- **UI 真实视口几何与中文 IME 验测**：日常 UI/HUD 改动在 **1080p Win64 真实产物视口**核验几何边界、安全区、字号可读性与零裁切重叠（WebGL 视口仅发 Web Demo 时补测）；凡含文本输入控件，补测中文 IME（`compositionstart` / `compositionend`）确认不丢字、不误触快捷键。
 
 ---
 
