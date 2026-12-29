@@ -71,6 +71,20 @@ namespace WuxiaGame.City
             Aim(new Vector3(0,1,-2),2.34f,10,0);
             yield return new WaitForSeconds(1);
             yield return Snap("group");
+            // 固定同一相位留存 5 × 11 横排验收图，状态检查不能替代握柄和衣摆目检。
+            for(int index=0;index<hero.set.moves.Length;index++)
+            {
+                foreach(var actor in actors)
+                {
+                    actor.Play((CombatMotion)index);
+                    var rig=actor.body.Rig;
+                    rig.speed=0;
+                    rig.Play(actor.Track.Hash,0,.45f);
+                    rig.Update(0);
+                }
+                yield return new WaitForSeconds(.3f);
+                yield return Snap("motion-"+index);
+            }
             foreach(int i in new[]{0,3,1,2,4})
             {
                 var actor=actors[i];

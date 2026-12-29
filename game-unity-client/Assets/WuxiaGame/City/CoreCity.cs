@@ -41,6 +41,7 @@ namespace WuxiaGame.City
         CityKit kit;
         void OnDestroy()
         {
+            Battle?.ReleaseMaterials();
             kit?.Dispose();
             content.Dispose();
         }

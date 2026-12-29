@@ -64,6 +64,57 @@ namespace WuxiaGame.City
             var crowd=GetComponent<StreetLife>();
             var foe=c.enemy.transform;
             c.Hud.enabled=false;
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-portraits")>=0)
+            {
+                c.view.enabled=false;
+                crowd.Posing=true;
+                c.Climate.Board=c.Ferry;
+                c.Climate.Set(Preset.A,Weather.Clear,Shot.Wide);
+                var center=c.Ferry?new Vector3(11,1.25f,-40):new Vector3(25,0,21);
+                var facing=Quaternion.Euler(0,c.Ferry?174:180,0);
+                c.Hero.SetPositionAndRotation(center,facing);
+                var partner=c.Spawn(3,center+c.Hero.right*1.1f);
+                partner.transform.rotation=facing;
+                var cam=c.Lens;
+                cam.orthographic=false;
+                void Frame(Vector3 pos,float distance,float fov)
+                {
+                    cam.fieldOfView=fov;
+                    cam.transform.position=pos+c.Hero.forward*distance;
+                    cam.transform.LookAt(pos);
+                }
+                yield return new WaitForSeconds(2);
+                foreach(var actor in new[]{c.player,partner})
+                {
+                    var rig=actor.body.Rig;
+                    Vector3 At(HumanBodyBones b)=>rig.GetBoneTransform(b).position;
+                    var arm=At(HumanBodyBones.RightLowerArm)-At(HumanBodyBones.RightUpperArm);
+                    Debug.Log($"PORTRAIT {rig.name} idle={rig.GetCurrentAnimatorStateInfo(0).fullPathHash==actor.Track.Hash} angle={Vector3.Angle(arm,Vector3.down)} wrist={At(HumanBodyBones.RightHand)-actor.transform.position}");
+                    Frame(At(HumanBodyBones.LeftEye)-actor.transform.right*.03f-Vector3.up*.092f,1.2f,24);
+                    yield return new WaitForSeconds(.4f);
+                    yield return Snap(actor==partner?"woman":"man");
+                }
+                Frame(center+c.Hero.right*.55f+Vector3.up*.96f,2.05f,57);
+                yield return new WaitForSeconds(.5f);
+                yield return Snap("pair");
+                if(!c.Ferry)
+                {
+                    c.Climate.night=true;
+                    c.Climate.Set(Preset.A,Weather.Rain,Shot.Wide);
+                    // 河东醉月楼两侧各有一盏灯，取灯下斜向窗棂的暖光。
+                    partner.gameObject.SetActive(false);
+                    c.Hero.SetPositionAndRotation(new Vector3(25.5f,0,22.3f),Quaternion.Euler(0,-82,0));
+                    Frame(c.Hero.position+Vector3.up*1.42f,1.45f,31);
+                    yield return new WaitForSeconds(2);
+                    yield return Snap("rain");
+                    c.Hero.SetPositionAndRotation(new Vector3(28.7f,0,22.25f),Quaternion.Euler(0,81,0));
+                    Frame(c.Hero.position+Vector3.up*1.42f,1.45f,31);
+                    yield return new WaitForSeconds(.7f);
+                    yield return Snap("rainEast");
+                }
+                Application.Quit();
+                yield break;
+            }
             c.patrol.enabled=false;
             foe.position=new Vector3(4,0,-15);
             Debug.Log($"LIVING {SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height} {QualitySettings.names[QualitySettings.GetQualityLevel()]}");
@@ -71,6 +122,13 @@ namespace WuxiaGame.City
             yield return new WaitForSeconds(2);
             yield return Snap("street");
             crowd.Posing=true;
+            int compatible=0;
+            for(int i=0;i<crowd.Count;i++)
+            {
+                var skin=crowd.Person(i).GetComponentInChildren<SkinnedMeshRenderer>();
+                if(!skin.HasPropertyBlock() && skin.sharedMaterial.GetColor("_Robe").a>0) compatible++;
+            }
+            Debug.Log($"CROWD SRP={UnityEngine.Rendering.GraphicsSettings.useScriptableRenderPipelineBatching} dyeWithoutBlock={compatible}");
             var prior=new Vector3[crowd.Count];
             for(int i=0;i<crowd.Count;i++)
             {

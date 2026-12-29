@@ -1,6 +1,6 @@
 {
   "styles": [
-    {"id":"TiandaoInk", "sun":"FFDEAC", "sky":"B8DFE8", "mist":"90C6CF", "power":1.8, "tilt":32, "yaw":-54, "veil":0.029, "bloom":0.46, "exposure":0.05, "contrast":-8, "saturation":-22, "lamp":1.1, "wet":0.02},
+    {"id":"TiandaoInk", "sun":"FFDEAC", "sky":"B8DFE8", "mist":"90C6CF", "power":1.8, "tilt":32, "yaw":-54, "veil":0.029, "bloom":0.46, "exposure":0.05, "contrast":-3, "saturation":-6, "lamp":1.1, "wet":0.02},
     {"id":"RealisticJianghu", "sun":"FFC079", "sky":"637A99", "mist":"5D7C98", "power":2.7, "tilt":26, "yaw":65, "veil":0.008, "bloom":0.43, "exposure":-0.12, "contrast":13, "saturation":8, "lamp":3.6, "wet":0.38},
     {"id":"CelWuxia", "sun":"FFE4AA", "sky":"FFD6BF", "mist":"FFCEA9", "power":1.65, "tilt":47, "yaw":-28, "veil":0.022, "bloom":0.18, "exposure":0.16, "contrast":7, "saturation":22, "lamp":1.6, "wet":0.01}
   ]

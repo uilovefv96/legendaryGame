@@ -14,6 +14,13 @@ module.exports=function syncCombat(root,dest) {
     }
   }
   for(const id of actors) for(const ext of ['.fbx','.mat','_Albedo.png','_MetallicSmoothness.png','_Normal.png']) copy(id,id+ext);
+  // 分区图由 UV 烘焙生成，导入设置在 PrepareCombat 统一设置。旧资产库允许缺图。
+  for(const file of [...actors.map(id=>join(id,id+'_RegionMask.png')), 'WeaveDetail.png']) {
+    const from=join(src,file),to=join(out,require('node:path').basename(file));
+    if(fs.existsSync(from)) {
+      if(!fs.existsSync(to)||!fs.readFileSync(from).equals(fs.readFileSync(to))) fs.copyFileSync(from,to);
+    } else if(fs.existsSync(to)) fs.unlinkSync(to);
+  }
   const spec=require(join(src,'animations/moveset-manifest.json'));
   if(spec.clockAndAuthority.specFps!==60) throw Error('动作时钟已变更');
   const moves=[];

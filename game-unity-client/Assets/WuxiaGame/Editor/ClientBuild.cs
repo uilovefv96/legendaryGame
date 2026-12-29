@@ -32,11 +32,45 @@ namespace WuxiaGame.Editor
         {
             const string dir=Local+"Combat/";
             var set=JsonUtility.FromJson<CombatSet>(Load<TextAsset>(dir+"moves.json").text);
+            Texture2D Detail(string file,bool normal)
+            {
+                if(!File.Exists(file)) return null;
+                var importer=(TextureImporter)AssetImporter.GetAtPath(file);
+                importer.sRGBTexture=false;
+                importer.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;
+                importer.maxTextureSize=normal?256:512;
+                importer.textureCompression=TextureImporterCompression.Uncompressed;
+                importer.alphaIsTransparency=false;
+                if(AssetDatabase.WriteImportSettingsIfDirty(file)) AssetDatabase.ImportAsset(file);
+                return Load<Texture2D>(file);
+            }
+            var weave=EditorUserBuildSettings.activeBuildTarget==BuildTarget.WebGL?null:Detail(dir+"WeaveDetail.png",true);
             foreach(var id in set.actors)
             {
                 // 在打包前为每个母版绑定一次，避免运行时实例化角色材质。
                 var mat=Load<Material>(dir+id+".mat");
                 mat.shader=Load<Shader>("Assets/WuxiaGame/Resources/Silk.shader");
+                var mask=Detail(dir+id+"_RegionMask.png",false);
+                // 由五套 v1 母版正面投射的虹膜中心（1024 像素，左上原点）。
+                var (eyes,l,r)=id switch {
+                    "hero_male_moonwhite"=>(new Vector4(905,179,470,168),
+                        new Vector4(-1.17f,-0.61f,0.54f,-1.65f),new Vector4(0.45f,1.57f,-1.36f,0.11f)),
+                    "hero_female_moonwhite"=>(new Vector4(851,265,848,244),
+                        new Vector4(-0.11f,-1.54f,1.62f,-0.2f),new Vector4(-0.33f,-1.42f,1.57f,-0.31f)),
+                    "hero_male_crimson"=>(new Vector4(492,785,493,754),
+                        new Vector4(0.08f,-1.11f,1.18f,-0.18f),new Vector4(-0.07f,-1.1f,1.13f,0.21f)),
+                    "hero_female_inkjade"=>(new Vector4(840,130,205,583),
+                        new Vector4(-0.08f,1.02f,-1.27f,0.02f),new Vector4(-0.37f,-0.99f,1.27f,-0.16f)),
+                    "enemy_shadow_assassin"=>(new Vector4(477,184,442,181),
+                        new Vector4(-0.94f,-0.27f,0.28f,-1.04f),new Vector4(-1.01f,0f,0.04f,-0.99f)),
+                    _=>(Vector4.zero,Vector4.zero,Vector4.zero)
+                };
+                mat.SetVector("_IrisBasisL",l);
+                mat.SetVector("_IrisBasisR",r);
+                mat.SetVector("_IrisCenters",new Vector4(eyes.x+.5f,1023.5f-eyes.y,eyes.z+.5f,1023.5f-eyes.w)/1024);
+                mat.SetTexture("_RegionMask",mask);
+                mat.SetFloat("_HasRegionMask",mask?1:0);
+                mat.SetTexture("_WeaveDetailMap",weave);
                 EditorUtility.SetDirty(mat);
                 var actor=Load<GameObject>(dir+id+".fbx");
                 var rig=actor.GetComponent<Animator>();

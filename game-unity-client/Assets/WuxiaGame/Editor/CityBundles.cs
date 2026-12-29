@@ -17,11 +17,12 @@ namespace WuxiaGame.Editor
         {
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);
             string name=Path.GetFileNameWithoutExtension(path);
-            bool alpha=name.Contains("Normal")||name.Contains("Metallic")||name.StartsWith("normal");
+            bool region=name.EndsWith("_RegionMask");
+            bool alpha=region||name.Contains("Normal")||name.Contains("Metallic")||name.StartsWith("normal");
             bool albedo=name.EndsWith("_Albedo"),rough=name.StartsWith("roughness");
             // 只覆盖浏览器导入档，桌面继续使用母版导入设置。
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings {
-                name="WebGL",overridden=true,maxTextureSize=albedo||name=="roads"?1024:rough?256:512,
+                name="WebGL",overridden=true,maxTextureSize=albedo||name=="roads"?1024:rough||region?256:512,
                 format=alpha?TextureImporterFormat.DXT5Crunched:TextureImporterFormat.DXT1Crunched,
                 crunchedCompression=true,compressionQuality=albedo?75:rough?65:alpha?72:68
             });

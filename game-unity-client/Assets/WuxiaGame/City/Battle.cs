@@ -12,6 +12,7 @@ namespace WuxiaGame.City
         {
             public HumanoidCombatController actor;
             public Renderer skin;
+            public Material material;
             public float maximum=100,hp=100,flash,reset;
             public bool swept;
             public Vector3 Position=>actor.transform.position;
@@ -28,11 +29,14 @@ namespace WuxiaGame.City
         readonly CoreCity city;
         readonly CombatEffects fx;
         readonly CitySound sound;
-        readonly MaterialPropertyBlock block=new();
         static readonly int Flash=Shader.PropertyToID("_HitFlash");
         int number,stage;
         float dash,recovery;
         Vector3 heading;
+        public void ReleaseMaterials()
+        {
+            foreach(var enemy in Enemies) Object.Destroy(enemy.material);
+        }
         public Battle(CoreCity c,CitySound audio)
         {
             city=c; sound=audio;
@@ -43,6 +47,8 @@ namespace WuxiaGame.City
                 var a=i==0?c.enemy:c.Spawn(4,new Vector3(2.4f,0,i==1?-4:0));
                 a.transform.forward=Vector3.left;
                 Enemies[i]=new Target{actor=a,skin=a.body.Rig.GetComponentInChildren<SkinnedMeshRenderer>()};
+                var skin=Enemies[i].skin;
+                Enemies[i].material=skin.sharedMaterial=new Material(skin.sharedMaterial);
                 a.Slash+=form=>fx.Slash(a.transform,form);
             }
             c.player.Slash+=form=>fx.Slash(c.Hero,form);
@@ -158,9 +164,7 @@ namespace WuxiaGame.City
                 if((e.reset-=dt)<=0 && e.hp<=0) e.hp=e.maximum;
                 if(e.flash<=0) continue;
                 e.flash=Max(0,e.flash-dt);
-                e.skin.GetPropertyBlock(block);
-                block.SetFloat(Flash,e.flash/.16f);
-                e.skin.SetPropertyBlock(block);
+                e.material.SetFloat(Flash,e.flash/.16f);
             }
 #if UNITY_STANDALONE_WIN
             if(Measure) Allocated+=System.GC.GetAllocatedBytesForCurrentThread()-baseline;

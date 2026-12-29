@@ -37,6 +37,8 @@ namespace EngineCore
             body.Rig.Play(Track.Hash,0,Phase);
             body.Rig.Update(0);
             body.Rig.speed=Paused?0:1;
+            idle=State==CombatMotion.Idle?1:0;
+            ready=Free?1:0;
             ConfigureTrail();
         }
 
@@ -63,14 +65,38 @@ namespace EngineCore
             trail.widthMultiplier=Track.width;
         }
 
-        float ready;
+        float ready,idle;
+        // 仅校正待机层。每帧从 Humanoid 求解后的姿势取方向，保留肩胸呼吸和手指握姿。
+        void RestArm(HumanBodyBones shoulder,int side,float breath)
+        {
+            var rig=body.Rig;
+            var upper=rig.GetBoneTransform(side>0?HumanBodyBones.RightUpperArm:HumanBodyBones.LeftUpperArm);
+            var lower=rig.GetBoneTransform(side>0?HumanBodyBones.RightLowerArm:HumanBodyBones.LeftLowerArm);
+            var hand=rig.GetBoneTransform(side>0?HumanBodyBones.RightHand:HumanBodyBones.LeftHand);
+            var joint=rig.GetBoneTransform(shoulder);
+            joint.rotation=Quaternion.AngleAxis(-side*idle*3,transform.forward)*joint.rotation;
+            void Aim(Transform bone,Transform child,Vector3 local)
+            {
+                var delta=Quaternion.FromToRotation(child.position-bone.position,transform.TransformDirection(local));
+                bone.rotation=Quaternion.Slerp(Quaternion.identity,delta,idle)*bone.rotation;
+            }
+            Aim(upper,lower,new Vector3(side*(.26f+.018f*breath),-1,-.055f));
+            Aim(lower,hand,new Vector3(side*.045f,-1,(side>0?.34f:.48f)+.04f*breath));
+        }
         void LateUpdate()
         {
             // 原始待机握柄轴指向腰间。旋转手腕而非挪动剑柄，避免剑刃穿过衣摆。
             ready=Mathf.MoveTowards(ready,Free?1:0,Time.deltaTime*9);
+            idle=Mathf.MoveTowards(idle,State==CombatMotion.Idle?1:0,Time.deltaTime*7);
+            if(idle>0)
+            {
+                float breath=Mathf.Sin(body.Rig.GetCurrentAnimatorStateInfo(0).normalizedTime*Mathf.PI*2);
+                RestArm(HumanBodyBones.LeftShoulder,-1,breath);
+                RestArm(HumanBodyBones.RightShoulder,1,breath);
+            }
             if(ready<=0) return;
             var wrist=body.Rig.GetBoneTransform(HumanBodyBones.RightHand);
-            var aim=transform.TransformDirection(new Vector3(.4f,-.36f,.95f));
+            var aim=transform.TransformDirection(Vector3.Lerp(new Vector3(.4f,-.36f,.95f),new Vector3(.34f,-.86f,.68f),idle));
             var correction=Quaternion.FromToRotation(-body.Grip.up,aim);
             wrist.rotation=Quaternion.Slerp(Quaternion.identity,correction,ready)*wrist.rotation;
         }
