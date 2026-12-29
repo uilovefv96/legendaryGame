@@ -8,6 +8,9 @@ namespace WuxiaGame.WorldM1K
     /// </summary>
     public sealed class WorldM1KArtBundle : ScriptableObject
     {
+        public GameObject[] routeKit;
+        public Material[] routeMaterials;
+        public Material mist;
         public Material terrainPbr;
         public Material stoneWallPbr;
         public Material flagstonePbr;

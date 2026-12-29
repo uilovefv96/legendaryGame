@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet('Win64', 'WebGL')]
     [string]$Target = 'Win64',
 
@@ -188,6 +188,12 @@ if ($DryRun) {
 $method = if ($Greybox) { 'WuxiaGame.Editor.ClientBuild.BuildGreybox' } else { 'WuxiaGame.Editor.ClientBuild.Build' }
 if (-not $Greybox) {
     & "$PSScriptRoot/sync-assets.ps1"
+}
+# 已落盘的样板角套件只读复用；未同步该资产库的机器仍可使用原有地图。
+if ($Target -eq 'Win64' -and $env:LEGENDARY_ASSETS_ROOT -and
+    (Test-Path -LiteralPath (Join-Path $env:LEGENDARY_ASSETS_ROOT 'work/item43-sample-corner/repair/Ridge.fbx'))) {
+    & python "$PSScriptRoot/stage-corner.py"
+    if ($LASTEXITCODE -ne 0) { throw '清溪临川套件同步失败' }
 }
 $process = Start-Process $resolved.Path -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
     '-batchmode', '-quit', '-projectPath', "`"$PSScriptRoot`"", '-buildTarget', $Target,

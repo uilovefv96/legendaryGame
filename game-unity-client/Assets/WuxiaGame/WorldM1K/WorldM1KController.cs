@@ -141,7 +141,7 @@ namespace WuxiaGame.WorldM1K
             SetupMaterials(bundle);
 
             // 2. 初始化解析地形行走面 + 6 座统一桥梁 + 三段轻功 RoofSurface
-            Map = WorldM1KHeightField.CreateWalkSurface();
+            Map = WorldM1KHeightField.CreateWalkSurface(bundle && bundle.routeKit is { Length: > 0 });
 
             // 3. 配置天光、远雾、WorldClimate 初始晴天参数与现有水墨天空盒
             SetupLightingAndSky();
@@ -187,6 +187,8 @@ namespace WuxiaGame.WorldM1K
             Builder = new WorldM1KChunkBuilder(
                 terrainMat, stoneMat, flagstoneMat, roofMat, woodMat, emissiveMat, waterMat, waterfallMat,
                 Foliage, RegisterBoat, UnregisterBoats);
+            if (bundle && bundle.routeKit is { Length: > 0 })
+                Builder.Route = new RiverRoute(bundle, Lens, transform);
             BuildDistantBeaconProxies();
 
             Stream = gameObject.AddComponent<ChunkStreamManager>();
@@ -227,6 +229,7 @@ namespace WuxiaGame.WorldM1K
             Debug.Log($"READY WORLD_M1K active={Stream.Active}/{Stream.TotalChunks} cell={Stream.CurrentChunkCode} pbr={(bundle != null)}");
 
 #if UNITY_STANDALONE_WIN
+            if (LookSwitcher.Option("-riverReview") != null) gameObject.AddComponent<RiverReview>();
             if (LookSwitcher.Option("-worldM1KBoard") != null)
             {
                 gameObject.AddComponent<WorldM1KProbe>();
@@ -254,8 +257,8 @@ namespace WuxiaGame.WorldM1K
                 if (bundle.waterCanal)
                 {
                     waterMat = new Material(bundle.waterCanal) { name = "M1K_Water_Runtime" };
-                    waterMat.SetVector("_FlowSpeed", new Vector4(-0.14f, 0.06f, 0f, 0f));
-                    waterMat.SetFloat("_WaterfallFoam", 0f);
+                    if (waterMat.HasProperty("_FlowSpeed")) waterMat.SetVector("_FlowSpeed", new Vector4(-0.14f, 0.06f, 0f, 0f));
+                    if (waterMat.HasProperty("_WaterfallFoam")) waterMat.SetFloat("_WaterfallFoam", 0f);
                 }
                 else
                 {
@@ -333,10 +336,10 @@ namespace WuxiaGame.WorldM1K
             sun.transform.rotation = Quaternion.Euler(night ? 32f : 34f, -42f, 0f);
             sun.color = night ? new Color(0.50f, 0.66f, 0.96f) : new Color(1.00f, 0.92f, 0.78f);
             sun.intensity = night ? 0.55f : 1.75f;
-            sun.shadowStrength = night ? 0.50f : 0.80f;
+            sun.shadowStrength = night ? 0.50f : 0.64f;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = night ? new Color(0.14f, 0.18f, 0.26f) : new Color(0.38f, 0.44f, 0.50f);
+            RenderSettings.ambientLight = night ? new Color(0.14f, 0.18f, 0.26f) : new Color(0.62f, 0.68f, 0.74f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = night ? new Color(0.08f, 0.12f, 0.20f) : new Color(0.55f, 0.64f, 0.70f);

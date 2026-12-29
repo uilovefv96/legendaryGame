@@ -42,6 +42,7 @@ namespace WuxiaGame.WorldM1K
 
         readonly Dictionary<string, List<Mesh>> ownedMeshes = new(16);
 
+        internal RiverRoute Route { get; set; }
         public int LiveMeshCount { get; private set; }
 
         public WorldM1KChunkBuilder(
@@ -104,6 +105,7 @@ namespace WuxiaGame.WorldM1K
             waterMb.Clear();
             waterfallMb.Clear();
 
+            Route?.Populate(root.transform, x0, z0, x1, z1);
             BuildWaterInChunk(x0, z0, x1, z1);
             BuildCanalBanksInChunk(x0, z0, x1, z1);
             BuildBridgesInChunk(x0, z0, x1, z1, root.transform);
@@ -308,7 +310,7 @@ namespace WuxiaGame.WorldM1K
                         // 避开桥梁正跨口，防止护岸横穿桥肚
                         if (WorldM1KHeightField.TrySampleBridge(bx, bz, out _, out _, out _)) continue;
                         float gy = WorldM1KHeightField.SampleHeight(bx, bz);
-                        if (gy < 0.25f) continue;
+                        if (gy < 0.25f || Route != null && bx > 640f) continue;
                         // 护岸壁直抵河床 -1.4m，顶部略高于路面 0.15m 形成古风条石压顶
                         float topY = Clamp(gy + 0.12f, 1.35f, 3.3f);
                         float h = topY + 1.4f;
@@ -361,6 +363,7 @@ namespace WuxiaGame.WorldM1K
                     Vector3 deckSize = b.AlongZ
                         ? new Vector3(b.Width, deckThick, segLen + 0.08f)
                         : new Vector3(segLen + 0.08f, deckThick, b.Width);
+                    if (Route != null && b.Id == "P02") continue;
                     flagstoneMb.AddBox(deckPos, deckSize, deckCol);
 
                     // 桥腹侧墙石砌包边
@@ -438,7 +441,7 @@ namespace WuxiaGame.WorldM1K
                 }
 
                 // 风雨廊桥立柱 + 双坡黛瓦屋顶（顶面严格契合 S-01 / C-03 轻功高度）
-                if (b.Covered)
+                if (b.Covered && (Route == null || b.Id != "P02"))
                 {
                     float roofY = b.Id == "P02" ? 6.8f : 11.2f;
                     float eaveHalfL = b.Length * 0.44f;
@@ -468,7 +471,7 @@ namespace WuxiaGame.WorldM1K
             Color warmCol = new(1.0f, 0.74f, 0.32f);
 
             // 1. P06 运河石闸 (720, 318)：双侧石闸墩 + 顶梁绞盘 + 半启木闸板 + 守闸亭（屋顶 +6.8 m，S-04 轻功落脚点）
-            if (InChunk(720f, 318f, x0, z0, x1, z1))
+            if (Route == null && InChunk(720f, 318f, x0, z0, x1, z1))
             {
                 stoneMb.AddBox(new Vector3(710.5f, 2.2f, 318f), new Vector3(3.4f, 8.2f, 5.2f), stoneCol);
                 stoneMb.AddBox(new Vector3(729.5f, 2.2f, 318f), new Vector3(3.4f, 8.2f, 5.2f), stoneCol);
@@ -526,7 +529,7 @@ namespace WuxiaGame.WorldM1K
             }
 
             // 4. 东门外瓮城垛口轻功台（S-05: 655, 344, topY=11.5m）
-            if (InChunk(655f, 344f, x0, z0, x1, z1))
+            if (Route == null && InChunk(655f, 344f, x0, z0, x1, z1))
             {
                 float gy = WorldM1KHeightField.SampleHeight(655f, 344f);
                 float h = 11.5f - gy;
@@ -562,7 +565,7 @@ namespace WuxiaGame.WorldM1K
             AddWallSegmentIfInChunk(parent, 484f, 610f, 655f, 610f, 5.5f, 11.5f, wallCol, x0, z0, x1, z1);
 
             // 主城街坊四面封闭建筑体块（石基 + 木墙 + 双坡黛瓦顶，避开官道与河道）
-            if (col is 1 or 2 && row is 1 or 2)
+            if (Route == null && col is 1 or 2 && row is 1 or 2)
             {
                 for (float bx = 335f; bx <= 630f; bx += 34f)
                 {
@@ -666,6 +669,14 @@ namespace WuxiaGame.WorldM1K
                 float gy = Max(WorldM1KData.WaterLevel, WorldM1KHeightField.SampleHeight(poi.X, poi.Z));
                 Color blockCol = WorldM1KData.SubZoneBlockColors[(int)poi.Zone];
 
+                if (Route != null && poi.Zone is SubZoneId.QingxiFerry or SubZoneId.LinchuanCity)
+                {
+                    if (poi.Id == "P01") SpawnWupengBoat(code, parent, new Vector3(857.5f,.04f,126.2f), -12f, meshes);
+                    if (poi.Id == "P07")
+                        for (int side=-1; side<=1; side+=2)
+                            AddEnvironmentCollider(parent,new Vector3(655,gy+5,365+side*10),new Vector3(6,10,3));
+                    continue;
+                }
                 switch (poi.Id)
                 {
                     case "P01": // 清溪渡口牌坊 + 木栈码头 + 3 艘乌篷船
@@ -816,6 +827,7 @@ namespace WuxiaGame.WorldM1K
             for (int i = 0; i < list.Length; i++)
             {
                 var ws = list[i];
+                if (Route != null && i < 2) continue;
                 // 驿站界碑与挑灯设于传送落点右侧 4.8 m 路缘，避免挡路
                 float mx = ws.X + 4.8f;
                 float mz = ws.Z;
@@ -839,7 +851,7 @@ namespace WuxiaGame.WorldM1K
             {
                 if (!InChunk(pad.X, pad.Z, x0, z0, x1, z1)) continue;
                 // S-01..S-05 已有真实屋顶/露台承托，不再叠冗余柱块
-                if (pad.RouteTag == "S") continue;
+                if (pad.RouteTag == "S" || Route != null && (pad.RouteTag == "C" || pad.Z < 260)) continue;
                 float gy = WorldM1KHeightField.SampleHeight(pad.X, pad.Z);
                 float supportH = Max(1.0f, pad.TopY - gy - 0.5f);
                 if (supportH > 1.3f)
@@ -863,7 +875,7 @@ namespace WuxiaGame.WorldM1K
             roofMb.AddBox(baseCenter + Vector3.up * (peakH * 0.92f), new Vector3(rx, peakH * 0.28f, rz), col * 1.20f);
         }
 
-        static Matrix4x4[][] ScatterFoliageInChunk(int col, int row, float x0, float z0, float x1, float z1)
+        Matrix4x4[][] ScatterFoliageInChunk(int col, int row, float x0, float z0, float x1, float z1)
         {
             var buckets = new List<Matrix4x4>[WorldM1KFoliageRenderer.TypeCount];
             for (int t = 0; t < buckets.Length; t++) buckets[t] = new List<Matrix4x4>(64);
@@ -892,6 +904,7 @@ namespace WuxiaGame.WorldM1K
                 if (Vector2.Distance(new Vector2(x, z), new Vector2(848f, 162f)) < 13f) continue;
 
                 var zone = WorldM1KHeightField.SampleSubZone(x, z);
+                if (Route != null && x > 660 && x < 896 && z > 94 && z < 375) continue;
                 int type;
                 if (zone == SubZoneId.MapleBambooValley && y > 24f && rng.Next(3) == 0)
                     type = WorldM1KFoliageRenderer.TypeMaple;

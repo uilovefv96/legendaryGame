@@ -257,6 +257,22 @@ namespace WuxiaGame.City
 #endif
             if(Ferry) Ferry.Ready(this);
 #if UNITY_STANDALONE_WIN
+            // 实机路线复核从主城正常启动，先核实街坊站位再走与 F9 相同的地图入口。
+            if (!launched && !Ferry && LookSwitcher.Option("-riverReview") != null)
+            {
+                launched = true;
+                var crowd = Battle.Crowd;
+                int walkable = 0;
+                for (int i = 0; i < crowd.Count; ++i)
+                {
+                    var p = crowd.Person(i).position;
+                    if (Map.Sample(p.x, p.z, out float y) && Mathf.Abs(p.y - y) < .1f) walkable++;
+                    else Debug.LogWarning($"RIVER NPC {i} pos={p:F3} ground={y:F3}");
+                }
+                Debug.Log($"RIVER CoreCity NPC walkable={walkable}/{crowd.Count}");
+                TravelWorldM1K();
+                yield break;
+            }
             if(LookSwitcher.Option("-vfxBoard")!=null) gameObject.AddComponent<VfxProbe>();
 #endif
 #if UNITY_STANDALONE_WIN

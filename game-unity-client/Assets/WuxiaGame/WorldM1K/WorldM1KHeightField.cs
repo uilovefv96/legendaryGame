@@ -429,7 +429,7 @@ namespace WuxiaGame.WorldM1K
         /// <summary>
         /// 构建完整 WalkSurface（统一 6 座桥梁、护栏阻挡、非桥水面禁行与全部轻功 RoofSurface 落脚台）。
         /// </summary>
-        public static WalkSurface CreateWalkSurface()
+        public static WalkSurface CreateWalkSurface(bool useRouteKit = false)
         {
             var map = new WalkSurface
             {
@@ -447,8 +447,11 @@ namespace WuxiaGame.WorldM1K
                 landing = new RoofSurface()
             };
 
+            // D3 木栈桥板面与进岸口齐平；两侧水面仍沿用禁行判定。
+            bool OnPier(float x, float z) => useRouteKit && x >= 846.8f && x <= 868.4f && Abs(z-119.8f) < 2.22f;
             map.terrainHeight = (x, z) =>
             {
+                if (OnPier(x,z)) return 1.86f;
                 if (TrySampleBridge(x, z, out float by, out bool rail, out float abY))
                 {
                     if (!rail) return by;
@@ -465,6 +468,7 @@ namespace WuxiaGame.WorldM1K
 
             map.terrainSlopeDeg = (x, z) =>
             {
+                if (OnPier(x,z)) return 0;
                 if (TrySampleBridge(x, z, out _, out bool rail, out _))
                     return rail ? 89f : 4f;
                 // 非桥水域在徒步时返回不可涉水陡度（三段轻功腾空不受此限，可自由飞渡）
@@ -476,7 +480,13 @@ namespace WuxiaGame.WorldM1K
             };
 
             foreach (var pad in WorldM1KData.QinggongPads)
-                map.landing.AddDeck(pad.Bounds, pad.TopY);
+            {
+                var bounds = pad.Bounds;
+                // 真实醉月楼让出官道；露台和上檐跟随建筑，不能在路心留下空中平台。
+                if (useRouteKit && pad.Id is "D-01" or "S-02") bounds.x += 12;
+                float top = useRouteKit ? pad.Id switch { "S-01" => 8.15f, "S-05" => 15f, _ => pad.TopY } : pad.TopY;
+                map.landing.AddDeck(bounds, top);
+            }
 
             return map;
         }

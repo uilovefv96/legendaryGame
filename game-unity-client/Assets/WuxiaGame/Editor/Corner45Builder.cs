@@ -47,6 +47,16 @@ namespace WuxiaGame.Editor
         static T Load<T>(string name) where T:Object => AssetDatabase.LoadAssetAtPath<T>(Root+name);
         static T Save<T>(T obj,string name) where T:Object
         {
+            // 重复构建保留材质对象身份，避免预制体序列化旧对象产生空引用。
+            if (obj is Material material && Load<Material>(name) is Material existing && existing)
+            {
+                existing.shader = material.shader;
+                existing.CopyPropertiesFromMaterial(material);
+                existing.enableInstancing = material.enableInstancing;
+                Object.DestroyImmediate(material);
+                EditorUtility.SetDirty(existing);
+                return existing as T;
+            }
             AssetDatabase.CreateAsset(obj,Root+name);
             return obj;
         }
@@ -104,7 +114,7 @@ namespace WuxiaGame.Editor
                 {
                     m.SetFloat("_Cull",0);m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.42f);m.EnableKeyword("_ALPHATEST_ON");m.renderQueue=2450;
                 }
-                Mats[key]=Save(m,"M"+Mats.Count+".mat");Mats.TryAdd(id,m);
+                Mats[key]=Save(m,"M"+Mats.Count+".mat");Mats.TryAdd(id,Mats[key]);
             }
         }
         static GameObject Put(string id,float x,float y,float z,float scale=1,float yaw=0)
@@ -131,6 +141,98 @@ namespace WuxiaGame.Editor
             template.transform.SetPositionAndRotation(new Vector3(x,y,z),Quaternion.Euler(0,yaw,0));
             template.transform.localScale=Vector3.one*scale;return template;
         }
+        // 只生成可流送的套件原型，不打开样板场景，也不写入全局画质设置。
+        internal static void PrepareRoute(WorldM1K.WorldM1KArtBundle bundle)
+        {
+            Mats.Clear();
+            Models.Clear();
+            foreach (string id in new[] { "Tile", "Bank", "Roof" })
+            foreach (string channel in new[] { "Color", "Normal", "ORM" })
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(Root + id + channel + ".jpg");
+                if (imp.maxTextureSize != 4096) { imp.maxTextureSize = 4096; imp.SaveAndReimport(); }
+            }
+            Materials();
+            var leaf = Cutout("C52Color.jpeg", "BambooMask.jpg", "Leaf.png");
+            var branch = Cutout("C10Color.png", "BranchMask.png", "Branch.png");
+            foreach (var m in Mats.Values.Distinct())
+            {
+                string tex = m.GetTexture("_BaseMap")?.name;
+                if (tex is "C52Color" or "C53Color" or "C10Color")
+                {
+                    m.shader = Shader.Find("Qingxi45/BambooLeaf");
+                    m.SetTexture("_BaseMap", tex == "C10Color" ? branch : leaf);
+                    m.SetFloat("_Cutoff", .39f);
+                }
+                if (tex == "D40Color") m.SetFloat("_OcclusionStrength", .12f);
+                if (tex is "A30Color" or "B20Color") m.SetFloat("_Cull", 0);
+                if (tex is "A411Color" or "A412Color" or "A40Color") m.SetColor("_BaseColor", new Color(.57f,.69f,.72f));
+                EditorUtility.SetDirty(m);
+            }
+            void Pave(Material m, string id, string color, string normal)
+            {
+                m.SetTexture(color, Mats[id].GetTexture("_BaseMap"));
+                m.SetTexture(normal, Mats[id].GetTexture("_BumpMap"));
+                EditorUtility.SetDirty(m);
+            }
+            Pave(bundle.terrainPbr, "Tile", "_RoadTex", "_RoadNorm");
+            Pave(bundle.flagstonePbr, "Tile", "_BaseMap", "_BumpMap");
+            Pave(bundle.roofTilePbr, "Roof", "_BaseMap", "_BumpMap");
+            Pave(bundle.stoneWallPbr, "Bank", "_BaseMap", "_BumpMap");
+            Material Surface(string shader, string file) => Save(new Material(Shader.Find(shader)), "Route" + file + ".mat");
+            bundle.waterCanal = Surface("Qingxi45/Water", "Water");
+            bundle.mist = Surface("Qingxi45/ValleyMist", "Mist");
+            bundle.mist.SetFloat("_DensityScale", .055f);
+            var bank = Surface("Qingxi45/WetBank", "Bank");
+            Pave(bank, "Bank", "_BaseMap", "_BumpMap");
+            bank.SetTexture("_Moss", Mats["B1"].GetTexture("_BaseMap"));
+            var lamp = Surface("Universal Render Pipeline/Lit", "Lamp");
+            lamp.SetTexture("_BaseMap", Load<Texture2D>("Silk0.png"));
+            lamp.SetTexture("_EmissionMap", lamp.GetTexture("_BaseMap"));
+            lamp.SetColor("_EmissionColor", new Color(14,5,1));
+            lamp.EnableKeyword("_EMISSION");
+            var ridge = Save(new Material(Mats["B1"]), "RouteRidge.mat");
+            ridge.SetColor("_BaseColor", new Color(.36f,.48f,.54f));
+            ridge.SetFloat("_Cull", 0);
+            foreach (var m in new[] { lamp, bank, ridge, bundle.mist }) EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            var prefabs = new List<GameObject>();
+            foreach (string id in new[] { "A1","A2","A3","A4","A5","A6","B1","C1","C3","C5","D3","D4","Grass","Fern","Silk","Ridge" })
+            {
+                var go = new GameObject(id);
+                try
+                {
+                    int count = id is "Silk" or "Ridge" ? 1 : 3;
+                    var levels = new LOD[count];
+                    for (int i = 0; i < count; ++i)
+                    {
+                        var source = Load<GameObject>(count == 1 ? id + ".fbx" : $"{id}_{i}.fbx");
+                        var part = Object.Instantiate(source, go.transform);
+                        var r = part.GetComponentInChildren<MeshRenderer>();
+                        if (count == 1) r.sharedMaterial = id == "Silk" ? lamp : ridge;
+                        else r.sharedMaterials = r.sharedMaterials.Select(m => id == "B1" ? bank :
+                            m && Mats.TryGetValue(id + ":" + m.name, out var match) ? match : Mats[id]).ToArray();
+                        if (id == "Ridge") r.shadowCastingMode = ShadowCastingMode.Off;
+                        levels[i] = new LOD(new[] { .55f, .18f, .013f }[i], new Renderer[] { r });
+                    }
+                    if (count > 1)
+                    {
+                        var group = go.AddComponent<LODGroup>();
+                        group.SetLODs(levels);
+                        group.RecalculateBounds();
+                    }
+                    prefabs.Add(PrefabUtility.SaveAsPrefabAsset(go, Root + id + ".prefab"));
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+            bundle.routeKit = prefabs.ToArray();
+            // 显式保留同包材质依赖，避免增量打包只收集到 FBX 几何。
+            bundle.routeMaterials = Mats.Values.Concat(new[] { bank, lamp, ridge }).Distinct().ToArray();
+            EditorUtility.SetDirty(bundle);
+            AssetDatabase.SaveAssets();
+
+        }
+
         static float Height(float x,float z)
         {
             float bank=z+19+Mathf.Sin(x*.24f)*1.4f;

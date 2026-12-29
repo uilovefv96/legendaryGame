@@ -319,6 +319,10 @@ namespace WuxiaGame.Editor
             bundle.foliageWillow = willowMat;
             bundle.foliageReed = reedMat;
             bundle.greyboxFallback = fallbackMat;
+            bundle.routeKit = null;
+            bundle.routeMaterials = null;
+            bundle.mist = null;
+            if (!web && File.Exists("Assets/WuxiaGame/Art/Local/Corner45/maps.txt")) Corner45Builder.PrepareRoute(bundle);
             EditorUtility.SetDirty(bundle);
             AssetDatabase.SaveAssets();
             return bundle;
