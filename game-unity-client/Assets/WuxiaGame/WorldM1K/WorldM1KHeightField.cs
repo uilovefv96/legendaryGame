@@ -6,137 +6,239 @@ using static UnityEngine.Mathf;
 namespace WuxiaGame.WorldM1K
 {
     /// <summary>
-    /// 连续确定性 1,000 × 1,000 m 解析高度场：
-    /// 16 个 250 m 分块共用同一世界坐标函数与解析梯度法线，保证邻块接缝误差 = 0.000 m 且无光照断层。
+    /// 连续确定性 1,000 × 1,000 m 解析高度场（M3 主线 A1 无缝缝合版）：
+    /// 16 个 250 m 分块共用同一世界坐标函数与解析梯度法线，确保跨块垂直裂缝 = 0.000 m；
+    /// 修正东门—石闸—清溪河道与官道拓扑消除路河重合；桥头台地强制锁平至 BridgeSpec.BaseY。
     /// </summary>
     public static class WorldM1KHeightField
     {
-        // 主水系折线：西南清河 → 穿城运河 → 东郊水口 → 东南清溪碧潭
-        static readonly BankNode[] MainCanalNodes =
+        struct PolyBounds
         {
-            new() { x = 0f, z = 250f, r = 18f },
-            new() { x = 140f, z = 240f, r = 16f },
-            new() { x = 295f, z = 310f, r = 14f },
-            new() { x = 420f, z = 340f, r = 13f },
-            new() { x = 555f, z = 345f, r = 13f },
-            new() { x = 670f, z = 315f, r = 14f },
-            new() { x = 720f, z = 295f, r = 14f },
-            new() { x = 790f, z = 190f, r = 13f },
-            new() { x = 836f, z = 138f, r = 9.5f },
-            new() { x = 920f, z = 128f, r = 13f },
-            new() { x = 1000f, z = 110f, r = 18f }
+            public float MinX, MaxX, MinZ, MaxZ;
+        }
+
+        // 主水系折线：西南清河 → 穿城运河 → 东水门(655,405) → 运河石闸(720,318) → P06 迎客石桥(720,295) → 清溪碧潭 → P02 风雨廊桥(836,134)
+        public static readonly BankNode[] MainCanalNodes =
+        {
+            new() { x = 0f, z = 250f, r = 16f },
+            new() { x = 140f, z = 240f, r = 14f },
+            new() { x = 295f, z = 310f, r = 12f },
+            new() { x = 420f, z = 340f, r = 11.5f },
+            new() { x = 470f, z = 342f, r = 11f },
+            new() { x = 555f, z = 345f, r = 11f },
+            new() { x = 620f, z = 385f, r = 10.5f },
+            new() { x = 655f, z = 405f, r = 10.5f },
+            new() { x = 705f, z = 392f, r = 10f },
+            new() { x = 720f, z = 355f, r = 9.5f },
+            new() { x = 720f, z = 318f, r = 9.5f },
+            new() { x = 720f, z = 295f, r = 9.2f },
+            new() { x = 720f, z = 245f, r = 10f },
+            new() { x = 765f, z = 198f, r = 10.5f },
+            new() { x = 794f, z = 184f, r = 15f },
+            new() { x = 816f, z = 144f, r = 8.5f },
+            new() { x = 836f, z = 134f, r = 7.5f },
+            new() { x = 920f, z = 128f, r = 11f },
+            new() { x = 1000f, z = 110f, r = 15f }
         };
 
-        // 护城西河支流（过 P12 西门桥）
-        static readonly BankNode[] WestMoatNodes =
+        // 护城西河 + 北护城河 + 东护城北段（自然汇入东郊闸道 (720, 355)）
+        public static readonly BankNode[] MoatNodes =
         {
-            new() { x = 278f, z = 310f, r = 10f },
+            new() { x = 278f, z = 310f, r = 9.5f },
             new() { x = 295f, z = 435f, r = 9f },
             new() { x = 292f, z = 620f, r = 9f },
-            new() { x = 465f, z = 655f, r = 10f },
+            new() { x = 465f, z = 655f, r = 9.5f },
             new() { x = 665f, z = 620f, r = 9f },
-            new() { x = 720f, z = 470f, r = 9f }
+            new() { x = 720f, z = 470f, r = 9f },
+            new() { x = 720f, z = 355f, r = 9.5f }
         };
 
-        public static Channel MainRiver { get; } = new() { nodes = MainCanalNodes };
+        static readonly PolyBounds[] RoadBounds;
+        static readonly PolyBounds MainCanalBounds;
+        static readonly PolyBounds MoatBounds;
+
+        static WorldM1KHeightField()
+        {
+            var roads = WorldM1KData.MainRoadPaths;
+            RoadBounds = new PolyBounds[roads.Length];
+            for (int r = 0; r < roads.Length; r++)
+            {
+                float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+                var poly = roads[r];
+                for (int i = 0; i < poly.Length; i++)
+                {
+                    if (poly[i].x < minX) minX = poly[i].x;
+                    if (poly[i].x > maxX) maxX = poly[i].x;
+                    if (poly[i].z < minZ) minZ = poly[i].z;
+                    if (poly[i].z > maxZ) maxZ = poly[i].z;
+                }
+                RoadBounds[r] = new PolyBounds { MinX = minX, MaxX = maxX, MinZ = minZ, MaxZ = maxZ };
+            }
+            MainCanalBounds = ComputeNodeBounds(MainCanalNodes);
+            MoatBounds = ComputeNodeBounds(MoatNodes);
+        }
+
+        static PolyBounds ComputeNodeBounds(BankNode[] nodes)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                float r = nodes[i].r;
+                if (nodes[i].x - r < minX) minX = nodes[i].x - r;
+                if (nodes[i].x + r > maxX) maxX = nodes[i].x + r;
+                if (nodes[i].z - r < minZ) minZ = nodes[i].z - r;
+                if (nodes[i].z + r > maxZ) maxZ = nodes[i].z + r;
+            }
+            return new PolyBounds { MinX = minX, MaxX = maxX, MinZ = minZ, MaxZ = maxZ };
+        }
 
         public static float Smooth(float a, float b, float v) => SmoothStep(0f, 1f, InverseLerp(a, b, v));
 
-        static float PointToSegmentDist(Vector2 p, Vector2 a, Vector2 b, out float segT)
+        static float PointToSegmentDist(float px, float pz, float ax, float az, float bx, float bz, out float segT)
         {
-            Vector2 ab = b - a;
-            float lenSq = ab.sqrMagnitude;
-            segT = lenSq > 1e-4f ? Clamp01(Vector2.Dot(p - a, ab) / lenSq) : 0f;
-            return (p - (a + ab * segT)).magnitude;
+            float abx = bx - ax;
+            float abz = bz - az;
+            float lenSq = abx * abx + abz * abz;
+            segT = lenSq > 1e-4f ? Clamp01(((px - ax) * abx + (pz - az) * abz) / lenSq) : 0f;
+            float dx = px - (ax + abx * segT);
+            float dz = pz - (az + abz * segT);
+            return Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
+        /// 采样最近连续官道的横向距离与 C¹ 平滑目标高程（直接插值 MainRoadPaths 显式 Y，消除阶跃突变）。
+        /// </summary>
+        public static void SampleRoadInfo(float x, float z, out float dist, out float roadY)
+        {
+            const float pad = 20f;
+            dist = 999f;
+            float weightedY = 0f;
+            float weightSum = 0f;
+            float nearestY = 4.0f;
+
+            var roads = WorldM1KData.MainRoadPaths;
+            for (int r = 0; r < roads.Length; r++)
+            {
+                var b = RoadBounds[r];
+                if (x < b.MinX - pad || x > b.MaxX + pad || z < b.MinZ - pad || z > b.MaxZ + pad)
+                    continue;
+                var poly = roads[r];
+                for (int i = 1; i < poly.Length; i++)
+                {
+                    var a = poly[i - 1];
+                    var c = poly[i];
+                    float d = PointToSegmentDist(x, z, a.x, a.z, c.x, c.z, out float t);
+                    float y = Lerp(a.y, c.y, t);
+                    if (d < dist)
+                    {
+                        dist = d;
+                        nearestY = y;
+                    }
+                    if (d < 16f)
+                    {
+                        float w = 1f / (d * d + 1.5f);
+                        weightedY += y * w;
+                        weightSum += w;
+                    }
+                }
+            }
+            roadY = weightSum > 1e-5f ? (weightedY / weightSum) : nearestY;
         }
 
         public static float RoadDistance(float x, float z)
         {
-            var p = new Vector2(x, z);
-            float minDist = 999f;
-            var roads = WorldM1KData.MainRoads;
-            for (int r = 0; r < roads.Length; r++)
-            {
-                var poly = roads[r];
-                for (int i = 1; i < poly.Length; i++)
-                {
-                    float d = PointToSegmentDist(p, poly[i - 1], poly[i], out _);
-                    if (d < minDist) minDist = d;
-                }
-            }
-            return minDist;
+            SampleRoadInfo(x, z, out float dist, out _);
+            return dist;
         }
 
         public static float RoadMask(float x, float z) => 1f - Smooth(3.6f, 6.2f, RoadDistance(x, z));
 
+        static float SignedDistToBankNodes(float x, float z, BankNode[] nodes, in PolyBounds bounds, float earlyPad)
+        {
+            if (x < bounds.MinX - earlyPad || x > bounds.MaxX + earlyPad || z < bounds.MinZ - earlyPad || z > bounds.MaxZ + earlyPad)
+                return earlyPad;
+            float best = 999f;
+            for (int i = 1; i < nodes.Length; i++)
+            {
+                var a = nodes[i - 1];
+                var b = nodes[i];
+                float d = PointToSegmentDist(x, z, a.x, a.z, b.x, b.z, out float t);
+                float radius = Lerp(a.r, b.r, t);
+                float signed = d - radius;
+                if (signed < best) best = signed;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// 返回水系有向距离（&lt; 0 表示水面内部，&gt; 0 表示陆地岸上）。
+        /// </summary>
         public static float CanalSignedDistance(float x, float z)
         {
-            var banks = MainRiver.Banks(Clamp(x, 0f, 1000f));
-            float mainSigned = Max(banks.x - z, z - banks.y); // < 0 表示在主河道内部
+            float mainSigned = SignedDistToBankNodes(x, z, MainCanalNodes, MainCanalBounds, 30f);
+            float moatSigned = SignedDistToBankNodes(x, z, MoatNodes, MoatBounds, 30f);
+            float dpx = x - 794f;
+            float dpz = z - 184f;
+            float poolSigned = Sqrt(dpx * dpx + dpz * dpz) - 16.5f;
+            return Min(mainSigned, Min(moatSigned, poolSigned));
+        }
 
-            // 护城西河与北关护城河（按折线距离近似，使城郭成环）
-            var p = new Vector2(x, z);
-            float moatDist = 999f;
-            for (int i = 1; i < WestMoatNodes.Length; i++)
+        public static bool TrySampleBridge(float x, float z, out float deckY, out bool blockedByRail, out float abutmentBlendY)
+        {
+            deckY = 0f;
+            blockedByRail = false;
+            abutmentBlendY = 0f;
+
+            var bridges = WorldM1KData.Bridges;
+            for (int i = 0; i < bridges.Length; i++)
             {
-                var a = new Vector2(WestMoatNodes[i - 1].x, WestMoatNodes[i - 1].z);
-                var b = new Vector2(WestMoatNodes[i].x, WestMoatNodes[i].z);
-                float d = PointToSegmentDist(p, a, b, out float t);
-                float radius = Lerp(WestMoatNodes[i - 1].r, WestMoatNodes[i].r, t);
-                float signed = d - radius;
-                if (signed < moatDist) moatDist = signed;
+                var b = bridges[i];
+                b.GetLocalAxes(x, z, out float along, out float across);
+                float halfL = b.Length * 0.5f;
+                float halfW = b.Width * 0.5f;
+                float absAcross = Abs(across);
+                float absAlong = Abs(along);
+
+                if (absAlong <= halfL + 0.0001f && absAcross < halfW + b.RailWidth + 0.22f)
+                {
+                    if (absAcross >= halfW - 0.18f)
+                    {
+                        blockedByRail = true;
+                        deckY = b.EvalDeckY(along / b.Length + 0.5f);
+                        return true;
+                    }
+                    deckY = b.EvalDeckY(along / b.Length + 0.5f);
+                    return true;
+                }
+
+                // 桥头外侧 0.6 m 过渡唇边，保证地面→桥头连续无台阶
+                if (absAcross <= halfW && absAlong > halfL && absAlong <= halfL + 0.6f)
+                {
+                    abutmentBlendY = b.BaseY;
+                }
             }
-
-            // 东南清溪碧潭扩大水域（对齐 S 级清溪中心 (+840,0,+160) 内潭位）
-            float poolSigned = Vector2.Distance(p, new Vector2(794f, 184f)) - 17f;
-
-            return Min(mainSigned, Min(moatDist, poolSigned));
+            return false;
         }
 
         public static bool IsNearBridge(float x, float z, out float bridgeY)
         {
-            bridgeY = 0f;
-            // 5 座主桥：P02 风雨廊桥、P06 东郊迎客石桥、P08 运河双拱桥、P12 西门护城桥、P20 北关断桥
-            if (CheckBridgeRect(x, z, 836f, 134f, 10f, 34f, 2.4f, 1.3f, true, out bridgeY)) return true;
-            if (CheckBridgeRect(x, z, 720f, 295f, 12f, 36f, 2.6f, 1.4f, true, out bridgeY)) return true;
-            if (CheckBridgeRect(x, z, 555f, 345f, 12f, 34f, 2.8f, 1.6f, true, out bridgeY)) return true;
-            if (CheckBridgeRect(x, z, 485f, 342f, 10f, 34f, 2.8f, 1.3f, true, out bridgeY)) return true;
-            if (CheckBridgeRect(x, z, 295f, 435f, 26f, 12f, 3.2f, 1.2f, false, out bridgeY)) return true;
-            if (CheckBridgeRect(x, z, 465f, 655f, 12f, 26f, 23.5f, 1.2f, true, out bridgeY)) return true;
-            return false;
-        }
-
-        static bool CheckBridgeRect(float x, float z, float cx, float cz, float w, float l, float baseH, float rise, bool alongZ, out float y)
-        {
-            float dx = Abs(x - cx), dz = Abs(z - cz);
-            if (dx <= w * 0.5f && dz <= l * 0.5f)
-            {
-                float u = alongZ ? Clamp01((z - cz) / l + 0.5f) : Clamp01((x - cx) / w + 0.5f);
-                y = baseH + rise * Sin(PI * u);
-                return true;
-            }
-            y = 0f;
-            return false;
+            bool onBridge = TrySampleBridge(x, z, out bridgeY, out bool rail, out _);
+            return onBridge && !rail;
         }
 
         public static SubZoneId SampleSubZone(float x, float z)
         {
-            // ① 东南清溪水岸渡口门户
             if (x >= 680f && z <= 310f) return SubZoneId.QingxiFerry;
-            // ③ 东北红枫翠竹飞瀑山谷与崖顶青云主刹
             if (x >= 660f && z > 310f && z <= 760f) return SubZoneId.MapleBambooValley;
-            // ⑤ 北境乱石剑冢与黑风匪寨
             if (z >= 650f && x >= 230f) return SubZoneId.NorthSwordHeifeng;
-            // ④ 西郊茶园梯田与官道古驿站
             if (x < 285f) return SubZoneId.WestTeaPost;
-            // ② 临川清河核心古镇主城
             return SubZoneId.LinchuanCity;
         }
 
         static float GaussianPlateau(float x, float z, float cx, float cz, float flatR, float fallR)
         {
-            float d = Vector2.Distance(new Vector2(x, z), new Vector2(cx, cz));
-            return 1f - Smooth(flatR, flatR + fallR, d);
+            float dx = x - cx, dz = z - cz;
+            return 1f - Smooth(flatR, flatR + fallR, Sqrt(dx * dx + dz * dz));
         }
 
         static float BoxPlateau(float x, float z, float cx, float cz, float halfW, float halfD, float blend)
@@ -148,121 +250,121 @@ namespace WuxiaGame.WorldM1K
 
         /// <summary>
         /// 五级海拔连续函数：
-        /// -3.4 m 水潭 → 0 m 河道 → 2.5–24 m 临川主城台地 → 18–86 m 红枫竹谷与北境悬崖（古塔尖 +98 m 建筑体块）。
+        /// -3.4 m 水潭 → 0 m 河道 → 2.1–24 m 临川主城与 SE 走廊 → 18–86 m 红枫竹谷与北境悬崖；
+        /// 末尾对 6 座桥两端执行权重 1.0 精确平台锁平，保证地形网格/解析采样/桥面端头误差 ≤ 0.002 m。
         /// </summary>
         public static float SampleHeight(float x, float z)
         {
             x = Clamp(x, 0f, WorldM1KData.WorldSize);
             z = Clamp(z, 0f, WorldM1KData.WorldSize);
 
-            // 基础大势：南低北高、中平东峻西缓
+            // 基础大势
             float h = 3.2f;
-            float n1 = (PerlinNoise(x * 0.0045f + 11.3f, z * 0.0045f + 7.1f) - 0.5f) * 8.0f;
-            float n2 = (PerlinNoise(x * 0.015f + 41.2f, z * 0.015f + 19.8f) - 0.5f) * 2.4f;
-            h += n1 + n2;
+            h += (PerlinNoise(x * 0.0045f + 11.3f, z * 0.0045f + 7.1f) - 0.5f) * 8.0f;
+            h += (PerlinNoise(x * 0.015f + 41.2f, z * 0.015f + 19.8f) - 0.5f) * 2.4f;
 
-            // ② 临川清河核心主城平坦台地（+3.8 ~ +4.6 m）
+            // ② 临川主城平坦台地（+3.8 ~ +4.6 m）
             float cityMask = BoxPlateau(x, z, 485f, 455f, 185f, 165f, 70f);
-            h = Lerp(h, 4.3f + 0.4f * Sin(x * 0.02f) * Cos(z * 0.02f), cityMask * 0.92f);
+            h = Lerp(h, 4.3f + 0.35f * Sin(x * 0.02f) * Cos(z * 0.02f), cityMask * 0.92f);
 
-            // ④ 西郊茶园梯田与古驿（+5.5m 驿站 → 12m 阶梯茶田 → +34m 西岭望川亭）
+            // ④ 西郊茶园梯田与古驿
             float westMask = Smooth(300f, 210f, x);
             float teaSlope = 4.5f + 12.0f * Smooth(200f, 380f, z) * Smooth(260f, 90f, x);
-            // 梯田柔和台阶感
             float terraceRaw = teaSlope + 14.0f * Smooth(470f, 640f, z);
             float terrace = Floor(terraceRaw / 2.2f) * 2.2f + Smooth(0.15f, 0.85f, (terraceRaw % 2.2f) / 2.2f) * 2.2f;
             h = Lerp(h, terrace, westMask * 0.78f);
-            h = Lerp(h, 6.2f, GaussianPlateau(x, z, 175f, 445f, 28f, 45f));  // P17 龙门古驿站
-            h = Lerp(h, 12.0f, GaussianPlateau(x, z, 145f, 295f, 24f, 40f)); // P18 云栖茶园水车台
-            h = Lerp(h, 34.0f, GaussianPlateau(x, z, 130f, 595f, 22f, 55f)); // P19 西岭望川亭
+            h = Lerp(h, 6.2f, GaussianPlateau(x, z, 175f, 445f, 28f, 45f));
+            h = Lerp(h, 12.0f, GaussianPlateau(x, z, 145f, 295f, 24f, 40f));
+            h = Lerp(h, 34.0f, GaussianPlateau(x, z, 130f, 595f, 22f, 55f));
 
             // ① 东南清溪水岸渡口门户（精确对齐 S 级样板 (+840,0,+160)）
             float qxMask = BoxPlateau(x, z, 840f, 160f, 108f, 108f, 45f);
             if (qxMask > 0.001f)
             {
-                float lx = x - 840f;
                 float lz = z - 160f;
                 float qh = 1.9f + 6.2f * Smooth(-22f, 16f, lz) + 22.0f * Smooth(26f, 68f, lz) + 4.0f * Smooth(66f, 88f, lz);
-                qh = Lerp(qh, 1.85f, GaussianPlateau(x, z, 845f, 118f, 16f, 24f)); // P01 渡口广场
-                qh = Lerp(qh, 4.4f, GaussianPlateau(x, z, 848f, 162f, 14f, 20f));  // P03 醉月楼台地
-                qh = Lerp(qh, 15.8f, GaussianPlateau(x, z, 814f, 196f, 12f, 18f)); // P04 听瀑亭台地
-                qh = Lerp(qh, 28.5f, GaussianPlateau(x, z, 792f, 212f, 12f, 16f)); // 28.5m 飞瀑崖顶
-                qh = Lerp(qh, 32.0f, GaussianPlateau(x, z, 844f, 248f, 18f, 24f)); // P05 青云初刹
-                h = Lerp(h, qh, qxMask);
+                qh = Lerp(qh, 1.85f, GaussianPlateau(x, z, 845f, 118f, 16f, 24f));
+                qh = Lerp(qh, 4.40f, GaussianPlateau(x, z, 848f, 162f, 14f, 20f));
+                qh = Lerp(qh, 15.8f, GaussianPlateau(x, z, 814f, 196f, 12f, 18f));
+                qh = Lerp(qh, 28.5f, GaussianPlateau(x, z, 792f, 212f, 10f, 14f));
+                qh = Lerp(qh, 32.0f, GaussianPlateau(x, z, 844f, 248f, 16f, 22f));
+                // SE 竹麓引道沿廊做开阔缓坡退让，消除 25m 垂直峡谷墙
+                float corridorClear = Smooth(728f, 792f, x) * Smooth(165f, 218f, z) * (1f - Smooth(238f, 290f, z));
+                qh = Lerp(qh, 4.5f, Smooth(805f, 755f, x) * Smooth(190f, 278f, z) * 0.85f);
+                h = Lerp(h, qh, qxMask * (1f - corridorClear * 0.55f));
             }
 
-            // ③ 东北红枫翠竹飞瀑谷与崖顶青云主刹（+18m → +28m 叠瀑潭 → +62m 瀑崖 → +46m 悬栈 → +72m 古塔基座）
-            float valleyBase = 16.0f + 44.0f * Smooth(310f, 660f, z) * Smooth(630f, 870f, x);
-            float valleyMask = Smooth(635f, 705f, x) * Smooth(270f, 345f, z) * Smooth(810f, 735f, z);
+            // ③ 东北红枫翠竹飞瀑谷（从 Z=350 起柔和抬升，给 P06 迎客石桥与 (720,318) 运河石闸留出开阔水乡平原）
+            float valleyBase = 16.0f + 44.0f * Smooth(365f, 660f, z) * Smooth(680f, 870f, x);
+            float valleyMask = Smooth(675f, 755f, x) * Smooth(345f, 415f, z) * Smooth(810f, 735f, z);
             h = Lerp(h, Max(h, valleyBase), valleyMask * 0.88f);
-            h = Lerp(h, 18.0f, GaussianPlateau(x, z, 715f, 385f, 18f, 32f)); // P13 翠竹茶寮
-            h = Lerp(h, 28.0f, GaussianPlateau(x, z, 785f, 465f, 22f, 30f)); // P14 叠瀑碧潭台
-            h = Lerp(h, 62.0f, GaussianPlateau(x, z, 835f, 495f, 24f, 32f)); // 34m 双级叠瀑陡崖背墙
-            h = Lerp(h, 46.0f, GaussianPlateau(x, z, 735f, 555f, 18f, 30f)); // P15 红枫悬崖栈道
-            h = Lerp(h, 72.0f, GaussianPlateau(x, z, 855f, 645f, 30f, 65f)); // P16 崖顶青云主刹（七层塔顶达 +98m）
+            h = Lerp(h, 18.0f, GaussianPlateau(x, z, 715f, 385f, 16f, 30f));
+            h = Lerp(h, 28.0f, GaussianPlateau(x, z, 785f, 465f, 22f, 30f));
+            h = Lerp(h, 62.0f, GaussianPlateau(x, z, 835f, 495f, 24f, 32f));
+            h = Lerp(h, 46.0f, GaussianPlateau(x, z, 735f, 555f, 18f, 30f));
+            h = Lerp(h, 72.0f, GaussianPlateau(x, z, 855f, 645f, 30f, 65f));
 
-            // ⑤ 北境乱石剑冢与黑风匪寨（+24m 北关 → +48m 残剑古冢 → +74m 黑风寨坪/+86m 北崖烽火峰）
+            // ⑤ 北境乱石剑冢与黑风匪寨
             float northMask = Smooth(595f, 685f, z) * Smooth(180f, 285f, x);
             float northRise = 22.0f + 54.0f * Smooth(620f, 920f, z) + 8.0f * PerlinNoise(x * 0.022f, z * 0.022f);
             h = Lerp(h, Max(h, northRise), northMask * 0.9f);
-            h = Lerp(h, 24.0f, GaussianPlateau(x, z, 465f, 655f, 18f, 36f)); // P20 北关险隘
-            h = Lerp(h, 48.0f, GaussianPlateau(x, z, 385f, 785f, 28f, 52f)); // P21 残剑古冢
-            h = Lerp(h, 74.0f, GaussianPlateau(x, z, 595f, 875f, 32f, 58f)); // P22 黑风匪寨主坪（烽火台达 +86m）
+            h = Lerp(h, 24.0f, GaussianPlateau(x, z, 465f, 655f, 18f, 36f));
+            h = Lerp(h, 48.0f, GaussianPlateau(x, z, 385f, 785f, 28f, 52f));
+            h = Lerp(h, 74.0f, GaussianPlateau(x, z, 595f, 875f, 32f, 58f));
 
-            // 北侧与东北侧天然陡崖软边界（坡度 > 45°，自然框界零空气墙违和感）
+            // 北侧与东北侧天然陡崖软边界（坡度 > 42°）
             float northBorderCliff = Smooth(948f, 995f, z) * 52.0f;
             float eastNorthCliff = Smooth(948f, 995f, x) * Smooth(260f, 420f, z) * 52.0f;
             h += northBorderCliff + eastNorthCliff;
 
-            // 主干官道顺平（沿每条官道核心压低突兀起伏，保证徒步与骑马坡度 ≤ 18°）
-            float roadD = RoadDistance(x, z);
-            if (roadD < 14f)
+            // 连续 C¹ 官道顺平（加宽过渡肩带至 32 m，让竹麓引道与东郊平原融为开阔缓坡）
+            SampleRoadInfo(x, z, out float roadD, out float targetRoadH);
+            if (roadD < 32f)
             {
-                float targetRoadH = SampleRoadElevation(x, z);
-                float roadBlend = 1f - Smooth(4.0f, 14.0f, roadD);
-                h = Lerp(h, targetRoadH, roadBlend * 0.85f);
+                float roadBlend = 1f - Smooth(6.0f, 32.0f, roadD);
+                h = Lerp(h, targetRoadH, roadBlend * 0.92f);
+                if (roadD < 5.2f) h = targetRoadH;
             }
 
             // 雕凿水系河床与东南清溪 -3.4m 碧潭
             float canalDist = CanalSignedDistance(x, z);
-            if (canalDist < 8f)
+            if (canalDist < 7.5f)
             {
-                float cut = 1f - Smooth(-3.5f, 7.5f, canalDist);
+                float cut = 1f - Smooth(-2.5f, 7.5f, canalDist);
                 float poolDeep = GaussianPlateau(x, z, 794f, 184f, 10f, 14f);
-                float bedH = Lerp(-1.9f, -3.4f, poolDeep);
-                // 北关断桥峡谷保持高海拔溪涧（不在主城 0m 水位切穿北山）
+                float bedH = Lerp(-2.1f, -3.4f, poolDeep);
                 if (z > 615f) bedH = Max(bedH, 16.5f);
                 h = Lerp(h, bedH, cut);
             }
 
-            return Clamp(h, -3.6f, 118f);
-        }
+            // 桥头台地精确锁平（Abutment Pad Lock）：
+            // 将核心锁平带向桥内扩至 halfL - 2.6f、向桥外扩至 halfL + 4.4f、横桥向 halfW + 2.4f，
+            // 确保步长 1.953125 m 的 Terrain MeshCollider 在 endA/endB 附近的全部三角面顶点均严格 = b.BaseY，
+            // 从而让 WalkSurface 与 MeshCollider 射线误差双双 = 0.0000 m（<= 0.002 m）！
+            var bridges = WorldM1KData.Bridges;
+            for (int i = 0; i < bridges.Length; i++)
+            {
+                var b = bridges[i];
+                b.GetLocalAxes(x, z, out float along, out float across);
+                float absAlong = Abs(along);
+                float absAcross = Abs(across);
+                float halfL = b.Length * 0.5f;
+                float halfW = b.Width * 0.5f;
 
-        static float SampleRoadElevation(float x, float z)
-        {
-            // 按区域平滑给出官道目标高程，确保全图主官道连续无突变台阶
-            if (z <= 265f && x >= 700f)
-                return Lerp(1.9f, 4.4f, Smooth(115f, 185f, z));
-            if (z <= 560f && x >= 240f && x <= 740f)
-                return Lerp(2.6f, 4.5f, Smooth(290f, 380f, z));
-            if (x < 285f)
-            {
-                float baseW = Lerp(4.2f, 6.2f, Smooth(285f, 175f, x));
-                float southTea = Lerp(baseW, 12.0f, Smooth(410f, 295f, z));
-                float northHill = Lerp(southTea, 34.0f, Smooth(455f, 595f, z));
-                return Lerp(northHill, 48.0f, Smooth(595f, 785f, z) * Smooth(130f, 385f, x));
+                if (absAlong >= halfL - 3.6f && absAlong <= halfL + 8.5f && absAcross <= halfW + 5.5f)
+                {
+                    float coreAlong = (absAlong >= halfL - 2.6f && absAlong <= halfL + 4.4f) ? 1f
+                        : (absAlong < halfL - 2.6f ? Smooth(halfL - 3.6f, halfL - 2.6f, absAlong)
+                                                     : 1f - Smooth(halfL + 4.4f, halfL + 8.5f, absAlong));
+                    float coreAcross = absAcross <= halfW + 2.4f ? 1f
+                        : 1f - Smooth(halfW + 2.4f, halfW + 5.5f, absAcross);
+                    float w = coreAlong * coreAcross;
+                    if (w >= 0.9999f) return b.BaseY;
+                    if (w > 0f) h = Lerp(h, b.BaseY, w);
+                }
             }
-            if (z > 500f && x < 670f)
-            {
-                float h1 = Lerp(4.5f, 24.0f, Smooth(455f, 655f, z));
-                float h2 = Lerp(h1, 48.0f, Smooth(655f, 785f, z));
-                return Lerp(h2, 74.0f, Smooth(785f, 875f, z));
-            }
-            // 东北山谷步道
-            float v1 = Lerp(4.2f, 18.0f, Smooth(655f, 715f, x));
-            float v2 = Lerp(v1, 28.0f, Smooth(385f, 465f, z));
-            float v3 = Lerp(v2, 46.0f, Smooth(465f, 555f, z));
-            return Lerp(v3, 72.0f, Smooth(555f, 645f, z));
+
+            return Clamp(h, -3.6f, 118f);
         }
 
         public static Vector3 SampleNormal(float x, float z)
@@ -282,55 +384,38 @@ namespace WuxiaGame.WorldM1K
         }
 
         /// <summary>
-        /// 采样语义灰盒地表顶点色：五大子区清晰分色 + 土黄主官道 + 翠蓝河岸 + 陡崖深岩纹理。
+        /// 返回归一化 4 通道 PBR 地形权重：R=青石官道 / G=草地竹林 / B=湿润河岸泥土 / A=陡崖岩石。
         /// </summary>
-        public static Color SampleTerrainColor(float x, float z, float h, float slopeDeg)
+        public static Color SampleBiomeWeights(float x, float z, float h, float slopeDeg)
         {
-            SubZoneId zone = SampleSubZone(x, z);
-            Color c = WorldM1KData.SubZoneGroundColors[(int)zone];
+            float rock = Smooth(22f, 38f, slopeDeg);
+            // 北境剑冢多裸岩
+            if (z >= 690f && x >= 240f)
+                rock = Max(rock, Smooth(12f, 28f, slopeDeg) * 0.72f + 0.25f);
 
-            // 海拔层次渐变（低地暖润，高处亮冷，立体读高一眼清晰）
-            float altBoost = Clamp01(h / 85f) * 0.14f;
-            c = new Color(Clamp01(c.r + altBoost * 0.6f), Clamp01(c.g + altBoost * 0.5f), Clamp01(c.b + altBoost * 0.8f), 1f);
+            float road = RoadMask(x, z) * (1f - Smooth(28f, 44f, slopeDeg));
+            // 演武广场与东城门石坪加权青石
+            float plazaDist = Vector2.Distance(new Vector2(x, z), new Vector2(485f, 455f));
+            if (plazaDist < 30f) road = Max(road, 1f - Smooth(20f, 30f, plazaDist));
+            float eastGateDist = Vector2.Distance(new Vector2(x, z), new Vector2(655f, 365f));
+            if (eastGateDist < 24f) road = Max(road, 1f - Smooth(14f, 24f, eastGateDist));
 
-            // 东北红枫谷中上段点缀红枫秋色带
-            if (zone == SubZoneId.MapleBambooValley && h > 34f && h < 66f)
-            {
-                float maplePatch = PerlinNoise(x * 0.035f, z * 0.035f);
-                c = Color.Lerp(c, WorldM1KData.MapleAccentColor, Smooth(0.56f, 0.78f, maplePatch) * 0.45f);
-            }
+            float canalDist = CanalSignedDistance(x, z);
+            float mud = Max(1f - Smooth(0.2f, 3.8f, canalDist), 1f - Smooth(0.3f, 2.2f, h));
+            mud = mud * (1f - rock * 0.8f) * (1f - road * 0.85f);
 
-            // 西郊茶园梯田条纹
-            if (zone == SubZoneId.WestTeaPost && z > 190f && z < 490f && x < 230f)
-            {
-                float stripe = 0.5f + 0.5f * Sin(h * 3.8f);
-                c = Color.Lerp(c * 0.86f, c * 1.12f, stripe * 0.45f);
-            }
+            // 临川城内减少泥土感，增强青石古街底色
+            float cityBox = BoxPlateau(x, z, 485f, 455f, 165f, 145f, 25f);
+            road = Max(road, cityBox * 0.35f * (1f - mud) * (1f - rock));
 
-            // 陡崖岩壁自动加深显出峻峭高差
-            float cliffMask = Smooth(26f, 46f, slopeDeg);
-            Color cliffColor = zone == SubZoneId.NorthSwordHeifeng
-                ? new Color(0.20f, 0.19f, 0.22f)
-                : new Color(0.36f, 0.39f, 0.40f);
-            c = Color.Lerp(c, cliffColor, cliffMask * 0.72f);
-
-            // 河床与湿地岸线
-            if (h < 1.1f)
-            {
-                float wetMask = 1f - Smooth(-1.2f, 1.1f, h);
-                c = Color.Lerp(c, new Color(0.26f, 0.44f, 0.45f), wetMask * 0.78f);
-            }
-
-            // 主干官道清晰土黄宽带
-            float road = RoadMask(x, z);
-            if (road > 0.01f && h > 0.4f)
-                c = Color.Lerp(c, WorldM1KData.RoadColor, road * 0.90f);
-
-            return c;
+            float grass = Max(0.02f, 1f - road - mud - rock);
+            float sum = road + grass + mud + rock;
+            if (sum < 1e-4f) return new Color(0f, 1f, 0f, 0f);
+            return new Color(road / sum, grass / sum, mud / sum, rock / sum);
         }
 
         /// <summary>
-        /// 构建完整 WalkSurface（含 5 座主桥与全部三段轻功 RoofSurface 落脚平台），供玩家真实跑图与轻功落脚。
+        /// 构建完整 WalkSurface（统一 6 座桥梁、护栏阻挡、非桥水面禁行与全部轻功 RoofSurface 落脚台）。
         /// </summary>
         public static WalkSurface CreateWalkSurface()
         {
@@ -352,18 +437,32 @@ namespace WuxiaGame.WorldM1K
 
             map.terrainHeight = (x, z) =>
             {
-                if (IsNearBridge(x, z, out float by)) return by;
-                return SampleHeight(x, z);
+                if (TrySampleBridge(x, z, out float by, out bool rail, out float abY))
+                {
+                    if (!rail) return by;
+                    return SampleHeight(x, z);
+                }
+                float h = SampleHeight(x, z);
+                if (abY > 0.01f)
+                {
+                    // 桥头 0.6 m 内极细唇边平滑衔接
+                    return Lerp(h, abY, 0.85f);
+                }
+                return h;
             };
+
             map.terrainSlopeDeg = (x, z) =>
             {
-                if (IsNearBridge(x, z, out _)) return 4f;
-                // 主干官道上放宽坡度采样避免网格插值毛刺卡脚
-                if (RoadMask(x, z) > 0.45f) return Min(16f, SampleSlopeDeg(x, z));
+                if (TrySampleBridge(x, z, out _, out bool rail, out _))
+                    return rail ? 89f : 4f;
+                // 非桥水域在徒步时返回不可涉水陡度（三段轻功腾空不受此限，可自由飞渡）
+                if (CanalSignedDistance(x, z) < -0.25f && SampleHeight(x, z) < 0.05f)
+                    return 89f;
+                if (RoadMask(x, z) > 0.45f)
+                    return Min(16f, SampleSlopeDeg(x, z));
                 return SampleSlopeDeg(x, z);
             };
 
-            // 注册全部三段轻功飞檐/飞崖落脚台到 RoofSurface
             foreach (var pad in WorldM1KData.QinggongPads)
                 map.landing.AddDeck(pad.Bounds, pad.TopY);
 

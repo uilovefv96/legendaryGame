@@ -61,7 +61,7 @@ namespace WuxiaGame.Editor
             {
                 var group=settings.FindGroup(name)??settings.CreateGroup(name,false,false,false,null,typeof(BundledAssetGroupSchema),typeof(ContentUpdateGroupSchema));
                 var schema=group.GetSchema<BundledAssetGroupSchema>();
-                bool remoteOnly = separate || name=="Remote_Qingxi" || name=="Remote_World_M1K_Greybox";
+                bool remoteOnly = separate || name=="Remote_Qingxi" || name.StartsWith("Remote_World_M1K_");
                 string prefix=web&&remoteOnly?"Remote.":"Local.";
                 schema.BuildPath.SetVariableByName(settings,prefix+"BuildPath");
                 schema.LoadPath.SetVariableByName(settings,prefix+"LoadPath");
@@ -81,8 +81,11 @@ namespace WuxiaGame.Editor
             }
             QingxiTerrainGenerator.Bake();
             WorldM1KGreyboxBuilder.EnsureScene();
+            WorldM1KGreyboxBuilder.PrepareLocalStitchArt(web);
             var m1kGroup=Group("Remote_World_M1K_Greybox");
             settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(WorldM1KGreyboxBuilder.ScenePath),m1kGroup).address="scene/world_m1k_greybox";
+            var m1kStitchGroup=Group("Remote_World_M1K_Stitch");
+            settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(WorldM1KGreyboxBuilder.ArtBundlePath),m1kStitchGroup).address="m1k/stitch_art";
             var q=Group("Remote_Qingxi");
             settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID("Assets/WuxiaGame/Scenes/QingxiFerry.unity"),q).address="scene/qingxi";
             foreach(var file in Directory.GetFiles(Root+"Qingxi"))

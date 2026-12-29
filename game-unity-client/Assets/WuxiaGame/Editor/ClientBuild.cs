@@ -248,9 +248,9 @@ namespace WuxiaGame.Editor
         public static void BuildGreybox()
         {
             CheckPlayerIsolation();
-            WorldM1KGreyboxBuilder.EnsureScene();
             var target = EditorUserBuildSettings.activeBuildTarget;
             bool web = target == BuildTarget.WebGL;
+            string buildScene = WorldM1KGreyboxBuilder.PrepareGreyboxBuildScene(web);
             string output = target switch
             {
                 BuildTarget.StandaloneWindows64 => "Builds/Windows/LegendaryM1KGreybox.exe",
@@ -269,7 +269,7 @@ namespace WuxiaGame.Editor
                 PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
             }
-            var report = BuildPipeline.BuildPlayer(new[] { WorldM1KGreyboxBuilder.ScenePath }, output, target, BuildOptions.None);
+            var report = BuildPipeline.BuildPlayer(new[] { buildScene }, output, target, BuildOptions.None);
             if (report.GetFiles().Any(file => IsMcp(file.path)))
                 throw new InvalidDataException("构建输出混入 Unity MCP");
             if (web && report.summary.result == BuildResult.Succeeded)
