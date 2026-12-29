@@ -42,9 +42,10 @@ namespace WuxiaGame
             float x = Screen.width / 2f - 176, y = Screen.height - 110;
             if(combat)
             {
-                Fill(new Rect(Screen.width-356,32,324,74),ink);
+                Fill(new Rect(Screen.width-356,32,324,103),ink);
                 GUI.Label(new Rect(Screen.width-356,40,324,26),"F1-F4 换装    1-3 风格    R/T/Y 晴雨雪",caption);
-                GUI.Label(new Rect(Screen.width-356,69,324,26),"Shift 闪避    J 轻功    右键 格挡",caption);
+                GUI.Label(new Rect(Screen.width-356,69,324,26),"Shift 闪避    J 轻功    F 格挡    N 昼夜",caption);
+                GUI.Label(new Rect(Screen.width-356,96,324,26),"V 切视角 · 右键转镜 · 滚轮缩放",caption);
             }
             Fill(new Rect(x, y, 352, 77), ink);
             GUI.Label(new Rect(x, y + 5, 352, 35), action, title);

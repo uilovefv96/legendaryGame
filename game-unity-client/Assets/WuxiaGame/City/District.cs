@@ -21,6 +21,14 @@ namespace WuxiaGame.City
         public Fixture[] lamps;
         public Vector3 Center=>new(x,0,z);
 
+        internal static void Barrier(Transform parent,Vector3 center,Vector3 size)
+        {
+            var obstacle=new GameObject("Environment"){layer=EngineCore.FollowCamera.EnvironmentLayer};
+            obstacle.transform.SetParent(parent,false);
+            obstacle.transform.localPosition=center;
+            obstacle.AddComponent<BoxCollider>().size=size;
+        }
+
         public GameObject Load(CityKit kit, Transform parent)
         {
             var root=new GameObject("Chunk_"+code);
@@ -37,6 +45,17 @@ namespace WuxiaGame.City
                     var b=item.box;
                     bounds=new Bounds(new Vector3((b[0]+b[2])/2-item.x,b[4]/2,(b[1]+b[3])/2-item.z),
                         new Vector3(b[2]-b[0],b[4],b[3]-b[1]));
+                }
+                if (!foliage)
+                {
+                    var center=obj.localPosition+bounds.center;
+                    var size=bounds.size;
+                    // 墙身、柱脚与移动禁行区同源；上层单独挡住挑出的屋檐，桥下保持通行。
+                    if(item.key is not ("stone_well" or "plaza_monument"))
+                    {
+                        float y=Mathf.Min(3.45f,size.y*.62f);
+                        Barrier(root.transform,center+Vector3.up*y*.5f,new Vector3(size.x,size.y-y,size.z));
+                    }
                 }
                 var trigger=new GameObject("Canopy");
                 trigger.transform.SetParent(root.transform,false);

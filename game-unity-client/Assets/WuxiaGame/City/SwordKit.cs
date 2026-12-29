@@ -5,14 +5,18 @@ namespace WuxiaGame.City
 {
     public sealed class SwordKit
     {
-        readonly Material steel,brass,wrap,cyan,red,gold;
-        readonly Mesh blade=new();
+        readonly Material steel,cyan,red,gold;
+        readonly Mesh blade;
         public SwordKit(Material lit)
         {
-            Material Metal(Color color,float shine) { var m=new Material(lit){color=color}; m.SetFloat("_Smoothness",shine); return m; }
-            steel=Metal(new Color(.74f,.91f,1),.85f);
-            brass=Metal(new Color(.95f,.64f,.24f),.7f);
-            wrap=Metal(new Color(.14f,.06f,.04f),.3f);
+            blade=Resources.Load<GameObject>("Qingfeng").GetComponentInChildren<MeshFilter>().sharedMesh;
+            steel=new Material(lit);
+            steel.SetTexture("_BaseMap",Resources.Load<Texture2D>("QingfengAlbedo"));
+            steel.SetTexture("_BumpMap",Resources.Load<Texture2D>("QingfengNormal"));
+            steel.SetTexture("_MetallicGlossMap",Resources.Load<Texture2D>("QingfengMetallic"));
+            steel.EnableKeyword("_NORMALMAP");
+            steel.EnableKeyword("_METALLICSPECGLOSSMAP");
+            steel.SetFloat("_Smoothness",.86f);
             Material Glow(Color c)
             {
                 var m=new Material(Resources.Load<Shader>("BladeLight"));
@@ -20,19 +24,6 @@ namespace WuxiaGame.City
                 return m;
             }
             cyan=Glow(new Color(.13f,1.6f,2.9f)); red=Glow(new Color(3,.26f,.07f)); gold=Glow(new Color(4,1.9f,.26f));
-            // 双刃菱形截面，沿握柄局部 Y 轴延伸，末端收尖。
-            var v=new Vector3[9];
-            var triangles=new System.Collections.Generic.List<int>();
-            for(int i=0;i<4;i++)
-            {
-                var axis=Quaternion.Euler(0,90*i,0)*Vector3.right*(i%2==0?.033f:.009f);
-                v[i]=Vector3.up*.13f+axis;
-                v[i+4]=Vector3.up*.99f+axis*.67f;
-                int j=(i+1)%4;
-                triangles.AddRange(new[]{i,j,i+4,j,j+4,i+4,i+4,j+4,8});
-            }
-            v[8]=Vector3.up*1.18f;
-            blade.vertices=v; blade.triangles=triangles.ToArray(); blade.RecalculateNormals();
         }
 
         public void Equip(HumanoidCombatController actor,int id)
@@ -48,19 +39,6 @@ namespace WuxiaGame.City
             sword.localScale=Vector3.one*metersToLocal;
             sword.gameObject.AddComponent<MeshFilter>().sharedMesh=blade;
             sword.gameObject.AddComponent<MeshRenderer>().sharedMaterial=steel;
-            void Part(float y,Vector3 size,Material material,PrimitiveType shape=PrimitiveType.Cube)
-            {
-                var part=GameObject.CreatePrimitive(shape);
-                Object.Destroy(part.GetComponent<Collider>());
-                part.transform.SetParent(sword,false);
-                part.transform.localScale=size; part.transform.localPosition=Vector3.up*y;
-                part.GetComponent<Renderer>().sharedMaterial=material;
-            }
-            // 圆柄避免方角穿过弯曲的手指；Cylinder 的原始高度为 2。
-            Part(0,new Vector3(.032f,.13f,.032f),wrap,PrimitiveType.Cylinder);
-            Part(.13f,new Vector3(.205f,.032f,.046f),brass);
-            Part(-.135f,new Vector3(.046f,.014f,.046f),brass,PrimitiveType.Cylinder);
-            for(int i=-2;i<=2;i++) Part(i*.05f,new Vector3(.034f,.0025f,.034f),brass,PrimitiveType.Cylinder);
             TrailRenderer Trail(float y,Material material)
             {
                 var tip=new GameObject("Edge").transform;
@@ -70,8 +48,8 @@ namespace WuxiaGame.City
                 t.startColor=Color.white; t.endColor=Color.clear;
                 return t;
             }
-            actor.trail=Trail(.97f,id==2||id==4?red:cyan);
-            actor.trim=Trail(1.15f,gold);
+            actor.trail=Trail(.65f,id==2||id==4?red:cyan);
+            actor.trim=Trail(.80f,gold);
             if(!actor.sparks)
             {
                 var ps=new GameObject("Sparks").AddComponent<ParticleSystem>();

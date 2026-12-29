@@ -14,6 +14,7 @@ namespace EngineCore.World
         public Weather Current { get; private set; }
         public Preset Style { get; private set; }
         float wet, white;
+        Vector4 sky;
         public bool Board { get; set; }
 
         public void Set(Preset style, Weather weather, Shot shot)
@@ -50,6 +51,9 @@ namespace EngineCore.World
 
         void Tick(float delta)
         {
+            var goal=new Vector4(Current==Weather.Rain?1:0,Current==Weather.Snow?1:0,night?1:0,0);
+            sky=Vector4.Lerp(sky,goal,1-Mathf.Exp(-3*delta));
+            Shader.SetGlobalVector("_SkyClimate",sky);
             float rate=Current==Weather.Rain?.25f:Current==Weather.Snow?.18f:.14f;
             wet=Mathf.MoveTowards(wet,Current==Weather.Rain?.85f:Current==Weather.Snow?.25f:0,rate*delta);
             white=Mathf.MoveTowards(white,Current==Weather.Snow?.94f:0,rate*delta);

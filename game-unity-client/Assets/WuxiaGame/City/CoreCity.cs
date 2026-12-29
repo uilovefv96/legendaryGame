@@ -77,7 +77,10 @@ namespace WuxiaGame.City
             Lens=view.GetComponent<Camera>();
             Lens.orthographicSize=4.4f;
             Lens.transform.rotation=Quaternion.Euler(Map.elevationDeg,-Map.azimuthDeg,0);
-            Lens.clearFlags=CameraClearFlags.SolidColor;
+            if (LookSwitcher.Option("-mapBoard")==null && LookSwitcher.Option("-combatBoard")==null)
+                view.EnableOrbit(-Map.azimuthDeg,Map.elevationDeg);
+            Lens.clearFlags=CameraClearFlags.Skybox;
+            RenderSettings.skybox=new Material(Resources.Load<Shader>("InkSky"));
             Lens.backgroundColor=new Color(.31f,.42f,.46f);
             var mirror=gameObject.AddComponent<PlanarWater>();
             mirror.source=Lens; mirror.water=kit.water; mirror.height=Map.waterZM;
@@ -133,6 +136,14 @@ namespace WuxiaGame.City
                 yield return DistrictProof();
 #endif
 #if UNITY_STANDALONE_WIN
+            if (LookSwitcher.Option("-orbitBoard")!=null)
+            {
+                probe=true;
+                enemy.gameObject.SetActive(false);
+                yield return content.Actor(set.actors[3]);
+                gameObject.AddComponent<OrbitProbe>();
+                yield break;
+            }
             if (Climate.Board) { enemy.gameObject.SetActive(false); gameObject.AddComponent<MapProbe>(); }
             probe=LookSwitcher.Option("-combatBoard")!=null;
             if(probe)
@@ -188,15 +199,15 @@ namespace WuxiaGame.City
                 for(int i=0;i<4;i++) if(k[Key.F1+i].wasPressedThisFrame) Swap(i);
             }
             var input=motor.ReadMovement();
-            Vector3 dir=Quaternion.Euler(0,-Map.azimuthDeg,0)*new Vector3(input.x,0,input.y);
+            Vector3 dir=Quaternion.Euler(0,Lens.transform.eulerAngles.y,0)*new Vector3(input.x,0,input.y);
             bool attack=motor.AttackPressed || mouse?.leftButton.wasPressedThisFrame==true;
             var d=enemy?Hero.position-enemy.transform.position:Vector3.zero; d.y=0;
-            if((attack || mouse?.rightButton.isPressed==true) && d.magnitude<3 && d.magnitude>.01f && player.Free)
+            if((attack || k?.fKey.isPressed==true) && d.magnitude<3 && d.magnitude>.01f && player.Free)
             {
                 Hero.rotation=Quaternion.LookRotation(-d);
                 dir=Vector3.zero;
             }
-            player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,mouse?.rightButton.isPressed==true);
+            player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,k?.fKey.isPressed==true);
             // 离线陪练：离开警戒圈返回广场巡逻，接近后留出观察和反击时间。
             if(!enemy) return;
             decision-=Time.deltaTime;
@@ -226,6 +237,8 @@ namespace WuxiaGame.City
             if(!ready) return;
             if(!Climate.Board && !probe) Duel();
             Hud.Present("临川  ·  "+Map.Nearest(Hero.position),player.body.Loading?"换装中":player.body.Failed?"加载失败 请重试":Labels[(int)player.State],player.Phase);
+            view.airborne=player.State is CombatMotion.Jump or CombatMotion.Air;
+            if(!Climate.Board && view.enabled) Cut.bypass=!view.Classic;
             Lights=Map.Illuminate(Hero.position,Climate.LampScale);
         }
     }

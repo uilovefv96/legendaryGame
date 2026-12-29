@@ -34,6 +34,8 @@ namespace EngineCore.World
             mirror.transform.SetPositionAndRotation(p,Quaternion.LookRotation(Vector3.Reflect(t.forward,Vector3.up),
                 -Vector3.Reflect(t.up,Vector3.up)));
             mirror.aspect=source.aspect;
+            mirror.orthographic=source.orthographic;
+            mirror.fieldOfView=source.fieldOfView;
             mirror.orthographicSize=source.orthographicSize;
             var normal=mirror.worldToCameraMatrix.MultiplyVector(Vector3.up);
             var point=mirror.worldToCameraMatrix.MultiplyPoint(Vector3.up*(height+.02f));

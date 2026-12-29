@@ -18,7 +18,7 @@ $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 
 同步脚本依据 [世界契约](../tools/map-pipeline/world-contract.json) 和 [A03 元数据](../game-web-client/visual-a01/regions/city-a03/region.meta.json) 校验雪景切片。贴图来自资产根下 `work/tiandao-original-v1/converted/hero_tiandao_{male,female}_{0,1,2}.png`，带骨 `male.fbx`、`female.fbx` 优先取同级 `rigged/`，缺失时取 `-RigRoot`（默认 `D:\develop\experiments\three-way-tiandao-compare`）。双侠为本地预览候选，使用命名骨骼演武；正式换装、重定向和发布许可另验。副本及派生材质仅留在忽略的 `Assets/WuxiaGame/Art/Local/`，不提交母版；入库运行资产单件 ≤ 1.8 MB。
 
-用 Unity 打开本目录，执行 `Legendary → Prepare Local Art`，打开场景后 Play。WASD 移动，空格或左键连续出招（起云 → 流风 → 归雪），Shift 闪避，J 轻功，按住右键格挡；F1/F2/F3/F4 依次换月白男侠、月白女侠、红黑男侠、青墨女侠；1/2/3 切风格，R/T/Y 切晴、雨、雪，N 切昼夜。批处理会自动同步并准备材质：
+用 Unity 打开本目录，执行 `Legendary → Prepare Local Art`，打开场景后 Play。临川默认自由第三人称，按住右键拖动转镜、滚轮缩放、V 切换经典俯视；WASD 按镜头朝向移动，空格或左键连续出招（起云 → 流风 → 归雪），Shift 闪避，J 轻功，按住 F 格挡；F1/F2/F3/F4 依次换月白男侠、月白女侠、红黑男侠、青墨女侠；1/2/3 切风格，R/T/Y 切晴、雨、雪，N 切昼夜。批处理会自动同步并准备材质：
 
 ```powershell
 ./build.ps1 Win64

@@ -20,6 +20,7 @@ Shader "Linchuan/Silk"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _FORWARD_PLUS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -46,6 +47,8 @@ Shader "Linchuan/Silk"
             }
             half4 Frag(Pixel i):SV_Target
             {
+                float proximity = smoothstep(.32,.85,distance(_WorldSpaceCameraPos,i.world));
+                clip(proximity - frac(dot(floor(i.clip.xy),float2(.75488,.56984))) - .00001);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
                 half3 n = normalize(i.normal);
                 half3 v = GetWorldSpaceNormalizeViewDir(i.world);
@@ -87,6 +90,12 @@ Shader "Linchuan/Silk"
                 {
                     col = base*(half3(.38,.55,.63)+key.color*d*.36+skin*half3(.28,.12,.08));
                     col += half3(.23,.57,.72)*pow(edge,3)*(.35+d);
+                }
+                // 让丝绸自行合成屏幕空间遮蔽，避免衣褶被全屏后乘压成黑斑。
+                if (_InkStyle < .5 || _InkStyle > 1.5)
+                {
+                    half ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
+                    col *= max(.65h,ao);
                 }
                 return half4(col,1);
             }

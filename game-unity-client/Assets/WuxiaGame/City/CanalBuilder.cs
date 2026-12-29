@@ -38,6 +38,14 @@ namespace WuxiaGame.City
             // 每段沿 X 从西到东，两条岸线与禁行边界由同一函数给出。
             float X(float t)=>Mathf.Lerp(map.left,map.right,t);
             float Edge(int i,float t,bool top)=>map.waterways[i].Banks(X(t))[top?1:0];
+            // 远岸铺到山脚，低视角和腾空时都看不到地表截断面。
+            kit.Strip(root,"Far bank",6,1,(t,k)=>new Vector3((t-.5f)*560,map.bedZM-.1f,(k-.5f)*560),"78958A");
+            District.Barrier(root,Vector3.down*.51f,new Vector3(400,1,400));
+            foreach(var block in map.blocks)
+            {
+                var center=new Vector3((block.left+block.right)/2,1.75f,(block.north+block.south)/2);
+                District.Barrier(root,center,new Vector3(block.right-block.left,3.5f,block.north-block.south));
+            }
             int n=map.waterways.Length;
             for (int r=0;r<=n;r++)
             {
@@ -63,6 +71,13 @@ namespace WuxiaGame.City
             foreach (var b in map.bridges)
             {
                 float Z(float t)=>b.z+b.length*(t-.5f);
+                for(int i=0;i<12;i++)
+                {
+                    float z=Z((i+.5f)/12),y=b.Height(z);
+                    District.Barrier(root,new Vector3(b.x,y-.25f,z),new Vector3(b.width,.5f,b.length/12));
+                    foreach(int side in new[]{-1,1})
+                        District.Barrier(root,new Vector3(b.x+side*b.width*.5f,y+.42f,z),new Vector3(.2f,.85f,b.length/12));
+                }
                 bool timber=b.baseHeight>0;
                 kit.Strip(root,"Walkable arch",timber?2:0,96,(t,k)=>new Vector3(b.x+(.5f-k)*b.width,b.Height(Z(t)),Z(t)),timber?"A3653C":"BEC6CA");
                 if (!timber) continue;
