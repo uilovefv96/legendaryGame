@@ -7,6 +7,7 @@ namespace EngineCore
     {
         Transform[] chain;
         Quaternion[] rest;
+        float[] weights;
         SkinnedMeshRenderer face;
         int left,right,brow;
         Vector3 previous,velocity;
@@ -17,6 +18,7 @@ namespace EngineCore
         {
             chain=bones.Where(t=>t.name.StartsWith("Hair_Back_")||t.name.StartsWith("Cloth_")).ToArray();
             rest=chain.Select(t=>t.localRotation).ToArray();
+            weights=chain.Select(t=>t.name.StartsWith("Hair")?1f:.55f).ToArray();
             face=skin;
             left=skin.sharedMesh.GetBlendShapeIndex("Blink_L");
             right=skin.sharedMesh.GetBlendShapeIndex("Blink_R");
@@ -40,7 +42,7 @@ namespace EngineCore
             for(int i=0;i<chain.Length;i++)
             {
                 var bone=chain[i];
-                float scale=bone.name.StartsWith("Hair")?1:.55f;
+                float scale=weights[i];
                 bone.localRotation=rest[i]*Quaternion.Euler(angle.x*scale,0,angle.y*scale);
             }
             float blink=100*Mathf.Clamp01(1-Mathf.Abs(Time.time%3.73f-2.7f)*13);

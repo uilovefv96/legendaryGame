@@ -2,6 +2,7 @@ Shader "Linchuan/Silk"
 {
     Properties
     {
+        _HitFlash("受击",Float)=0
         _Robe("主袍",Color)=(1,1,1,0)
         _Edge("滚边",Color)=(1,1,1,0)
         _Motif("暗纹",Color)=(1,1,1,0)
@@ -29,7 +30,10 @@ Shader "Linchuan/Silk"
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);
             float _InkStyle;
+            CBUFFER_START(UnityPerMaterial)
             half4 _Robe,_Edge,_Motif;
+            float _HitFlash;
+            CBUFFER_END
             struct Input { float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; };
             struct Pixel
             {
@@ -112,7 +116,7 @@ Shader "Linchuan/Silk"
                     half ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.clip)).indirectAmbientOcclusion;
                     col *= max(.65h,ao);
                 }
-                return half4(col,1);
+                return half4(col+_HitFlash*(.12+edge*edge*2),1);
             }
             ENDHLSL
         }

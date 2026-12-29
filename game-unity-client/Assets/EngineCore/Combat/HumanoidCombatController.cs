@@ -43,6 +43,7 @@ namespace EngineCore
         public void Play(CombatMotion next)
         {
             if(!Paused) body.Rig.speed=1;
+            Special=false;
             State=next;
             if(next==CombatMotion.Jump) { Steps++; vertical=14; }
             if(next==CombatMotion.Land) { Steps=0; vertical=0; }
@@ -74,7 +75,21 @@ namespace EngineCore
             wrist.rotation=Quaternion.Slerp(Quaternion.identity,correction,ready)*wrist.rotation;
         }
 
-        void StopFor(float seconds)
+        public bool Special {get;private set;}
+        public event Action<int> Slash;
+        public void Cast(CombatMotion pose)
+        {
+            Play(pose);
+            Special=connected=true;
+        }
+        public void Recoil(Vector3 displacement,float duration)
+        {
+            Play(CombatMotion.Hit);
+            push=displacement;
+            body.Rig.Update(.065f);
+            StopFor(duration);
+        }
+        public void StopFor(float seconds)
         {
             freeze=seconds;
             body.Rig.speed=0;
@@ -102,12 +117,12 @@ namespace EngineCore
             StopFor(duration);
             opponent.StopFor(duration);
             if(view) view.Shake(guard?Track.shake*.5f:Track.shake);
-            Debug.Log($"CONTACT {State} frame={Frame:F1} guard={guard} stop={duration*1000:F0}ms");
+            if(Slash==null) Debug.Log($"CONTACT {State} frame={Frame:F1} guard={guard} stop={duration*1000:F0}ms");
         }
 
         public void Tick(Vector3 dir,bool attack=false,bool dodge=false,bool jump=false,bool block=false)
         {
-            if(attack && Striking && Frame<=Track.limit && Track.limit>0) queued=true;
+            if(!Special && attack && Striking && Frame<=Track.limit && Track.limit>0) queued=true;
             if(freeze>0)
             {
                 freeze-=Time.unscaledDeltaTime;
@@ -170,7 +185,8 @@ namespace EngineCore
             else p=map.Move(p,delta);
             transform.position=p;
             springs.effort=Mathf.MoveTowards(springs.effort,Striking||State==CombatMotion.Hit?1:0,dt*7);
-            trail.emitting=trim.emitting=Striking && Frame>=Track.emit && Frame<=Track.finish;
+            if(Striking && !Special && prev<Track.emit && Frame>=Track.emit) Slash?.Invoke((int)State-(int)CombatMotion.First);
+            trail.emitting=trim.emitting=Slash==null && Striking && Frame>=Track.emit && Frame<=Track.finish;
             if(Striking && !connected && prev<=Track.end && Frame>=Mathf.Lerp(Track.start,Track.end,.46f)) Contact();
             if(Paused) return;
             if(queued && Frame>=Track.chain) Play(State+1);

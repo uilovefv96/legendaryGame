@@ -86,7 +86,13 @@ namespace WuxiaGame.City
     {
         public District[] areas;
         public float elevationDeg,azimuthDeg,aim;
-        readonly List<Fixture> visible=new();
+        readonly List<Fixture> visible=new(104);
+        sealed class ByDistance : IComparer<Fixture>
+        {
+            public Vector3 origin;
+            public int Compare(Fixture a,Fixture b)=>(a.light.transform.position-origin).sqrMagnitude.CompareTo((b.light.transform.position-origin).sqrMagnitude);
+        }
+        readonly ByDistance distance=new();
         public string Nearest(Vector3 p)
         {
             float best=float.MaxValue;
@@ -105,7 +111,8 @@ namespace WuxiaGame.City
                 if(l.light && l.light.gameObject.activeInHierarchy) visible.Add(l);
             bool web=Application.platform==RuntimePlatform.WebGLPlayer;
             int shadows=0;
-            visible.Sort((a,b)=>(a.light.transform.position-p).sqrMagnitude.CompareTo((b.light.transform.position-p).sqrMagnitude));
+            distance.origin=p;
+            visible.Sort(distance);
             for(int i=0;i<visible.Count;i++)
             {
                 var l=visible[i];

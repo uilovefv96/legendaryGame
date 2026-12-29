@@ -7,7 +7,7 @@ namespace WuxiaGame.City
 {
     public sealed class CitySound : MonoBehaviour
     {
-        enum Cue { First,Second,Third,Hit,Guard,Dodge,Jump,Stone,Snow,Breeze,Rain,Gust }
+        enum Cue { First,Second,Third,Hit,Guard,Dodge,Jump,Stone,Snow,Thunder,Breeze,Rain,Gust }
         CoreCity city;
         WuxiaAudioController pool;
         float stride;
@@ -22,7 +22,7 @@ namespace WuxiaGame.City
         {
             bool loop=cue>=Cue.Breeze,metal=cue is Cue.Hit or Cue.Guard;
             int rate=12000;
-            int count=loop?20400:cue>=Cue.Stone?1800:metal?6000:4320;
+            int count=cue==Cue.Thunder?16000:loop?20400:cue>=Cue.Stone?1800:metal?6000:4320;
             var data=new float[count];
             var rng=new System.Random(471+(int)cue);
             float low=0,mid=0;
@@ -37,6 +37,7 @@ namespace WuxiaGame.City
                 float air=Sin(PI*u)*(.65f*mid+low);
                 float sample=cue switch
                 {
+                    Cue.Thunder => (low*2.8f+.39f*Sin(w*(82-33*t)))*Exp(-3*t)+.33f*steel*Exp(-6*t)+noise*.6f*Exp(-45*t),
                     Cue.Breeze => low*(.5f+.2f*Sin(2*PI*u)),
                     Cue.Gust => (low*1.3f+mid*.13f)*(.65f+.29f*Sin(2*PI*u)),
                     Cue.Rain => .19f*noise+.13f*mid+(noise>.97f?.26f:0),
@@ -58,7 +59,7 @@ namespace WuxiaGame.City
             city=owner;
             if(!city.Lens.GetComponent<AudioListener>()) city.Lens.gameObject.AddComponent<AudioListener>();
             pool=gameObject.AddComponent<WuxiaAudioController>();
-            var clips=new AudioClip[12];
+            var clips=new AudioClip[13];
             int bytes=0;
             for(int i=0;i<clips.Length;i++)
             {
@@ -71,6 +72,7 @@ namespace WuxiaGame.City
             Bind(city.enemy);
             previous=city.Hero.position;
         }
+        public void Thunder(Vector3 point)=>pool.Play((int)Cue.Thunder,point);
         void Bind(HumanoidCombatController actor)
         {
             actor.Started+=move=>{
