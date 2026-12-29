@@ -2,11 +2,13 @@
   "dependencies": {
     "com.unity.addressables": "2.3.16",
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.4.0",
+    "com.soupday.cc3_unity_tools": "https://github.com/soupday/CCiC-Unity-Tools.git#2.2.7",
     "com.unity.render-pipelines.universal": "17.0.3",
     "com.unity.inputsystem": "1.11.2",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.cloth": "1.0.0",
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
