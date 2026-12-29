@@ -28,6 +28,27 @@ namespace WuxiaGame.Editor
         static T Load<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(path)
             ?? throw new FileNotFoundException("资源缺失，请同步资产：" + path);
 
+        // Silk 只采样金属度 R 和光滑度 A。桌面无损打包成两个 8 位通道，保留全部 mip。
+        static void PackMetallic(Material mat)
+        {
+            const string map="_MetallicGlossMap";
+            string path=AssetDatabase.GetAssetPath(mat.GetTexture(map));
+            bool packed=EditorUserBuildSettings.activeBuildTarget==BuildTarget.StandaloneWindows64;
+            var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+            importer.swizzleG=packed?TextureImporterSwizzle.A:TextureImporterSwizzle.G;
+            if(packed)
+            {
+                var pc=importer.GetPlatformTextureSettings("Standalone");
+                pc.overridden=true;
+                pc.format=TextureImporterFormat.RG16;
+                importer.SetPlatformTextureSettings(pc);
+            }
+            if(AssetDatabase.WriteImportSettingsIfDirty(path)) AssetDatabase.ImportAsset(path);
+            var texture=Load<Texture2D>(path);
+            if(packed && texture.format!=TextureFormat.RG16) throw new InvalidDataException("双通道导入失败："+path);
+            mat.SetFloat("_SmoothnessInGreen",packed?1:0);
+        }
+
         static void PrepareCombat()
         {
             const string dir=Local+"Combat/";
@@ -50,6 +71,7 @@ namespace WuxiaGame.Editor
                 // 在打包前为每个母版绑定一次，避免运行时实例化角色材质。
                 var mat=Load<Material>(dir+id+".mat");
                 mat.shader=Load<Shader>("Assets/WuxiaGame/Resources/Silk.shader");
+                PackMetallic(mat);
                 var mask=Detail(dir+id+"_RegionMask.png",false);
                 // 由五套 v1 母版正面投射的虹膜中心（1024 像素，左上原点）。
                 var (eyes,l,r)=id switch {

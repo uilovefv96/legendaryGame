@@ -9,6 +9,7 @@ Shader "Linchuan/Silk"
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [Normal] _BumpMap("法线", 2D) = "bump" {}
         _MetallicGlossMap("Metallic", 2D) = "black" {}
+        [HideInInspector] _SmoothnessInGreen("双通道金属度贴图",Float)=0
         _RegionMask("皮肤 发 眼 锦缎",2D)="black" {}
         _HasRegionMask("启用分区",Float)=0
         [Normal] _WeaveDetailMap("织纹",2D)="bump" {}
@@ -42,6 +43,7 @@ Shader "Linchuan/Silk"
         float _EyeCatchlightIntensity,_EyeSkyReflect,_HairShift1,_HairShift2;
         float _HairExp1,_HairExp2,_HairJitter,_WeaveTiling;
         float _WeaveStrength,_SilkSheenStrength,_SilkCoatStrength;
+        float _SmoothnessInGreen;
         CBUFFER_END
         struct Input { float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; };
         ENDHLSL
@@ -138,7 +140,7 @@ Shader "Linchuan/Silk"
                 SurfaceData s=(SurfaceData)0;
                 s.albedo=base*lerp(.78,.68,skin);
                 s.metallic=mask.r;
-                s.smoothness=lerp(.72*mask.a,.38,skin);
+                s.smoothness=lerp(.72*(_SmoothnessInGreen>0?mask.g:mask.a),.38,skin);
                 s.occlusion=s.alpha=1;
                 #ifdef SILK_FLAGSHIP
                     s.clearCoatMask=_SilkCoatStrength*saturate(silk+mask.r);

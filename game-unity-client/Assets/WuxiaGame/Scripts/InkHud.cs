@@ -146,9 +146,16 @@ namespace WuxiaGame
                 Fill(new Rect(x-20,y-43,40,19),Ink);
                 Text(x,y-34,Keys[i],14,Gold);
                 Fill(new Rect(x-37,y+29,74,23),Ink);
-                Text(x,y+40,Names[i],15,low?Gold:Moon);
             }
+            // 遮罩与真气状态只影响图标。按实际像素绘制末层文字，避免分数缩放模糊笔画。
             GUI.matrix=matrix;
+            int fontSize=Mathf.RoundToInt(17*scale);
+            float nameY=Screen.height-Mathf.Round(28*scale);
+            for(int i=0;i<Names.Length;i++)
+            {
+                float nameX=Mathf.Round(Screen.width*.5f+(i-2.5f)*80*scale);
+                Text(nameX,nameY,Names[i],fontSize,Color.white);
+            }
         }
 
         void OnGUI()

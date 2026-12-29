@@ -26,6 +26,7 @@ namespace EngineCore
         struct Spark { public Transform node; public Vector3 velocity; public float life,floor; }
         readonly SpriteFx[] pool=new SpriteFx[32];
         readonly Bolt[] bolts=new Bolt[8];
+        readonly Vector3[] boltPoints=new Vector3[15];
         readonly Spark[] sparks=new Spark[144];
         Material sparkMat,halo,core;
         Mesh arc,quad;
@@ -65,7 +66,7 @@ namespace EngineCore
             var line=Node("雷").gameObject.AddComponent<LineRenderer>();
             line.sharedMaterial=material;
             line.widthMultiplier=width;
-            line.positionCount=15;
+            line.positionCount=boltPoints.Length;
             line.numCornerVertices=2;
             line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             return line;
@@ -126,15 +127,19 @@ namespace EngineCore
             Jitter(b);
             Emit(4,to,Quaternion.identity,new Color(3,7,12),.82f,.72f);
         }
-        static void Jitter(Bolt b)
+        void Jitter(Bolt b)
         {
             b.next=.04f;
-            for(int j=0;j<15;j++)
+            int last=boltPoints.Length-1;
+            for(int j=0;j<=last;j++)
             {
-                var p=Vector3.Lerp(b.from,b.to,j/14f);
-                if(j>0 && j<14) p+=Random.insideUnitSphere*.23f;
-                b.halo.SetPosition(j,p); b.core.SetPosition(j,p);
+                var p=Vector3.Lerp(b.from,b.to,(float)j/last);
+                if(j>0 && j<last) p+=Random.insideUnitSphere*.23f;
+                boltPoints[j]=p;
             }
+            // 光晕和亮芯共用同一条折线，每层一次提交全部顶点。
+            b.halo.SetPositions(boltPoints);
+            b.core.SetPositions(boltPoints);
         }
         public void Impact(Vector3 foot)
         {
