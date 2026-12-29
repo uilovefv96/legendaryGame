@@ -3,7 +3,9 @@ name: map-region-pipeline
 description: Legendary Online 地图与模块化建筑工业化生产流程。凡是新增或修改地图区域配方、模块化建筑部件、大主城切片烘图、受控 ComfyUI 精绘或地图编辑器双端导出时必须使用本 Skill，确保严格对齐 world-contract.json 硬契约与零手抄坐标导流。
 ---
 
-# map-region-pipeline：地图与模块化建筑生产流程
+# map-region-pipeline：地图与模块化建筑生产流程（历史 2.5D 原型限定）
+
+> **[历史归档作用域 — 新 Unity 6 3D 任务禁止使用]** 本 Skill 仅适用于维护已封存的 `game-web-client/`（2.5D 锁视角切片原型）。当前 Unity 6 自由 3D 立体大世界与场景生产请改用 **[wuxia-3d-world-pipeline](../wuxia-3d-world-pipeline/SKILL.md)**。
 
 `tools/map-pipeline/world-contract.json` 是全大世界空间、相机、高度、切块与管线纪律的唯一机读事实源。所有地图与建筑任务必须按以下 6 步推进。
 

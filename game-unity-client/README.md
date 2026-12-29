@@ -1,6 +1,8 @@
-# Legendary Online · Unity 主力客户端
+# Legendary Online · Unity 6 主力客户端
 
-使用 Unity **6000.0.30f1 LTS** + URP 17。Windows 与 WebGL 默认进入 [LinchuanCore4Chunk](Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity)，Windows 加 `-studio` 可回到 [LinchuanA03](Assets/WuxiaGame/Scenes/LinchuanA03.unity) 双侠演武棚。两者均为离线样板，尚未接入服务端。旧 Unity 2D TCP 壳仅在 Git 历史中保留，不运行旧版协议生成脚本。
+> **唯一主力客户端（[ADR-011](../docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md)）**：面向长期迭代的**中大型 3D 自由视角高武时代武侠游戏**。系统架构蓝图见 [3D自由高武客户端总体技术方案](../docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md)，新老边界与技术债见 [新老兼容边界与技术债台账](../docs/02-技术架构与协议/新老兼容边界与技术债台账.md)，4 大配套 Skills：[unity6-urp-wuxia](../.agents/skills/unity6-urp-wuxia/SKILL.md) · [wuxia-3d-world-pipeline](../.agents/skills/wuxia-3d-world-pipeline/SKILL.md) · [wuxia-character-and-combat](../.agents/skills/wuxia-character-and-combat/SKILL.md) · [dual-machine-unity-ops](../.agents/skills/dual-machine-unity-ops/SKILL.md)。
+
+使用 Unity **6000.0.30f1 LTS** + URP 17（4060 与 6800 双机均已同版安装并激活 Personal 许可）。Windows 与 WebGL 默认进入 [LinchuanCore4Chunk](Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity)，Windows 加 `-studio` 可回到 [LinchuanA03](Assets/WuxiaGame/Scenes/LinchuanA03.unity) 双侠演武棚。两者均为离线样板，尚未接入服务端。旧 Unity 2D TCP 壳仅在 Git 历史中保留，不运行旧版协议生成脚本。
 
 - `Assets/EngineCore`：通用相机、分块与高度采样、移动和 Humanoid 挂点、动作时钟、特效、HUD 接口。禁止引用业务程序集。
 - `Assets/WuxiaGame`：场景、世界和双侠配方、青锋三式、演武与 HUD。业务运行程序集引用 `EngineCore`、Addressables 和输入系统；`Editor` 单独编译，负责 URP 资源和构建。

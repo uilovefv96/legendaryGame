@@ -1,83 +1,90 @@
-# Legendary Online 协作规则
+# Legendary Online 协作规则（唯一 AI 工程真源）
 
-双机多 Agent 协作统一遵循 [ADR-010（双机协作收口与资产同步决策规范）](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md)：**4060（`skyler` · 传奇大管家）** 负责总调度、架构与方案评审、最终集成合入、Markdown 决策索引单点维护与母版默认唯一写权；**6800（`DESKTOP-O8Q897J` · 传奇管家）** 承担独立分支/worktree 开发、测试与验收构建、RX 6800 跨显卡视觉与性能回归、按单 Blender 烘焙与算力备援（正式废止按目录固定机器独占写）。`origin/main` 是集成基线，开工、切机、改共享文件和推送前须按[双机同步](docs/04-运行与交接手册/开发工具与会话交接.md#双机同步)与防撞车五条铁律核对远端、决策 ID 与基线 SHA；无法核验远端时标「旧快照」并暂停冲突写入。工具状态以当前机器实测为准。
+> **里程碑锁定（2026-12-29 · [ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md)）**：本文件是全仓库**唯一权威 AI 工程协作真源**。项目已正式切换并锁定为**「中大型 3D 自由视角高武时代武侠游戏（长期迭代、持续发展）」**，唯一主力客户端为 **`game-unity-client/`（Unity 6000.0.30f1 LTS + URP 17）**。
+>
+> **历史归档隔离红线**：[docs/05-历史归档/](docs/05-历史归档/README.md)、封存的 [game-web-client/](game-web-client/README.md)（旧 Three.js 2.5D 原型）、[ADR-008](docs/02-技术架构与协议/adr/ADR-008-客户端主线切换为Web.md)、[ADR-009](docs/02-技术架构与协议/adr/ADR-009-Web客户端收口为纯Three.js单引擎2.5D.md) 与旧 2D/PixiJS 方案**仅供历史回溯，严禁作为当前任何新开发、架构设计或美术验收的依据**。
+
+---
 
 ## 0. 文档权威层级与开工 3 问（防跑偏红线）
 
-- **唯一权威层级（下级不得覆盖上级排期或参数）**：
-  - **L0 目标与唯一当前主线**：[项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) + [产品设计](docs/01-产品与设计/产品设计.md)（做什么）+ [实施计划](plan/实施计划.md)顶部业务主线与 P0～P5 看板（当前只做什么）。临时演示/录像切片不得反向篡改 L0 排期。
-  - **L1 三大机读硬契约**：[world-contract.json](tools/map-pipeline/world-contract.json)（地图）、[character-contract.json](tools/asset-pipeline/character-contract.json)（角色与换装）、[motion-contract.json](tools/motion-pipeline/motion-contract.json)（动作与商用许可）是唯一数值事实源；配套文字见[地图生产规范](docs/03-工业化生产管线/地图资产生产规范.md)与[模块化生产方案](docs/03-工业化生产管线/模块化美术资产生产方案.md)。
-  - **L2 分层领域文档与归档**：统一按五层目录收口于[文档总索引](docs/README.md)（`01-产品与设计 / 02-技术架构与协议 / 03-工业化生产管线 / 04-运行与交接手册 / 05-历史归档`），严禁在 `docs/` 根目录继续平铺新文档。项目决策记录复用既有四份权威入口（`游戏系统设计决策清单.md`、`docs/02-技术架构与协议/adr/`、`plan/实施计划.md`、三大契约），不造重复台账，由 4060 单点维护索引。
-- **跨会话开工 3 问**（新建地图、架构或跨模块改动动工前，先简短核对以下三项）：
-  1. **阶段核对**：本次任务是否落在[实施计划](plan/实施计划.md)顶部「当前唯一主线聚焦」内？（跨阶段抢跑必须先获确认）
-  2. **工业化核对**：是否复用模块化部件与配方管线，而非新建一次性数百/上千行的单图硬编码脚本？
-  3. **契约核对**：相机、尺度、高度、切片与导出元数据是否直接对齐 [world-contract.json](tools/map-pipeline/world-contract.json)？
+- **唯一权威层级（下级不得覆盖上级排期或决策）**：
+  - **L0 长期目标与当前主线**：[ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) + [项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) + [产品设计](docs/01-产品与设计/产品设计.md) + [实施计划](plan/实施计划.md)顶部 M0～M5 里程碑主线。
+  - **L1 核心技术蓝图与红线**：[3D自由高武客户端总体技术方案](docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md) + [新老兼容边界与技术债台账](docs/02-技术架构与协议/新老兼容边界与技术债台账.md) + [Unity 6 URP 武侠视觉圣经](docs/art-review/unity6-urp-wuxia-style-bible.md) + [技术架构](docs/02-技术架构与协议/技术架构.md) + [协议规划](docs/02-技术架构与协议/协议规划.md)。
+  - **L2 分层领域文档与归档**：统一收口于 [文档总索引](docs/README.md)（`01-产品与设计 / 02-技术架构与协议 / 03-工业化生产管线 / 04-运行与交接手册 / art-review / 05-历史归档`），**严禁在 `docs/` 根目录平铺新文件**。
+- **跨会话开工 3 问（动工前先核对）**：
+  1. **阶段核对**：任务是否落在 [实施计划](plan/实施计划.md)顶部 M0～M5 当前阶段主线内？
+  2. **边界核对**：是否严守 `EngineCore` → `WuxiaGame` 单向依赖、开放资产防锁死与 [新老兼容边界](docs/02-技术架构与协议/新老兼容边界与技术债台账.md)？
+  3. **基线核对**：是否已查 `git status -sb` 与 `origin/main` 基线 SHA，确认在独立 worktree 分支推进且不与另一台机器并行写同一 `.unity`/`.asset`？
 
-## 1. 产品定位
+---
 
-- **Legendary Online** 是一款面向市场的**多人联机武侠 2.5D 斜视角 ARPG**（安全城镇与郊外探索 + 野外刷怪/BOSS + 装备成长 + 模块化换装与多人同屏社交，浏览器即开即玩）。
-- 所有架构设计、代码实现、协议演进、测试与文档均以**真实可玩、可维护、可扩展、可上线运营的成熟产品标准**为准，不采用玩具式、一次性或无法演进的临时实现。
-- A01、B01 v1 为视觉基准，禁止将带人物的评审图直接打包成地图。源资产与代码分离，免费优先，采购需单独确认。
-- 不提前声明尚未实现、尚未测试或尚未压测的数据和功能。
+## 1. 产品定位、画质与视角铁律
 
-## 2. 语言与文档规范
+- **长期定位**：中大型 3D 自由视角高武时代武侠游戏（无缝大主城与连续城郊探索 + 高武轻功动作战斗 + 高颜值原创角色与模块化时装 + 多人联机社交与经济）。
+- **唯一主力客户端（`game-unity-client/`）**：`Unity 6000.0.30f1 LTS` + `URP 17.0.3` + `Addressables 2.3.16` + `InputSystem 1.11.2`。4060 与 6800 双机均已同版安装并激活 Personal 许可。
+- **两层单向程序集红线**：
+  - `Assets/EngineCore/`（`EngineCore.asmdef`）：通用相机、分块流送、地形高度、Humanoid 运动/换装/弹簧骨、动作时钟、气候与 HUD 接口；**绝不反向引用 `WuxiaGame`、`Unity.Addressables` 或任何 Editor/MCP 程序集**；
+  - `Assets/WuxiaGame/`（`WuxiaGame.asmdef`）：武侠业务、临川世界、招式配方、UI 与着色器，单向引用 `EngineCore`；
+  - `Assets/WuxiaGame/Editor/`（`WuxiaGame.Editor.asmdef`，`Editor` 专属）：资产准备、Addressables 打包与 `ClientBuild.CheckPlayerIsolation()` 隔离门禁；`CoplayDev/unity-mcp#v10.4.0` 仅限 Editor，严禁污染 Player 产物。
+- **画质与多端铁律**：
+  - **PC 桌面旗舰档（`URP_PC_Ultra` / `PCFlagship.asset`）为唯一画质标杆**：保留 Forward+、4096 阴影、重点灯软阴影、平面水反射、SSAO、HDR 4× MSAA 与 ACES Bloom；**绝不为迁就 WebGL 或移动端降配 PC**；
+  - **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`）**独立降配与远程分包，`Bootstrap` 首包门禁 **`≤ 20 MB`**（12 块临川已实测 **18.323 MB**）；未来移动端（iOS/Android）按 `URP_Mobile_High` 独立分级扩展。
+- **美术风格与视角基准**：
+  - 正式锁定 **方案 A「清雅水墨天刀」（`TiandaoInk`）**（冷雅青灰、暖金晨雾、柔和肤色边缘光），B/C 仅作对照；
+  - 正式锁定 **默认自由 3D 第三人称**（右键 360° 环绕 + 滚轮拉近看脸/时装 + 球形防穿墙弹簧臂 + 水墨天空盒与远山云海 + 轻功腾空视野）**+ 一键切换 2.5D 兼容视角**。
+- **开放资产防锁死底线**：全部高价值资产母版永存开放通用格式（Codex 云端 `imagegen` 纯灰对称 A-Pose → 6800 混元 V3.6 图生 3D → 6800 Blender HIP 33.8k 面保颜瘦身 + 55 骨 Unity Humanoid FBX 含 6 Socket 与 11 弹簧骨、CC0/开源动捕、Poly Haven PBR、纯 JSON 招式与城建配方），存放在 `LEGENDARY_ASSETS_ROOT` 与云端 `us-assets:legendaryGame-assets`，经同步脚本进入被忽略的 `Assets/WuxiaGame/Art/Local/`；**严禁 `> 2 MB` 二进制资产直接进 Git**。
 
-- 沟通、文档与代码注释统一使用简体中文（引用第三方 API、协议字段或标准术语除外）。
-- `Java`、`Netty`、`Protocol Buffers`、`Maven`、`WebSocket`、`Three.js`、`React`、`TypeScript`、`Vite`、`Vitest`、`pnpm`、`MySQL`、`Redis`、`Kafka`、`Spring Boot` 等技术标识保留原文。
-- 类名、方法名、变量名、配置键、命令和路径保持原始技术写法。
-- 目录分工：
-  - `docs/00-项目全景与工具能力总览.md`：架构、全工具链、工作台、契约、Skill 与 `us-assets:` 资产摆放单一总览；
-  - `plan/实施计划.md`：唯一业务主线、P0～P5 任务拆解与 S0～S7 交付台账；
-  - `docs/01-产品与设计/`：[产品设计](docs/01-产品与设计/产品设计.md)、[游戏系统设计决策清单](docs/01-产品与设计/游戏系统设计决策清单.md)、[城镇与郊外美术协作指南](docs/01-产品与设计/城镇与郊外美术协作指南.md)；
-  - `docs/02-技术架构与协议/`：[技术架构](docs/02-技术架构与协议/技术架构.md)、[协议规划](docs/02-技术架构与协议/协议规划.md)、[大世界区块规划与双机总分工](docs/02-技术架构与协议/大世界区块规划与双机总分工.md) 与 `adr/`（含 [ADR-010](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md)）；
-  - `docs/03-工业化生产管线/`：[地图生产](docs/03-工业化生产管线/地图资产生产规范.md)、[编辑器](docs/03-工业化生产管线/地图编辑器设计.md)、[模块化生产](docs/03-工业化生产管线/模块化美术资产生产方案.md)、[角色与动画管线](docs/03-工业化生产管线/3D角色资产与动画管线方案.md)、[共享动作与武学](docs/03-工业化生产管线/共享动作库与武学系统设计.md)、[资产管理与共享服同步](docs/03-工业化生产管线/美术资产管理规范.md)；
-  - `docs/04-运行与交接手册/`：[本地运行](docs/04-运行与交接手册/本地运行.md)、[开发工具与会话交接](docs/04-运行与交接手册/开发工具与会话交接.md)、[双机远程控制与 Orca 统一工作模式](docs/04-运行与交接手册/双机远程控制与Orca统一工作模式.md)、[性能与压测验收标准](docs/04-运行与交接手册/性能与压测验收标准.md)；
-  - `docs/05-历史归档/`：无损历史归档区（仅作追溯，不再指导当前主线）。
-- 修改架构、协议、配置表格式、运行方式或验收标准时，必须同步更新对应文档。
+---
 
-## 3. 技术栈基线
+## 2. 服务端权威、协议与模块边界
 
-- **服务端（`game-server`）**：`Java 21` + `Maven` 多模块单体；实时网络采用 `Netty 4.1` 双协议入口——原生 `TCP`（默认 `9000`，服务于 `game-bot` 与原生客户端）与 `WebSocket` 二进制帧网关（默认 `9001/ws`，服务于 Web 客户端），两条入口共用同一套 14 字节消息头、`Protocol Buffers` 编解码、Session 与 `20 Tick/s` 单线程场景分发链路。
-- **通信协议（`game-protocol`）**：`Protocol Buffers`（`.proto` 为跨端唯一事实源）+ 14 字节自定义消息头。
-- **轻量 Web 客户端（`game-web-client`）**：`Vite 6` + `React 19` + `TypeScript 5.8` + **`Three.js` 单引擎 2.5D（锁 45° 正交视角，统一承载地面、2.5D 混合遮挡、3D 角色与特效）** + `protobufjs` + `Vitest` + `pnpm`，重 UI 与高清铭牌由 `React 19 + HTML/CSS` 渲染。
-- **持久化与基础设施**：`MySQL`（角色与长期存档）、`Redis`（在线状态/缓存/排行）、`Prometheus + Grafana`（运行指标）；`Spring Boot` 管理端与 `Kafka` 事件流按产品里程碑后置接入，不阻塞核心玩法与实时主链路。
-- **[主力客户端（`game-unity-client`）](game-unity-client/README.md)**：Unity 6000.0.30f1 LTS + URP，Windows 与 WebGL 共源。`EngineCore` 禁止反向依赖 `WuxiaGame`。
-- 模块级细则分别见 [game-server/AGENTS.md](game-server/AGENTS.md) 与 [game-web-client/AGENTS.md](game-web-client/AGENTS.md)。
+- **Java 权威服务端（`game-server/`）**：`Java 21` + `Maven` 多模块单体 + `Netty 4.1`（TCP `9000` + WebSocket `9001/ws` 双入口）+ `20 Tick/s` 单线程场景队列 + `MySQL` / `Redis`。详细约束见 [game-server/AGENTS.md](game-server/AGENTS.md)。
+- **服务端权威红线**：客户端只上报操作意图（移动方向/目标、招式 ID、输入序号）；最终坐标、碰撞、冷却、命中、伤害、掉落、奖励由服务端裁决。`game-unity-client/` 当前离线演武的本地接触窗与顿帧属于表现层验证，不替代服务端裁决。
+- **跨端协议唯一事实源**：`game-protocol/src/main/proto/game_protocol.proto`（14 字节自定义消息头 + Protobuf），禁止复用已发布字段编号，删除字段必须 `reserved`，枚举保留 `*_UNSPECIFIED = 0`。协议变更必须执行 [proto-sync](.agents/skills/proto-sync/SKILL.md)。
+- **封存模块边界**：`game-web-client/` 为历史 Three.js 2.5D 原型，已封存只读（见 [game-web-client/README.md](game-web-client/README.md) 与 [game-web-client/AGENTS.md](game-web-client/AGENTS.md)），不安排新功能开发。
 
-## 4. 服务端权威与数据驱动红线
+---
 
-- **服务端权威**：客户端只发送操作意图（移动方向/目标、技能编号、输入序号等）；服务端裁决最终坐标、碰撞、技能冷却/范围/命中、伤害、怪物 AI、死亡、掉落与奖励。客户端不得提交最终坐标、伤害值、奖励或怪物死亡状态。
-- **线程边界**：Netty 网络线程不直接执行复杂游戏逻辑；进入场景状态变更的操作通过命令队列交由场景 Tick 单线程顺序处理，避免并发修改场景实体。
-- **数据驱动优先**：地图阻挡、遮挡地标、怪物属性、技能参数、装备与外观配置优先抽离为结构化 JSON 配置表，禁止在业务代码中持续堆叠魔法数字与硬编码分支。
+## 3. 新版 4060 + 6800 双机协作分工摘要
 
-## 5. 协议演进规则
+遵循 [ADR-010](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 防撞车五条铁律与 [ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) 同版 Unity 6 协同升级（完整细则见 [开发工具与会话交接](docs/04-运行与交接手册/开发工具与会话交接.md) 与 [dual-machine-unity-ops](.agents/skills/dual-machine-unity-ops/SKILL.md)）：
 
-- `game-protocol/src/main/proto/game_protocol.proto` 是跨端协议唯一事实源。
-- 已发布字段编号不得复用；删除字段使用 `reserved` 保留编号与名称；枚举保留 `*_UNSPECIFIED = 0`。
-- 破坏性协议变更必须升级协议版本并记录迁移说明。
-- 每次协议变更必须同步更新服务端、Web 客户端协议层、双端测试与 `docs/02-技术架构与协议/协议规划.md`（执行流程见 `.agents/skills/proto-sync/SKILL.md`）。
+- **4060（`skyler` · RTX 4060 8 GB · 计费 Wi-Fi 门槛 ≥ 500 MB 先汇报确认 · Antigravity/Gemini 主力）**：总控调度、`main` 集成与终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护权。
+- **6800（`DESKTOP-O8Q897J` · RX 6800 16 GB · 不计费宽带 · Codex 主力）**：混元 3D Studio V3.6 生产、Blender 4.5 RX 6800 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 真机实拍、`CoplayDev/unity-mcp` 实时联调、外网大资源下载。
+- **Unity 序列化防冲突硬规则**：两机**严禁**向同一分支并行修改同一 `.unity` 场景、`.prefab` 或 `.asset` 序列化文件；必须使用可读任务名独立 worktree 分支（`<模块>-<具体任务>`）并按职责切分交接，严禁 `git checkout -- .` 或强推共享分支。
 
-## 6. 实现、注释与测试验证
+---
 
-- 已明确的任务按范围连续推进。可复用的发现、已验证的修复、规范和交接资料及时写回项目，按独立成果小步提交、直接推送 `main`，无需逐次请示、强制 PR 或等其他工作线一起合入。若本次任务另有限制，以当次要求为准。
-- 新美术方向或大范围替换仍先给 1～2 个样例；认可样例与批准批量制作、发布分开记录。采购、不可逆操作另行确认。跨机与并行任务须按 [ADR-010](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 使用独立分支/worktree 与单写者边界，只提交自己负责的改动，保护既有未提交现场，严禁 `git checkout -- .` 或强推共享分支。
+## 4. 项目级 Skills 按需触发索引（`.agents/skills/`）
 
-- 保持改动范围清晰，不做无关重构；新增抽象必须服务于真实复杂度。
-- 关键网络、并发、协议、场景、战斗与渲染核心逻辑需补充清晰中文注释，说明设计目的、线程/权威边界与边界条件。
-- 修改后必须执行与改动范围匹配的聚焦验证：
+### 4.1 现行主力 Unity 6 3D 高武 Skills（4 个核心）
+
+| Skill | 路径 | 何时必须先读 |
+| --- | --- | --- |
+| **`unity6-urp-wuxia`** | [SKILL.md](.agents/skills/unity6-urp-wuxia/SKILL.md) | 修改 `game-unity-client` URP 双档、`EngineCore`/`WuxiaGame`、Addressables 首包（≤ 20 MB）、`unity-mcp v10.4.0` 隔离或执行 Win64/WebGL 构建与实机验收 |
+| **`wuxia-3d-world-pipeline`** | [SKILL.md](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) | 制作或修改 360° 自由 3D 地图、水墨天空盒与远山云海、四面建筑与 LOD0/1/2、桥梁/水系/碰撞、Addressables 分块流送与晴/雨/雪三天气 |
+| **`wuxia-character-and-combat`** | [SKILL.md](.agents/skills/wuxia-character-and-combat/SKILL.md) | 生产原创天刀角色（A-Pose → 混元 V3.6 → Blender 55 骨/6 Socket/11 弹簧骨/浅色下摆 AO 洁面）、捏脸/时装槽位或高武招式/轻功/顿帧/剑弧验收 |
+| **`dual-machine-unity-ops`** | [SKILL.md](.agents/skills/dual-machine-unity-ops/SKILL.md) | 跨 4060 + 6800 派单、worktree 命名与回收、Unity 场景防冲突、≥ 500 MB 流量审批、`LEGENDARY_ASSETS_ROOT` 同步与运行态 6 层验收 |
+
+### 4.2 全仓通用治理与协议 Skills
+
+| Skill | 路径 | 何时必须先读 |
+| --- | --- | --- |
+| **`repo-governance`** | [SKILL.md](.agents/skills/repo-governance/SKILL.md) | 新增/重构文档、归档历史资料、校验资产摆放与执行 `check-repo-hygiene.mjs` 0 断链体检 |
+| **`proto-sync`** | [SKILL.md](.agents/skills/proto-sync/SKILL.md) | 修改 `game_protocol.proto`、新增消息或调整跨端协议字段 |
+
+> **历史封存 Skills（仅限维护封存 `game-web-client/` 原型，新 Unity 6 任务禁止套用）**：`map-region-pipeline`、`character-asset-pipeline`、`motion-combat-bake`、`visual-qa-loop`（为兼容仓库卫生脚本暂保留原位并已贴历史提示条）。
+
+---
+
+## 5. 语言、代码质量、Git 与交付门禁
+
+- **语言规范**：沟通、文档、代码注释与 Git commit message 正文统一使用**简体中文**（可保留 Conventional Commits 前缀，如 `feat(unity-client): ...`、`docs(milestone): ...`；技术标识、类名、命令与路径保持原文）。
+- **先审后提交**：开发或文档任务完成且本地验证通过后，默认停在工作区**未提交状态**汇报改动摘要与验收结果，经明确授权后再按路径暂存提交；合并共享分支与推送远端按各自授权执行。
+- **体积与安全红线**：Git 单文件硬限 **`≤ 2 MB`**（仅历史白名单与既定 `.gitattributes` 原型视频除外，严禁新增超限二进制）；严禁提交 `.env.local`、`rclone.conf`、本机 MCP 配置、私钥或真实内网/公网凭据。
+- **聚焦验证门槛**：
+  - 文档 / 治理 / Skill 改动：根目录执行 `node scripts/check-repo-hygiene.mjs`（必须 **0 errors、0 断链**）与 `git diff --check`；
+  - Unity 6 客户端改动：在 `game-unity-client/` 执行对应 `./sync-assets.ps1`、`./build.ps1 Win64`（及涉 Web 时 `./build.ps1 WebGL`）、Player 隔离检查与对应实拍验收；
   - 服务端 / 协议 / Bot 改动：根目录执行 `mvn clean test`（或对应模块聚焦测试）；
-  - Web 客户端改动：`game-web-client` 目录执行 `pnpm typecheck`、`pnpm test`、`pnpm build`；
-  - 交付前执行 `git diff --check`。
-- 未实际执行的测试不得声称已通过；涉及真实联调、数据库或外部服务时明确区分已验证与未验证项。
-
-## 7. 项目级 Skills
-
-- 仅针对高频、多步骤、易漏项的固定工程流程沉淀项目级 Skill，存放于 `.agents/skills/`（Codex 与 Antigravity 共用此目录）：
-  - `repo-governance`（`.agents/skills/repo-governance/SKILL.md`）：仓库目录分层、四层资产与 `us-assets:` 同步边界及 `check-repo-hygiene.mjs` 0 断链体检流程；
-  - `proto-sync`（`.agents/skills/proto-sync/SKILL.md`）：跨端协议变更与同步校验流程；
-  - `map-region-pipeline`（`.agents/skills/map-region-pipeline/SKILL.md`）：地图契约校验、模块化建筑/区域配方批烘、受控精绘与地图编辑器双端导出流程；
-  - `character-asset-pipeline`（`.agents/skills/character-asset-pipeline/SKILL.md`）：3D 角色素体/头模/换装挂件建模、烘焙瘦身（512 WebP、≤ 1.8 MB）与空场景回导验真流程；
-  - `motion-combat-bake`（`.agents/skills/motion-combat-bake/SKILL.md`）：共享动作库迁移、武学招式离线烘焙、动捕许可门禁、`120 Hz` 回归与一招四对照验收流程；
-  - [unity6-urp-wuxia](.agents/skills/unity6-urp-wuxia/SKILL.md)：Unity 6 主力客户端开发、URP 双档、角色与构建验收。
-  - `visual-qa-loop`（`.agents/skills/visual-qa-loop/SKILL.md`）：1080p/1440p 实景视觉 QA、7 步证据返修环与 Three.js 性能剖析流程。
-- 子代理只在任务边界清晰、适合并行推进时使用，不作为默认流程。
+  - 未实际执行的构建、测试或实机验收严禁声称已通过。

@@ -3,9 +3,11 @@ name: motion-combat-bake
 description: Legendary Online 共享动作库、武学招式离线烘焙、视频动捕接入与战斗表现校验流程。凡是迁移外部动作包（GameShipKit/Quaternius）、编排原创武学招式（如流云三式）、修改 motionRuntime.ts 动作合同或接入剑光与打击反馈时必须使用本 Skill。
 ---
 
-# motion-combat-bake：共享动作库与武学烘焙验收流程
+# motion-combat-bake：共享动作库与武学烘焙验收流程（历史 Three.js 原型限定）
 
-本 Skill 对齐 `docs/03-工业化生产管线/共享动作库与武学系统设计.md`、`docs/03-工业化生产管线/武学动作生产与验收规范.md`、`tools/motion-pipeline/motion-contract.json` 与 `game-web-client/src/data/motionRuntime.ts`，并吸收 `MengTo/Skills`（`video-to-animations`、`character-rig`、`game-vfx`）与 `video2mocap` 的定量动作质检指标。
+> **[历史归档作用域 — 新 Unity 6 3D 任务禁止使用]** 本 Skill 仅适用于维护已封存的 `game-web-client/`（53 骨外置 JSON 动作原型）。当前 Unity 6 55 骨 `Shared.controller`、轻功与高武打击感验收请改用 **[wuxia-character-and-combat](../wuxia-character-and-combat/SKILL.md)**。
+
+本 Skill 对齐 `docs/05-历史归档/共享动作库与武学系统设计.md`、`docs/05-历史归档/武学动作生产与验收规范.md`、`tools/motion-pipeline/motion-contract.json` 与 `game-web-client/src/data/motionRuntime.ts`，并吸收 `MengTo/Skills`（`video-to-animations`、`character-rig`、`game-vfx`）与 `video2mocap` 的定量动作质检指标。
 
 ## 1. 权威边界与复用原则（红线）
 

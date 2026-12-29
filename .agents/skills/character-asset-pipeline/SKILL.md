@@ -3,9 +3,11 @@ name: character-asset-pipeline
 description: Legendary Online 3D 角色、头部、衣装与模块化挂件生产与质检流程。凡是制作或精修角色素体、独立头模、换装部件、武器/剑鞘挂件，或执行 tools/asset-pipeline 与 gltf-transform 减面瘦身发布时必须使用本 Skill。
 ---
 
-# character-asset-pipeline：3D 角色与模块化资产管线
+# character-asset-pipeline：3D 角色与模块化资产管线（历史 53 骨原型限定）
 
-本 Skill 对齐 `docs/03-工业化生产管线/3D角色资产与动画管线方案.md`、`docs/03-工业化生产管线/角色美术精修规范.md`、`docs/03-工业化生产管线/模块化美术资产生产方案.md`、`tools/asset-pipeline/character-contract.json` 及 `game-web-client/AGENTS.md`，并吸收 `MengTo/Skills`（`build-rigged-game-assets`）、`majidmanzarpour/blender-game-skills`（分阶段测量与空场景回导验真）与 `CloudAI-X/threejs-skills`（`three@0.188` + `@gltf-transform/cli@4.5.1`）的质检纪律。
+> **[历史归档作用域 — 新 Unity 6 3D 任务禁止使用]** 本 Skill 仅适用于维护已封存的 `game-web-client/`（MPFB2 53 骨 Three.js 原型）。当前 Unity 6 原创天刀角色（55 骨 Humanoid / 6 Socket / 11 弹簧骨 / 浅色下摆 AO 洁面）请改用 **[wuxia-character-and-combat](../wuxia-character-and-combat/SKILL.md)**。
+
+本 Skill 对齐 `docs/05-历史归档/3D角色资产与动画管线方案.md`、`docs/05-历史归档/角色美术精修规范.md`、`docs/05-历史归档/模块化美术资产生产方案.md`、`tools/asset-pipeline/character-contract.json` 及 `game-web-client/AGENTS.md`，并吸收 `MengTo/Skills`（`build-rigged-game-assets`）、`majidmanzarpour/blender-game-skills`（分阶段测量与空场景回导验真）与 `CloudAI-X/threejs-skills`（`three@0.188` + `@gltf-transform/cli@4.5.1`）的质检纪律。
 
 ## 1. 资产分类、源件隔离与许可核对
 

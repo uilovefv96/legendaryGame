@@ -3,9 +3,11 @@ name: visual-qa-loop
 description: Legendary Online 2.5D 实景视觉 QA、Three.js 性能剖析与持续返修闭环流程。凡是验收地图实景（A01/大主城/B01）、角色人景融合、遮挡明暗、行波风场、战斗反馈、多分辨率截图/录像，或排查 Three.js 帧率与渲染回归时必须使用本 Skill。
 ---
 
-# visual-qa-loop：实景视觉 QA 与性能返修闭环
+# visual-qa-loop：实景视觉 QA 与性能返修闭环（历史 Three.js 2.5D 原型限定）
 
-本 Skill 融合项目既有验收口径（`docs/03-工业化生产管线/地图资产生产规范.md`、`docs/04-运行与交接手册/性能与压测验收标准.md`、`docs/04-运行与交接手册/本地运行.md`）与 `MengTo/Skills`（`aaa-realism-persistence`、`optimize-threejs-games`）及 `CloudAI-X/threejs-skills`（`three@0.188` 性能剖析）的实证闭环方法。
+> **[历史归档作用域 — 新 Unity 6 3D 任务禁止使用]** 本 Skill 仅适用于维护已封存的 `game-web-client/`（Three.js 2.5D 浏览器原型）。当前 Unity 6 1080p Win64/WebGL 视觉实拍与验收请改用 **[unity6-urp-wuxia](../unity6-urp-wuxia/SKILL.md)** 与 **[wuxia-3d-world-pipeline](../wuxia-3d-world-pipeline/SKILL.md)**。
+
+本 Skill 融合项目既有验收口径（`docs/05-历史归档/地图资产生产规范.md`、`docs/04-运行与交接手册/性能与压测验收标准.md`、`docs/04-运行与交接手册/本地运行.md`）与 `MengTo/Skills`（`aaa-realism-persistence`、`optimize-threejs-games`）及 `CloudAI-X/threejs-skills`（`three@0.188` 性能剖析）的实证闭环方法。
 
 ## 1. 铁律：停止条件只能是实景证据
 

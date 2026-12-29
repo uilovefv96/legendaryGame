@@ -4,16 +4,16 @@
 
 ## 1. 目标、协作角色与当前状态
 
-### 1.1 双机协作角色（双向 Orca 配对 + Bot 协同）
+### 1.1 双机协作角色（双向 Orca 配对 + 同版 Unity 6000.0.30f1 协同）
 
-2026-12-28 起双机已打通 **Orca 双向配对与 Bot 协作（4060 传奇大管家 ↔ 6800 传奇管家）**，并按 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 正式废止旧的「按目录固定机器独占写」分工：
+2026-12-28 起双机已打通 **Orca 双向配对与 Bot 协作（4060 传奇大管家 ↔ 6800 传奇管家）**；2026-12-29 按 [ADR-011](../02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) 升级为**双机同版 `Unity 6000.0.30f1 LTS + WebGL` 协同模式**（完整职责与防冲突红线见 [开发工具与会话交接](开发工具与会话交接.md) 与 [dual-machine-unity-ops](../../.agents/skills/dual-machine-unity-ops/SKILL.md)）：
 
-- **4060（`skyler` · 传奇大管家）**：Antigravity 统筹规划、视觉审图、`main` 集成和决策维护，默认唯一上传母版；负责 ComfyUI 精绘、CUDA 动捕和 `5173` 预览。
-- **6800（`DESKTOP-O8Q897J` · 传奇管家）**：Codex 在独立工作树开发脚本、自动化验收，承担 Blender HIP 主力烘焙、重拓扑、资产重烘与跨卡回归。插件版本和设备覆盖见[投产基线](开发工具与会话交接.md)。
+- **4060（`skyler` · 传奇大管家 · Antigravity/Gemini 主力）**：总控调度、`main` 集成与终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认母版写权与决策索引单点维护。
+- **6800（`DESKTOP-O8Q897J` · 传奇管家 · Codex 主力）**：混元 3D Studio V3.6 生产、Blender 4.5 RX 6800 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 真机实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调、外网大资源直下。
 
-**按单交接**：4060 指定基线、资产版本、许可、预算与摘要、写入路径及验收镜头。6800 对齐 SHA 后试烘，回报设备日志、文件大小、SHA-256 和测试结果。4060 同镜头审图；6800 暂停烘焙，用同一正式包复测并记录帧率及差异，再由 4060 决定集成或退回。可并行处理相邻批次，禁止同版本双写。
+**按单交接与防序列化冲突**：两机**绝不向同一分支并行修改同一 `.unity`/`.asset` 序列化文件**；4060 派单必带六要素，6800 在独立 worktree 对齐基线 SHA 执行后回报构建/日志/实拍/SHA-256 证据，4060 审核后合入 `main`。
 
-> **计费网络**：4060 使用计费 Wi-Fi，Tailscale 公网直连同样消耗流量。所有涉及 4060 的大文件下载、上传和跨机中转均须事前报预计体积并获主人确认。公开大包、AI 网页和模型下载优先交 6800；退役资产不上远端。
+> **计费网络（≥ 500 MB 门槛）**：4060 使用计费 Wi-Fi，Tailscale 公网直连同样消耗流量。所有涉及 4060 的大文件下载、上传和跨机中转（预计 `≥ 500 MB`）均须事前报方向、内容与预计体积并获主人确认；公开大包与重资产优先由 6800 不计费宽带直下，退役资产不上远端。
 
 ### 1.2 远程链路目标与网络基线
 
@@ -187,15 +187,15 @@ Orca 作为统一入口，编辑器、差异审查和会话界面可以留在当
 6. 确认目标机已安装 Git，并且仓库路径在目标机真实存在；
 7. 远端工作区仍须遵守 `git fetch origin main`、检查 `git status -sb` 和小步提交推送规则。
 
-建议的工作模式（已按 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 统一收口，废止旧按目录固定机器独占写）：
+建议的工作模式（已按 [ADR-010](../02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 与 [ADR-011](../02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) 统一收口）：
 
 | 操作 | 推荐运行位置与协作角色 |
 | --- | --- |
-| 总调度、架构与方案评审、最终集成合入、Markdown 决策索引维护 | `4060（skyler · 传奇大管家）` |
-| ComfyUI 精绘、CUDA 动捕与 `us-assets:` 默认母版归档 | `4060（skyler · 传奇大管家）` |
-| 独立分支/worktree 代码开发、测试与验收构建、AMD RX 6800 跨显卡视觉与性能回归 | `6800（DESKTOP-O8Q897J · 传奇管家）` |
-| Blender HIP 主力烘焙、重拓扑与资产重烘 | `6800（DESKTOP-O8Q897J · 传奇管家）`（按派单六要素执行；产出先经 Tailscale 隔离 staging + SHA-256 验签，或按显式交接写权入 `us-assets:`） |
-| 服务端、协议、Bot 与文档审查 | 双方均可按独立分支/worktree 执行，最终由 4060 复核合入 |
+| 总调度、架构设计/施工蓝图、C# 逻辑编码、`main` 集成终审、文档与 Skill 治理、决策索引维护 | `4060（skyler · 传奇大管家 · Antigravity/Gemini 主力）` |
+| Codex 云端 `imagegen` 概念定妆、本机 Unity 6000.0.30f1 调试验证、`us-assets:` 默认母版归档 | `4060（skyler · 传奇大管家）` |
+| 混元 3D Studio V3.6 生产、Blender 4.5 HIP 减面/烘焙/55 骨精绑、外网大资源下载 | `6800（DESKTOP-O8Q897J · 传奇管家 · Codex 主力）` |
+| Unity 6000.0.30f1 重渲染、Addressables 打包、Win64+WebGL 双端构建、1080p 实拍、`unity-mcp` 实时联调 | `6800（DESKTOP-O8Q897J · 传奇管家 · Codex 主力）` |
+| Java 服务端、协议、Bot 与代码/文档审查 | 双方均可按独立分支/worktree 执行（严禁同分支并发改同一 `.unity`/`.asset`），最终由 4060 复核合入 |
 
 > **Orca 独立子工作树资产路径注意**：仓库现行离线管线脚本默认通过 `../legendaryGame-assets` 解析本机源资产盘；在 Orca 独立子工作树（如 `.../orca/workspaces/legendaryGame/<name>`）下该相对路径会断裂，运行离线烘焙/校验管线前须先核验实际资产根路径（设置 `LEGENDARY_ASSETS_ROOT` 为本机资产盘绝对路径）。
 
@@ -433,7 +433,8 @@ ssh <skyler用户名>@100.77.31.104 "git -C <仓库路径> worktree list"
 | Git | `git --version`、`git worktree list` | 远程 worktree 与交接 |
 | Windows OpenSSH | `sshd Running`、TCP 22 Listen | 远程命令与 Orca SSH |
 | Tailscale | `tailscale status` 显示双方 | 私网寻址 |
-| Node.js/pnpm | `node --version`、`pnpm.cmd --version` | Web 客户端构建与测试 |
+| Unity 6 | `Unity 6000.0.30f1 LTS` + WebGL 模块 | 本机调试验证与独立分支复测 |
+| Node.js/pnpm | `node --version`、`pnpm.cmd --version` | 资产同步、仓库卫生与 WebGL 预览脚本 |
 | Python | `python --version` | 地图管线脚本 |
 | Blender | `blender --version` | 4060 地图/角色/动作 Blender 烘图与导出 |
 | NVIDIA 驱动 | `nvidia-smi` | OptiX/GPU 任务验证 |

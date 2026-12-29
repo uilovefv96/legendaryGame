@@ -1,0 +1,56 @@
+---
+name: dual-machine-unity-ops
+description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机同版 Unity 6000.0.30f1 LTS 协同作业规范。凡是跨机派单、建立或回收 Git worktree、避免 .unity/.asset 序列化冲突、涉及 4060 计费 Wi-Fi ≥ 500 MB 传输、同步 LEGENDARY_ASSETS_ROOT / us-assets 或执行运行态 6 层验收时必须使用本 Skill。
+---
+
+# dual-machine-unity-ops：4060 + 6800 双机 Unity 6 协同作业规范
+
+本 Skill 对齐 [ADR-010](../../../docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md)、[ADR-011](../../../docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md)、[开发工具与会话交接](../../../docs/04-运行与交接手册/开发工具与会话交接.md) 与 [双机远程控制与 Orca 统一工作模式](../../../docs/04-运行与交接手册/双机远程控制与Orca统一工作模式.md)。
+
+---
+
+## 1. 双机同版 Unity 6000.0.30f1 明确分工
+
+双机均已同版安装并激活 **`Unity 6000.0.30f1 LTS + WebGL`** Personal 许可，按算力、显存与宽带属性切分职责：
+
+| 节点 | 核心配置与主力 AI | 明确承担职责 |
+| --- | --- | --- |
+| **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、`main` 集成终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
+| **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | 混元 3D Studio V3.6 生产、Blender 4.5 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调、外网大资源与 CC0 资产包直下 |
+
+---
+
+## 2. Worktree 规范命名、序列化防冲突与回收
+
+1. **可读命名规范**：新建工作树一律采用 `<模块>-<具体任务>`（如 `unity-free3d-camera`、`docs-milestone-unity6-3d-wuxia-reset`），临时验证加 `tmp-` 前缀，**禁止使用随机短 ID**；创建后立刻运行 `git worktree list --porcelain` 与 `git status --short` 核对再动手。
+2. **Unity 序列化文件单写者硬规则**：
+   - **严禁**两机向同一分支并行编辑同一 `.unity` 场景、`.prefab` 预制体、`.controller` 或 `.asset`（如 `AddressableAssetSettings.asset`、`QualitySettings.asset`、`PCFlagship.asset`、`WebBalanced.asset`）；
+   - 派单时必须明确**哪台机器持有目标 `.unity`/`.asset` 写权**，另一台机器只写纯 C# 脚本、JSON 配方或文档，或等前者合入 `main` 后再基于新 SHA 开分支。
+3. **防撞车五条铁律**：先核 `origin/main` 与本地状态（无法核验远端标「旧快照」并停冲突写）→ 派单带齐六要素（基线 SHA、任务/资产 ID 与版本、许可要求、预算/哈希要求、允许写入目录、验收命令与镜头）→ 独立分支/worktree + 同 `<资产ID>/vNNN` 单写入者 → 切机停写并交接 SHA-256 清单 → 严禁 `git checkout -- .` 或强推共享分支。
+4. **用完必回收**：工作树与本地临时分支在合入、取消或被替代后，由创建者核查并回收闲置资源；仍有唯一成果时保留并说明释放条件。
+
+---
+
+## 3. 流量门槛（≥ 500 MB）与开放资产同步
+
+- **4060 计费 Wi-Fi 硬门槛**：两机 Tailscale 公网直连同样走 4060 流量。凡涉及 4060 下载、上传或跨机传输预计 **`≥ 500 MB`** 的文件/资产包/构建物，**必须先报方向、内容与预计体积，获主人明确批准后方可执行**；公开大包一律优先由 6800 直下。
+- **显式资产根目录**：所有独立 worktree 运行同步/构建脚本前，必须显式设置 `$env:LEGENDARY_ASSETS_ROOT`（6800：`D:\develop\code\legendaryGame-assets`；4060：`E:\code\games\legendaryGame-assets`），不得依赖在子工作树下会断裂的 `../legendaryGame-assets`。
+- **云端同步与中转**：
+  - 按明确子目录执行 `rclone copy` + `rclone check`（强制排除 `work/**`、`deprecated/**`、`*.blend1`、`legendary-tools/**`）；
+  - Tailscale 临时传大文件统一先入隔离目录 `work/staging/<资产ID>/vNNN/`，核对字节数与 `SHA-256` 无误后再由当前写权持有者归档，绝不直写生产目录。
+- **6800 内存错峰**：6800 仅 16 GB 系统内存，跑 Unity 1080p 性能采样或 WebGL 打包前暂停本机 Blender/混元重任务。
+
+---
+
+## 4. 交付与运行态 6 层验收门禁
+
+任何跨机交付汇报必须严格区分以下 **6 层状态**，严禁用前几层通过掩盖后面的缺口：
+
+| 层级 | 核验内容 | 必须提供的客观证据 |
+| --- | --- | --- |
+| **1. 工作区与卫生** | 仅改授权路径、0 误改业务/无关设置、0 断链、单文件 ≤ 2 MB | `git status --short`、`git diff --check`、`node scripts/check-repo-hygiene.mjs`（默认**停未提交待审**，中文 commit 须授权后再提交） |
+| **2. 隔离与构建** | `EngineCore` 零反向依赖、Player 零 MCP 污染、Win64/WebGL 构建成功 | `ClientBuild.CheckPlayerIsolation` 日志、`RESULT ... Succeeded`、Managed 目录核查 |
+| **3. 包体与实例就绪** | WebGL 首包 `≤ 20,000,000` 字节、Addressables 分组与远端目录完整 | `WEBGL_INITIAL_BYTES` 日志、`initial.json` 零缓存总传输量 |
+| **4. 运行态接口/交互** | 场景启动 `READY A03`、热切换 `F1～F4`、天气/昼夜/跨区流送无报错 | `player.log` / Chrome 控制台 0 error、区块卸载与回载日志 |
+| **5. 副作用与资源收敛** | 专用显存峰值、FPS 采样、本地母版/云端 `rclone check` 哈希一致 | 显存 MiB 峰值、FPS 统计、资产字节数与 `SHA-256` |
+| **6. 视觉实机消费** | 1080p 实拍图板 / `-rigQA` 26 帧 / WebGL 画布截图经目检通过 | 图板与原帧路径、明确列出已验项与未验项 |

@@ -5,6 +5,8 @@ description: Legendary Online 跨端协议变更与同步校验流程。凡是�
 
 # proto-sync：跨端协议变更同步流程
 
+> **里程碑适配注记（[ADR-011](../../../docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md)）**：项目主力客户端已切换为 `game-unity-client/`（Unity 6），原 `game-web-client/` 已封存为只读历史原型。当前 `.proto` 仍为跨端唯一协议事实源：服务端 `game-server` 保持现行同步；M4 联机接入时将协议生成目标从历史 `game-client/` 迁至 `game-unity-client/Assets/WuxiaNet/Protocol/Generated/`（见技术债 TD-01）。
+
 `game-protocol/src/main/proto/game_protocol.proto` 是本仓库的跨端协议唯一事实源。修改协议时严格按以下 6 步顺序执行，禁止跳过任何同步环节。
 
 ## 1. 修改 `.proto` Schema（先检查兼容性规则）
