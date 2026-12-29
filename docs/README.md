@@ -33,6 +33,7 @@
 
 | 文档 | 核心内容 |
 | --- | --- |
+| [Unity 6 客户端全链路工业化生产总图与工具清单](03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md) | **核心生产总图**：4 条工业化生成链路（纯自由 3D 地图 / 主角与 NPC 三区动态染色裂变 / Mixamo+专业棚拍+云端动捕与 Cascadeur 动作链 / 表现音效与 Luban 数据链）、缺口工具优先级与已锁定的方案 B《清溪渡口与悬崖竹林古刹》旗舰首图规划 |
 | [美术资产管理规范](03-工业化生产管线/美术资产管理规范.md) | 开放资产防锁死底线、三层单一真源、`LEGENDARY_ASSETS_ROOT`、`us-assets:` 同步与四步交付验收门禁 |
 | [混元3D资产生成与减面接入规范](03-工业化生产管线/混元3D资产生成与减面接入规范.md) | 6800 混元 3D Studio V3.6 图生角色高模与道具/挂件源件生成、Blender HIP 33.8k 保颜减面与许可规范 |
 
@@ -51,6 +52,6 @@
 
 | 目录 / 文档 | 说明 |
 | --- | --- |
-| [Unity 6 URP 武侠视觉圣经](art-review/unity6-urp-wuxia-style-bible.md) | **现行视觉权威**：方案 A「清雅水墨天刀」参数、PCFlagship/WebBalanced 双档、临川 12 块与五角演武实测证据 |
+| [Unity 6 URP 当代新国风武侠视觉圣经](art-review/unity6-urp-wuxia-style-bible.md) | **现行视觉权威**：新国风唯美写实（80% 真实古风 PBR + 20% 克制水墨）、纯自由 3D 唯一标准、天刀×燕云×逆水寒三强融合、7-2-1 配色与 M1-1/历史实测证据 |
 | [art-review/prototypes/README.md](art-review/prototypes/README.md) · [round-01](art-review/round-01/README.md) · [S1-A01](art-review/S1-A01/README.md) · [S1-heroes](art-review/S1-heroes/README.md) | 历史评审原图与视频证据（原位保留，防断链） |
 | [05-历史归档/README.md](05-历史归档/README.md) | **无损历史归档区（9 份旧 2.5D/Three.js 规范）**：仅供历史追溯，严禁作为当前 Unity 6 开发依据 |

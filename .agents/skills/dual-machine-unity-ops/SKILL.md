@@ -15,19 +15,28 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 
 | 节点 | 核心配置与主力 AI | 明确承担职责 |
 | --- | --- | --- |
-| **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、`main` 集成终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
+| **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、`main` 集成终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、云端视频动捕/Cascadeur 物理补间与 Unity 招式变速顿帧调优（本地 `GVHMR` 已评估弃用）、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
 | **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | 混元 3D Studio V3.6 生产、Blender 4.5 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调、外网大资源与 CC0 资产包直下 |
 
 ---
 
-## 2. Worktree 规范命名、序列化防冲突与回收
+## 2. Worktree 规范命名、防呆事务工作流与序列化防冲突
 
-1. **可读命名规范**：新建工作树一律采用 `<模块>-<具体任务>`（如 `unity-free3d-camera`、`docs-milestone-unity6-3d-wuxia-reset`），临时验证加 `tmp-` 前缀，**禁止使用随机短 ID**；创建后立刻运行 `git worktree list --porcelain` 与 `git status --short` 核对再动手。
-2. **Unity 序列化文件单写者硬规则**：
+吸收 **`Besty0728/Unity-Skills`** 的「操作前读态校验 → 原子化变更 → 失败自动回滚保护」防呆思想与 **`Unity-Technologies/skills`** 的 Unity 6 兼容边界（**严禁引入 `com.unity.pipeline`**），将其落地为双机跨机作业铁律：
+
+1. **可读命名规范**：新建工作树一律采用 `<模块>-<具体任务>`（如 `unity-free3d-camera`、`docs-skills-pipeline-and-gvhmr-audit`），临时验证加 `tmp-` 前缀，**禁止使用随机短 ID**；创建后立刻运行 `git worktree list --porcelain` 与 `git status --short` 核对再动手。
+2. **改前读态校验（Pre-Check / Dry-Run）**：
+   - 任何跨机派单或 Editor 批量改景前，先核对：`origin/main` 基线 SHA、工作区干净态、`LEGENDARY_ASSETS_ROOT` 解析路径、目标 `.unity`/`.asset` 写权归属；
+   - 通过 `CoplayDev/unity-mcp v10.4.0` 操控 Editor 前，必先读取 `mcpforunity://instances` 获取完整 `Name@hash` 并验 `set_active_instance` 返回 `structuredContent.success=true`，读取 `manage_scene` 确认 `isDirty=false` 与基线根节点数后再写；
+   - 批处理脚本优先支持 `-DryRun`（如 `./build.ps1 Win64 -DryRun`、`generate-unity-protocol.ps1 -DryRun`）先验路径与影响面再真实写入。
+3. **原子化变更与失败自动回滚保护**：
+   - 多个关联脚本/场景/资产改动按「逻辑事务」成批推进；涉及 `.unity` / `.prefab` / `.asset` 的高风险改动前，先确认基线可逆（用 WIP 提交或工作区干净起点，**严禁在共享仓多 worktree 下执行裸 `git stash pop/drop/clear`**）；
+   - 任一步编译失败、控制台出现 `error`、`CheckPlayerIsolation` 阻断或实拍回归异常，**立刻停止下游扩展**，读回现场并恢复至上一个干净检查点，严禁带着半成品脏场景继续叠加修改。
+4. **Unity 序列化文件单写者硬规则**：
    - **严禁**两机向同一分支并行编辑同一 `.unity` 场景、`.prefab` 预制体、`.controller` 或 `.asset`（如 `AddressableAssetSettings.asset`、`QualitySettings.asset`、`PCFlagship.asset`、`WebBalanced.asset`）；
    - 派单时必须明确**哪台机器持有目标 `.unity`/`.asset` 写权**，另一台机器只写纯 C# 脚本、JSON 配方或文档，或等前者合入 `main` 后再基于新 SHA 开分支。
-3. **防撞车五条铁律**：先核 `origin/main` 与本地状态（无法核验远端标「旧快照」并停冲突写）→ 派单带齐六要素（基线 SHA、任务/资产 ID 与版本、许可要求、预算/哈希要求、允许写入目录、验收命令与镜头）→ 独立分支/worktree + 同 `<资产ID>/vNNN` 单写入者 → 切机停写并交接 SHA-256 清单 → 严禁 `git checkout -- .` 或强推共享分支。
-4. **用完必回收**：工作树与本地临时分支在合入、取消或被替代后，由创建者核查并回收闲置资源；仍有唯一成果时保留并说明释放条件。
+5. **防撞车五条铁律**：先核 `origin/main` 与本地状态（无法核验远端标「旧快照」并停冲突写）→ 派单带齐六要素（基线 SHA、任务/资产 ID 与版本、许可要求、预算/哈希要求、允许写入目录、验收命令与镜头）→ 独立分支/worktree + 同 `<资产ID>/vNNN` 单写入者 → 切机停写并交接 SHA-256 清单 → 严禁 `git checkout -- .` 或强推共享分支。
+6. **用完必回收**：工作树与本地临时分支在合入、取消或被替代后，由创建者核查并回收闲置资源；仍有唯一成果时保留并说明释放条件。
 
 ---
 

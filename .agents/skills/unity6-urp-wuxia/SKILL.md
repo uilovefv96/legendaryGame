@@ -1,11 +1,11 @@
 ---
 name: unity6-urp-wuxia
-description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中修改 Unity 6000.0.30f1 LTS + URP 17、EngineCore/WuxiaGame 程序集、方案 A 渲染与双视角、Addressables 12 块分包（WebGL 首包 ≤ 20 MB）、CoplayDev/unity-mcp v10.4.0 隔离，或执行 Win64/WebGL 双档构建与实机验收时必须使用本 Skill。
+description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中修改 Unity 6000.0.30f1 LTS + URP 17、EngineCore/WuxiaGame 程序集、新国风唯美写实渲染与纯自由 3D 视角、Addressables 分包（WebGL 首包 ≤ 20 MB）、CoplayDev/unity-mcp v10.4.0 隔离，或执行 Win64/WebGL 双档构建与实机验收时必须使用本 Skill。
 ---
 
 # unity6-urp-wuxia：Unity 6 主力客户端工程与双档构建规范
 
-先读 [game-unity-client/README.md](../../../game-unity-client/README.md)、[3D自由高武客户端总体技术方案](../../../docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md) 与 [Unity 6 URP 武侠视觉圣经](../../../docs/art-review/unity6-urp-wuxia-style-bible.md)。双机（4060 与 6800）统一使用 **Unity `6000.0.30f1 LTS`** + URP `17.0.3` + Addressables `2.3.16`。开工前核对 `origin/main` 基线、`.unity`/`.asset` 写权及未提交现场，防止 Editor 自动改写的无关 `ProjectSettings` 混入交付。
+先读 [game-unity-client/README.md](../../../game-unity-client/README.md)、[3D自由高武客户端总体技术方案](../../../docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md)、[Unity6客户端全链路生产总图与工具清单](../../../docs/03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md) 与 [Unity 6 URP 武侠视觉圣经](../../../docs/art-review/unity6-urp-wuxia-style-bible.md)。双机（4060 与 6800）统一使用 **Unity `6000.0.30f1 LTS`** + URP `17.0.3` + Addressables `2.3.16`。开工前核对 `origin/main` 基线、`.unity`/`.asset` 写权及未提交现场，防止 Editor 自动改写的无关 `ProjectSettings` 混入交付。
 
 ---
 
@@ -13,19 +13,19 @@ description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中
 
 - **两层单向架构**：
   - `Assets/EngineCore/`（`EngineCore.asmdef`）：通用相机、分块流送、地形高度、Humanoid 换装与弹簧骨、动作时钟、气候、HUD 接口；**严禁反向引用 `WuxiaGame`、`Unity.Addressables`、`WuxiaNet` 或任何 Editor/MCP 程序集**；
-  - `Assets/WuxiaGame/`（`WuxiaGame.asmdef`）：临川 12 块立体主城、五角演武、青锋三式、方案 A 着色器与 `InkHud`，单向引用 `EngineCore`；
+  - `Assets/WuxiaGame/`（`WuxiaGame.asmdef`）：立体大世界、演武战斗、新国风唯美写实着色器与 `InkHud`，单向引用 `EngineCore`；
   - `Assets/WuxiaGame/Editor/`（`WuxiaGame.Editor.asmdef`，`includePlatforms: ["Editor"]`）：资产准备、Addressables 配置与构建门禁。
 - **离线表现与服务端权威边界**：离线演武的本地接触窗、顿帧与前冲仅作表现验证，联网（未来 `WuxiaNet`）只提交操作意图，位置/命中/伤害/奖励由服务端裁决。
 
 ---
 
-## 2. 方案 A 视觉锁定、双档零妥协与双视角约束
+## 2. 新国风唯美写实锁定、纯自由 3D 唯一标准与双档零妥协
 
-- **默认美术基线**：锁定 **方案 A「清雅水墨天刀」（`TiandaoInk`）**（冷雅青灰、暖金晨雾、柔和肤色边缘光，参数源 `Assets/WuxiaGame/Resources/Looks.json`）；方案 B/C 仅作对照参考。
+- **默认美术基线（新国风唯美写实）**：在 `TiandaoInk`（参数源 `Assets/WuxiaGame/Resources/Looks.json`）基础上明确锁定 **「80% 真实古风 PBR 肌理 + 20% 克制东方水墨远景与招式意境」**——**明确反对过度水墨化导致全屏发灰失真**，吸收《天涯明月刀》（清冷高颜值东方骨相与清雅天光）×《燕云十六声》（真实历史砖木厚重感与凌厉冷兵器打击感）×《逆水寒》（精致园林烟雨、市井活城与 94.5% 留白极简 UI），遵循 7-2-1 克制配色；方案 B/C 仅作对照参考。
+- **纯自由 3D 第三人称唯一设计标准**：所有新地图、关卡高低差、屋顶落脚、立体轻功与战斗运镜**一律只按「纯自由 3D 第三人称」标准设计与验收**（右键 360° 环绕 + 滚轮缩放看脸/时装 + 球形防穿墙弹簧臂 + 水墨天空远山 + 轻功 FOV 联动，桌面与 WebGL 统一非 PointerLock 拖拽）；现有 `V` 键正交俯视（含 `OcclusionCutaway`）**仅降级为内部调试视角，严禁再为 2.5D 妥协任何 3D 设计**。
 - **PC 旗舰零妥协原则**：
-  - `URP_PC_Ultra`（`PCFlagship.asset`）：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、全分辨率 SSAO（`FlagshipRenderer.asset`）、HDR 4× MSAA 与 ACES Bloom。**严禁为了迁就 WebGL 或低配端降低 PC 旗舰档参数**；
+  - `URP_PC_Ultra`（`PCFlagship.asset`）：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、材质采样级 SSAO（`FlagshipRenderer.asset`，建筑吃 SSAO、浅色丝绸下限 0.65 洁面）、HDR 4× MSAA 与 ACES Bloom。**严禁为了迁就 WebGL 或低配端降低 PC 旗舰档参数**；
   - `URP_WebGL_Medium`（`WebBalanced.asset`）：独立限制最近 6 盏无阴影灯、程序水纹替代镜像、无 SSAO、DXT1/DXT5 Crunched 贴图与中等网格压缩。
-- **双视角演进约束**：默认方向为 **自由 3D 第三人称**（右键 360° 环绕 + 滚轮平滑缩放至面部特写 + 球形防穿墙弹簧臂 + 水墨天空盒与远山云海 + 轻功腾空视野，桌面与 WebGL 统一采用非 PointerLock 拖拽避免浏览器卡顿）**+ 一键切 2.5D 兼容视角**（保留 `OcclusionCutaway` 有序抖动遮挡透视）。
 
 ---
 
@@ -95,4 +95,22 @@ node scripts/check-repo-hygiene.mjs
 git diff --check
 ```
 
-交付汇报必须区分：**编译通过 / 隔离检查通过 / Win64 1080p 实拍（`capture-map.ps1`、`capture-combat.ps1`）/ WebGL 冷启首包字节数（`capture-webgl.cjs`）/ 未验项**——编译成功绝不等同于视觉通过。
+交付汇报必须区分：**编译通过 / 隔离检查通过 / Win64 1080p 实拍（`capture-map.ps1`、`capture-combat.ps1`、`-orbitBoard`）/ WebGL 冷启首包字节数（`capture-webgl.cjs`）/ 未验项**——编译成功绝不等同于视觉通过。
+
+---
+
+## 6. 外部顶级开源 Unity Skills 精华吸收与兼容边界
+
+本 Skill 已精读筛选以下头部开源仓库的工程精华，**100% 适配 `Unity 6000.0.30f1 LTS` 与 `EngineCore → WuxiaGame` 架构**，并明确吸收边界：
+
+### 6.1 吸收自 `Unity-Technologies/skills`（Unity 官方，~1.4k★）
+- **URP Volume 与 RenderGraph 渲染预算（源自 `urp-postprocessing` / `validate-urp-render-graph-renderer-feature`）**：后处理一律通过 URP Volume 框架与唯一参数源 `Looks.json` 驱动，禁止叠加冗余全屏 Pass；自定义 Renderer Feature 严格遵循 Unity 6 RenderGraph 路径并按 `PCFlagship` / `WebBalanced` 独立开关（如 `FlagshipRenderer` SSAO 走材质采样、建筑与浅色丝绸分轨控制）。
+- **零 GC 热路径编码规范（源自 `project-auditor-fixes` / 运行时性能规范）**：`Update` / `LateUpdate` / `FixedUpdate` 及物理检测热路径**严禁**使用 `LINQ`、捕获变量的闭包 Lambda、每帧 `string` 拼接或会分配堆数组的 `Physics.Overlap*` / `RaycastAll`；一律使用预分配非分配缓冲（`SphereCastNonAlloc`、`OverlapCapsuleNonAlloc`）、`readonly struct`、对象池，以及静态缓存 `Shader.PropertyToID` / `Animator.StringToHash`。
+- **Shader / ShaderGraph 变体与 SRP Batcher 规范（源自 `shader-graph-create-custom-node` / `optimize-web`）**：全部自定义 HLSL / ShaderGraph 材质必须保证 `CBUFFER_START(UnityPerMaterial)` 完整布局以命中 URP SRP Batcher；能用 `shader_feature_local` 绝不滥用全局 `multi_compile`，WebGL 构建配合 Shader Variant Stripping 防止包体和编译时间爆炸。
+- **Addressables 引用计数防泄漏（源自 `manage-sprite-atlas` / `optimize-web`）**：凡调用 `Addressables.LoadAssetAsync` 必须持久保存 `AsyncOperationHandle`，在区块卸载或 `OnDestroy` 时**成对执行 `Addressables.Release(handle)`**；图集与外围资源坚持迟绑定按需加载，禁止在运行态高频调用 `Resources.UnloadUnusedAssets()` 导致卡顿。
+- **uGUI / TextMeshPro 与 94.5% 留白极简 UI 规范（源自 `ui-ugui` / `optimize-text-mesh-pro`）**：按刷新频率动静分离 `Canvas` 避免整屏 Mesh Rebuild；非交互图标与背景全部关闭 `raycastTarget`；动态文本统一走 TextMeshPro 分级中文字库（常用 3500 字）并控制每帧字符重建。
+- **严格排斥的不兼容边界**：**绝不引入任何依赖 `com.unity.pipeline` 的规则或 `unity command script eval` 自动化脚本**（6800 实测 `1.0.0～1.2.0` 在 `6000.0.30f1` 均报 `BuildProfile CS1061` 编译错）；不盲目照搬 `migrate-birp-to-urp` 或尚未启用的 `ui-uitk`（UI Toolkit）整套规范。
+
+### 6.2 吸收自 `Besty0728/Unity-Skills`（社区热门，~1.9k★）
+- **四步防呆闭环（前置读态校验 → 原子化变更 → 读回验证 → 失败自动回滚）**：通过 `CoplayDev/unity-mcp v10.4.0` 或 Editor 批处理修改场景/材质/资产前，先核验干净基线（`git status`、`Name@hash` 激活成功、`isDirty=false` 与根节点数）并优先走 `-DryRun`；批处理变更采用 `AssetDatabase.StartAssetEditing/StopAssetEditing` 或 `Undo` 分组保持原子性；改后立刻读回坐标/属性与 `read_console`（`error=0`），遇错立即终止并回退至干净基线，禁止留下半成品脏场景。
+- **吸收边界**：仅吸收其事务化防呆思想并落地于已验证稳定的 `CoplayDev/unity-mcp v10.4.0` 与现有批处理脚本，**不额外引入第二套 REST 插件**，避免扩大依赖面与 Player 隔离风险。
