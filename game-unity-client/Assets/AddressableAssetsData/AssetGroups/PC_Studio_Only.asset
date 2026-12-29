@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: PC_Studio_Only
+  m_EditorClassIdentifier:
+  m_GroupName: PC_Studio_Only
+  m_GUID: 11b09017ba111f14dae43ae178e270d8
+  m_SerializeEntries:
+  - m_GUID: 0e1d6b63265aeee4cafe8805e92174fd
+    m_Address: studio/female
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 35d2cd1351ae5d54ea59cc5ecfaa0a54
+    m_Address: studio/clear
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 992a81e1e87be914095ef1c12cf03870
+    m_Address: studio/male
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a63a8cf7daf5a946ade7d2f633ab8a0
+    m_Address: studio/maleSilk
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac928c71d8649784fac49bbe8a91b3f5
+    m_Address: studio/street
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ee523717b79fd4e41820082ef970e6e9
+    m_Address: studio/femaleSilk
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 369371e18fd58f54397112530269370d, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: b73c63d8559bf5e40884344215b8e9d2, type: 2}
+    - {fileID: 11400000, guid: d9466f24e933a4946b7077e5779544c5, type: 2}

@@ -11,7 +11,7 @@ namespace WuxiaGame.Editor
 
         void OnPostprocessModel(GameObject model)
         {
-            const string folder = "Assets/WuxiaGame/Art/Resources/Local/";
+            const string folder = "Assets/WuxiaGame/Art/Local/";
             if (assetPath != folder + "male.fbx" && assetPath != folder + "female.fbx") return;
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
             {

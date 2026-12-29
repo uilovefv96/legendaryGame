@@ -12,6 +12,22 @@ namespace EngineCore
         public RuntimeAnimatorController controller;
         public Func<int,GameObject> prefab;
         public Shader surface;
+        public bool Loading { get; private set; }
+        public bool Failed { get; private set; }
+
+        // 保持旧角色和动作时钟继续运行；新资源可用后由装备回调一次性切换。
+        public System.Collections.IEnumerator Request(int index,System.Collections.IEnumerator load,Action equip)
+        {
+            if(Loading||Index==index) yield break;
+            Loading=true; Failed=false;
+            try
+            {
+                yield return load;
+                if(prefab(index)) equip();
+                else Failed=true;
+            }
+            finally { Loading=false; }
+        }
         public void Select(int index,string socket)
         {
             if(Index==index) return;

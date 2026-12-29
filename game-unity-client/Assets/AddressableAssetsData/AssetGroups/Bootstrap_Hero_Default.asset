@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Bootstrap_Hero_Default
+  m_EditorClassIdentifier:
+  m_GroupName: Bootstrap_Hero_Default
+  m_GUID: 684b2b01b14a19a4295c0d45a565b7d9
+  m_SerializeEntries:
+  - m_GUID: c12e82bbd11ba494690dbc6ab57003aa
+    m_Address: combat/controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfd856742038c264dbc20c736e0bf02f
+    m_Address: combat/actor/hero_male_moonwhite
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ff5ff0ebf854e6a4b98754ff07e9dc7e
+    m_Address: combat/moves
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 369371e18fd58f54397112530269370d, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 568077e27fd27b44f8497557fcc97195, type: 2}
+    - {fileID: 11400000, guid: 1e9c33bae2cd476499524ebc3c019cc6, type: 2}

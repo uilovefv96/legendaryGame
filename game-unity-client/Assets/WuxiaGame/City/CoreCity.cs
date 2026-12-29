@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using EngineCore;
 using EngineCore.Rendering;
@@ -28,7 +29,10 @@ namespace WuxiaGame.City
         public SwordKit kitSword;
         float speed,decision=2.5f;
         int tactic;
-        bool probe;
+        bool probe,ready;
+        readonly CityContent content=new();
+        void OnDestroy()=>content.Dispose();
+        void Swap(int id)=>StartCoroutine(player.body.Request(id,content.Actor(set.actors[id]),()=>kitSword.Equip(player,id)));
         static readonly string[] Labels={"持剑  ·  戒备","疾跑","轻功  ·  起跳","轻功  ·  腾空","轻功  ·  落地","青锋  ·  起云","青锋  ·  流风","青锋  ·  归雪","闪避","格挡","受击"};
 
         public HumanoidCombatController Spawn(int index,Vector3 position)
@@ -37,37 +41,38 @@ namespace WuxiaGame.City
             actor.transform.position=position;
             actor.set=set; actor.map=Map; actor.view=view; actor.speed=speed;
             actor.body=actor.gameObject.AddComponent<CharacterSwapController>();
-            actor.body.controller=Resources.Load<RuntimeAnimatorController>("Local/Combat/Shared");
-            actor.body.prefab=id=>Resources.Load<GameObject>("Local/Combat/"+set.actors[id]);
+            actor.body.controller=content.Get<RuntimeAnimatorController>("combat/controller");
+            actor.body.prefab=id=>content.Get<GameObject>("combat/actor/"+set.actors[id]);
             actor.body.surface=Resources.Load<Shader>("Silk");
             kitSword.Equip(actor,index);
             return actor;
         }
 
-        void Start()
+        IEnumerator Start()
         {
             var args=Environment.GetCommandLineArgs();
             if (LookSwitcher.Option("-lookBoard")!=null || Array.IndexOf(args,"-bench")>=0 || Array.IndexOf(args,"-studio")>=0)
             {
                 enabled=false;
                 UnityEngine.SceneManagement.SceneManager.LoadScene("LinchuanA03");
-                return;
+                yield break;
             }
-            Map=JsonUtility.FromJson<Atlas>(Resources.Load<TextAsset>("Local/City/city").text);
-            speed=JsonUtility.FromJson<Linchuan.World>(Resources.Load<TextAsset>("Local/world").text).speed;
-            var kit=new CityKit(Map);
+            Hud=gameObject.AddComponent<InkHud>();
+            Hud.Present("临川","加载中",0);
+            yield return content.Bootstrap();
+            Map=JsonUtility.FromJson<Atlas>(content.Get<TextAsset>("city/meta").text);
+            speed=JsonUtility.FromJson<Linchuan.World>(content.Get<TextAsset>("city/world").text).speed;
+            var kit=new CityKit(Map,content);
             CanalBuilder.Build(kit,transform,Map);
             CanalBuilder.Lanterns(transform,Map,lit,glow);
-            set=JsonUtility.FromJson<CombatSet>(Resources.Load<TextAsset>("Local/Combat/moves").text);
+            set=JsonUtility.FromJson<CombatSet>(content.Get<TextAsset>("combat/moves").text);
             kitSword=new SwordKit(lit);
+            yield return content.Actor(set.actors[0]);
             player=Spawn(0,new Vector3(-1,0,-2));
             Hero=player.transform;
             Hero.rotation=Quaternion.Euler(0,90,0);
-            enemy=Spawn(4,new Vector3(1,0,-2));
-            enemy.transform.rotation=Quaternion.Euler(0,-90,0);
-            enemy.opponent=player; player.opponent=enemy;
             motor=Hero.gameObject.AddComponent<HumanoidMotor>();
-            Hud=gameObject.AddComponent<InkHud>(); Hud.combat=true;
+            Hud.combat=true;
             view.target=Hero; view.aimHeight=Map.aim; view.distance=52;
             Lens=view.GetComponent<Camera>();
             Lens.orthographicSize=4.4f;
@@ -80,13 +85,19 @@ namespace WuxiaGame.City
             Cut.player=Hero; Cut.view=Lens;
             Stream=gameObject.AddComponent<ChunkStreamManager>();
             Stream.player=Hero;
-            foreach(var area in Map.areas) Stream.Register(area.Center,()=>area.Load(kit,transform));
-            Stream.Refresh();
+            bool web=Application.platform==RuntimePlatform.WebGLPlayer;
+            if(web) { Stream.loadRadius=38; Stream.unloadRadius=46; }
+            Stream.enabled=false;
+            foreach(var area in Map.areas)
+                Stream.RegisterAsync(area.code,area.Center,done=>kit.Begin(area,this,done),()=>kit.Release(area));
+            float radius=Stream.loadRadius;
+            Stream.loadRadius=5;
+            while(Stream.Active==0) { Stream.Refresh(); yield return null; }
             Climate=gameObject.AddComponent<WorldClimate>();
             Climate.player=Hero;
             Climate.looks=JsonUtility.FromJson<Catalogue>(Resources.Load<TextAsset>("Looks").text).styles;
             Climate.Board=LookSwitcher.Option("-mapBoard")!=null;
-            bool web=Application.platform==RuntimePlatform.WebGLPlayer;
+
             var sky=new GameObject("Weather").transform;
             sky.SetParent(Hero,false);
             Climate.snow=Atmosphere.Precipitation(sky,new Material(glow){color=Color.white},web?260:800,false);
@@ -106,12 +117,67 @@ namespace WuxiaGame.City
             var looks=gameObject.AddComponent<LookSwitcher>();
             looks.directWeather=true;
             looks.Changed+=Climate.Set;
+            ready=true;
+            yield return new WaitForEndOfFrame();
+            Debug.Log("READY A03");
+            if(web) yield return new WaitForSecondsRealtime(.6f);
+            Stream.loadRadius=radius;
+            Stream.enabled=true;
+            yield return content.Actor(set.actors[4]);
+            if(!content.Get<GameObject>("combat/actor/"+set.actors[4])) yield break;
+            enemy=Spawn(4,new Vector3(1,0,-2));
+            enemy.transform.rotation=Quaternion.Euler(0,-90,0);
+            enemy.opponent=player; player.opponent=enemy;
+#if UNITY_WEBGL
+            if(Application.absoluteURL.StartsWith("http://127.0.0.1:") && Application.absoluteURL.EndsWith("?districtQA"))
+                yield return DistrictProof();
+#endif
 #if UNITY_STANDALONE_WIN
             if (Climate.Board) { enemy.gameObject.SetActive(false); gameObject.AddComponent<MapProbe>(); }
             probe=LookSwitcher.Option("-combatBoard")!=null;
-            if(probe) gameObject.AddComponent<CombatProbe>();
+            if(probe)
+            {
+                for(int i=1;i<4;i++) yield return content.Actor(set.actors[i]);
+                gameObject.AddComponent<CombatProbe>();
+            }
 #endif
         }
+
+#if UNITY_WEBGL
+        // 本地离线验收入口：逐区停在可走面，沿用正常取景、流式加载和 HUD。
+        IEnumerator DistrictProof()
+        {
+            probe=true;
+            enemy.gameObject.SetActive(false);
+            foreach(var area in Map.areas)
+            {
+                var point=area.Center;
+                bool found=false;
+                for(int r=0;r<=8&&!found;r++)
+                for(int z=-r;z<=r&&!found;z++)
+                for(int x=-r;x<=r;x++)
+                {
+                    if(!Map.Sample(area.x+x,area.z+z,out float height)) continue;
+                    point=new Vector3(area.x+x,height,area.z+z);
+                    found=true;
+                    break;
+                }
+                if(!found) throw new InvalidOperationException(area.code);
+                Hero.position=point;
+                float timeout=Time.realtimeSinceStartup+20;
+                while(!area.lamps[0].light || !area.lamps[0].light.gameObject.activeInHierarchy)
+                {
+                    if(Time.realtimeSinceStartup>timeout) throw new InvalidOperationException(area.code);
+                    yield return null;
+                }
+                yield return new WaitForSecondsRealtime(1.1f);
+                Debug.Log($"DISTRICT {area.code} {Map.Nearest(Hero.position)} active={Stream.Active} unloads={Stream.Unloads}");
+                yield return new WaitForSecondsRealtime(1);
+            }
+            enemy.gameObject.SetActive(true);
+            probe=false;
+        }
+#endif
 
         void Duel()
         {
@@ -119,12 +185,12 @@ namespace WuxiaGame.City
             var mouse=Mouse.current;
             if(k!=null)
             {
-                for(int i=0;i<4;i++) if(k[Key.F1+i].wasPressedThisFrame) kitSword.Equip(player,i);
+                for(int i=0;i<4;i++) if(k[Key.F1+i].wasPressedThisFrame) Swap(i);
             }
             var input=motor.ReadMovement();
             Vector3 dir=Quaternion.Euler(0,-Map.azimuthDeg,0)*new Vector3(input.x,0,input.y);
             bool attack=motor.AttackPressed || mouse?.leftButton.wasPressedThisFrame==true;
-            var d=Hero.position-enemy.transform.position; d.y=0;
+            var d=enemy?Hero.position-enemy.transform.position:Vector3.zero; d.y=0;
             if((attack || mouse?.rightButton.isPressed==true) && d.magnitude<3 && d.magnitude>.01f && player.Free)
             {
                 Hero.rotation=Quaternion.LookRotation(-d);
@@ -132,6 +198,7 @@ namespace WuxiaGame.City
             }
             player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,mouse?.rightButton.isPressed==true);
             // 离线陪练：离开警戒圈返回广场巡逻，接近后留出观察和反击时间。
+            if(!enemy) return;
             decision-=Time.deltaTime;
             var move=Vector3.zero;
             bool strike=false,guard=false;
@@ -156,8 +223,9 @@ namespace WuxiaGame.City
 
         void Update()
         {
+            if(!ready) return;
             if(!Climate.Board && !probe) Duel();
-            Hud.Present("临川  ·  "+Map.Nearest(Hero.position),Labels[(int)player.State],player.Phase);
+            Hud.Present("临川  ·  "+Map.Nearest(Hero.position),player.body.Loading?"换装中":player.body.Failed?"加载失败 请重试":Labels[(int)player.State],player.Phase);
             Lights=Map.Illuminate(Hero.position,Climate.LampScale);
         }
     }

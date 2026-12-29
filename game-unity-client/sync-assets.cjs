@@ -6,7 +6,7 @@ const source = join(root, 'work/tiandao-original-v1/converted');
 const region = join(__dirname, '../game-web-client/visual-a01/regions/city-a03');
 const meta = require(join(region, 'region.meta.json'));
 const contract = require('../tools/map-pipeline/world-contract.json');
-const dest = join(__dirname, 'Assets/WuxiaGame/Art/Resources/Local');
+const dest = join(__dirname, 'Assets/WuxiaGame/Art/Local');
 
 async function sync() {
   const { width, height, pxPerMeter, speed, aimHeight } = meta.projection;

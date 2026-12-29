@@ -12,7 +12,7 @@ sys.path.insert(0, str(source))
 from kit.building_kit import (assemble_building_from_recipe, assemble_city_feature,
                               build_city_material_palette, load_building_recipe)
 
-out = client / 'Assets/WuxiaGame/Art/Resources/Local/City'
+out = client / 'Assets/WuxiaGame/Art/Local/City'
 out.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 palette = build_city_material_palette()
@@ -73,10 +73,10 @@ def export(col, key):
 
 
 seen = set()
-for p in sorted((client.parent/'game-web-client/visual-a01/regions').glob('city-a0[1234]/region.meta.json')):
+for p in sorted((client.parent/'game-web-client/visual-a01/regions').glob('city-a0[1-6]/region.meta.json')):
     region = json.loads(p.read_text(encoding='utf8'))
     recipe = json.loads((source/'recipes/regions'/(region['regionId']+'.json')).read_text(encoding='utf8'))
-    for f in recipe['buildings'] + region['features'] + [dict(kind='bamboo_grove',instanceId='bamboo',params={})]:
+    for f in recipe['buildings'] + region['features'] + [dict(kind='stone_well',instanceId='well',params={}),dict(kind='bamboo_grove',instanceId='bamboo',params={})]:
         key = f.get('recipe') or f['kind']
         if key in seen:
             continue

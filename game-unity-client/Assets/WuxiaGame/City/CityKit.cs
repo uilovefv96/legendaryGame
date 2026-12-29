@@ -1,3 +1,7 @@
+using System.Linq;
+using System.Collections;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,21 +17,21 @@ namespace WuxiaGame.City
         readonly Material[] materials = new Material[9];
         readonly Dictionary<Mesh,Material[]> slots = new();
         public readonly Material water = new(Resources.Load<Shader>("Canal"));
-        const string Root="Local/City/";
+        const string Root="city/tex/";
 
-        public CityKit(EngineCore.World.WalkSurface map)
+        internal CityKit(EngineCore.World.WalkSurface map,CityContent content)
         {
             for (int i=0;i<materials.Length;i++)
             {
                 var mat=new Material(Resources.Load<Shader>("Architecture"));
-                mat.SetTexture("_BaseMap",Resources.Load<Texture2D>(Root+"diffuse"+i));
-                mat.SetTexture("_Detail",Resources.Load<Texture2D>(Root+"normal"+i));
-                mat.SetTexture("_Grain",Resources.Load<Texture2D>(Root+"roughness"+i));
+                mat.SetTexture("_BaseMap",content.Get<Texture2D>(Root+"diffuse"+i));
+                mat.SetTexture("_Detail",content.Get<Texture2D>(Root+"normal"+i));
+                mat.SetTexture("_Grain",content.Get<Texture2D>(Root+"roughness"+i));
                 materials[i]=mat;
                 if (i==0)
                 {
-                    mat.SetTexture("_RoadMask",Resources.Load<Texture2D>(Root+"roads"));
-                    mat.SetTexture("_Moss",Resources.Load<Texture2D>(Root+"diffuse6"));
+                    mat.SetTexture("_RoadMask",content.Get<Texture2D>(Root+"roads"));
+                    mat.SetTexture("_Moss",content.Get<Texture2D>(Root+"diffuse6"));
                     mat.SetVector("_BoundsXZ",new Vector4(map.left,map.south,map.right-map.left,map.north-map.south));
                 }
             }
@@ -54,9 +58,56 @@ namespace WuxiaGame.City
             return (5,"AFB6B0",0);
         }
 
-        Mesh Decode(string key)
+        readonly Dictionary<string,int> users=new();
+        public Action Begin(District area,CoreCity host,Action<GameObject> complete)
         {
-            var raw=Resources.Load<TextAsset>(Root+key);
+            var keys=area.instances.Select(i=>i.key).Distinct().ToArray();
+            var work=new Dictionary<string,AsyncOperationHandle<TextAsset>>();
+            foreach(string key in keys)
+            {
+                users.TryGetValue(key,out int count);
+                users[key]=count+1;
+                if(!meshes.ContainsKey(key)) work[key]=Addressables.LoadAssetAsync<TextAsset>("city/mesh/"+key);
+            }
+            void FreeBytes()
+            {
+                foreach(var op in work.Values) Addressables.Release(op);
+                work.Clear();
+            }
+            IEnumerator Finish()
+            {
+                foreach(var op in work.Values) if(!op.IsDone) yield return op;
+                while(!host.Stream.CanInstantiate()) yield return null;
+                GameObject root=null;
+                try
+                {
+                    foreach(var pair in work)
+                        if(!meshes.ContainsKey(pair.Key)) meshes.Add(pair.Key,Decode(pair.Key,pair.Value.Result));
+                    root=area.Load(this,host.transform);
+                }
+                catch(Exception ex) { Debug.LogException(ex); Release(area); }
+                finally { FreeBytes(); }
+                complete(root);
+            }
+            var routine=host.StartCoroutine(Finish());
+            return ()=>{ if(routine!=null) host.StopCoroutine(routine); FreeBytes(); Release(area); };
+        }
+
+        public void Release(District area)
+        {
+            foreach(string key in area.instances.Select(i=>i.key).Distinct())
+            {
+                if(--users[key]>0) continue;
+                users.Remove(key);
+                if(!meshes.Remove(key,out var mesh)) continue;
+                slots.Remove(mesh);
+                UnityEngine.Object.Destroy(mesh);
+            }
+        }
+
+        Mesh Decode(string key,TextAsset raw)
+        {
+
             using var input=new BinaryReader(new MemoryStream(raw.bytes));
             int count=input.ReadInt32();
             var vertices=new List<Vector3>(); var colors=new List<Color32>(); var uv=new List<Vector2>();
@@ -90,13 +141,13 @@ namespace WuxiaGame.City
             mesh.RecalculateNormals();
             slots[mesh]=mats.ToArray();
             mesh.UploadMeshData(true);
-            Resources.UnloadAsset(raw);
+
             return mesh;
         }
 
         public Transform Spawn(string key,Transform parent,Vector3 position,float yaw)
         {
-            if (!meshes.TryGetValue(key,out var mesh)) meshes.Add(key,mesh=Decode(key));
+            var mesh=meshes[key];
             var obj=new GameObject(key);
             obj.transform.SetParent(parent,false);
             obj.transform.SetLocalPositionAndRotation(position,Quaternion.Euler(0,yaw,0));

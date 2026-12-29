@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Remote_City_Outer
+  m_EditorClassIdentifier:
+  m_GroupName: Remote_City_Outer
+  m_GUID: 846c14227b2664349863d40c3bfd03c8
+  m_SerializeEntries:
+  - m_GUID: 0e81c6b586d45824f86b11b6599b74ec
+    m_Address: city/mesh/tiejiangpu_forge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4446beba9e89bda458f335ad1e8394a0
+    m_Address: city/mesh/yaopu_shop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5d309cc18daf95e459b2cf412c31e313
+    m_Address: city/mesh/arch_bridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60d099bc8555dcc4b82ab014c963d843
+    m_Address: city/mesh/chaguan_shop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 857b0a4478c95954fb717b217ffb7a4b
+    m_Address: city/mesh/city_gate_fortress
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8cbf4a03b5065ce499d00c32c300c1a0
+    m_Address: city/mesh/zahuopu_shop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96dbf5081667d0143b5cea2d41a0154f
+    m_Address: city/mesh/stone_well
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dee71ef32e1430345822382a492a75de
+    m_Address: city/mesh/lakeheart_pavilion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fae5a2e1f64b0d94eb9a12a403e8c8f4
+    m_Address: city/mesh/courtyard_wall
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fc8f5df7d761f2544898830495dc9ae3
+    m_Address: city/mesh/qianzhuang_bank
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 369371e18fd58f54397112530269370d, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 04662951c674ec741bfd35b8747de12e, type: 2}
+    - {fileID: 11400000, guid: 0d6b1aa4df9f8104089179a4b75649eb, type: 2}

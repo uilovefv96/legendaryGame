@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Remote_Heroes
+  m_EditorClassIdentifier:
+  m_GroupName: Remote_Heroes
+  m_GUID: 3bccd43cf5f657345b35dac08c17d042
+  m_SerializeEntries:
+  - m_GUID: 5bf060b22b108e542aabb0758a4820c7
+    m_Address: combat/actor/hero_female_inkjade
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a23b853768f5aa542b65366f79dcb59c
+    m_Address: combat/actor/hero_male_crimson
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e645ceacfa0c0ee408234e94597f9b0e
+    m_Address: combat/actor/hero_female_moonwhite
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ff09b3ff96ac95841b84890a2d40f82e
+    m_Address: combat/actor/enemy_shadow_assassin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 369371e18fd58f54397112530269370d, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: b56b13ebb84d54b49bd0345935e8b445, type: 2}
+    - {fileID: 11400000, guid: d929670ae2beff44092d8f95edec0d58, type: 2}

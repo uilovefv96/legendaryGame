@@ -3,7 +3,7 @@
 使用 Unity **6000.0.30f1 LTS** + URP 17。Windows 与 WebGL 默认进入 [LinchuanCore4Chunk](Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity)，Windows 加 `-studio` 可回到 [LinchuanA03](Assets/WuxiaGame/Scenes/LinchuanA03.unity) 双侠演武棚。两者均为离线样板，尚未接入服务端。旧 Unity 2D TCP 壳仅在 Git 历史中保留，不运行旧版协议生成脚本。
 
 - `Assets/EngineCore`：通用相机、分块与高度采样、移动和 Humanoid 挂点、动作时钟、特效、HUD 接口。禁止引用业务程序集。
-- `Assets/WuxiaGame`：场景、世界和双侠配方、青锋三式、演武与 HUD。运行程序集只引用 `EngineCore`；`Editor` 单独编译，负责 URP 资源和构建。
+- `Assets/WuxiaGame`：场景、世界和双侠配方、青锋三式、演武与 HUD。业务运行程序集引用 `EngineCore`、Addressables 和输入系统；`Editor` 单独编译，负责 URP 资源和构建。
 
 ## 6800 本地启动
 
@@ -14,7 +14,7 @@ $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 ./sync-assets.ps1
 ```
 
-同步脚本依据 [世界契约](../tools/map-pipeline/world-contract.json) 和 [A03 元数据](../game-web-client/visual-a01/regions/city-a03/region.meta.json) 校验雪景切片。贴图来自资产根下 `work/tiandao-original-v1/converted/hero_tiandao_{male,female}_{0,1,2}.png`，带骨 `male.fbx`、`female.fbx` 优先取同级 `rigged/`，缺失时取 `-RigRoot`（默认 `D:\develop\experiments\three-way-tiandao-compare`）。双侠为本地预览候选，使用命名骨骼演武；正式换装、重定向和发布许可另验。副本及派生材质仅留在忽略的 `Assets/WuxiaGame/Art/Resources/Local/`，不提交母版；入库运行资产单件 ≤ 1.8 MB。
+同步脚本依据 [世界契约](../tools/map-pipeline/world-contract.json) 和 [A03 元数据](../game-web-client/visual-a01/regions/city-a03/region.meta.json) 校验雪景切片。贴图来自资产根下 `work/tiandao-original-v1/converted/hero_tiandao_{male,female}_{0,1,2}.png`，带骨 `male.fbx`、`female.fbx` 优先取同级 `rigged/`，缺失时取 `-RigRoot`（默认 `D:\develop\experiments\three-way-tiandao-compare`）。双侠为本地预览候选，使用命名骨骼演武；正式换装、重定向和发布许可另验。副本及派生材质仅留在忽略的 `Assets/WuxiaGame/Art/Local/`，不提交母版；入库运行资产单件 ≤ 1.8 MB。
 
 用 Unity 打开本目录，执行 `Legendary → Prepare Local Art`，打开场景后 Play。WASD 移动，空格或左键连续出招（起云 → 流风 → 归雪），Shift 闪避，J 轻功，按住右键格挡；F1/F2/F3/F4 依次换月白男侠、月白女侠、红黑男侠、青墨女侠；1/2/3 切风格，R/T/Y 切晴、雨、雪，N 切昼夜。批处理会自动同步并准备材质：
 
@@ -61,16 +61,22 @@ uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url h
 
 关闭手动预览窗口后执行 `./capture-styles.ps1`。需 Python 3.11、Pillow 12.2 和微软雅黑，自动启动 PC 旗舰档，逐格实拍并检查，默认输出到 `D:\develop\experiments\overnight-20261229\phase1-style-lookdev`，可用 `-Output` 指定其他目录。采样期间保持窗口可见且不操作键盘。`./build.ps1 WebGL` 使用单独的 Web Balanced 配置。
 
-## 临川四区样板
+## 临川十二区样板
 
-[同步入口](CityPipeline/sync.cjs) 取 [城市总图](../tools/map-pipeline/recipes/city-atlas.json) 的中心差值，以 A03 为原点，X/Z 单位为米。A01 为 (17.778, −17.778)，A04 为 (−25.142, −25.142)，A02 为 (−7.364, −42.919)。四区对应八张投影切片，运行时使用立体网格。距区中心 42 米载入，超过 50 米卸载该区实例；原型网格、地形与碰撞常驻。移动由本地样板采样，未做全城寻路和联网裁决。
+[同步入口](CityPipeline/sync.cjs) 取 [城市总图](../tools/map-pipeline/recipes/city-atlas.json) 的中心差值，以 A03 为原点，X/Z 单位为米。A01 为 (17.778, −17.778)，A04 为 (−25.142, −25.142)，A02 为 (−7.364, −42.919)。A05/A06 复用区域元数据，A07–A12 由配方沿相同基向量扩展，北、中、南三排依次为 A07/06/05/10、A08/04/03/11、A09/02/01/12。地形和碰撞常驻，三条运河与八座桥共用 `[-92,68]` 米边界。PC 在 42/50 米、WebGL 在 38/46 米范围内按距离载入与释放；最后一个使用原型的区块卸载后释放对应网格。离线样板的移动不代表联网裁决。
+
+`build.ps1` 先从资产库恢复角色导入元数据，再按目标平台生成 Addressables 组和 Player。切换平台请完整执行该脚本。旧版缓存 `Assets/WuxiaGame/Art/Resources/Local` 若存在，先移出 Assets，避免重复 GUID。`PC_Local` 仅用本地包，含旧演武棚。`WebGL_Remote` 的 Bootstrap_Core 和 Bootstrap_Hero_Default 包含 A03 八种原型、地表、月白男侠和共用动作；Remote_Heroes 与 Remote_City_Outer 分别按人和原型独立加载。地名和碰撞留在首屏，F1–F4 加载中保持原角色可操作。WebGL 仅使用浏览器档贴图、网格和动作压缩，省去表情形变。
+
+在本目录运行 `node serve-webgl.cjs 8090`，打开 `http://127.0.0.1:8090/`。部署时完整保留 `Builds/WebGL` 内目录，同源提供 `ServerData/WebGL`；首屏 `.bundle` 请求返回相邻 `.bundle.gz` 并设置 `Content-Encoding: gzip`，`.wasm.gz` 类型为 `application/wasm`。构建门禁按首屏文件总量 20,000,000 字节检查；Chrome 清缓存统计至控制台 `READY A03` 的实际传输量，后续邻区和换装另计。
+
+复测需安装 `game-web-client` 的 Playwright 依赖和本机 Chrome。在本目录运行 `node capture-webgl.cjs D:/develop/experiments/overnight-20261229/item20-12chunk`，先冷启、切装和按 S 跨区预载湖心亭，再用仅限本机的 `?districtQA` 入口逐区取景。`initial.json` 保存逐请求响应体和传输量。随后 `./capture-map.ps1 -Output D:/develop/experiments/overnight-20261229/item20-12chunk` 在同一目录生成六格图板。
 
 - 首次同步用 [Blender 导出器](CityPipeline/export-kit.py) 复用建筑套件，再从资产根的 `environments/polyhaven/registry.json` 读取九套 1K 材质。修改套件或建筑配方会重新导出。道路来自区域配方；[水道、桥和灯光参数](CityPipeline/core.json) 供样板复拍，不改共享地图契约。水面与禁行区共用岸线，接桥坡道和通行高度共用正弦拱形。
-- `1/2/3` 选风格，`R/T/Y` 选天气，`N` 切昼夜。PC 用 Forward+、36 盏点灯（四区同时可见时）、五盏软阴影和 512 像素平面反射；WebGL 最多启用最近六灯，以水纹替代镜像相机。屋檐、古树和竹林以屏幕空间有序抖动透出角色。
-- 两端共用内嵌 Noto Sans SC Medium 子集（59,704 字节，见 [OFL 许可](Assets/WuxiaGame/Resources/LinchuanHUD-OFL.txt)），覆盖区名、青锋三式和操作提示。增加新文案时需同步补字。
-- Windows 构建后执行 `./capture-map.ps1`，保持窗口可见，依赖同上。默认在 `D:\develop\experiments\overnight-20261229\phase3-linchuan-map` 输出原图、日志和 `linchuan-unity-map-board.jpg`。全景后跳到远区再回中心检查卸载和回载；每桥沿中线采样 256 步并检查桥侧禁行。静态机位预热 1 秒、采样 2 秒，步行按 A01 至 A03 实际路段计时。显存为 Windows 计数器按播放器 PID 采样的专用显存峰值，不是整卡显存占用。
+- `1/2/3` 选风格，`R/T/Y` 选天气，`N` 切昼夜。PC 用 Forward+、101 盏点灯（全景）、最近六盏重点灯软阴影和 512 像素平面反射；WebGL 最多启用最近六灯，以水纹替代镜像相机。屋檐、古树和竹林以屏幕空间有序抖动透出角色。
+- 两端共用内嵌 Noto Sans SC Medium 子集（66,432 字节，见 [OFL 许可](Assets/WuxiaGame/Resources/LinchuanHUD-OFL.txt)），覆盖区名、青锋三式和操作提示。增加新文案时需同步补字。
+- Windows 构建后执行 `./capture-map.ps1`，保持窗口可见，依赖同上。默认在 `D:\develop\experiments\overnight-20261229\phase3-linchuan-map` 输出原图、日志和 `linchuan-12chunk-board.jpg`。全景后跳到远区再回中心检查卸载和回载；每桥沿中线采样 256 步并检查桥侧禁行。静态机位预热 1 秒、采样 2 秒，步行按 A01 至 A03 实际路段计时。显存为 Windows 计数器按播放器 PID 采样的专用显存峰值，不是整卡显存占用。
 
-## 四区演武与复拍
+## 主城演武与复拍
 
 角色改前、改后分别指定不同的空目录，在可见窗口运行下列命令。`-rigQA` 配合 `-combatBoard` 在方案 A 固定相位拍摄五人同框、跨步、格挡、流风与右手近景。核对日志五行 `bones=55 states=11`，检查 26 张非空原帧。布料、手指穿插仍须目检。
 
@@ -83,4 +89,4 @@ $out = New-Item -Type Directory -Path "$env:TEMP\rig-$(Get-Date -Format yyyyMMdd
 
 - 主城按 60 Hz 帧表演算，起云、流风、归雪的接触窗口为 19–28、18–26、22–35 帧；前两式可预输入下一式。原地动作与水平前冲曲线分离，走、闪、击退共用桥面高度与河岸阻挡。双方顿帧分别为 45、55、75 毫秒（末式从 85 毫秒限幅）。仅模拟离线演武，无服务端伤害或奖励。
 - 距离超过 6 米时刺客返回广场巡逻，进入警戒圈后接近、出剑或格挡。热切换继承状态进度与根坐标。四套主角与刺客共享 11 根次级骨、眨眼与皱眉驱动，青金或朱红拖尾绑定剑尖。弹簧限幅并非全身布料碰撞模拟。
-- Windows 执行 `./capture-combat.ps1`，需 Pillow 与微软雅黑。默认在 `D:\develop\experiments\overnight-20261229` 的 `phase2b-combat` 写入动作板、原始帧、日志和显存峰值，在 `phase4-final` 写入横幅。测帧段为 1080p 关闭垂直同步、四区雪景固定跟随镜头、三轮连续三式，不含截图编码时间。预览版直接双击 `playable-preview-win64\Legendary.exe`，保留同目录运行库。
+- Windows 执行 `./capture-combat.ps1`，需 Pillow 与微软雅黑。默认在 `D:\develop\experiments\overnight-20261229` 的 `phase2b-combat` 写入动作板、原始帧、日志和显存峰值，在 `phase4-final` 写入横幅。测帧段为 1080p 关闭垂直同步、主城雪景固定跟随镜头、三轮连续三式，不含截图编码时间。预览版直接双击 `playable-preview-win64\Legendary.exe`，保留同目录运行库。

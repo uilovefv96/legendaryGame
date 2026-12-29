@@ -52,7 +52,7 @@ namespace WuxiaGame.City
                 light.transform.SetParent(root.transform,false);
                 light.transform.localPosition=new Vector3(l.x,l.height,l.z);
                 ColorUtility.TryParseHtmlString("#"+l.color,out var c);
-                light.type=LightType.Point; light.color=c; light.range=l.range;
+                light.enabled=false; light.type=LightType.Point; light.color=c; light.range=l.range;
                 if (l.shadow && Application.platform!=RuntimePlatform.WebGLPlayer)
                 {
                     light.shadows=LightShadows.Soft;
@@ -85,11 +85,13 @@ namespace WuxiaGame.City
             foreach(var a in areas) foreach(var l in a.lamps)
                 if(l.light && l.light.gameObject.activeInHierarchy) visible.Add(l);
             bool web=Application.platform==RuntimePlatform.WebGLPlayer;
-            if(web) visible.Sort((a,b)=>(a.light.transform.position-p).sqrMagnitude.CompareTo((b.light.transform.position-p).sqrMagnitude));
+            int shadows=0;
+            visible.Sort((a,b)=>(a.light.transform.position-p).sqrMagnitude.CompareTo((b.light.transform.position-p).sqrMagnitude));
             for(int i=0;i<visible.Count;i++)
             {
                 var l=visible[i];
                 l.light.enabled=!web||i<6;
+                if(l.shadow && !web) l.light.shadows=shadows++<6?LightShadows.Soft:LightShadows.None;
                 float flicker=l.key=="tiejiangpu_forge"?1+.12f*Mathf.Sin(12*Mathf.PI*Time.time):1;
                 l.light.intensity=l.power*multiplier*flicker;
             }

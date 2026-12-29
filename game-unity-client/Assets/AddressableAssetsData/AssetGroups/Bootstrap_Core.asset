@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Bootstrap_Core
+  m_EditorClassIdentifier:
+  m_GroupName: Bootstrap_Core
+  m_GUID: 004a206af21b44d4e80d552d51980c26
+  m_SerializeEntries:
+  - m_GUID: 040aa7693d1910b43bd60dbd27c7e374
+    m_Address: city/mesh/bamboo_grove
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c8e20d78700f2540a13a20ea6cb138f
+    m_Address: city/tex/diffuse2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0cf664ee9bcbcc84e8b98bdab6e74903
+    m_Address: city/mesh/plaza_monument
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 124e1150c8e04ba469a0baabd9189b6b
+    m_Address: city/world
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d186a0954f543b4ab163ba9c1a67214
+    m_Address: city/tex/diffuse0
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 303852f5cdc68474781f668bdfb586ad
+    m_Address: city/mesh/archway_paifang
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32858bc6768763644b892a4d5097f04d
+    m_Address: city/tex/roads
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3b1e97c6585b9754a86154c3a0209c1f
+    m_Address: city/tex/roughness2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3b89b5f8e3f161641a7dcf69085ce085
+    m_Address: city/tex/normal2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3bcca8dddddab3941ab9147639f87c95
+    m_Address: city/tex/diffuse4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40c4a842b3b8cd5469bb67bdf63725b3
+    m_Address: city/tex/roughness6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e73ca03d1543614b930b68dcc6ca49d
+    m_Address: city/mesh/minju_courtyard
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5308388bd8f4a7d45b87bf2a4174513d
+    m_Address: city/tex/normal0
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f748b11e2450354caeebe00b14e4a5d
+    m_Address: city/tex/diffuse5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 613c5c282f0c6454280007aabfdac7fe
+    m_Address: city/tex/normal6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 667af17c7eed20e418e35790552bb11f
+    m_Address: city/tex/diffuse3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6d7398a6520b9fb4092f26f85f79fb19
+    m_Address: city/tex/diffuse1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 72e65ff447950cc41a7afb9312159e8a
+    m_Address: city/mesh/ancient_tree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 75773255e9315d54897336ecf40d5c2e
+    m_Address: city/tex/normal4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7f1536b36e21931489610302c7ce7f04
+    m_Address: city/tex/roughness1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8438dfa9b2a674447a6f0bd093ba525e
+    m_Address: city/tex/normal3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86e862f55c107694081e2035e7f51f1c
+    m_Address: city/tex/normal8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8bac96f30319b624b850873f6e099b95
+    m_Address: city/tex/roughness3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ddcf5ac5f54d8b42a2385c117f8d6e5
+    m_Address: city/mesh/market_stall
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8fd51b678b37c454d954c37b4a0099d2
+    m_Address: city/tex/roughness8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 90a5066b766e7e145a1e93bd97a8a11d
+    m_Address: city/tex/roughness4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 90b8d668ba75a2649ad4c22577afe467
+    m_Address: city/tex/diffuse7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b69954e835ea38d499c1fc539e9a7fe8
+    m_Address: city/meta
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b93f0d1e1dfb9804196bc2bb8da0a76d
+    m_Address: city/mesh/kezhan_inn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c439567689d6036449510ef8ba89b5dc
+    m_Address: city/mesh/wooden_gallery_bridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c77e2a092cffd9f459419b4634c0715f
+    m_Address: city/tex/roughness0
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c7c0aee3452949841b0aeb1f3fa610d7
+    m_Address: city/tex/roughness5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c802c8b62bf8ffe48bd1f0e356cb7f06
+    m_Address: city/tex/normal5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cb4ad4939e566b848affeb3593ff6ed0
+    m_Address: city/tex/diffuse8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d6cd7414e7d1e1f47861feb7f50a2f17
+    m_Address: city/tex/normal7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e93de4e90320b6340a84d540d9dee719
+    m_Address: city/tex/normal1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ecd26980c5c8f8044aaed3be3463d34b
+    m_Address: city/tex/diffuse6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa3291f8c7b577845864cb959e75fa42
+    m_Address: city/tex/roughness7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 369371e18fd58f54397112530269370d, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 9b6cd0ce079a03d44b6c9a6f6937eb46, type: 2}
+    - {fileID: 11400000, guid: 2a369f0d5180ded448abc981ab3c3c45, type: 2}

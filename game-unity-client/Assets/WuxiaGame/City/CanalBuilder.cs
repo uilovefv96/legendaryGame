@@ -11,11 +11,11 @@ namespace WuxiaGame.City
             var wood=new Material(lit){color=new Color(.24f,.095f,.055f)};
             var paper=new Material(glow){color=new Color(3.2f,.76f,.14f)};
             var copper=new Material(lit){color=new Color(.81f,.48f,.16f)};
-            foreach(float x in new[]{-5.44f,-1.14f})
+            foreach(var (river,x) in new[]{(1,-5.44f),(1,-1.14f),(2,-53.2f),(0,10.4f)})
             {
                 var anchor=new GameObject("岸灯").transform;
                 anchor.SetParent(root,false);
-                anchor.localPosition=new Vector3(x,map.bankHeightM,map.waterways[0].Banks(x).x-.12f);
+                anchor.localPosition=new Vector3(x,map.bankHeightM,map.waterways[river].Banks(x).x-.12f);
                 void Part(float y,float radius,float height,Material mat)
                 {
                     var part=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -43,10 +43,10 @@ namespace WuxiaGame.City
             {
                 float Low(float t)=>r==n?map.south:Edge(r,t,true);
                 float High(float t)=>r==0?map.north:Edge(r-1,t,false);
-                kit.Strip(root,"Flagstone",0,356,(t,k)=>new Vector3(X(t),0,k==0?Low(t):High(t)),"A0A7A7");
+                kit.Strip(root,"Flagstone",0,640,(t,k)=>new Vector3(X(t),0,k==0?Low(t):High(t)),"A0A7A7");
                 if (r==n) break;
-                kit.Strip(root,"River bed",8,356,(t,k)=>new Vector3(X(t),map.bedZM,Edge(r,t,k==1)),"324946");
-                kit.Strip(root,"Jade canal",-1,356,(t,k)=>new Vector3(X(t),map.waterZM,Edge(r,t,k==1)),"FFFFFF");
+                kit.Strip(root,"River bed",8,640,(t,k)=>new Vector3(X(t),map.bedZM,Edge(r,t,k==1)),"324946");
+                kit.Strip(root,"Jade canal",-1,640,(t,k)=>new Vector3(X(t),map.waterZM,Edge(r,t,k==1)),"FFFFFF");
                 foreach (int side in new[]{-1,1})
                 {
                     float Bank(float t)
@@ -55,9 +55,9 @@ namespace WuxiaGame.City
                             if(Mathf.Abs(b.x-X(t))<b.width*.5f+.45f && Mathf.Abs(b.z-Edge(r,t,true))<6) return 0;
                         return map.bankHeightM;
                     }
-                    kit.Strip(root,"Masonry",5,356,(t,k)=>new Vector3(X(t),k==0?map.bedZM:Bank(t),Edge(r,t,side>0)),"797F73");
-                    kit.Strip(root,"Coping",5,356,(t,k)=>new Vector3(X(t),Bank(t),Edge(r,t,side>0)+k*.24f*side),"AFB6AE");
-                    kit.Strip(root,"Kerb",5,356,(t,k)=>new Vector3(X(t),k==0?Bank(t):0,Edge(r,t,side>0)+.24f*side),"8D9083");
+                    kit.Strip(root,"Masonry",5,640,(t,k)=>new Vector3(X(t),k==0?map.bedZM:Bank(t),Edge(r,t,side>0)),"797F73");
+                    kit.Strip(root,"Coping",5,640,(t,k)=>new Vector3(X(t),Bank(t),Edge(r,t,side>0)+k*.24f*side),"AFB6AE");
+                    kit.Strip(root,"Kerb",5,640,(t,k)=>new Vector3(X(t),k==0?Bank(t):0,Edge(r,t,side>0)+.24f*side),"8D9083");
                 }
             }
             foreach (var b in map.bridges)

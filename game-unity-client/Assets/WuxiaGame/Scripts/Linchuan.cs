@@ -36,7 +36,7 @@ namespace WuxiaGame
         bool showcase;
         event Action<float> Pose;
 
-        static T Local<T>(string key) where T : UnityEngine.Object => Resources.Load<T>("Local/" + key)
+        static T Local<T>(string key) where T : UnityEngine.Object => UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<T>(key=="world"?"city/world":"studio/"+key).WaitForCompletion()
             ?? throw new InvalidOperationException("请先运行 sync-assets.ps1：" + key);
 
         Material LightInk(Color color) => new Material(glow) { color = color };

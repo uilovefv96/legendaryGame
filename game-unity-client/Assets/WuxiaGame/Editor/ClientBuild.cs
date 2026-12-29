@@ -1,3 +1,5 @@
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.Build;
 using System.IO;
 using System.Linq;
 using EngineCore;
@@ -15,7 +17,7 @@ namespace WuxiaGame.Editor
         const string Data = "Assets/WuxiaGame/Data/";
         const string City = "Assets/WuxiaGame/Scenes/LinchuanCore4Chunk.unity";
         const string Scene = "Assets/WuxiaGame/Scenes/LinchuanA03.unity";
-        const string Local = "Assets/WuxiaGame/Art/Resources/Local/";
+        const string Local = "Assets/WuxiaGame/Art/Local/";
 
         static T Save<T>(string path, T asset) where T : Object
         {
@@ -99,6 +101,8 @@ namespace WuxiaGame.Editor
             }
             PrepareCombat();
             AssetDatabase.SaveAssets();
+            CityBundles.Configure(EditorUserBuildSettings.activeBuildTarget==BuildTarget.WebGL);
+            AssetDatabase.SaveAssets();
         }
 
         static bool IsMcp(string path) => path.Contains("MCPForUnity", System.StringComparison.OrdinalIgnoreCase)
@@ -106,7 +110,7 @@ namespace WuxiaGame.Editor
 
         public static void CheckPlayerIsolation()
         {
-            if (typeof(Move).Assembly.GetReferencedAssemblies().Any(a => a.Name.StartsWith("WuxiaGame")))
+            if (typeof(Move).Assembly.GetReferencedAssemblies().Any(a => a.Name.StartsWith("WuxiaGame")||a.Name.StartsWith("Unity.Addressables")))
                 throw new InvalidDataException("EngineCore 反向依赖业务层");
             // 在 IL2CPP 转换前检查实际目标的源码归属，不能只靠产物中有没有同名 DLL。
             foreach (var assembly in CompilationPipeline.GetAssemblies(AssembliesType.Player))
@@ -133,9 +137,47 @@ namespace WuxiaGame.Editor
             var levels = QualitySettings.GetActiveQualityLevelsForPlatform(web ? "WebGL" : "Standalone");
             if (levels.Length != 1 || QualitySettings.GetRenderPipelineAssetAt(levels[0]) != expected)
                 throw new InvalidDataException($"{target} 画质档位没有指向 {expected.name}");
-            var report = BuildPipeline.BuildPlayer(new[] { City, Scene }, output, target, BuildOptions.None);
+            if(web)
+            {
+                PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
+                PlayerSettings.WebGL.decompressionFallback=false;
+                PlayerSettings.WebGL.exceptionSupport=WebGLExceptionSupport.None;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL,Il2CppCodeGeneration.OptimizeSize);
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL,ManagedStrippingLevel.Medium);
+            }
+            AddressableAssetSettings.CleanPlayerContent();
+            // 分组按内容哈希命名，避免把上次构建的旧哈希一起部署。
+            if(web && Directory.Exists("ServerData/WebGL"))
+                foreach(string file in Directory.GetFiles("ServerData/WebGL","*.bundle",SearchOption.AllDirectories)) File.Delete(file);
+            AddressableAssetSettings.BuildPlayerContent(out var result);
+            if(!string.IsNullOrEmpty(result.Error)) throw new InvalidDataException(result.Error);
+            var report = BuildPipeline.BuildPlayer(web?new[]{City}:new[] { City, Scene }, output, target, BuildOptions.None);
             if (report.GetFiles().Any(file => IsMcp(file.path)))
                 throw new InvalidDataException("构建输出混入 Unity MCP");
+            if(web && report.summary.result==BuildResult.Succeeded)
+            {
+                string remote=output+"/ServerData/WebGL";
+                Directory.CreateDirectory(remote);
+                foreach(string file in Directory.GetFiles(remote,"*.bundle",SearchOption.AllDirectories)) File.Delete(file);
+                foreach(string file in Directory.GetFiles("ServerData/WebGL","*.bundle",SearchOption.AllDirectories))
+                {
+                    string targetFile=Path.Combine(remote,Path.GetRelativePath("ServerData/WebGL",file));
+                    Directory.CreateDirectory(Path.GetDirectoryName(targetFile));
+                    File.Copy(file,targetFile,true);
+                }
+                // 同源服务器按 Content-Encoding 提供首屏包；保留原文件供普通静态托管回退。
+                foreach(string path in Directory.GetFiles(output+"/StreamingAssets","*.bundle",SearchOption.AllDirectories))
+                {
+                    using var source=File.OpenRead(path);
+                    using var file=File.Create(path+".gz");
+                    using var gzip=new System.IO.Compression.GZipStream(file,System.IO.Compression.CompressionLevel.Optimal);
+                    source.CopyTo(gzip);
+                }
+                long initial=new DirectoryInfo(output).GetFiles("*",SearchOption.AllDirectories)
+                    .Where(f=>!f.FullName.Contains("ServerData")&&!f.FullName.Contains("DoNotShip")&&!f.Name.EndsWith(".bundle")).Sum(f=>f.Length);
+                Debug.Log($"WEBGL_INITIAL_BYTES={initial}");
+                if(initial>20000000) throw new InvalidDataException("首包超过 20 MB");
+            }
             Debug.Log($"RESULT {target} {report.summary.result} {report.summary.totalSize} bytes");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
