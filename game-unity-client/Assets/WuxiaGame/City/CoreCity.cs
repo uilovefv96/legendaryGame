@@ -27,8 +27,8 @@ namespace WuxiaGame.City
         public HumanoidCombatController player,enemy;
         CombatSet set;
         public SwordKit kitSword;
-        float speed,decision=2.5f;
-        int tactic;
+        float speed,streetLoad,streetUnload;
+        public ShadowPatrol patrol;
         bool probe,ready;
         readonly CityContent content=new();
         void OnDestroy()=>content.Dispose();
@@ -43,7 +43,7 @@ namespace WuxiaGame.City
             actor.body=actor.gameObject.AddComponent<CharacterSwapController>();
             actor.body.controller=content.Get<RuntimeAnimatorController>("combat/controller");
             actor.body.prefab=id=>content.Get<GameObject>("combat/actor/"+set.actors[id]);
-            actor.body.surface=Resources.Load<Shader>("Silk");
+
             kitSword.Equip(actor,index);
             return actor;
         }
@@ -62,6 +62,10 @@ namespace WuxiaGame.City
             yield return content.Bootstrap();
             Map=JsonUtility.FromJson<Atlas>(content.Get<TextAsset>("city/meta").text);
             speed=JsonUtility.FromJson<Linchuan.World>(content.Get<TextAsset>("city/world").text).speed;
+            Map.landing=new RoofSurface();
+            foreach(var area in Map.areas) foreach(var item in area.instances)
+                foreach(var roof in Map.roofs) if(roof.key==item.key)
+                    Map.landing.Add(roof,area.Center+new Vector3(item.x,0,item.z),item.yaw);
             var kit=new CityKit(Map,content);
             CanalBuilder.Build(kit,transform,Map);
             CanalBuilder.Lanterns(transform,Map,lit,glow);
@@ -124,7 +128,8 @@ namespace WuxiaGame.City
             yield return new WaitForEndOfFrame();
             Debug.Log("READY A03");
             if(web) yield return new WaitForSecondsRealtime(.6f);
-            Stream.loadRadius=radius;
+            streetLoad=Stream.loadRadius=radius;
+            streetUnload=Stream.unloadRadius;
             Stream.enabled=true;
             yield return content.Actor(set.actors[4]);
             if(!content.Get<GameObject>("combat/actor/"+set.actors[4])) yield break;
@@ -150,6 +155,25 @@ namespace WuxiaGame.City
             {
                 for(int i=1;i<4;i++) yield return content.Actor(set.actors[i]);
                 gameObject.AddComponent<CombatProbe>();
+                yield break;
+            }
+#endif
+            if(Climate.Board) yield break;
+            patrol=gameObject.AddComponent<ShadowPatrol>();
+            patrol.Init(this);
+            gameObject.AddComponent<CitySound>().Init(this);
+            kitSword.Cloud(player);
+            for(int i=1;i<4;i++)
+            {
+                yield return content.Actor(set.actors[i]);
+                if(!content.Get<GameObject>("combat/actor/"+set.actors[i])) yield break;
+            }
+            gameObject.AddComponent<StreetLife>().Populate(this);
+#if UNITY_STANDALONE_WIN
+            if(LookSwitcher.Option("-livingBoard")!=null)
+            {
+                probe=true;
+                gameObject.AddComponent<LivingProbe>();
             }
 #endif
         }
@@ -208,28 +232,7 @@ namespace WuxiaGame.City
                 dir=Vector3.zero;
             }
             player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,k?.fKey.isPressed==true);
-            // 离线陪练：离开警戒圈返回广场巡逻，接近后留出观察和反击时间。
-            if(!enemy) return;
-            decision-=Time.deltaTime;
-            var move=Vector3.zero;
-            bool strike=false,guard=false;
-            if(enemy.Free || enemy.State==CombatMotion.Block)
-            {
-                if(d.magnitude>6)
-                {
-                    var patrol=new Vector3(1+Mathf.Sin(Time.time*.9f)*2,0,-2)-enemy.transform.position;
-                    move=Vector3.ClampMagnitude(patrol,.42f);
-                    decision=1.4f;
-                }
-                else
-                {
-                    if(d.sqrMagnitude>.001f) enemy.transform.rotation=Quaternion.LookRotation(d);
-                    if(d.magnitude>1.85f) move=d.normalized*.62f;
-                    else if(decision<=0) { tactic++; decision=2.8f; strike=tactic%3!=0; }
-                    guard=tactic>0 && tactic%3==0 && decision>1.8f;
-                }
-            }
-            enemy.Tick(move,strike,block:guard);
+            if(patrol) patrol.Tick();
         }
 
         void Update()
@@ -238,6 +241,12 @@ namespace WuxiaGame.City
             if(!Climate.Board && !probe) Duel();
             Hud.Present("临川  ·  "+Map.Nearest(Hero.position),player.body.Loading?"换装中":player.body.Failed?"加载失败 请重试":Labels[(int)player.State],player.Phase);
             view.airborne=player.State is CombatMotion.Jump or CombatMotion.Air;
+            // 登高后分帧补齐全城，回到街面再按原半径释放；不绕过流送预算。
+            if(!Climate.Board && Stream.enabled)
+            {
+                if(Hero.position.y>=4.5f) { Stream.loadRadius=230; Stream.unloadRadius=240; }
+                else if(Hero.position.y<2) { Stream.loadRadius=streetLoad; Stream.unloadRadius=streetUnload; }
+            }
             if(!Climate.Board && view.enabled) Cut.bypass=!view.Classic;
             Lights=Map.Illuminate(Hero.position,Climate.LampScale);
         }

@@ -25,11 +25,6 @@ namespace EngineCore
             Debug.Log($"RIG {name} springs={chain.Length} face={left}/{right}/{brow}");
         }
 
-        void OnDestroy()
-        {
-            if(face) Destroy(face.sharedMaterial);
-        }
-
         void LateUpdate()
         {
             float dt=Mathf.Min(Time.deltaTime,.04f);

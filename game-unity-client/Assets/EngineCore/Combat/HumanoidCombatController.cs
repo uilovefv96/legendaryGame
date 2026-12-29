@@ -24,7 +24,10 @@ namespace EngineCore
         public int Hits {get;private set;}
         public bool Paused=>freeze>0;
         SpringBoneChain springs;
-        float freeze;
+        public event Action<CombatMotion> Started;
+        public event Action<bool> Impact;
+        public int Steps {get;private set;}
+        float vertical,freeze;
         bool connected,queued;
         Vector3 push;
 
@@ -41,6 +44,9 @@ namespace EngineCore
         {
             if(!Paused) body.Rig.speed=1;
             State=next;
+            if(next==CombatMotion.Jump) { Steps++; vertical=14; }
+            if(next==CombatMotion.Land) { Steps=0; vertical=0; }
+            Started?.Invoke(next);
             Frame=0;
             queued=connected=false;
             ConfigureTrail();
@@ -76,9 +82,9 @@ namespace EngineCore
 
         void Contact()
         {
-            if(!opponent || opponent.State==CombatMotion.Dodge || opponent.State==CombatMotion.Air) return;
+            if(!opponent || opponent.State==CombatMotion.Dodge || opponent.State is CombatMotion.Air or CombatMotion.Jump) return;
             Vector3 d=opponent.transform.position-transform.position;
-            if(d.magnitude>2.25f || Vector3.Dot(transform.forward,d.normalized)<.22f) return;
+            if(d.magnitude>2.25f || (map.Move(transform.position,new Vector3(d.x,0,d.z))-opponent.transform.position).sqrMagnitude>.01f || Vector3.Dot(transform.forward,d.normalized)<.22f) return;
             connected=true;
             bool guard=opponent.State==CombatMotion.Block;
             if(!guard)
@@ -91,6 +97,7 @@ namespace EngineCore
             }
             sparks.transform.position=opponent.transform.position+Vector3.up*1.1f-d.normalized*.23f;
             sparks.Emit(guard?12:36);
+            Impact?.Invoke(guard);
             float duration=Mathf.Clamp(guard?Track.guard:Track.stop,40,75)*.001f;
             StopFor(duration);
             opponent.StopFor(duration);
@@ -107,6 +114,7 @@ namespace EngineCore
                 if(freeze>0) return;
                 body.Rig.speed=1;
             }
+            if(jump && Steps<3 && (State is CombatMotion.Jump or CombatMotion.Air)) Play(CombatMotion.Jump);
             if(State==CombatMotion.Block && !block) { body.Rig.speed=1; Play(CombatMotion.Idle); }
             if(Free || (Striking && Frame>=Track.cancel && (block||dodge)))
             {
@@ -130,7 +138,8 @@ namespace EngineCore
             }
             if(Free) Frame%=Track.frames;
             bool flying=State==CombatMotion.Jump || State==CombatMotion.Air;
-            var delta=(Free||flying)?dir*(speed*dt):Vector3.zero;
+            var delta=(Free||flying)?dir*((flying?6.8f:speed)*dt):Vector3.zero;
+            if(flying && dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
             if(Striking || State==CombatMotion.Dodge || State==CombatMotion.Hit)
             {
                 // 对前冲曲线取差分，帧率波动不会累积额外距离。
@@ -138,21 +147,36 @@ namespace EngineCore
                 var displacement=State==CombatMotion.Hit?push:transform.forward*(State==CombatMotion.Dodge?2.65f:.34f);
                 delta=displacement*(Ease(Phase)-Ease(old));
             }
-            var p=map.Move(transform.position,delta);
-            if(flying)
+            var p=transform.position;
+            if(map.landing!=null && (flying || p.y>2))
             {
-                float take=set.moves[(int)CombatMotion.Jump].frames;
-                float t=(State==CombatMotion.Jump?Frame:take+Frame)/(take+set.moves[(int)CombatMotion.Air].frames);
-                p.y+=1.65f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(t));
+                p=map.landing.Move(map,p,delta,flying,out float floor);
+                if(!flying && p.y-floor>.48f)
+                {
+                    Play(CombatMotion.Air);
+                    flying=true;
+                }
+                if(flying)
+                {
+                    p.y+=(vertical-10*dt)*dt;
+                    vertical-=20*dt;
+                    if(vertical<=0 && p.y<=floor)
+                    {
+                        p.y=floor;
+                        Play(CombatMotion.Land);
+                    }
+                }
             }
+            else p=map.Move(p,delta);
             transform.position=p;
             springs.effort=Mathf.MoveTowards(springs.effort,Striking||State==CombatMotion.Hit?1:0,dt*7);
             trail.emitting=trim.emitting=Striking && Frame>=Track.emit && Frame<=Track.finish;
             if(Striking && !connected && prev<=Track.end && Frame>=Mathf.Lerp(Track.start,Track.end,.46f)) Contact();
             if(Paused) return;
             if(queued && Frame>=Track.chain) Play(State+1);
+            else if(State==CombatMotion.Air && Frame>=Track.frames) Frame%=Track.frames;
             else if(!Free && Frame>=Track.frames)
-                Play(State==CombatMotion.Jump?CombatMotion.Air:State==CombatMotion.Air?CombatMotion.Land:CombatMotion.Idle);
+                Play(State==CombatMotion.Jump?CombatMotion.Air:CombatMotion.Idle);
         }
     }
 }

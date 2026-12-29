@@ -11,7 +11,7 @@ namespace EngineCore
         public int Index { get; private set; }=-1;
         public RuntimeAnimatorController controller;
         public Func<int,GameObject> prefab;
-        public Shader surface;
+
         public bool Loading { get; private set; }
         public bool Failed { get; private set; }
 
@@ -39,7 +39,7 @@ namespace EngineCore
             var bones=instance.GetComponentsInChildren<Transform>();
             Grip=bones.Single(t=>t.name==socket);
             var skin=instance.GetComponentInChildren<SkinnedMeshRenderer>();
-            if(surface) skin.material.shader=surface;
+
             instance.AddComponent<SpringBoneChain>().Bind(bones,skin);
             if(Rig)
             {

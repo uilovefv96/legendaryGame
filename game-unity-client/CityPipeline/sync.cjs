@@ -90,7 +90,10 @@ module.exports = async function city(root,sharp) {
         throw Error('河岸与建筑重叠：'+JSON.stringify(box));
     }
   }
-  const data={...config.bounds,areas,blocks,bridges,waterways,...atlas.globalWater,...contract.camera,aim:0.8};
+  const roofs=[...new Set(areas.flatMap(a=>a.instances.map(i=>i.key)))]
+    .filter(key=>!['ancient_tree','bamboo_grove','arch_bridge','stone_well','plaza_monument'].includes(key))
+    .map(key=>require('./roof.cjs')(key,fs.readFileSync(path.join(output,key+'.bytes')))).filter(Boolean);
+  const data={...config.bounds,roofs,areas,blocks,bridges,waterways,...atlas.globalWater,...contract.camera,aim:0.8};
   // 统一世界坐标烘一张道路权重图，避免分区接缝和共面闪烁。
   const pads=blocks.map(b=>`<rect x="${b.left-1}" y="${b.south-1}" width="${b.right-b.left+2}" height="${b.north-b.south+2}"/>`);
   const mask=`<svg width="2048" height="2048" viewBox="${data.left} ${-data.north} ${data.right-data.left} ${data.north-data.south}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">

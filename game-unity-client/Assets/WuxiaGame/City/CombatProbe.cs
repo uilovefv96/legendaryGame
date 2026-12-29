@@ -119,7 +119,7 @@ namespace WuxiaGame.City
             run=false; Place(); foe.transform.position+=Vector3.right*6;
             hero.Play(CombatMotion.Jump);
             yield return new WaitForSeconds(.75f);
-            Aim(new Vector3(-.9f,1.75f,-2),2.03f,14,-8);
+            Aim(hero.transform.position+Vector3.up*.8f,2.03f,14,-8);
             yield return Snap("air");
             yield return new WaitForSeconds(1.4f);
             Place(90); Aim(new Vector3(.18f,1.23f,-2),1.53f,13,-5);

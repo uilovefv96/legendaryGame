@@ -2,6 +2,9 @@ Shader "Linchuan/Silk"
 {
     Properties
     {
+        _Robe("主袍",Color)=(1,1,1,0)
+        _Edge("滚边",Color)=(1,1,1,0)
+        _Motif("暗纹",Color)=(1,1,1,0)
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [Normal] _BumpMap("Weave", 2D) = "bump" {}
         _MetallicGlossMap("Metallic", 2D) = "black" {}
@@ -26,6 +29,7 @@ Shader "Linchuan/Silk"
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);
             float _InkStyle;
+            half4 _Robe,_Edge,_Motif;
             struct Input { float4 p:POSITION; float3 n:NORMAL; float4 t:TANGENT; float2 uv:TEXCOORD0; };
             struct Pixel
             {
@@ -54,6 +58,17 @@ Shader "Linchuan/Silk"
                 half3 v = GetWorldSpaceNormalizeViewDir(i.world);
                 half edge = 1-saturate(dot(n,v));
                 half skin = smoothstep(.025,.13,base.r-base.b) * smoothstep(.22,.5,base.g);
+                // 保留明度、皮肤、头发和金属刺绣；用原织物色差和明暗分区。
+                if (_Robe.a>0)
+                {
+                    half l=dot(base,half3(.26,.62,.12));
+                    half chroma=max(base.r,max(base.g,base.b))-min(base.r,min(base.g,base.b));
+                    half trim=smoothstep(.09,.27,chroma)+.52*(1-smoothstep(.05,.15,l));
+                    half pattern=(1-smoothstep(.17,.46,l))*(1-saturate(trim));
+                    half3 dye=lerp(lerp(_Robe.rgb,_Motif.rgb,pattern),_Edge.rgb,saturate(trim));
+                    half cloth=smoothstep(.012,.065,l)*(1-skin)*(1-SAMPLE_TEXTURE2D(_MetallicGlossMap,sampler_MetallicGlossMap,i.uv).r);
+                    base=lerp(base,dye*(.13+1.2*l),cloth*_Robe.a);
+                }
                 Light key = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half d = saturate(dot(n,key.direction)*.5+.5);
                 half3 col;

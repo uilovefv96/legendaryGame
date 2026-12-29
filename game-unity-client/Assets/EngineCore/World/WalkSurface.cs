@@ -29,6 +29,8 @@ namespace EngineCore.World
     }
     [Serializable] public class WalkSurface
     {
+        public RoofGrid[] roofs;
+        [NonSerialized] public RoofSurface landing;
         public Channel[] waterways;
         public Obstacle[] blocks;
         public Bridge[] bridges;

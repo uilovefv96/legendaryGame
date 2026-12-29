@@ -45,9 +45,6 @@ namespace WuxiaGame.Editor
                     importer.meshCompression=ModelImporterMeshCompression.Medium;
                     importer.importBlendShapes=false;
                     importer.importAnimation=false;
-                    var mat=AssetDatabase.LoadAssetAtPath<Material>(Path.ChangeExtension(path,".mat"));
-                    mat.shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/WuxiaGame/Resources/Silk.shader");
-                    EditorUtility.SetDirty(mat);
                 }
                 if(AssetDatabase.WriteImportSettingsIfDirty(path)) AssetDatabase.ImportAsset(path);
             }

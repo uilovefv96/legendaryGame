@@ -26,6 +26,22 @@ namespace WuxiaGame.City
             cyan=Glow(new Color(.13f,1.6f,2.9f)); red=Glow(new Color(3,.26f,.07f)); gold=Glow(new Color(4,1.9f,.26f));
         }
 
+        public void Cloud(HumanoidCombatController actor)
+        {
+            var ps=Object.Instantiate(actor.sparks,actor.transform);
+            ps.transform.localPosition=Vector3.up*.1f;
+            var main=ps.main;
+            main.startLifetime=.42f;
+            main.startSpeed=new ParticleSystem.MinMaxCurve(.45f,2.2f);
+            main.startSize=.18f;
+            var shape=ps.shape;
+            shape.shapeType=ParticleSystemShapeType.Circle;
+            shape.radius=.22f;
+            ps.transform.localRotation=Quaternion.Euler(90,0,0);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial=cyan;
+            actor.Started+=move=>{ if(move==CombatMotion.Jump) ps.Emit(32); };
+        }
+
         public void Equip(HumanoidCombatController actor,int id)
         {
             var body=actor.body;

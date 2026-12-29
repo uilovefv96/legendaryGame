@@ -34,6 +34,10 @@ namespace WuxiaGame.Editor
             var set=JsonUtility.FromJson<CombatSet>(Load<TextAsset>(dir+"moves.json").text);
             foreach(var id in set.actors)
             {
+                // 在打包前为每个母版绑定一次，避免运行时实例化角色材质。
+                var mat=Load<Material>(dir+id+".mat");
+                mat.shader=Load<Shader>("Assets/WuxiaGame/Resources/Silk.shader");
+                EditorUtility.SetDirty(mat);
                 var actor=Load<GameObject>(dir+id+".fbx");
                 var rig=actor.GetComponent<Animator>();
                 if(!rig || !rig.avatar || !rig.avatar.isValid || !rig.avatar.isHuman ||

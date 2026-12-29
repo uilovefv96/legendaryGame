@@ -27,6 +27,7 @@ async function capture(browser,tour) {
   });
   const wait=text=>page.waitForEvent('console',{predicate:m=>m.text().includes(text),timeout:60000});
   const ready=wait('READY A03');
+  const crowd=tour?null:wait('CROWD count=16');
   await page.goto(origin+'/index.html'+(tour?'?districtQA':''));
   await ready;
   const bytes=entries.reduce((n,e)=>n+e.transfer,0);
@@ -43,8 +44,12 @@ async function capture(browser,tour) {
       await snap(area.code);
     }
   } else {
-    await page.waitForTimeout(2200);
+    // 等待路人完成装备，避免其 EQUIP 日志被误判为玩家换装成功。
+    await crowd;
     await snap('spawn');
+    const unlocked=wait('AUDIO unlocked');
+    await page.keyboard.press('r',{delay:200});
+    await unlocked;
     for(const i of [2,3,4,1,2]) {
       const eq=wait('EQUIP '+(i-1)+' ');
       await page.keyboard.press('F'+i,{delay:150});
@@ -54,12 +59,24 @@ async function capture(browser,tour) {
     }
     if(entries.filter(e=>e.name.includes('/actor/hero_')).length!==3) throw Error('换装请求数异常');
     const moved=wait('CHUNK A02');
-    await page.keyboard.down('s');
-    await page.waitForTimeout(6800);
-    await page.keyboard.up('s');
+    // 自由镜头初始朝东，先沿街向东对准廊桥，再右移向南过桥。
+    await page.keyboard.down('w');
+    await page.waitForTimeout(1550);
+    await page.keyboard.up('w');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(5100);
+    await page.keyboard.up('d');
     await moved;
     if(!entries.some(e=>e.name.includes('lakeheart_pavilion'))) throw Error('缺少湖心亭远端包');
     await snap('street');
+    const audio=wait('AUDIO counts=');
+    await page.keyboard.press('j',{delay:180});
+    await page.waitForTimeout(480);
+    await page.keyboard.press('j',{delay:180});
+    await page.waitForTimeout(480);
+    await page.keyboard.press('j',{delay:180});
+    await snap('cloud');
+    await audio;
   }
   await page.close();
   if(errors.length) throw Error(errors.join('\n'));
