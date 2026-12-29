@@ -61,15 +61,23 @@ for (const [file, expectedSchema] of CONTRACTS) {
   }
 }
 
+const UNITY6_CORE_SKILLS = [
+  'unity6-urp-wuxia',
+  'wuxia-3d-world-pipeline',
+  'wuxia-character-and-combat',
+  'dual-machine-unity-ops',
+];
 const REQUIRED_SKILLS = [
   'repo-governance',
+  'proto-sync',
+  ...UNITY6_CORE_SKILLS,
+  // 历史 2.5D/Three.js 封存 Skills：暂保留原位以兼容历史文档引用
   'map-region-pipeline',
   'character-asset-pipeline',
   'motion-combat-bake',
-  'unity6-urp-wuxia',
   'visual-qa-loop',
-  'proto-sync',
 ];
+const verifiedSkills = new Set();
 for (const skill of REQUIRED_SKILLS) {
   const sp = join(repoRoot, '.agents/skills', skill, 'SKILL.md');
   if (!existsSync(sp)) {
@@ -79,7 +87,9 @@ for (const skill of REQUIRED_SKILLS) {
   const text = readFileSync(sp, 'utf8');
   if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
     errors.push(`Skill 缺少 YAML frontmatter: .agents/skills/${skill}/SKILL.md`);
+    continue;
   }
+  verifiedSkills.add(skill);
 }
 
 // 3. 全仓 Markdown 相对路径链接 0 断链校验
@@ -146,7 +156,7 @@ const trackedRaw = execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot }).to
 const trackedFiles = trackedRaw.split('\0').filter(Boolean);
 const FORBIDDEN_TRACKED_RE = /(^|\/)(\.env\.local|rclone\.conf|id_rsa|id_ed25519|\.codex\/config\.toml)$/i;
 const MAX_TRACKED_BYTES = 2 * 1024 * 1024;
-// 仅保留 9512294 已超限的历史路径，禁止向白名单新增条目。
+// 仅保留 9512294 已超限且仍存在的历史路径（已清理已移除旧 game-client/ 的幽灵条目），禁止向白名单新增条目。
 const LEGACY_LARGE_FILE_ALLOWLIST = new Set([
   'docs/art-review/S1-A01/finish-v1.png',
   'docs/art-review/S1-heroes/A-jian-v1.png',
@@ -160,7 +170,6 @@ const LEGACY_LARGE_FILE_ALLOWLIST = new Set([
   'docs/art-review/S1-heroes/v5/run.mp4',
   'docs/art-review/round-01/A01-v1.png',
   'docs/art-review/round-01/B01-v1.png',
-  'game-client/Assets/Settings/Lit2DSceneTemplate.scenetemplate',
   'game-web-client/public/assets/models/ally.glb',
   'game-web-client/public/assets/models/boss.glb',
   'game-web-client/public/assets/models/enemy.glb',
@@ -201,8 +210,9 @@ if (largeFiles.size) {
   }
 }
 
+const verifiedUnity6Skills = UNITY6_CORE_SKILLS.filter((s) => verifiedSkills.has(s));
 console.log(
-  `[repo-hygiene] 扫描 ${mdFiles.length} 份 Markdown、校验 ${totalLinksChecked} 条相对链接、核对 ${trackedFiles.length} 个 Git 追踪文件`
+  `[repo-hygiene] 扫描 ${mdFiles.length} 份 Markdown、校验 ${totalLinksChecked} 条相对链接、校验 ${verifiedSkills.size}/${REQUIRED_SKILLS.length} 个 Skill（Unity 6 主力 ${verifiedUnity6Skills.length}/${UNITY6_CORE_SKILLS.length}: ${verifiedUnity6Skills.join(', ')}）、核对 ${trackedFiles.length} 个 Git 追踪文件`
 );
 if (warnings.length > 0) {
   console.log(`[repo-hygiene] 警告 (${warnings.length}):`);
