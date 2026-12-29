@@ -42,22 +42,25 @@ namespace WuxiaGame.City
             body.Select(id,"Socket_Weapon_R");
             var sword=new GameObject("青锋").transform;
             sword.SetParent(body.Grip,false);
-            sword.localRotation=Quaternion.Euler(0,0,180);
-            sword.localScale=Vector3.one/body.Grip.lossyScale.y;
+            // 右手挂点的 -Y 指向虎口。握轴已在母版校准，这里只把护手向掌根收 8 mm。
+            float metersToLocal=1f/body.Grip.lossyScale.y;
+            sword.SetLocalPositionAndRotation(Vector3.up*(.008f*metersToLocal),Quaternion.Euler(0,0,180));
+            sword.localScale=Vector3.one*metersToLocal;
             sword.gameObject.AddComponent<MeshFilter>().sharedMesh=blade;
             sword.gameObject.AddComponent<MeshRenderer>().sharedMaterial=steel;
-            void Part(float y,Vector3 size,Material material)
+            void Part(float y,Vector3 size,Material material,PrimitiveType shape=PrimitiveType.Cube)
             {
-                var part=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                var part=GameObject.CreatePrimitive(shape);
                 Object.Destroy(part.GetComponent<Collider>());
                 part.transform.SetParent(sword,false);
                 part.transform.localScale=size; part.transform.localPosition=Vector3.up*y;
                 part.GetComponent<Renderer>().sharedMaterial=material;
             }
-            Part(0,new Vector3(.034f,.26f,.035f),wrap);
+            // 圆柄避免方角穿过弯曲的手指；Cylinder 的原始高度为 2。
+            Part(0,new Vector3(.032f,.13f,.032f),wrap,PrimitiveType.Cylinder);
             Part(.13f,new Vector3(.205f,.032f,.046f),brass);
-            Part(-.135f,Vector3.one*.054f,brass);
-            for(int i=-2;i<=2;i++) Part(i*.05f,new Vector3(.037f,.005f,.038f),brass);
+            Part(-.135f,new Vector3(.046f,.014f,.046f),brass,PrimitiveType.Cylinder);
+            for(int i=-2;i<=2;i++) Part(i*.05f,new Vector3(.034f,.0025f,.034f),brass,PrimitiveType.Cylinder);
             TrailRenderer Trail(float y,Material material)
             {
                 var tip=new GameObject("Edge").transform;

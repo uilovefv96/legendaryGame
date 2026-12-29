@@ -78,5 +78,6 @@
   - `map-region-pipeline`（`.agents/skills/map-region-pipeline/SKILL.md`）：地图契约校验、模块化建筑/区域配方批烘、受控精绘与地图编辑器双端导出流程；
   - `character-asset-pipeline`（`.agents/skills/character-asset-pipeline/SKILL.md`）：3D 角色素体/头模/换装挂件建模、烘焙瘦身（512 WebP、≤ 1.8 MB）与空场景回导验真流程；
   - `motion-combat-bake`（`.agents/skills/motion-combat-bake/SKILL.md`）：共享动作库迁移、武学招式离线烘焙、动捕许可门禁、`120 Hz` 回归与一招四对照验收流程；
+  - [unity6-urp-wuxia](.agents/skills/unity6-urp-wuxia/SKILL.md)：Unity 6 主力客户端开发、URP 双档、角色与构建验收。
   - `visual-qa-loop`（`.agents/skills/visual-qa-loop/SKILL.md`）：1080p/1440p 实景视觉 QA、7 步证据返修环与 Three.js 性能剖析流程。
 - 子代理只在任务边界清晰、适合并行推进时使用，不作为默认流程。

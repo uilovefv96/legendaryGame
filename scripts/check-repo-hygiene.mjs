@@ -66,6 +66,7 @@ const REQUIRED_SKILLS = [
   'map-region-pipeline',
   'character-asset-pipeline',
   'motion-combat-bake',
+  'unity6-urp-wuxia',
   'visual-qa-loop',
   'proto-sync',
 ];

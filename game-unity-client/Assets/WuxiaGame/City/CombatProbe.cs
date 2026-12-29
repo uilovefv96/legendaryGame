@@ -14,9 +14,10 @@ namespace WuxiaGame.City
         string folder;
         bool hold,run;
         HumanoidCombatController[] party;
+        bool sampling;
         void Update()
         {
-            if(!hero) return;
+            if(!hero || sampling) return;
             hero.Tick(run?hero.transform.forward:Vector3.zero,block:hold);
             foe.Tick(Vector3.zero);
             if(party!=null) foreach(var actor in party) actor.Tick(Vector3.zero);
@@ -43,6 +44,55 @@ namespace WuxiaGame.City
             Destroy(frame);
             Debug.Log($"SHOT {id} {hero.State} frame={hero.Frame:F1} foe={foe.State} hits={hero.Hits} rig={hero.body.Rig.GetCurrentAnimatorStateInfo(0).normalizedTime:F2}");
         }
+        // 固定动作相位，避免修前后因帧率不同采到不同步幅。
+        IEnumerator InspectRig()
+        {
+            sampling=true;
+            city.Climate.Set(Preset.A,Weather.Clear,Shot.Wide);
+            Debug.Log($"RIGQA {SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
+            var actors=new[]{hero,city.Spawn(1,Vector3.zero),city.Spawn(2,Vector3.zero),city.Spawn(3,Vector3.zero),foe};
+            for(int i=0;i<actors.Length;i++)
+            {
+                var actor=actors[i];
+                actor.transform.SetPositionAndRotation(new Vector3((i-2)*1.64f,0,-2),Quaternion.Euler(0,153,0));
+                var rig=actor.body.Rig;
+                rig.speed=0;
+                for(int b=0;b<(int)HumanBodyBones.LastBone;b++)
+                    if(!rig.GetBoneTransform((HumanBodyBones)b)) throw new InvalidDataException($"{rig.name} 缺骨 {(HumanBodyBones)b}");
+                foreach(var move in actor.set.moves)
+                {
+                    rig.Play(move.Hash,0,.45f);
+                    rig.Update(0);
+                    if(rig.GetCurrentAnimatorStateInfo(0).fullPathHash!=move.Hash) throw new InvalidDataException(rig.name+move.clip);
+                }
+                Debug.Log($"RIGQA {rig.name} bones={(int)HumanBodyBones.LastBone} states={actor.set.moves.Length}");
+                rig.Play(actor.Track.Hash,0,.2f);
+            }
+            Aim(new Vector3(0,1,-2),2.34f,10,0);
+            yield return new WaitForSeconds(1);
+            yield return Snap("group");
+            foreach(int i in new[]{0,3,1,2,4})
+            {
+                var actor=actors[i];
+                foreach(var motion in new[]{CombatMotion.Run,CombatMotion.Block,CombatMotion.Second})
+                {
+                    actor.Play(motion);
+                    var rig=actor.body.Rig;
+                    rig.speed=0;
+                    rig.Play(actor.Track.Hash,0,motion==CombatMotion.Run?.21f:.46f);
+                    rig.Update(0);
+                    Aim(actor.transform.position+Vector3.up*.69f,.68f,7,-12);
+                    yield return new WaitForSeconds(.35f);
+                    yield return Snap(i+motion.ToString());
+                    if(motion==CombatMotion.Run) continue;
+                    var hand=rig.GetBoneTransform(HumanBodyBones.RightHand);
+                    Aim(hand.position,.25f,12,32);
+                    yield return null;
+                    yield return Snap(i+motion.ToString()+"Hand");
+                }
+            }
+            Application.Quit();
+        }
         IEnumerator Start()
         {
             folder=LookSwitcher.Option("-combatBoard");
@@ -52,6 +102,11 @@ namespace WuxiaGame.City
             Time.maximumDeltaTime=.033f;
             city=GetComponent<CoreCity>(); hero=city.player; foe=city.enemy;
             city.Hud.enabled=false; city.view.enabled=false;
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-rigQA")>=0)
+            {
+                yield return InspectRig();
+                yield break;
+            }
             Place();
             foe.transform.position+=Vector3.right*6;
             Aim(new Vector3(-.9f,1,-2),1.2f,9,-8);

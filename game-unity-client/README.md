@@ -29,6 +29,27 @@ $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 ./Builds/Windows/Legendary.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -bench -logFile "$env:TEMP\Linchuan-player.log"
 ```
 
+## Unity MCP 与 Player 隔离
+
+按 [unity6-urp-wuxia](../.agents/skills/unity6-urp-wuxia/SKILL.md) 执行。双机统一使用 6000.0.30f1；[manifest](Packages/manifest.json) 锁 `CoplayDev/unity-mcp#v10.4.0`，配套提交 UPM 锁文件。6800 已有 Python 3.11.6 和 uv 0.12.23。以下在本目录、同步资产后执行：
+
+```powershell
+$unity = 'D:\develop\Unity\Editors\6000.0.30f1\Editor\Unity.exe'
+$log = "$env:TEMP\unity-mcp-check.log"
+$job = Start-Process $unity -WindowStyle Hidden -Wait -PassThru -ArgumentList "-batchmode -quit -projectPath `"$PWD`" -logFile `"$log`""
+if ($job.ExitCode -ne 0 -or (Select-String -Path $log -Pattern 'error CS')) { throw $log }
+Get-ChildItem Library/PackageCache/com.coplaydev.unity-mcp* -Recurse -Filter *.asmdef |
+    ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json | Select-Object name,includePlatforms }
+$env:UNITY_MCP_TELEMETRY_ENABLED = 'false'
+uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url http://127.0.0.1:8080
+```
+
+1. 检查编译退出码和日志；`MCPForUnity.Editor` 与 `MCPForUnity.Runtime` 的 `includePlatforms` 均须只有 `Editor`。
+2. 保留服务终端，在 Unity 的 MCP for Unity 面板连接本地 HTTP；客户端仅连 `http://127.0.0.1:8080/mcp`，确认 Connected、`tools/list` 可用。只开放所需工具，不提交本机客户端配置。
+3. 选准实例，打开干净的 `LinchuanCore4Chunk`，用 `manage_scene` 的 `get_active`、`get_hierarchy` 和 `manage_graphics` 的 `pipeline_get_info` 核对层级及当前 URP 资产（PC 为 `PCFlagship`）。
+4. 用 `manage_gameobject` 创建 `_MCP_SmokeTest`，按返回 ID 读取 `mcpforunity://scene/gameobject/{id}/component/Transform` 的世界坐标 `(0,0,0)`，按 ID 删除。删除后仍可能标脏；仅在确认起始干净、无其他编辑时放弃本次临时修改重开，复读 `isDirty=false` 与原根节点数。
+5. `read_console` 过滤 `error` 应为 0；停止会话与本机服务，检查 `git status --short`。`ClientBuild.Build` 会检查目标 Player 程序集、引用、源文件与构建清单。可用 `-buildTarget WebGL -executeMethod WuxiaGame.Editor.ClientBuild.CheckPlayerIsolation` 单查编译边界；该项不替代完整 WebGL 构建。Windows 另查 `Builds/Windows/Legendary_Data/Managed` 无 MCP 程序集。
+
 ## 风格评审
 
 默认采用方案 A「清雅水墨天刀」（`TiandaoInk`），B/C 供对照。参见[视觉圣经](../docs/art-review/unity6-urp-wuxia-style-bible.md)。数字键 `1/2/3` 切换 A/B/C，演武棚中 `T` 轮换晴、雨、雪， `V` 轮换远景、特写、天气机位。演武棚独立端也可指定 `-stylePreset A|B|C`、`-weather clear|rain|snow`、`-cameraShot wide|closeup|weather`。
@@ -50,6 +71,13 @@ $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 - Windows 构建后执行 `./capture-map.ps1`，保持窗口可见，依赖同上。默认在 `D:\develop\experiments\overnight-20261229\phase3-linchuan-map` 输出原图、日志和 `linchuan-unity-map-board.jpg`。全景后跳到远区再回中心检查卸载和回载；每桥沿中线采样 256 步并检查桥侧禁行。静态机位预热 1 秒、采样 2 秒，步行按 A01 至 A03 实际路段计时。显存为 Windows 计数器按播放器 PID 采样的专用显存峰值，不是整卡显存占用。
 
 ## 四区演武与复拍
+
+角色改前、改后分别指定不同的空目录，在可见窗口运行下列命令。`-rigQA` 配合 `-combatBoard` 在方案 A 固定相位拍摄五人同框、跨步、格挡、流风与右手近景。核对日志五行 `bones=55 states=11`，检查 26 张非空原帧。布料、手指穿插仍须目检。
+
+```powershell
+$out = New-Item -Type Directory -Path "$env:TEMP\rig-$(Get-Date -Format yyyyMMdd-HHmmss)"
+./Builds/Windows/Legendary.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -combatBoard $out.FullName -rigQA -logFile "$out\player.log"
+```
 
 [角色与招式同步](sync-combat.cjs) 读取资产库 `work/tiandao-humanoid-rigged-v1/` 下五个角色目录、`animations/` 内 11 段 FBX 和 `moveset-manifest.json`。保留已验 Humanoid 导入元数据、三套材质通道及引用，输出到忽略的 `Local/Combat/`。`Legendary → Prepare Local Art` 会检查 Avatar、`Socket_Weapon_R` 和动作类型，并按源片长度与设计时长的比例生成唯一的 `Shared.controller`。旧演武棚仍单独使用双侠候选。
 

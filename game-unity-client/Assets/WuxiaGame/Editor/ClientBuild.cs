@@ -4,6 +4,7 @@ using EngineCore;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Compilation;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -100,10 +101,23 @@ namespace WuxiaGame.Editor
             AssetDatabase.SaveAssets();
         }
 
-        public static void Build()
+        static bool IsMcp(string path) => path.Contains("MCPForUnity", System.StringComparison.OrdinalIgnoreCase)
+            || path.Contains("com.coplaydev.unity-mcp", System.StringComparison.OrdinalIgnoreCase);
+
+        public static void CheckPlayerIsolation()
         {
             if (typeof(Move).Assembly.GetReferencedAssemblies().Any(a => a.Name.StartsWith("WuxiaGame")))
                 throw new InvalidDataException("EngineCore 反向依赖业务层");
+            // 在 IL2CPP 转换前检查实际目标的源码归属，不能只靠产物中有没有同名 DLL。
+            foreach (var assembly in CompilationPipeline.GetAssemblies(AssembliesType.Player))
+                if (IsMcp(assembly.name) || assembly.sourceFiles.Any(IsMcp) || assembly.allReferences.Any(IsMcp))
+                    throw new InvalidDataException("Player 混入 Unity MCP：" + assembly.name);
+            Debug.Log($"ISOLATION {EditorUserBuildSettings.activeBuildTarget} MCP=0 reverse=0");
+        }
+
+        public static void Build()
+        {
+            CheckPlayerIsolation();
             Load<SceneAsset>(Scene);
             Prepare();
             var target = EditorUserBuildSettings.activeBuildTarget;
@@ -120,6 +134,8 @@ namespace WuxiaGame.Editor
             if (levels.Length != 1 || QualitySettings.GetRenderPipelineAssetAt(levels[0]) != expected)
                 throw new InvalidDataException($"{target} 画质档位没有指向 {expected.name}");
             var report = BuildPipeline.BuildPlayer(new[] { City, Scene }, output, target, BuildOptions.None);
+            if (report.GetFiles().Any(file => IsMcp(file.path)))
+                throw new InvalidDataException("构建输出混入 Unity MCP");
             Debug.Log($"RESULT {target} {report.summary.result} {report.summary.totalSize} bytes");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
