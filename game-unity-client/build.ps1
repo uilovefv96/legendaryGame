@@ -5,6 +5,8 @@
     [Alias('Unity')]
     [string]$UnityExe = '',
 
+    [switch]$Greybox,
+
     [switch]$DryRun
 )
 
@@ -183,10 +185,13 @@ if ($DryRun) {
     return
 }
 
-& "$PSScriptRoot/sync-assets.ps1"
+$method = if ($Greybox) { 'WuxiaGame.Editor.ClientBuild.BuildGreybox' } else { 'WuxiaGame.Editor.ClientBuild.Build' }
+if (-not $Greybox) {
+    & "$PSScriptRoot/sync-assets.ps1"
+}
 $process = Start-Process $resolved.Path -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
     '-batchmode', '-quit', '-projectPath', "`"$PSScriptRoot`"", '-buildTarget', $Target,
-    '-executeMethod', 'WuxiaGame.Editor.ClientBuild.Build', '-logFile', "`"$log`""
+    '-executeMethod', $method, '-logFile', "`"$log`""
 )
 if ($process.ExitCode -ne 0) { throw "Unity 构建失败（退出码 $($process.ExitCode)）：$log" }
-Get-Content $log | Select-String '^RESULT '
+Get-Content $log | Select-String '^(RESULT|ISOLATION|WEBGL_)'

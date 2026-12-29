@@ -58,6 +58,22 @@ namespace WuxiaGame.City
                 Debug.LogError("清溪场景加载失败");
             };
         }
+        public void TravelWorldM1K()
+        {
+            if(Switching) return;
+            Switching=true;
+            if(Application.CanStreamedLevelBeLoaded("WorldM1KGreybox"))
+            {
+                SceneManager.LoadSceneAsync("WorldM1KGreybox");
+                return;
+            }
+            Addressables.LoadSceneAsync("scene/world_m1k_greybox",LoadSceneMode.Single).Completed+=op=>{
+                if(op.Status==AsyncOperationStatus.Succeeded) return;
+                Addressables.Release(op);
+                Switching=false;
+                Debug.LogError("M 级 1km 灰盒场景加载失败");
+            };
+        }
         void Swap(int id)=>StartCoroutine(player.body.Request(id,content.Actor(set.actors[id]),()=>kitSword.Equip(player,id)));
         static readonly string[] Labels={"持剑  ·  戒备","疾跑","轻功  ·  起跳","轻功  ·  腾空","轻功  ·  落地","青锋  ·  起云","青锋  ·  流风","青锋  ·  归雪","闪避","格挡","受击"};
 
@@ -86,6 +102,12 @@ namespace WuxiaGame.City
             Hud=gameObject.AddComponent<InkHud>();
             if(gameObject.scene.name=="QingxiFerry") Ferry=gameObject.AddComponent<QingxiWorld>();
             Hud.Present(Ferry?"清溪渡口":"临川","加载中",0);
+            if(!launched && !Ferry && (LookSwitcher.Option("-scene")=="worldm1k" || LookSwitcher.Option("-worldM1KBoard")!=null || Array.IndexOf(args,"-worldM1K")>=0))
+            {
+                launched=true;
+                TravelWorldM1K();
+                while(Switching) yield return null;
+            }
             if(!launched && !Ferry && (LookSwitcher.Option("-scene")=="qingxi" || LookSwitcher.Option("-qingxiBoard")!=null))
             {
                 launched=true;
@@ -298,6 +320,7 @@ namespace WuxiaGame.City
         {
             if(!ready) return;
             if(Keyboard.current?.f8Key.wasPressedThisFrame==true) Travel();
+            if(Keyboard.current?.f9Key.wasPressedThisFrame==true) TravelWorldM1K();
             if(Switching) return;
             if(Ferry && Battle!=null) Ferry.SelectEnemy(this);
             if(!Climate.Board && !probe) Duel();

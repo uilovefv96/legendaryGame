@@ -219,5 +219,46 @@ namespace WuxiaGame.Editor
             Debug.Log($"RESULT {target} {report.summary.result} {report.summary.totalSize} bytes");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
+
+        /// <summary>
+        /// 独立构建 M 级 1 km Gate 3 灰盒验尺包（零外部大包依赖，供 4060 本地零下载直出实拍并复核 Player 隔离与双档配置）。
+        /// </summary>
+        public static void BuildGreybox()
+        {
+            CheckPlayerIsolation();
+            WorldM1KGreyboxBuilder.EnsureScene();
+            var target = EditorUserBuildSettings.activeBuildTarget;
+            bool web = target == BuildTarget.WebGL;
+            string output = target switch
+            {
+                BuildTarget.StandaloneWindows64 => "Builds/Windows/LegendaryM1KGreybox.exe",
+                BuildTarget.WebGL => "Builds/WebGL_M1KGreybox",
+                _ => throw new System.NotSupportedException(target.ToString())
+            };
+            var expected = Load<UniversalRenderPipelineAsset>(Data + (web ? "WebBalanced.asset" : "PCFlagship.asset"));
+            var levels = QualitySettings.GetActiveQualityLevelsForPlatform(web ? "WebGL" : "Standalone");
+            if (levels.Length != 1 || QualitySettings.GetRenderPipelineAssetAt(levels[0]) != expected)
+                throw new InvalidDataException($"{target} 画质档位没有指向 {expected.name}");
+            if (web)
+            {
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+                PlayerSettings.WebGL.decompressionFallback = false;
+                PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.None;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
+            }
+            var report = BuildPipeline.BuildPlayer(new[] { WorldM1KGreyboxBuilder.ScenePath }, output, target, BuildOptions.None);
+            if (report.GetFiles().Any(file => IsMcp(file.path)))
+                throw new InvalidDataException("构建输出混入 Unity MCP");
+            if (web && report.summary.result == BuildResult.Succeeded)
+            {
+                long total = new DirectoryInfo(output).GetFiles("*", SearchOption.AllDirectories)
+                    .Where(f => !f.FullName.Contains("DoNotShip")).Sum(f => f.Length);
+                Debug.Log($"WEBGL_GREYBOX_BYTES={total}");
+                if (total > 20000000) throw new InvalidDataException("WebGL 灰盒包超过 20 MB");
+            }
+            Debug.Log($"RESULT GREYBOX {target} {report.summary.result} {report.summary.totalSize} bytes");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
     }
 }

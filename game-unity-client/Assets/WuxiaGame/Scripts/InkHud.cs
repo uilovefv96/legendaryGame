@@ -108,7 +108,7 @@ namespace WuxiaGame
             }
             var center=new Vector2(w-108,109);
             Image(atlas.Map,center.x,center.y,174,Color.white);
-            Text(center.x,213,city.Switching?"远端加载中":"F8 切场景",15,Gold);
+            Text(center.x,213,city.Switching?"远端加载中":"F8清溪 · F9大世界",14,Gold);
             Text(center.x,17,"北",14,Gold);
             Vector2 Point(Vector3 v)=>center+atlas.Project(v)*87;
             if(b.Crowd) for(int i=0;i<b.Crowd.Count;i++)

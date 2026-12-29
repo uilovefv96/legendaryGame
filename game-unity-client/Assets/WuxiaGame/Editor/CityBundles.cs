@@ -61,11 +61,12 @@ namespace WuxiaGame.Editor
             {
                 var group=settings.FindGroup(name)??settings.CreateGroup(name,false,false,false,null,typeof(BundledAssetGroupSchema),typeof(ContentUpdateGroupSchema));
                 var schema=group.GetSchema<BundledAssetGroupSchema>();
-                string prefix=web&&(separate||name=="Remote_Qingxi")?"Remote.":"Local.";
+                bool remoteOnly = separate || name=="Remote_Qingxi" || name=="Remote_World_M1K_Greybox";
+                string prefix=web&&remoteOnly?"Remote.":"Local.";
                 schema.BuildPath.SetVariableByName(settings,prefix+"BuildPath");
                 schema.LoadPath.SetVariableByName(settings,prefix+"LoadPath");
                 schema.BundleMode=separate?BundledAssetGroupSchema.BundlePackingMode.PackSeparately:BundledAssetGroupSchema.BundlePackingMode.PackTogether;
-                schema.Compression=web&&!separate&&name!="Remote_Qingxi"?BundledAssetGroupSchema.BundleCompressionMode.Uncompressed:BundledAssetGroupSchema.BundleCompressionMode.LZ4;
+                schema.Compression=web&&!remoteOnly?BundledAssetGroupSchema.BundleCompressionMode.Uncompressed:BundledAssetGroupSchema.BundleCompressionMode.LZ4;
                 schema.IncludeInBuild=!web||name!="PC_Studio_Only";
                 schema.Timeout=20; schema.RetryCount=1;
                 EditorUtility.SetDirty(schema);
@@ -79,6 +80,9 @@ namespace WuxiaGame.Editor
                 settings.CreateOrMoveEntry(guid,group).address=address;
             }
             QingxiTerrainGenerator.Bake();
+            WorldM1KGreyboxBuilder.EnsureScene();
+            var m1kGroup=Group("Remote_World_M1K_Greybox");
+            settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(WorldM1KGreyboxBuilder.ScenePath),m1kGroup).address="scene/world_m1k_greybox";
             var q=Group("Remote_Qingxi");
             settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID("Assets/WuxiaGame/Scenes/QingxiFerry.unity"),q).address="scene/qingxi";
             foreach(var file in Directory.GetFiles(Root+"Qingxi"))
