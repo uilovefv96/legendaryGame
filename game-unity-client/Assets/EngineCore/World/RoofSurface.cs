@@ -23,6 +23,8 @@ namespace EngineCore.World
     {
         readonly List<(RoofGrid grid,Vector3 center,Quaternion inverse)> pieces=new();
         public void Add(RoofGrid grid,Vector3 center,float yaw)=>pieces.Add((grid,center,Quaternion.Euler(0,-yaw,0)));
+        readonly List<(Rect bounds,float y)> decks=new();
+        public void AddDeck(Rect bounds,float y)=>decks.Add((bounds,y));
         public float Height(Vector3 at)
         {
             float top=0;
@@ -31,8 +33,12 @@ namespace EngineCore.World
                 var d=at-item.center;
                 if(Mathf.Abs(d.x)>15 || Mathf.Abs(d.z)>15) continue;
                 var local=item.inverse*d;
-                top=Mathf.Max(top,item.grid.Height(local.x,local.z));
+                float localY=item.grid.Height(local.x,local.z);
+                if(localY>0) top=Mathf.Max(top,item.center.y+localY);
             }
+            // 露台与上檐重叠时，优先选择脚下够得着的最高平台。
+            foreach(var deck in decks)
+                if(deck.bounds.Contains(new Vector2(at.x,at.z)) && deck.y<=at.y+.08f && (top>at.y+.08f || deck.y>top)) top=deck.y;
             return top;
         }
 
@@ -63,7 +69,13 @@ namespace EngineCore.World
                 var q=p+delta;
                 float roof=Support(map,q,out bool ground,out float y);
                 if(roof>0 && roof<=p.y+(airborne?.08f:.42f)) y=roof;
-                else if(!ground || (roof>0 && p.y>2.4f && Height(p)>0 && p.y>=Height(p)-.1f)) break;
+                else
+                {
+                    // 允许在陡坡上空掠过，但不能从崖脚徒步贴壁爬升。
+                    bool aboveSlope=airborne && map.terrainSlopeDeg!=null && p.y>=y && map.terrainSlopeDeg(q.x,q.z)>42;
+                    if(!ground && !aboveSlope) break;
+                    if(roof>0 && p.y>y+2.4f && Height(p)>0 && p.y>=Height(p)-.1f) break;
+                }
                 floor=y;
                 q.y=airborne || p.y-y>.48f?p.y:y;
                 p=q;

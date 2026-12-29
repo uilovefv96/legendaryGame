@@ -5,6 +5,9 @@ using EngineCore.Rendering;
 using EngineCore.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.AddressableAssets;
+using UnityEngine.SceneManagement;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace WuxiaGame.City
 {
@@ -32,7 +35,28 @@ namespace WuxiaGame.City
         bool probe,ready;
         public Battle Battle {get;private set;}
         readonly CityContent content=new();
-        void OnDestroy()=>content.Dispose();
+        public QingxiWorld Ferry {get;private set;}
+        public bool Switching {get;private set;}
+        static bool launched;
+        CityKit kit;
+        void OnDestroy()
+        {
+            kit?.Dispose();
+            content.Dispose();
+        }
+        public void Travel()
+        {
+            if(Switching) return;
+            Switching=true;
+            if(Ferry) { SceneManager.LoadSceneAsync("LinchuanCore4Chunk"); return; }
+            // Single 场景由 Addressables 在 SceneManager 卸载时回收，失败句柄由发起方释放。
+            Addressables.LoadSceneAsync("scene/qingxi",LoadSceneMode.Single).Completed+=op=>{
+                if(op.Status==AsyncOperationStatus.Succeeded) return;
+                Addressables.Release(op);
+                Switching=false;
+                Debug.LogError("清溪场景加载失败");
+            };
+        }
         void Swap(int id)=>StartCoroutine(player.body.Request(id,content.Actor(set.actors[id]),()=>kitSword.Equip(player,id)));
         static readonly string[] Labels={"持剑  ·  戒备","疾跑","轻功  ·  起跳","轻功  ·  腾空","轻功  ·  落地","青锋  ·  起云","青锋  ·  流风","青锋  ·  归雪","闪避","格挡","受击"};
 
@@ -59,24 +83,36 @@ namespace WuxiaGame.City
                 yield break;
             }
             Hud=gameObject.AddComponent<InkHud>();
-            Hud.Present("临川","加载中",0);
+            if(gameObject.scene.name=="QingxiFerry") Ferry=gameObject.AddComponent<QingxiWorld>();
+            Hud.Present(Ferry?"清溪渡口":"临川","加载中",0);
+            if(!launched && !Ferry && (LookSwitcher.Option("-scene")=="qingxi" || LookSwitcher.Option("-qingxiBoard")!=null))
+            {
+                launched=true;
+                Travel();
+                while(Switching) yield return null;
+            }
             yield return content.Bootstrap();
             Map=JsonUtility.FromJson<Atlas>(content.Get<TextAsset>("city/meta").text);
             speed=JsonUtility.FromJson<Linchuan.World>(content.Get<TextAsset>("city/world").text).speed;
             Map.landing=new RoofSurface();
-            foreach(var area in Map.areas) foreach(var item in area.instances)
+            if(!Ferry) foreach(var area in Map.areas) foreach(var item in area.instances)
                 foreach(var roof in Map.roofs) if(roof.key==item.key)
                     Map.landing.Add(roof,area.Center+new Vector3(item.x,0,item.z),item.yaw);
-            var kit=new CityKit(Map,content);
-            CanalBuilder.Build(kit,transform,Map);
-            CanalBuilder.Lanterns(transform,Map,lit,glow);
+            if(Ferry) yield return Ferry.Load(Map,content);
+            kit=new CityKit(Map,content);
+            if(Ferry) Ferry.Build(Map,content,kit);
+            else
+            {
+                CanalBuilder.Build(kit,transform,Map);
+                CanalBuilder.Lanterns(transform,Map,lit,glow);
+            }
             set=JsonUtility.FromJson<CombatSet>(content.Get<TextAsset>("combat/moves").text);
             foreach(var track in set.moves) _=track.Hash;
             kitSword=new SwordKit(lit);
             yield return content.Actor(set.actors[0]);
-            player=Spawn(0,new Vector3(-1,0,-2));
+            player=Spawn(0,Ferry?new Vector3(0,1.85f,-46):new Vector3(-1,0,-2));
             Hero=player.transform;
-            Hero.rotation=Quaternion.Euler(0,90,0);
+            Hero.rotation=Quaternion.Euler(0,Ferry?0:90,0);
             motor=Hero.gameObject.AddComponent<HumanoidMotor>();
             Hud.combat=true;
             view.target=Hero; view.aimHeight=Map.aim; view.distance=52;
@@ -85,6 +121,7 @@ namespace WuxiaGame.City
             Lens.transform.rotation=Quaternion.Euler(Map.elevationDeg,-Map.azimuthDeg,0);
             if (LookSwitcher.Option("-mapBoard")==null && LookSwitcher.Option("-combatBoard")==null)
                 view.EnableOrbit(-Map.azimuthDeg,Map.elevationDeg);
+            if(Ferry) view.Orbit(4,9,4.5f);
             Lens.clearFlags=CameraClearFlags.Skybox;
             RenderSettings.skybox=new Material(Resources.Load<Shader>("InkSky"));
             Lens.backgroundColor=new Color(.31f,.42f,.46f);
@@ -97,11 +134,11 @@ namespace WuxiaGame.City
             bool web=Application.platform==RuntimePlatform.WebGLPlayer;
             if(web) { Stream.loadRadius=38; Stream.unloadRadius=46; }
             Stream.enabled=false;
-            foreach(var area in Map.areas)
+            if(!Ferry) foreach(var area in Map.areas)
                 Stream.RegisterAsync(area.code,area.Center,done=>kit.Begin(area,this,done),()=>kit.Release(area));
             float radius=Stream.loadRadius;
             Stream.loadRadius=5;
-            while(Stream.Active==0) { Stream.Refresh(); yield return null; }
+            while(!Ferry && Stream.Active==0) { Stream.Refresh(); yield return null; }
             Climate=gameObject.AddComponent<WorldClimate>();
             Climate.player=Hero;
             Climate.looks=JsonUtility.FromJson<Catalogue>(Resources.Load<TextAsset>("Looks").text).styles;
@@ -126,16 +163,22 @@ namespace WuxiaGame.City
             var looks=gameObject.AddComponent<LookSwitcher>();
             looks.directWeather=true;
             looks.Changed+=Climate.Set;
+            if(Ferry)
+            {
+                var style=Climate.looks[0];
+                style.saturation=-8; style.contrast=6; style.bloom=.42f;
+                Climate.clearSunAngles=new Vector2(36,-42);
+            }
             ready=true;
             yield return new WaitForEndOfFrame();
-            Debug.Log("READY A03");
+            if(!Ferry) Debug.Log("READY A03");
             if(web) yield return new WaitForSecondsRealtime(.6f);
             streetLoad=Stream.loadRadius=radius;
             streetUnload=Stream.unloadRadius;
-            Stream.enabled=true;
+            Stream.enabled=!Ferry;
             yield return content.Actor(set.actors[4]);
             if(!content.Get<GameObject>("combat/actor/"+set.actors[4])) yield break;
-            enemy=Spawn(4,new Vector3(1,0,-2));
+            enemy=Spawn(4,Ferry?new Vector3(-2,22.4f,52):new Vector3(1,0,-2));
             enemy.transform.rotation=Quaternion.Euler(0,-90,0);
             enemy.opponent=player; player.opponent=enemy;
 #if UNITY_WEBGL
@@ -161,11 +204,12 @@ namespace WuxiaGame.City
             }
 #endif
             if(Climate.Board) yield break;
-            patrol=gameObject.AddComponent<ShadowPatrol>();
-            patrol.Init(this);
+            if(!Ferry) patrol=gameObject.AddComponent<ShadowPatrol>();
+            if(patrol) patrol.Init(this);
             gameObject.AddComponent<CitySound>().Init(this);
             kitSword.Cloud(player);
             Battle=new Battle(this,GetComponent<CitySound>());
+            if(Ferry) Ferry.Arm(this);
             Hud.Bind(this);
             for(int i=1;i<4;i++)
             {
@@ -173,7 +217,11 @@ namespace WuxiaGame.City
                 if(!content.Get<GameObject>("combat/actor/"+set.actors[i])) yield break;
             }
             Battle.Crowd=gameObject.AddComponent<StreetLife>();
-            Battle.Crowd.Populate(this);
+            Battle.Crowd.Populate(this,Ferry?Ferry.Plan.people:null);
+#if UNITY_STANDALONE_WIN
+            if(QingxiProbe.Cycling) { yield return QingxiProbe.Cycle(this);yield break; }
+#endif
+            if(Ferry) Ferry.Ready(this);
 #if UNITY_STANDALONE_WIN
             if(LookSwitcher.Option("-vfxBoard")!=null) gameObject.AddComponent<VfxProbe>();
 #endif
@@ -242,11 +290,15 @@ namespace WuxiaGame.City
             if(Battle!=null) Battle.Tick(dir,attack,k);
             else player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,k?.fKey.isPressed==true);
             if(patrol) patrol.Tick();
+            if(Ferry && Battle!=null) Ferry.Fight(this);
         }
 
         void Update()
         {
             if(!ready) return;
+            if(Keyboard.current?.f8Key.wasPressedThisFrame==true) Travel();
+            if(Switching) return;
+            if(Ferry && Battle!=null) Ferry.SelectEnemy(this);
             if(!Climate.Board && !probe) Duel();
             Hud.Present(Map.Nearest(Hero.position),player.body.Loading?"换装中":player.body.Failed?"加载失败 请重试":Labels[(int)player.State],player.Phase);
             view.airborne=player.State is CombatMotion.Jump or CombatMotion.Air;

@@ -28,7 +28,8 @@ async function capture(browser,tour) {
   const wait=text=>page.waitForEvent('console',{predicate:m=>m.text().includes(text),timeout:60000});
   const ready=wait('READY A03');
   const crowd=tour?null:wait('CROWD count=16');
-  await page.goto(origin+'/index.html'+(tour?'?districtQA':''));
+  const ferry=process.argv.includes('--qingxi');
+  await page.goto(origin+'/index.html'+(ferry?'?qingxiQA':tour?'?districtQA':''));
   await ready;
   const bytes=entries.reduce((n,e)=>n+e.transfer,0);
   console.log('INITIAL',entries.reduce((n,e)=>n+e.size,0),bytes);
@@ -47,6 +48,31 @@ async function capture(browser,tour) {
     // 等待路人完成装备，避免其 EQUIP 日志被误判为玩家换装成功。
     await crowd;
     await snap('spawn');
+    if(ferry) {
+      if(entries.some(e=>e.name.includes('remote_qingxi'))) throw Error('清溪包提前加载');
+      const offset=entries.length;
+      for(let i=0;i<3;i++) {
+        const loaded=wait('READY QINGXI');
+        await page.keyboard.press('F8',{delay:170});
+        await loaded;
+        await page.waitForTimeout(1100);
+        await snap('qingxi'+i);
+        if(!i) {
+          const remote=entries.slice(offset).filter(e=>e.name.includes('remote_qingxi'));
+          if(!remote.length) throw Error('清溪远端请求缺失');
+          console.log('QINGXI_BYTES',remote.reduce((n,e)=>n+e.size,0),remote.reduce((n,e)=>n+e.transfer,0));
+          fs.writeFileSync(path.join(folder,'qingxi.json'),JSON.stringify(entries.slice(offset),null,2));
+        }
+        const returned=wait('CROWD count=16');
+        await page.keyboard.press('F8',{delay:170});
+        await returned;
+        await page.waitForTimeout(500);
+      }
+      await snap('return');
+      await page.close();
+      if(errors.length) throw Error(errors.join('\n'));
+      return;
+    }
     const unlocked=wait('AUDIO unlocked');
     await page.keyboard.press('r',{delay:200});
     await unlocked;
@@ -87,6 +113,6 @@ srv.listen(0,'127.0.0.1',async()=>{
   try {
     browser=await chromium.launch({channel:'chrome',headless:true});
     await capture(browser,false);
-    await capture(browser,true);
+    if(!process.argv.includes('--qingxi')) await capture(browser,true);
   } finally { await browser?.close(); srv.close(); }
 });

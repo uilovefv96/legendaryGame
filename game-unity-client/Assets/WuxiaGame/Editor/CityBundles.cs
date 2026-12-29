@@ -60,11 +60,11 @@ namespace WuxiaGame.Editor
             {
                 var group=settings.FindGroup(name)??settings.CreateGroup(name,false,false,false,null,typeof(BundledAssetGroupSchema),typeof(ContentUpdateGroupSchema));
                 var schema=group.GetSchema<BundledAssetGroupSchema>();
-                string prefix=web&&separate?"Remote.":"Local.";
+                string prefix=web&&(separate||name=="Remote_Qingxi")?"Remote.":"Local.";
                 schema.BuildPath.SetVariableByName(settings,prefix+"BuildPath");
                 schema.LoadPath.SetVariableByName(settings,prefix+"LoadPath");
                 schema.BundleMode=separate?BundledAssetGroupSchema.BundlePackingMode.PackSeparately:BundledAssetGroupSchema.BundlePackingMode.PackTogether;
-                schema.Compression=web&&!separate?BundledAssetGroupSchema.BundleCompressionMode.Uncompressed:BundledAssetGroupSchema.BundleCompressionMode.LZ4;
+                schema.Compression=web&&!separate&&name!="Remote_Qingxi"?BundledAssetGroupSchema.BundleCompressionMode.Uncompressed:BundledAssetGroupSchema.BundleCompressionMode.LZ4;
                 schema.IncludeInBuild=!web||name!="PC_Studio_Only";
                 schema.Timeout=20; schema.RetryCount=1;
                 EditorUtility.SetDirty(schema);
@@ -76,6 +76,14 @@ namespace WuxiaGame.Editor
                 string guid=AssetDatabase.AssetPathToGUID(Root+file);
                 if(string.IsNullOrEmpty(guid)) throw new FileNotFoundException(file);
                 settings.CreateOrMoveEntry(guid,group).address=address;
+            }
+            QingxiTerrainGenerator.Bake();
+            var q=Group("Remote_Qingxi");
+            settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID("Assets/WuxiaGame/Scenes/QingxiFerry.unity"),q).address="scene/qingxi";
+            foreach(var file in Directory.GetFiles(Root+"Qingxi"))
+            {
+                if(file.EndsWith(".meta") || file.EndsWith(".terrainlayer") || (web && file.EndsWith("QingxiDecal.mat"))) continue;
+                Add(q,"Qingxi/"+Path.GetFileName(file),"qx/"+Path.GetFileNameWithoutExtension(file));
             }
             var core=Group("Bootstrap_Core"); var hero=Group("Bootstrap_Hero_Default");
             var heroes=Group("Remote_Heroes",true); var outer=Group("Remote_City_Outer",true);

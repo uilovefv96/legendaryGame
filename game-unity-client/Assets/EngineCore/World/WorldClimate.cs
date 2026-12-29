@@ -10,6 +10,7 @@ namespace EngineCore.World
         public LightingRecipe[] looks;
         public ParticleSystem rain, snow;
         public bool night;
+        public Vector2 clearSunAngles=new(48,-38);
         public float LampScale { get; private set; }
         public Weather Current { get; private set; }
         public Preset Style { get; private set; }
@@ -25,7 +26,7 @@ namespace EngineCore.World
             recipe.Apply(gameObject,weather);
             var sun=RenderSettings.sun;
             bool raining=weather==Weather.Rain, snowing=weather==Weather.Snow;
-            sun.transform.rotation=Quaternion.Euler(raining?52:snowing?46:48,-38,0);
+            sun.transform.rotation=Quaternion.Euler(raining?52:snowing?46:clearSunAngles.x,clearSunAngles.y,0);
             sun.intensity=night?.35f:raining?1.75f:snowing?1.65f:2.4f;
             sun.shadowStrength=raining?.55f:snowing?.68f:.82f;
             if (night) sun.color=new Color(.42f,.59f,1);

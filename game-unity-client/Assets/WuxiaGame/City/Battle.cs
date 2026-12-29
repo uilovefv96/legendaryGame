@@ -12,7 +12,7 @@ namespace WuxiaGame.City
         {
             public HumanoidCombatController actor;
             public Renderer skin;
-            public float hp=100,flash,reset;
+            public float maximum=100,hp=100,flash,reset;
             public bool swept;
             public Vector3 Position=>actor.transform.position;
         }
@@ -53,10 +53,13 @@ namespace WuxiaGame.City
                 if(c.player.Striking) Spend(0);
             };
             c.player.Impact+=guard=>{
-                if(!guard) Hit(Enemies[0],c.player.State==CombatMotion.Third?34:19);
+                if(!guard)
+                {
+                    foreach(var e in Enemies) if(e.actor==c.player.opponent) Hit(e,c.player.State==CombatMotion.Third?34:19);
+                }
                 else fx.Impact(c.enemy.transform.position);
             };
-            c.enemy.Impact+=guard=>{
+            foreach(var e in Enemies) if(c.Ferry || e.actor==c.enemy) e.actor.Impact+=guard=>{
                 fx.Impact(c.Hero.position);
                 if(!guard) { Health=Max(0,Health-12); recovery=3; }
             };
@@ -65,7 +68,7 @@ namespace WuxiaGame.City
         {
             target.hp=Max(0,target.hp-damage);
             target.reset=1.2f; target.flash=.16f;
-            if(target==Enemies[0]) city.patrol.Interrupt();
+            if(city.patrol && target==Enemies[0]) city.patrol.Interrupt();
             fx.Impact(target.Position);
             Combo++; ComboTime=4;
             Numbers[number]=new Popup{point=target.Position+Vector3.up*1.92f,time=Time.time,
@@ -93,7 +96,7 @@ namespace WuxiaGame.City
                 return true;
             }
             actor.Cast(CombatMotion.Third);
-            var center=Enemies[0].Position;
+            var center=city.enemy.transform.position;
             if((center-origin).sqrMagnitude>144) center=origin+city.Hero.forward*2;
             fx.Seal(center);
             sound.Thunder(center);
@@ -151,8 +154,8 @@ namespace WuxiaGame.City
                 Can(4)&&keys?.jKey.wasPressedThisFrame==true,(a.State==CombatMotion.Block||Can(5))&&keys?.fKey.isPressed==true);
             foreach(var e in Enemies)
             {
-                if(e.actor!=city.enemy) e.actor.Tick(Vector3.zero);
-                if((e.reset-=dt)<=0 && e.hp<=0) e.hp=100;
+                if(!city.Ferry && e.actor!=city.enemy) e.actor.Tick(Vector3.zero);
+                if((e.reset-=dt)<=0 && e.hp<=0) e.hp=e.maximum;
                 if(e.flash<=0) continue;
                 e.flash=Max(0,e.flash-dt);
                 e.skin.GetPropertyBlock(block);

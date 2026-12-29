@@ -29,6 +29,7 @@ namespace EngineCore.World
     }
     [Serializable] public class WalkSurface
     {
+        [NonSerialized] public Func<float,float,float> terrainHeight,terrainSlopeDeg;
         public RoofGrid[] roofs;
         [NonSerialized] public RoofSurface landing;
         public Channel[] waterways;
@@ -39,27 +40,27 @@ namespace EngineCore.World
 
         public bool Sample(float x, float z, out float height, float radius=.22f)
         {
-            height=0;
+            height=terrainHeight?.Invoke(x,z)??0;
             if (x<left+radius || x>right-radius || z<south+radius || z>north-radius) return false;
             foreach (var box in blocks)
                 if (x>box.left-radius && x<box.right+radius && z>box.south-radius && z<box.north+radius) return false;
             foreach (var b in bridges)
             {
                 float side=Mathf.Abs(x-b.x)-b.width*.5f, end=Mathf.Abs(z-b.z)-b.length*.5f;
-                if (end<=0 && side<b.rail+radius)
+                if (end<=.00001f && side<b.rail+radius)
                 {
                     if (side> -radius) return false;
                     height=b.Height(z);
                     return true;
                 }
-                if (side<=0 && end>0 && end<.6f) height=b.baseHeight*(1-end/.6f);
+                if (side<=0 && end>0 && end<.6f) height=Mathf.Lerp(b.baseHeight,height,end/.6f);
             }
             foreach (var river in waterways)
             {
                 var banks=river.Banks(x);
                 if (z>banks.x-radius-.24f && z<banks.y+radius+.24f) return false;
             }
-            return true;
+            return terrainSlopeDeg==null || terrainSlopeDeg(x,z)<=42;
         }
 
         // 离线行走按小步扫过，避免掉帧时穿过薄墙；联机最终坐标仍由服务端裁决。

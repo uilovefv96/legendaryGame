@@ -14,6 +14,7 @@ namespace WuxiaGame.City
     public sealed class CityKit
     {
         readonly Dictionary<string, Mesh> meshes = new();
+        readonly List<Mesh> strips=new();
         readonly Material[] materials = new Material[9];
         readonly Dictionary<Mesh,Material[]> slots = new();
         public readonly Material water = new(Resources.Load<Shader>("Canal"));
@@ -40,6 +41,7 @@ namespace WuxiaGame.City
         static (int,string,float) Surface(string s)
         {
             s=s.ToLowerInvariant();
+            if (s=="rock") return (8,"839193",0);
             if (s.Contains("lantern") || s.Contains("ember")) return (2,"FF8129",1);
             if (s.Contains("warmpaper")) return (2,"FFD481",.32f);
             if (s.Contains("roof")) return (1,s.Contains("dark")?"364858":"52687B",0);
@@ -105,6 +107,15 @@ namespace WuxiaGame.City
             }
         }
 
+        internal void Include(string key,TextAsset raw)=>meshes[key]=Decode(key,raw);
+        internal Material SurfaceAt(int index)=>materials[index];
+        internal void Dispose()
+        {
+            foreach(var strip in strips) UnityEngine.Object.Destroy(strip);
+            foreach(var mesh in meshes.Values) UnityEngine.Object.Destroy(mesh);
+            foreach(var material in materials) UnityEngine.Object.Destroy(material);
+            UnityEngine.Object.Destroy(water);
+        }
         Mesh Decode(string key,TextAsset raw)
         {
 
@@ -161,6 +172,7 @@ namespace WuxiaGame.City
             var obj=new GameObject(name);
             obj.transform.SetParent(parent,false);
             var mesh=new Mesh { name=name };
+            strips.Add(mesh);
             var vertices=new List<Vector3>(); var ids=new List<int>();
             var uv=new List<Vector2>(); var colors=new List<Color>();
             ColorUtility.TryParseHtmlString("#"+tint,out var c);

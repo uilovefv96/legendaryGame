@@ -1,1 +1,1 @@
-{"name":"WuxiaGame","references":["Unity.Addressables", "Unity.ResourceManager", "EngineCore","Unity.InputSystem"]}
+{"name":"WuxiaGame","references":["Unity.Addressables", "Unity.ResourceManager", "EngineCore","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime","Unity.InputSystem"]}

@@ -36,6 +36,10 @@ namespace WuxiaGame.City
                 Request<Texture2D>("city/tex/"+channel+i);
             foreach(var op in handles.Values) if(!op.IsDone) yield return op;
         }
+        public IEnumerator WaitAll()
+        {
+            foreach(var op in handles.Values) if(!op.IsDone) yield return op;
+        }
         public void Dispose()
         {
             foreach(var op in handles.Values) if(op.IsValid()) Addressables.Release(op);

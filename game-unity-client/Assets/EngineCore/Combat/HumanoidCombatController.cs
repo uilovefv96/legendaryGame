@@ -163,7 +163,8 @@ namespace EngineCore
                 delta=displacement*(Ease(Phase)-Ease(old));
             }
             var p=transform.position;
-            if(map.landing!=null && (flying || p.y>2))
+            map.Sample(p.x,p.z,out float groundY);
+            if(map.landing!=null && (flying || p.y>groundY+.48f))
             {
                 p=map.landing.Move(map,p,delta,flying,out float floor);
                 if(!flying && p.y-floor>.48f)

@@ -54,38 +54,44 @@ namespace WuxiaGame.City
             mesh.RecalculateNormals();
             return mesh;
         }
-        public void Populate(CoreCity owner)
+        public void Populate(CoreCity owner,QingxiRecipe.Person[] village=null)
         {
             city=owner;
             hat=Hat();
             for(int i=0;i<Roles.Length;i++)
             {
                 var r=Roles[i];
+                var role=village?[i];
+                int model=role?.model??r.model;
+                int weapon=role?.sword??i%3;
+                int head=role?.hat??(i%4<2?i%4+1:0);
                 var nav=new StreetPath(city.Map);
-                var home=nav.Nearest(new Vector3(r.x,0,r.z));
-                var actor=city.Spawn(r.model,home);
+                var home=role?.start??nav.Nearest(new Vector3(r.x,0,r.z));
+                var actor=city.Spawn(model,home);
+                if(role!=null) actor.name=role.name;
                 if(!actor.body.Rig.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial.HasProperty("_Robe"))
                     Debug.LogError("母版未绑定染色材质："+r.model);
                 actor.transform.rotation=Quaternion.Euler(0,245+31*(i%3),0);
                 actor.speed=1.04f+.12f*(i%6);
                 var look=actor.gameObject.AddComponent<CharacterTintAndVariant>();
-                look.Apply(Dye(r.color),Dye(i%2==0?"CBA969":"657E91"),Dye(i%3==0?"335369":"543A47"),.94f+.008f*i);
+                if(role!=null) look.Apply(Dye(role.colors[0]),Dye(role.colors[1]),Dye(role.colors[2]),role.scale);
+                else look.Apply(Dye(r.color),Dye(i%2==0?"CBA969":"657E91"),Dye(i%3==0?"335369":"543A47"),.94f+.008f*i);
                 var sword=actor.body.Grip.Find("青锋");
-                if(i%3==0) sword.gameObject.SetActive(false);
-                else if(i%3==1) look.Attach(sword,"Socket_Back_Weapon",new Vector3(0,0,-.09f),Quaternion.Euler(0,0,37));
-                if(i%4<2)
+                if(weapon==0) sword.gameObject.SetActive(false);
+                else if(weapon==1) look.Attach(sword,"Socket_Back_Weapon",new Vector3(0,0,-.09f),Quaternion.Euler(0,0,37));
+                if(head!=0)
                 {
-                    var item=new GameObject(i%4==0?"竹笠":"金冠");
+                    var item=new GameObject(head==1?"竹笠":"金冠");
                     item.AddComponent<MeshFilter>().sharedMesh=hat;
                     var renderer=item.AddComponent<MeshRenderer>();
                     renderer.sharedMaterial=city.lit;
                     var block=new MaterialPropertyBlock();
-                    block.SetColor("_BaseColor",Dye(i%4==0?"96653D":"E2B96C"));
+                    block.SetColor("_BaseColor",Dye(head==1?"96653D":"E2B96C"));
                     renderer.SetPropertyBlock(block);
-                    look.Attach(item.transform,"Socket_Head_Crown",Vector3.zero,Quaternion.identity,i%4==0?1:.26f);
+                    look.Attach(item.transform,"Socket_Head_Crown",Vector3.zero,Quaternion.identity,head==1?1:.26f);
                 }
                 actor.body.Rig.Play(actor.Track.Hash,0,i*.061f);
-                people[i]=new Walker{actor=actor,route=nav,home=home,end=nav.Nearest(home+new Vector3(r.dx,0,r.dz)),wait=1+i*.33f};
+                people[i]=new Walker{actor=actor,route=nav,home=home,end=role?.end??nav.Nearest(home+new Vector3(r.dx,0,r.dz)),wait=1+i*.33f};
                 Count++;
             }
             Debug.Log($"CROWD count={Count}");
@@ -101,10 +107,16 @@ namespace WuxiaGame.City
                 var v=Vector3.zero;
                 if(!Posing && (w.wait-=Time.deltaTime)<=0)
                 {
-                    if((goal-p).sqrMagnitude<.04f)
+                    if((goal-p).sqrMagnitude<.04f || (city.Ferry && new Vector2(goal.x-p.x,goal.z-p.z).sqrMagnitude<.04f))
                     {
                         w.returning=!w.returning;
                         w.wait=1.6f+.33f*(i%7);
+                    }
+                    else if(city.Ferry)
+                    {
+                        var d=goal-p;d.y=0;
+                        v=d.normalized;
+                        if(!city.Map.Sample(p.x+v.x*.25f,p.z+v.z*.25f,out _)) { w.returning=!w.returning;w.wait=1;v=Vector3.zero; }
                     }
                     else v=w.route.Steer(p,goal,a.speed)/a.speed;
                 }
