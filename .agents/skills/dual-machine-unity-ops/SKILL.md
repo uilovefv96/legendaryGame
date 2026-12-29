@@ -18,6 +18,20 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 | **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、`main` 集成终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、云端视频动捕/Cascadeur 物理补间与 Unity 招式变速顿帧调优（本地 `GVHMR` 已评估弃用）、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
 | **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | 混元 3D Studio V3.6 生产、Blender 4.5 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调、外网大资源与 CC0 资产包直下 |
 
+### 1.1 双机模型路由与省上下文协作纪律
+
+| 节点 / 额度池 | 模型档位与标识 | 定位与边界 |
+| --- | --- | --- |
+| **4060 · Gemini 组（主力）** | `Orchestrator (Neon)`（`gemini-pro-orchestrator-neon`） | 复杂跨模块 Unity 系统与总控优先（Neon 高规划 + Helium 快执行） |
+| **4060 · Gemini 组（主力）** | `Gemini Helium (Medium/High)`（`gemini-helium-medium` / `gemini-helium-high`） | 常规编码、策划、2D 绘图、文档归档主力（不再盲烧 Carbon） |
+| **4060 · Gemini 组（极速）** | `Gemini Helium (Low)`（`gemini-helium-low`） | 快进同步、授权提交、仓库体检、只读核查 |
+| **4060 · Claude 5.5（`3p` 组）** | `claude-sonnet-5-5-medium` / `claude-opus-5-5-medium` | 与 Gemini 分桶计数但**按 Token 成本等比折算、绝对额度偏紧且消耗快**；**绝不当常规主力或跑长上下文**，仅作短上下文精锐 / 跨家族盲审备用卡（审 6800 GPT 重代码、单轮 UI/架构打磨），用完即切回 Gemini |
+| **6800 · Codex 池** | `gpt-6.3-astra` / `gpt-6.2-sol` | 复杂 Shader / 性能剖析 / 生图 / 重型打包用 `gpt-6.3-astra`；授权提交 / 变基推送 / 快进同步 / 批处理 / 拼图用 `gpt-6.2-sol` |
+
+- **跨家族终审与熔断切换**：跨家族终审必须诚实标注实际运行模型；严禁轻档充当终审；遇到 `429` 或额度耗尽立即熔断切换至备选档位，不死等重试。
+- **省上下文与降延迟纪律**：宿主已注入根仓 `AGENTS.md` 时不重复读取/粘贴全文；同仓已知 `≤ 8` 文件受控批读，`≥ 10` 文件广域取证才派只读轻子代理；长会话接近上下文高位时主动提示换会话或 `/compact`。
+- **增量归档防膨胀纪律**：禁止借单次功能合入顺手整章重写历史架构文档，仅做最小增量回填。
+
 ---
 
 ## 2. Worktree 规范命名、防呆事务工作流与序列化防冲突

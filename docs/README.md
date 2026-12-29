@@ -21,6 +21,7 @@
 | [大地图与人物 2.0 Gate 2 审签真源总览](01-产品与设计/gate2-world-and-char20/README.md) | **✅ Gate 2 主人已锁定（2026-12-29）**：一页速查大地图 1 km/2 km 蓝图、人物 2.0 标准与 3 张高清审签板（[2D 俯视图](01-产品与设计/gate2-world-and-char20/world-prototype-2d-map.jpg) · [人物定妆板](01-产品与设计/gate2-world-and-char20/char20-prototype-board.jpg) · [四境氛围板](01-产品与设计/gate2-world-and-char20/world-mood-reference-board.jpg)） |
 | [中大型 3D 高武江湖大地图原型规划书](01-产品与设计/gate2-world-and-char20/world-prototype-plan.md) | **✅ Gate 2 永久真源**：S（240 m 清溪收编）→ M（1,000 m 五大子区 / 22 POI）→ L（2,000 m 四向预留）大世界格局、跑图秒数与 Gate 3 灰盒 6 项硬过闸标准 |
 | [人物 2.0 原型规划与动作待机标准](01-产品与设计/gate2-world-and-char20/character-2.0-prototype-plan.md) | **✅ Gate 2 永久真源**：男女旗舰轮廓与 1.2 m 近景标尺、四级预算（游戏档 `≤ 35k` 硬上限）、四层装配契约（55 骨 / 6 挂点 / 11 次级骨）与清溪待机/动作纠偏规范 |
+| [下一阶段（M3）双线推进施工规划](01-产品与设计/gate4-phase1-and-char20-stageB-plan.md) | **📝 施工规划草案（2026-12-29）**：大地图 Gate 4 第一期（临川核心 + 清溪缝合、可选 Tripo 首批 2 件试点）与人物 2.0 阶段 B（6800 CC4 分层升级与兜底备选）、双机推荐排期与 Item 37/39 实测回填清单 |
 
 ## 02 · 技术架构、协议与决策记录（`docs/02-技术架构与协议/` · L1）
 
