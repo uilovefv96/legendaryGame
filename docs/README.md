@@ -21,7 +21,7 @@
 | [大地图与人物 2.0 Gate 2 审签真源总览](01-产品与设计/gate2-world-and-char20/README.md) | **✅ Gate 2 主人已锁定（2026-12-29）**：一页速查大地图 1 km/2 km 蓝图、人物 2.0 标准与 3 张高清审签板（[2D 俯视图](01-产品与设计/gate2-world-and-char20/world-prototype-2d-map.jpg) · [人物定妆板](01-产品与设计/gate2-world-and-char20/char20-prototype-board.jpg) · [四境氛围板](01-产品与设计/gate2-world-and-char20/world-mood-reference-board.jpg)） |
 | [中大型 3D 高武江湖大地图原型规划书](01-产品与设计/gate2-world-and-char20/world-prototype-plan.md) | **✅ Gate 2 永久真源**：S（240 m 清溪收编）→ M（1,000 m 五大子区 / 22 POI）→ L（2,000 m 四向预留）大世界格局、跑图秒数与 Gate 3 灰盒 6 项硬过闸标准 |
 | [人物 2.0 原型规划与动作待机标准](01-产品与设计/gate2-world-and-char20/character-2.0-prototype-plan.md) | **✅ Gate 2 永久真源**：男女旗舰轮廓与 1.2 m 近景标尺、四级预算（游戏档 `≤ 35k` 硬上限）、四层装配契约（55 骨 / 6 挂点 / 11 次级骨）与清溪待机/动作纠偏规范 |
-| [下一阶段（M3）双线推进施工规划](01-产品与设计/gate4-phase1-and-char20-stageB-plan.md) | **📝 施工规划草案（2026-12-29）**：大地图 Gate 4 第一期（临川核心 + 清溪缝合、可选 Tripo 首批 2 件试点）与人物 2.0 阶段 B（6800 CC4 分层升级与兜底备选）、双机推荐排期与 Item 37/39 实测回填清单 |
+| [下一阶段（M3）双线推进施工规划](01-产品与设计/gate4-phase1-and-char20-stageB-plan.md) | **📝 施工规划（2026-12-29 已校准）**：回填 A1（`e2a5dbe4`）与 B1（`CCiC 2.2.7` 隔离过审待合入），插入 **M3-V0 `100 m × 100 m` 写实样板角破局前置**，A2/A3 切换为 Modular Kit + Trim Sheet + 光影四件套并解绑 WebGL 20 MB 日常紧箍咒 |
 
 ## 02 · 技术架构、协议与决策记录（`docs/02-技术架构与协议/` · L1）
 
@@ -42,7 +42,7 @@
 | [美术资产管理规范](03-工业化生产管线/美术资产管理规范.md) | 开放资产防锁死底线、三层单一真源、`LEGENDARY_ASSETS_ROOT`、`us-assets:` 同步与四步交付验收门禁 |
 | [混元3D资产生成与减面接入规范](03-工业化生产管线/混元3D资产生成与减面接入规范.md) | 6800 混元 3D Studio V3.6 图生角色高模与道具/挂件源件生成、Blender HIP 33.8k 保颜减面与许可规范 |
 | [人物 2.0 颜值升级双阶段落地方案](03-工业化生产管线/character-pipeline-2.0-plan.md) | **✅ Gate 2 配套管线**：阶段 A（`Silk.shader` v2 四件套 1 天零换模美颜）+ 阶段 B（6800 CC4 Pipeline + `CCiC-Unity-Tools` v2.2.x）与 55 骨 11 招无损对接 |
-| [Tripo3D 清溪渡口首批 5 件英雄地标规范](03-工业化生产管线/tripo3d-qingxi-hero-props-proposal.md) | **✅ Gate 2 配套管线**：清溪 5 处英雄挂载锚点坐标、先灰底双视图防封门洞构图、中英文提示词、Blender HIP 减面与三批熔断扣分策略（进 `Remote_Qingxi`，首包 +0 B） |
+| [Tripo3D 清溪渡口首批 5 件英雄地标规范（已复盘降级归档）](05-历史归档/tripo3d-qingxi-hero-props-proposal.md) | **🗄 已归档（2026-12-29）**：H2.5 实耗 70 分试点证实大建筑像素密度崩塌与软边泥塑感，仅作 `0.5–1.5 m` 小摆件（余额 230 分 / 仅限 H2.5）与避坑参考 |
 
 > 注：Unity 6 自由 3D 地图、原创天刀角色/高武战斗与双机实操 SOP 已全面沉淀为 4 个项目级 Skills：[unity6-urp-wuxia](../.agents/skills/unity6-urp-wuxia/SKILL.md)、[wuxia-3d-world-pipeline](../.agents/skills/wuxia-3d-world-pipeline/SKILL.md)、[wuxia-character-and-combat](../.agents/skills/wuxia-character-and-combat/SKILL.md)、[dual-machine-unity-ops](../.agents/skills/dual-machine-unity-ops/SKILL.md)。旧 Three.js 2.5D 切片与 MPFB2 53 骨管线文档已无损归档至 `docs/05-历史归档/`。
 
@@ -62,4 +62,4 @@
 | --- | --- |
 | [Unity 6 URP 当代新国风武侠视觉圣经](art-review/unity6-urp-wuxia-style-bible.md) | **现行视觉权威**：新国风唯美写实（80% 真实古风 PBR + 20% 克制水墨）、纯自由 3D 唯一标准、天刀×燕云×逆水寒三强融合、7-2-1 配色与 M1-1/历史实测证据 |
 | [art-review/prototypes/README.md](art-review/prototypes/README.md) · [round-01](art-review/round-01/README.md) · [S1-A01](art-review/S1-A01/README.md) · [S1-heroes](art-review/S1-heroes/README.md) | 历史评审原图与视频证据（原位保留，防断链） |
-| [05-历史归档/README.md](05-历史归档/README.md) | **无损历史归档区（9 份旧 2.5D/Three.js 规范）**：仅供历史追溯，严禁作为当前 Unity 6 开发依据 |
+| [05-历史归档/README.md](05-历史归档/README.md) | **无损历史归档区（10 份旧 2.5D/Three.js 与复盘降级规范）**：仅供历史追溯，严禁作为当前 Unity 6 开发依据 |

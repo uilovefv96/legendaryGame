@@ -15,8 +15,8 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 
 | 节点 | 核心配置与主力 AI | 明确承担职责 |
 | --- | --- | --- |
-| **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、`main` 集成终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、云端视频动捕/Cascadeur 物理补间与 Unity 招式变速顿帧调优（本地 `GVHMR` 已评估弃用）、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
-| **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | 混元 3D Studio V3.6 生产、Blender 4.5 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调、外网大资源与 CC0 资产包直下 |
+| **4060（`skyler` · 传奇大管家）** | RTX 4060 8 GB / 64 GB RAM / **计费 Wi-Fi（≥ 500 MB 门槛）** / Antigravity · Gemini 主力 | 总控调度、策划选秀、`main` 集成终审、架构设计与施工蓝图、C# 流式/玩法底盘编码与独立分支验证、轻文档与 Skill 治理、Codex 云端 `imagegen` 概念定妆、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护 |
+| **6800（`DESKTOP-O8Q897J` · 传奇管家）** | RX 6800 16 GB / 16 GB RAM / **不计费宽带** / Codex 主力 | **外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）统一不限流直下并落盘至 `$env:LEGENDARY_ASSETS_ROOT`**（绝不直入 Git 爆 2 MB 门禁）、Blender 4.5 HIP 装配/减面与 55 骨精绑、Tripo3D（仅限 `0.5–1.5 m` 小摆件 / H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / Win64 主端（及发布前 WebGL 裁剪）构建与 1080p 实拍、`CoplayDev/unity-mcp v10.4.0` 实时联调 |
 
 ### 1.1 双机模型路由与省上下文协作纪律
 
@@ -56,6 +56,7 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 
 ## 3. 流量门槛（≥ 500 MB）与开放资产同步
 
+- **外部高精写实 3D 资产包落盘铁律**：外部高精写实 3D 资产包（古建 Modular Kit、Trim Sheet PBR、真实扫描山岩/植被、CC4 资产）**统一由 6800 不限流下载并落盘至 `$env:LEGENDARY_ASSETS_ROOT`**（同步至云端 `us-assets:`，**绝不直入 Git 爆 2 MB 门禁**）；4060 专注总控、策划选秀、C# 流式/玩法底盘与轻文档，不承担大包下载。
 - **4060 计费 Wi-Fi 硬门槛**：两机 Tailscale 公网直连同样走 4060 流量。凡涉及 4060 下载、上传或跨机传输预计 **`≥ 500 MB`** 的文件/资产包/构建物，**必须先报方向、内容与预计体积，获主人明确批准后方可执行**；公开大包一律优先由 6800 直下。
 - **显式资产根目录**：所有独立 worktree 运行同步/构建脚本前，必须显式设置 `$env:LEGENDARY_ASSETS_ROOT`（6800：`D:\develop\code\legendaryGame-assets`；4060：`E:\code\games\legendaryGame-assets`），不得依赖在子工作树下会断裂的 `../legendaryGame-assets`。
 - **云端同步与中转**：
@@ -73,7 +74,7 @@ description: Legendary Online 4060（skyler）+ 6800（DESKTOP-O8Q897J）双机�
 | --- | --- | --- |
 | **1. 工作区与卫生** | 仅改授权路径、0 误改业务/无关设置、0 断链、单文件 ≤ 2 MB | `git status --short`、`git diff --check`、`node scripts/check-repo-hygiene.mjs`（默认**停未提交待审**，中文 commit 须授权后再提交） |
 | **2. 隔离与构建** | `EngineCore` 零反向依赖、Player 零 MCP 污染、Win64/WebGL 构建成功 | `ClientBuild.CheckPlayerIsolation` 日志、`RESULT ... Succeeded`、Managed 目录核查 |
-| **3. 包体与实例就绪** | WebGL 首包 `≤ 20,000,000` 字节、Addressables 分组与远端目录完整 | `WEBGL_INITIAL_BYTES` 日志、`initial.json` 零缓存总传输量 |
+| **3. 包体与实例就绪** | **发布节点**：WebGL 首包 `≤ 20,000,000` 字节；Addressables 分组与远端目录完整（日常 PC 写实开发不强制卡 WebGL 首包） | `WEBGL_INITIAL_BYTES` 日志、`initial.json` 零缓存总传输量（发布节点） |
 | **4. 运行态接口/交互** | 场景启动 `READY A03`、热切换 `F1～F4`、天气/昼夜/跨区流送无报错 | `player.log` / Chrome 控制台 0 error、区块卸载与回载日志 |
 | **5. 副作用与资源收敛** | 专用显存峰值、FPS 采样、本地母版/云端 `rclone check` 哈希一致 | 显存 MiB 峰值、FPS 统计、资产字节数与 `SHA-256` |
 | **6. 视觉实机消费** | 1080p 实拍图板 / `-rigQA` 26 帧 / WebGL 画布截图经目检通过 | 图板与原帧路径、明确列出已验项与未验项 |

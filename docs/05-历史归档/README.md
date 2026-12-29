@@ -9,10 +9,11 @@
 
 - **[Three.js 实战经验与后续 Web 3D 项目复用指南](ThreeJS实战经验与后续Web3D项目复用指南.md)**：完整沉淀 `game-web-client/`（4.21 MB 首包 / 0.668 s READY / 143.6 rAF/s）选型分水岭、6 个实战硬坑根治方案（5Hz 名牌滞后、跨 manifest Socket 回退、跨区碰撞与遮挡、94.5% 净空轻盈 HUD、AI 模型隐藏几何与退化切线清洗、晴雪融合）、可直接拷走的源码 Starter 模块清单与 10 步启动 Checklist。（**仅服务于未来其他轻量 Web 3D 项目，不干扰当前 Unity 6 主线。**）
 
-## 已归档清单（9 份 · 2026-12-29 里程碑大切换归档）
+## 已归档清单（10 份 · 含 2026-12-29 里程碑切换与试点复盘归档）
 
 | 归档文档 | 原路径 | 归档原因 | 现行替代入口 |
 | --- | --- | --- | --- |
+| [Tripo3D 清溪渡口首批 5 件英雄地标规范](tripo3d-qingxi-hero-props-proposal.md) | `docs/03-工业化生产管线/` | **已复盘降级（2026-12-29）**：H2.5 实耗 70 分试点实证 5–10 m 大建筑单张 2K 贴图像素密度崩塌、软边泥塑感无法靠后期烘焙挽救；两件试点仅外部留档不入写实主图，余额 230 分专留 `0.5–1.5 m` 小摆件（导出仅限 H2.5） | [Unity6客户端全链路生产总图与工具清单](../03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md) · [wuxia-3d-world-pipeline](../../.agents/skills/wuxia-3d-world-pipeline/SKILL.md) |
 | [城镇与郊外美术协作指南](城镇与郊外美术协作指南.md) | `docs/01-产品与设计/` | 旧 2.5D 锁视角 A01/B01 评审与 Three.js 美术协作指南，已被 Unity 6 URP 方案 A「清雅水墨天刀」取代 | [Unity 6 URP 武侠视觉圣经](../art-review/unity6-urp-wuxia-style-bible.md) · [wuxia-3d-world-pipeline](../../.agents/skills/wuxia-3d-world-pipeline/SKILL.md) |
 | [地图资产生产规范](地图资产生产规范.md) | `docs/03-工业化生产管线/` | 旧 45° 正交 1024 离线切片烘图 + ComfyUI 2.5D 底图规范，已切换为 360° 自由 3D 立体建筑与 Addressables 分块流送 | [3D自由高武客户端总体技术方案](../02-技术架构与协议/3D自由高武客户端总体技术方案.md) · [wuxia-3d-world-pipeline](../../.agents/skills/wuxia-3d-world-pipeline/SKILL.md) |
 | [地图编辑器设计](地图编辑器设计.md) | `docs/03-工业化生产管线/` | 旧 Web 端 `MapEditorApp.tsx` 2.5D 切片标注与寻路原型设计 | [3D自由高武客户端总体技术方案](../02-技术架构与协议/3D自由高武客户端总体技术方案.md) · [新老兼容边界与技术债台账](../02-技术架构与协议/新老兼容边界与技术债台账.md) |

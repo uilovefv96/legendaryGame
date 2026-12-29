@@ -23,9 +23,18 @@ description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中
 
 - **默认美术基线（新国风唯美写实）**：在 `TiandaoInk`（参数源 `Assets/WuxiaGame/Resources/Looks.json`）基础上明确锁定 **「80% 真实古风 PBR 肌理 + 20% 克制东方水墨远景与招式意境」**——**明确反对过度水墨化导致全屏发灰失真**，吸收《天涯明月刀》（清冷高颜值东方骨相与清雅天光）×《燕云十六声》（真实历史砖木厚重感与凌厉冷兵器打击感）×《逆水寒》（精致园林烟雨、市井活城与 94.5% 留白极简 UI），遵循 7-2-1 克制配色；方案 B/C 仅作对照参考。
 - **纯自由 3D 第三人称唯一设计标准**：所有新地图、关卡高低差、屋顶落脚、立体轻功与战斗运镜**一律只按「纯自由 3D 第三人称」标准设计与验收**（右键 360° 环绕 + 滚轮缩放看脸/时装 + 球形防穿墙弹簧臂 + 水墨天空远山 + 轻功 FOV 联动，桌面与 WebGL 统一非 PointerLock 拖拽）；现有 `V` 键正交俯视（含 `OcclusionCutaway`）**仅降级为内部调试视角，严禁再为 2.5D 妥协任何 3D 设计**。
-- **PC 旗舰零妥协原则**：
-  - `URP_PC_Ultra`（`PCFlagship.asset`）：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、材质采样级 SSAO（`FlagshipRenderer.asset`，建筑吃 SSAO、浅色丝绸下限 0.65 洁面）、HDR 4× MSAA 与 ACES Bloom。**严禁为了迁就 WebGL 或低配端降低 PC 旗舰档参数**；
-  - `URP_WebGL_Medium`（`WebBalanced.asset`）：独立限制最近 6 盏无阴影灯、程序水纹替代镜像、无 SSAO、DXT1/DXT5 Crunched 贴图与中等网格压缩。
+- **PC 旗舰唯一验收真源与 WebGL 彻底解绑**：
+  - **`URP_PC_Ultra`（`PCFlagship.asset`）为唯一画质验收真源（RX 6800 1080p ≥ 90 FPS）**：保留 Forward+、4096 四级联阴影（82 m）、最近 6 盏重点灯 512 软阴影、512 px 平面水反射、HDR 4× MSAA 与 **Unity 6 URP 17 写实光影四件套**（见下）。**明令严禁任何美术/场景工单为了迁就 WebGL 或低配端而缩水 PC 旗舰档高精资产、PBR 分辨率、植被层次或光照烘焙质量**；
+  - **`URP_WebGL_Medium`（`WebBalanced.asset`）降级为阶段性发布前独立裁剪校验项**：独立限制最近 6 盏无阴影灯、程序水纹替代镜像、无 SSAO、DXT1/DXT5 Crunched 贴图与中等网格压缩。
+
+### 2.1 Unity 6 URP 17 写实光影四件套（PC 旗舰硬标准）
+
+所有正式写实样板角与主城场景交付前，必须完整开启并烘焙/配置以下四件套，缺一不可：
+
+1. **GPU Progressive Lightmapper 静态光照烘焙**：对 Modular Kit 静态古建、台基、山岩启用 Lightmap UV 与静态阴影/间接光反弹烘焙，消除死黑阴影与无层次平面感；
+2. **Unity 6 APV（Adaptive Probe Volumes 自适应探针体积）**：覆盖室内外廊檐与动态角色/NPC 活动区，提供连贯的动态物体间接光与阴影过渡，替代零散手摆旧式 Light Probe 组；
+3. **URP 17 SSAO（DepthNormals 强接触阴影）**：开启基于 `DepthNormals` 的全分辨率 SSAO（建筑、檐口、墙脚、台基强接触阴影，浅色丝绸下限保持 `≥ 0.65` 洁面），消灭建筑与道具漂浮感；
+4. **4K 真实物理 HDRI 天空 / 远景大气雾 + 电影级 ACES Tonemapping & Color Grading**：使用 4K 真实物理 HDRI 天光提供自然环境反射与天顶渐变，配合远景大气透视雾（20% 克制东方意境）与统一 ACES 色调映射校色，杜绝塑料高光与全屏发灰。
 
 ---
 
@@ -35,7 +44,7 @@ description: 在 Legendary Online 的唯一主力客户端 game-unity-client 中
 - **Addressables 分组铁律（`CityBundles.cs`）**：
   - `PC_Local`：本地打包，含 `PC_Studio_Only`；
   - `WebGL_Remote`：`Bootstrap_Core`（A03 首发八原型、地表、材质）+ `Bootstrap_Hero_Default`（月白男侠 + 共用 11 动作）进首屏；`Remote_City_Outer` 与 `Remote_Heroes` 按原型/角色独立远端加载。
-- **WebGL 首包硬门禁**：`ClientBuild.cs` 强制校核 `WEBGL_INITIAL_BYTES ≤ 20,000,000` 字节（12 块主城实测 **18.323 MB**），同步输出 `.bundle.gz` 供同源服务器以 `Content-Encoding: gzip` 回传。任何新加资源不得把首包顶破 20 MB。
+- **WebGL 首包门禁（阶段性发布前独立裁剪校验项）**：`ClientBuild.cs` 校核 `WEBGL_INITIAL_BYTES ≤ 20,000,000` 字节（历史 12 块主城基线 **18.323 MB**），同步输出 `.bundle.gz` 供同源服务器以 `Content-Encoding: gzip` 回传。仅在阶段性发布前独立执行裁剪校验，**不得作为日常 PC 美术/场景开发压缩贴图或删减几何的理由**。
 - **开放资产同步规范**：显式设置 `$env:LEGENDARY_ASSETS_ROOT`（禁止依赖相对路径），母版改前备份；同步输出仅写入被 `.gitignore` 忽略的 `Assets/WuxiaGame/Art/Local/`；Git 主仓文件与 `.meta` 成对提交，单件严守 `≤ 2 MB`。
 
 ---
@@ -86,8 +95,8 @@ uvx --from mcpforunityserver==10.4.0 mcp-for-unity --transport http --http-url h
 $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'
 ./game-unity-client/sync-assets.ps1
 ./game-unity-client/build.ps1 Win64
-# 涉及 WebGL、Addressables 或共用 Shader/渲染时必跑：
-./game-unity-client/build.ps1 WebGL
+# 阶段性发布前独立裁剪校验时才执行 WebGL 构建：
+# ./game-unity-client/build.ps1 WebGL
 # 仅单查 WebGL Player 隔离边界（不替代完整构建）：
 # <Unity.exe> -batchmode -quit -projectPath game-unity-client -buildTarget WebGL -executeMethod WuxiaGame.Editor.ClientBuild.CheckPlayerIsolation
 # 仓库根卫生与格式门禁：

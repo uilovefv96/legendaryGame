@@ -8,11 +8,12 @@
 
 - **唯一主力客户端（[`game-unity-client/`](game-unity-client/README.md)）**：`Unity 6000.0.30f1 LTS` + `URP 17.0.3` + `Addressables 2.3.16` + `InputSystem 1.11.2`。
   - 强制两层单向架构：`Assets/EngineCore/`（通用引擎底座）→ `Assets/WuxiaGame/`（高武武侠业务层）+ `Assets/WuxiaGame/Editor/`（Editor 专属构建与 `CoplayDev/unity-mcp v10.4.0` 隔离校验）；
-  - **画质铁律**：`PCFlagship`（`URP_PC_Ultra`）为唯一画质标杆，绝不为 WebGL 降配 PC；`WebBalanced`（`URP_WebGL_Medium`）通过 Addressables 将 12 块临川主城首包压至 **18.323 MB**（硬门禁 `≤ 20 MB`）；未来移动端按 `URP_Mobile_High` 独立分级；
+  - **画质与端游写实铁律**：`PCFlagship`（Win64 / `URP_PC_Ultra`）为唯一画质验收真源，绝不为 WebGL 降配 PC；WebGL（`URP_WebGL_Medium`，首包 `≤ 20 MB`，历史 12 块临川已实测 **18.323 MB**）仅作为**阶段性发布前独立裁剪校验项**；未来移动端按 `URP_Mobile_High` 独立分级；
+  - **反积木化 / 反泥塑化硬红线**：严禁 C# 代码拼最终古建外观，严禁用 AI 图生 3D 生成 5–10 m 大型古建或近景写实主角脸（Tripo 仅限 `0.5–1.5 m` 小摆件）；全面确立「高精写实中国古建模块化套件（Modular Kit）+ Trim Sheet PBR + 真实扫描山岩/多层 3D 植被 + Unity 6 URP 17 写实光影四件套（GPU Baked Lightmap + APV + SSAO + 4K HDRI/大气雾/ACES）+ CC4/`CCiC-Unity-Tools 2.2.7` 角色」标准，**先完成 `100 m × 100 m` 天刀级写实样板角实拍验真，主人点头后再铺开 1 km 大世界**；
   - 当前已交付临川完整 12 块立体主城（`A01～A12`、三运河八拱桥）与五角色 55 骨 Humanoid 共享演武（起云 → 流风 → 归雪、闪避、轻功、格挡、晴/雨/雪与昼夜切换）。
 - **Java 权威服务端（[`game-server/`](game-server/AGENTS.md)）**：`Java 21` + `Maven` 多模块单体 + `Netty 4.1`（TCP `9000` + WebSocket `9001/ws` 双协议接入）+ `20 Tick/s` 单线程场景队列 + `MySQL` / `Redis`。
 - **跨端通信协议（`game-protocol/`）**：`Protocol Buffers`（`game_protocol.proto` 唯一事实源）+ 14 字节大端序自定义消息头。
-- **开放资产防锁死管线**：Codex 云端 `imagegen` 对称 A-Pose → 6800 混元 3D Studio V3.6 图生 3D → 6800 Blender 4.5 HIP 33.8k 面保颜瘦身 + 55 骨 Unity Humanoid FBX、CC0/开源动捕、Poly Haven PBR 与 JSON 招式/城建配方，母版永存开放格式于 `LEGENDARY_ASSETS_ROOT`（与云端 `us-assets:legendaryGame-assets`）。
+- **开放资产防锁死管线**：高精写实古建 Modular Kit、高密度可平铺真实扫描 PBR（Trim Sheet）、真实扫描山岩/多层 3D 植被、CC4 + `CCiC-Unity-Tools 2.2.7` / Blender 4.5 55 骨 Unity Humanoid FBX、CC0/开源动捕与 JSON 招式/城建配方，统一由 6800 不限流宽带落盘并永存开放格式于 `LEGENDARY_ASSETS_ROOT`（与云端 `us-assets:legendaryGame-assets`）。
 - **历史封存原型（[`game-web-client/`](game-web-client/README.md)）**：原 `Vite 6 + React 19 + Three.js 2.5D` 轻量原型，已封存只读，不再开发新功能。
 
 ## 快速启动（Unity 6 主力客户端）
@@ -27,8 +28,8 @@ node scripts/check-repo-hygiene.mjs
 cd game-unity-client
 $env:LEGENDARY_ASSETS_ROOT = 'D:\develop\code\legendaryGame-assets'  # 按本机实际资产盘路径设置
 ./sync-assets.ps1
-./build.ps1 Win64      # 输出 Builds/Windows/Legendary.exe
-./build.ps1 WebGL      # 输出 Builds/WebGL/（含首包 ≤ 20 MB 门禁校验）
+./build.ps1 Win64      # 输出 Builds/Windows/Legendary.exe（唯一画质验收真源）
+./build.ps1 WebGL      # 阶段性发布前独立裁剪校验（首包 ≤ 20 MB 门禁）
 
 # 3. 本地同源预览 WebGL 构建（自动提供 .bundle.gz / .wasm.gz）
 node serve-webgl.cjs 8090

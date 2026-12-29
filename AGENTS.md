@@ -10,7 +10,7 @@
 
 - **唯一权威层级（下级不得覆盖上级排期或决策）**：
   - **L0 长期目标与当前主线**：[ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) + [项目整体开发总规划与双机协同路线图](docs/04-运行与交接手册/项目整体开发总规划与双机协同路线图.md) + [项目全景与工具能力总览](docs/00-项目全景与工具能力总览.md) + [产品设计](docs/01-产品与设计/产品设计.md) + [大地图 1km/2km 与人物 2.0 Gate 2 审签真源](docs/01-产品与设计/gate2-world-and-char20/README.md)（[大地图规划书](docs/01-产品与设计/gate2-world-and-char20/world-prototype-plan.md) · [人物 2.0 标准](docs/01-产品与设计/gate2-world-and-char20/character-2.0-prototype-plan.md)）+ [实施计划](plan/实施计划.md)顶部 M0～M5 里程碑主线。
-  - **L1 核心技术蓝图与红线**：[3D自由高武客户端总体技术方案](docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md) + [Unity6客户端全链路生产总图与工具清单](docs/03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md) + [人物 2.0 双阶段管线方案](docs/03-工业化生产管线/character-pipeline-2.0-plan.md) + [Tripo3D 清溪英雄地标规范](docs/03-工业化生产管线/tripo3d-qingxi-hero-props-proposal.md) + [新老兼容边界与技术债台账](docs/02-技术架构与协议/新老兼容边界与技术债台账.md) + [Unity 6 URP 当代新国风武侠视觉圣经](docs/art-review/unity6-urp-wuxia-style-bible.md) + [技术架构](docs/02-技术架构与协议/技术架构.md) + [协议规划](docs/02-技术架构与协议/协议规划.md)。
+  - **L1 核心技术蓝图与红线**：[3D自由高武客户端总体技术方案](docs/02-技术架构与协议/3D自由高武客户端总体技术方案.md) + [Unity6客户端全链路生产总图与工具清单](docs/03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md) + [人物 2.0 双阶段管线方案](docs/03-工业化生产管线/character-pipeline-2.0-plan.md) + [新老兼容边界与技术债台账](docs/02-技术架构与协议/新老兼容边界与技术债台账.md) + [Unity 6 URP 当代新国风武侠视觉圣经](docs/art-review/unity6-urp-wuxia-style-bible.md) + [技术架构](docs/02-技术架构与协议/技术架构.md) + [协议规划](docs/02-技术架构与协议/协议规划.md)（历史试点复盘：[Tripo3D 清溪英雄地标规范（已降级归档）](docs/05-历史归档/tripo3d-qingxi-hero-props-proposal.md)）。
   - **L2 分层领域文档与归档**：统一收口于 [文档总索引](docs/README.md)（`01-产品与设计 / 02-技术架构与协议 / 03-工业化生产管线 / 04-运行与交接手册 / art-review / 05-历史归档`），**严禁在 `docs/` 根目录平铺新文件**。
 - **跨会话开工 3 问（动工前先核对）**：
   1. **阶段核对**：任务是否落在 [实施计划](plan/实施计划.md)顶部 M0～M5 当前阶段主线内？
@@ -21,7 +21,7 @@
   - **Gate 1（立项与尺度标定）**：输出策划尺度与跑图时长表（S/M/L 分级）或角色拆件清单；
   - **Gate 2（可视化原型审签）**：输出**可视化 2D 俯视原型规划图**（含比例尺/等高线/主干动线/视野焦点/跑图秒数/氛围参考）或 **A-Pose 角色概念定妆图**，**经主人审签通过**后方可进入 3D 阶段（大地图 1 km/2 km 与人物 2.0 首批已审签锁定真源见 [docs/01-产品与设计/gate2-world-and-char20/README.md](docs/01-产品与设计/gate2-world-and-char20/README.md)）；
   - **Gate 3（灰盒 / 白模验尺）**：M/L 级地图先做灰盒跑图验尺，角色先做白模 55 骨绑定与动捕验尺；
-  - **Gate 4（美术精修与双端实拍验收）**：完成 PBR 精修、LOD/分包与 PC 旗舰 + WebGL 双端实拍门禁（细则分见 [wuxia-3d-world-pipeline](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) 与 [wuxia-character-and-combat](.agents/skills/wuxia-character-and-combat/SKILL.md)）。
+  - **Gate 4（美术精修与审美一票否决实拍验收）**：完成高精写实 Modular Kit + Trim Sheet PBR、LOD/分包、Unity 6 光影四件套与 PC 旗舰实拍验收（含「写实端游审美一票否决闸口」，WebGL 仅在里程碑发布前做独立裁剪校验；细则分见 [wuxia-3d-world-pipeline](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) 与 [wuxia-character-and-combat](.agents/skills/wuxia-character-and-combat/SKILL.md)）。
 
 ---
 
@@ -33,15 +33,19 @@
   - `Assets/EngineCore/`（`EngineCore.asmdef`）：通用相机、分块流送、地形高度、Humanoid 运动/换装/弹簧骨、动作时钟、气候与 HUD 接口；**绝不反向引用 `WuxiaGame`、`Unity.Addressables` 或任何 Editor/MCP 程序集**；
   - `Assets/WuxiaGame/`（`WuxiaGame.asmdef`）：武侠业务、临川世界、招式配方、UI 与着色器，单向引用 `EngineCore`；
   - `Assets/WuxiaGame/Editor/`（`WuxiaGame.Editor.asmdef`，`Editor` 专属）：资产准备、Addressables 打包与 `ClientBuild.CheckPlayerIsolation()` 隔离门禁；`CoplayDev/unity-mcp#v10.4.0` 仅限 Editor，严禁污染 Player 产物。
-- **画质与多端铁律**：
-  - **PC 桌面旗舰档（`URP_PC_Ultra` / `PCFlagship.asset`）为唯一画质标杆**：保留 Forward+、4096 阴影、重点灯软阴影、平面水反射、SSAO、HDR 4× MSAA 与 ACES Bloom；**绝不为迁就 WebGL 或移动端降配 PC**；
-  - **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`）**独立降配与远程分包，`Bootstrap` 首包门禁 **`≤ 20 MB`**（12 块临川已实测 **18.323 MB**）；未来移动端（iOS/Android）按 `URP_Mobile_High` 独立分级扩展。
+- **画质与多端铁律（彻底解绑 PC 旗舰开发与 WebGL 预览包）**：
+  - **`PCFlagship`（Win64 / `URP_PC_Ultra`）为唯一画质验收真源**：保留 Forward+、4096 阴影、重点灯软阴影、平面水反射、SSAO、GPU Baked Lightmap + APV、HDR 4× MSAA 与 4K HDRI/大气雾/ACES 校色；
+  - **WebGL 均衡档（`URP_WebGL_Medium` / `WebBalanced.asset`，首包 `≤ 20 MB`）降级为「阶段性发布前独立裁剪校验项」**（历史 12 块临川已实测 **18.323 MB**），不再作为日常美术/场景开发的紧箍咒；未来移动端（iOS/Android）按 `URP_Mobile_High` 独立分级扩展；
+  - **严禁降配红线**：明令禁止任何美术/场景开发工单因迁就 WebGL 而缩水 PC 端高精资产、PBR 分辨率、植被层次或光照烘焙质量。
+- **反 Three.js 积木化 / 反 AI 泥塑化三条死红线（2026-12-29 拍板锁定）**：
+  - ❌ **严禁再用 C# 代码拼最终古建外观**：代码只负责流式加载、碰撞、玩法与 GPU 实例化；
+  - ❌ **严禁再用 AI 图生 3D（Tripo/混元）生成 5–10 m 大型古建或近景写实主角脸**：2026-12-29 H2.5 实耗 70 分试点已实证单张 2K 贴图在大建筑上像素密度崩塌、软边泥塑感无法靠后期烘焙挽救；Tripo 仅限 **`0.5–1.5 m` 小摆件**（余额 230 分、导出仅限 H2.5）与概念参考，严禁用于整图、动态特效或近景写实主角脸；
+  - ✅ **「个人学习实用优先」高精写实五大支柱与破局顺序**：① **高精写实中国古建模块化套件（Modular Kit）** + ② **高密度可平铺真实扫描 PBR（石/木/瓦 Trim Sheet，像素密度 `≥ 512–1024 px/m`）** + ③ **真实扫描山岩/国风多层 3D 植被** + ④ **Unity 6 URP 17 写实光影四件套（GPU Baked Lightmap + APV + SSAO + 4K 真实 HDRI/大气雾/ACES 校色）** + ⑤ **CC4 / `CCiC-Unity-Tools 2.2.7` 分层角色**；**强制锁死「先完成 `100 m × 100 m` 天刀级写实样板角实拍验真，主人点头后再铺开 1 km 大世界」**。
 - **美术风格与视角基准（2026-12-29 彻底松绑锁定）**：
-  - **纯自由 3D 第三人称唯一设计标准**：所有新地图高低差、屋顶落脚、立体轻功与战斗运镜一律只按纯自由 3D 第三人称（右键 360° 环绕 + 滚轮拉近看脸/时装 + 球形防穿墙弹簧臂 + 水墨远山天空盒 + 轻功 FOV 联动）设计与验收；现有 `V` 键正交俯视**仅降级为内部调试视角，严禁让 2.5D 拖累后续开发**；
+  - **纯自由 3D 第三人称唯一设计标准**：所有新地图高低差、屋顶落脚、立体轻功与战斗运镜一律只按纯自由 3D 第三人称（右键 360° 环绕 + 滚轮拉近看脸/时装 + 球形防穿墙弹簧臂 + 4K HDRI/远山大气雾天空盒 + 轻功 FOV 联动）设计与验收；现有 `V` 键正交俯视**仅降级为内部调试视角，严禁让 2.5D 拖累后续开发**；
   - **新国风唯美写实画风（反对过度水墨化）**：锁定 **80% 真实古风 PBR 肌理 + 20% 克制东方水墨远景与招式意境**，吸收《天涯明月刀》（清冷东方骨相与清雅光影）×《燕云十六声》（真实历史砖木厚重感与凌厉冷兵器打击感）×《逆水寒》（精致园林烟雨、市井活城与 94.5% 留白极简 UI），遵循 7-2-1 克制配色；B/C 仅作对照；
-  - **角色与批量 NPC 原则**：NPC 批量多样性优先走「少母版 × 三区动态染色 × 6 Socket 挂件 × ±6% 体型微调」，玩家自由滑块捏脸留待后续阶段再挂标准素头 BlendShape；生产流水线与旗舰标杆首图规划见 [Unity6客户端全链路生产总图与工具清单](docs/03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md)。
-- **AI 3D（混元 3D / Tripo3D）精准定位红线**：专攻**静态硬表面英雄地标构件**（牌坊/古亭/石狮/建筑精雕构件，须先出灰底双视图防封门洞再图生 3D，成品全进远程 Addressables 分包不涨首包）、**武器**、**发冠/腰饰挂件**与**重甲 Boss**；**严禁整张大地图一键生成**，也**严禁用于动态特效或近景写实主角脸**。
-- **开放资产防锁死底线**：全部高价值资产母版永存开放通用格式（Codex 云端 `imagegen` 纯灰对称 A-Pose → 6800 混元 V3.6 图生 3D → 6800 Blender HIP 33.8k 面保颜瘦身 + 55 骨 Unity Humanoid FBX 含 6 Socket 与 11 弹簧骨、CC0/开源动捕、Poly Haven PBR、纯 JSON 招式与城建配方），存放在 `LEGENDARY_ASSETS_ROOT` 与云端 `us-assets:legendaryGame-assets`，经同步脚本进入被忽略的 `Assets/WuxiaGame/Art/Local/`；**严禁 `> 2 MB` 二进制资产直接进 Git**。
+  - **角色与批量 NPC 原则**：主角走 CC4 + `CCiC-Unity-Tools 2.2.7`（或高精东方写实分层角色资产）；NPC 批量多样性优先走「高精少母版 × 三区动态染色 × 6 Socket 挂件 × ±6% 体型微调」，玩家自由滑块捏脸留待后续阶段再挂标准素头 BlendShape；生产流水线与旗舰标杆规划见 [Unity6客户端全链路生产总图与工具清单](docs/03-工业化生产管线/Unity6客户端全链路生产总图与工具清单.md)。
+- **开放资产防锁死底线**：全部高价值资产母版永存开放通用格式（高精模块化古建套件、Trim Sheet PBR、真实扫描山岩/植被、CC4/Blender 55 骨 Unity Humanoid FBX 含 6 Socket 与 11 弹簧骨、CC0/开源动捕、Poly Haven PBR、纯 JSON 招式与城建配方），统一由 6800 不限流宽带下载并存放在 `LEGENDARY_ASSETS_ROOT` 与云端 `us-assets:legendaryGame-assets`，经同步脚本进入被忽略的 `Assets/WuxiaGame/Art/Local/`；**严禁 `> 2 MB` 二进制资产直接进 Git**。
 
 ---
 
@@ -59,7 +63,7 @@
 遵循 [ADR-010](docs/02-技术架构与协议/adr/ADR-010-双机协作收口与资产同步决策规范.md) 防撞车五条铁律与 [ADR-011](docs/02-技术架构与协议/adr/ADR-011-全面切换Unity6自由3D高武架构里程碑.md) 同版 Unity 6 协同升级（完整细则见 [开发工具与会话交接](docs/04-运行与交接手册/开发工具与会话交接.md) 与 [dual-machine-unity-ops](.agents/skills/dual-machine-unity-ops/SKILL.md)）：
 
 - **4060（`skyler` · RTX 4060 8 GB · 计费 Wi-Fi 门槛 ≥ 500 MB 先汇报确认 · Antigravity/Gemini 主力）**：总控调度、`main` 集成与终审、架构设计与施工蓝图、C# 逻辑编码与独立分支验证、Codex 云端 `imagegen` 概念定妆、文档与 Skill 治理、本机 Unity 6000.0.30f1 调试验证、默认持有 `us-assets:` 母版写权与 Markdown 决策索引单点维护权。
-- **6800（`DESKTOP-O8Q897J` · RX 6800 16 GB · 不计费宽带 · Codex 主力）**：混元 3D Studio V3.6 生产、Blender 4.5 RX 6800 HIP 转换/烘焙/33.8k 保颜减面与 55 骨精绑、Unity 6000.0.30f1 重渲染 / Addressables / Win64+WebGL 双端构建与 1080p 真机实拍、`CoplayDev/unity-mcp` 实时联调、外网大资源下载。
+- **6800（`DESKTOP-O8Q897J` · RX 6800 16 GB · 不计费宽带 · Codex 主力）**：外部高精写实 3D 资产包（Modular Kit / Trim Sheet / 山岩植被 / CC4）不限流直下并落盘 `LEGENDARY_ASSETS_ROOT`、Blender 4.5 RX 6800 HIP 装配/减面与 55 骨精绑、AI 3D（仅限 `0.5–1.5 m` 小摆件，余额 230 分 / 仅限 H2.5）、Unity 6000.0.30f1 GPU 光照烘焙/APV/重渲染 / Addressables / Win64 主端（及发布前 WebGL 裁剪）构建与 1080p 真机实拍、`CoplayDev/unity-mcp` 实时联调。
 - **Unity 序列化防冲突硬规则**：两机**严禁**向同一分支并行修改同一 `.unity` 场景、`.prefab` 或 `.asset` 序列化文件；必须使用可读任务名独立 worktree 分支（`<模块>-<具体任务>`）并按职责切分交接，严禁 `git checkout -- .` 或强推共享分支。
 
 ---
@@ -70,9 +74,9 @@
 
 | Skill | 路径 | 何时必须先读 |
 | --- | --- | --- |
-| **`unity6-urp-wuxia`** | [SKILL.md](.agents/skills/unity6-urp-wuxia/SKILL.md) | 修改 `game-unity-client` URP 双档、`EngineCore`/`WuxiaGame`、Addressables 首包（≤ 20 MB）、`unity-mcp v10.4.0` 隔离或执行 Win64/WebGL 构建与实机验收 |
-| **`wuxia-3d-world-pipeline`** | [SKILL.md](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) | 制作或修改 360° 自由 3D 地图、水墨天空盒与远山云海、四面建筑与 LOD0/1/2、桥梁/水系/碰撞、Addressables 分块流送与晴/雨/雪三天气 |
-| **`wuxia-character-and-combat`** | [SKILL.md](.agents/skills/wuxia-character-and-combat/SKILL.md) | 生产原创天刀角色（A-Pose → 混元 V3.6 → Blender 55 骨/6 Socket/11 弹簧骨/浅色下摆 AO 洁面）、捏脸/时装槽位或高武招式/轻功/顿帧/剑弧验收 |
+| **`unity6-urp-wuxia`** | [SKILL.md](.agents/skills/unity6-urp-wuxia/SKILL.md) | 修改 `game-unity-client` URP 双档、写实光影四件套（GPU Lightmap + APV + SSAO + 4K HDRI/ACES）、`EngineCore`/`WuxiaGame`、Addressables、`unity-mcp v10.4.0` 隔离或执行构建验收 |
+| **`wuxia-3d-world-pipeline`** | [SKILL.md](.agents/skills/wuxia-3d-world-pipeline/SKILL.md) | 制作或修改 360° 自由 3D 地图、100 m 写实样板角、高精 Modular Kit + Trim Sheet PBR、真实扫描山岩/3D 植被、桥梁/水系/碰撞与晴/雨/雪三天气 |
+| **`wuxia-character-and-combat`** | [SKILL.md](.agents/skills/wuxia-character-and-combat/SKILL.md) | 生产高颜值写实角色（CC4 + `CCiC-Unity-Tools 2.2.7` 分层主角、55 骨/6 Socket/11 弹簧骨）、批量 NPC 染色裂变或高武招式/轻功/顿帧/剑弧验收 |
 | **`dual-machine-unity-ops`** | [SKILL.md](.agents/skills/dual-machine-unity-ops/SKILL.md) | 跨 4060 + 6800 派单、worktree 命名与回收、Unity 场景防冲突、≥ 500 MB 流量审批、`LEGENDARY_ASSETS_ROOT` 同步与运行态 6 层验收 |
 
 ### 4.2 全仓通用治理与协议 Skills
