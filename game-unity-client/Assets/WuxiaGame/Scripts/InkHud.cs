@@ -91,20 +91,23 @@ namespace WuxiaGame
                 if(n.critical) Text(x+2,y+3,n.text,size,new Color(.82f,.12f,.04f,c.a));
                 Text(x,y,n.text,size,c);
             }
-            Fill(new Rect(24,24,270,87),Ink);
-            Fill(new Rect(24,24,2,87),Gold);
+            float stamina=city.player?city.player.Stamina:100f;
+            bool gliding=city.player && city.player.Gliding;
+            Fill(new Rect(24,24,270,109),Ink);
+            Fill(new Rect(24,24,2,109),Gold);
             Text(158,42,area,19,Gold);
-            Text(57,70,"气血",14,Moon); Text(57,92,"真气",14,Moon);
-            Fill(new Rect(82,66,193,8),Color.black); Fill(new Rect(82,89,193,6),Color.black);
+            Text(57,70,"气血",14,Moon); Text(57,92,"真气",14,Moon); Text(57,114,"气力",14,Moon);
+            Fill(new Rect(82,66,193,8),Color.black); Fill(new Rect(82,89,193,6),Color.black); Fill(new Rect(82,111,193,6),Color.black);
             Fill(new Rect(82,66,b.Health*1.93f,8),new Color(.91f,.21f,.15f));
             Fill(new Rect(82,89,b.Energy*1.93f,6),new Color(.27f,.79f,.97f));
+            Fill(new Rect(82,111,stamina*1.93f,6),gliding?Gold:new Color(.42f,.88f,.68f));
             Fill(new Rect(82,66,b.Health*1.93f,1),Gold);
             if(b.Combo>0)
             {
                 var c=Gold; c.a=Mathf.Clamp01(b.ComboTime*1.6f);
-                Text(94,144,"青锋连诀 ·",21,c);
-                Text(183,140,digits[Mathf.Min(100,b.Combo)],38+(int)(16*Mathf.Max(0,b.ComboTime-3.74f)*4),c);
-                Text(242,144,"连击",22,c);
+                Text(94,164,"青锋连诀 ·",21,c);
+                Text(183,160,digits[Mathf.Min(100,b.Combo)],38+(int)(16*Mathf.Max(0,b.ComboTime-3.74f)*4),c);
+                Text(242,164,"连击",22,c);
             }
             var center=new Vector2(w-108,109);
             Image(atlas.Map,center.x,center.y,174,Color.white);

@@ -551,7 +551,9 @@ namespace WuxiaGame.WorldM1K
             {
                 new RouteWaypoint("P09 演武广场", 485, 455, true),
                 new RouteWaypoint("北街坊口", 476, 558, true),
+                new RouteWaypoint("P20 北关桥南口", 465, 642, false),
                 new RouteWaypoint("P20 北关断桥", 465, 655, true),
+                new RouteWaypoint("P20 北关桥北口", 465, 668, false),
                 new RouteWaypoint("北峡险道", 425, 720, false),
                 new RouteWaypoint("P21 残剑古冢", 385, 785, true),
                 new RouteWaypoint("黑风前哨", 490, 835, true),

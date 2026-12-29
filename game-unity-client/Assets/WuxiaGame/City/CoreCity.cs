@@ -26,6 +26,7 @@ namespace WuxiaGame.City
         public int Lights {get;private set;}
         public InkHud Hud {get;private set;}
         public Camera Lens {get;private set;}
+        public MountController Mount {get;private set;}
         HumanoidMotor motor;
         public HumanoidCombatController player,enemy;
         CombatSet set;
@@ -41,6 +42,7 @@ namespace WuxiaGame.City
         CityKit kit;
         void OnDestroy()
         {
+            Mount?.Dispose();
             Battle?.ReleaseMaterials();
             kit?.Dispose();
             content.Dispose();
@@ -134,9 +136,17 @@ namespace WuxiaGame.City
             kitSword=new SwordKit(lit);
             yield return content.Actor(set.actors[0]);
             player=Spawn(0,Ferry?new Vector3(0,1.85f,-46):new Vector3(-1,0,-2));
+#if UNITY_STANDALONE_WIN
+            player.enforceStamina=!QingxiProbe.Cycling && LookSwitcher.Option("-qingxiBoard")==null && LookSwitcher.Option("-livingBoard")==null && LookSwitcher.Option("-orbitBoard")==null && LookSwitcher.Option("-combatBoard")==null && LookSwitcher.Option("-vfxBoard")==null;
+#else
+            player.enforceStamina=true;
+#endif
             Hero=player.transform;
             Hero.rotation=Quaternion.Euler(0,Ferry?0:90,0);
             motor=Hero.gameObject.AddComponent<HumanoidMotor>();
+            Mount=new MountController();
+            Mount.Initialize(Hero,lit);
+            player.OnCombatOrHit+=()=>Mount.NotifyCombatOrHit();
             Hud.combat=true;
             view.target=Hero; view.aimHeight=Map.aim; view.distance=52;
             Lens=view.GetComponent<Camera>();
@@ -185,6 +195,7 @@ namespace WuxiaGame.City
             }
             var looks=gameObject.AddComponent<LookSwitcher>();
             looks.directWeather=true;
+            looks.blockWeatherT=true;
             looks.Changed+=Climate.Set;
             if(Ferry)
             {
@@ -300,18 +311,32 @@ namespace WuxiaGame.City
             if(k!=null)
             {
                 for(int i=0;i<4;i++) if(k[Key.F1+i].wasPressedThisFrame) Swap(i);
+                if(k.tKey.wasPressedThisFrame) Mount?.ToggleMount(player.Free && !player.Paused);
             }
             var input=motor.ReadMovement();
             Vector3 dir=Quaternion.Euler(0,Lens.transform.eulerAngles.y,0)*new Vector3(input.x,0,input.y);
-            bool attack=motor.AttackPressed || mouse?.leftButton.wasPressedThisFrame==true;
+            bool attack=mouse?.leftButton.wasPressedThisFrame==true;
+            bool jumpPressed=k?.spaceKey.wasPressedThisFrame==true || k?.jKey.wasPressedThisFrame==true;
+            bool glideHold=k?.spaceKey.isPressed==true || k?.jKey.isPressed==true;
+            if(Mount!=null && Mount.IsMounted)
+            {
+                if(jumpPressed) Mount.NotifyQinggongJump();
+                else if(attack || k?.qKey.wasPressedThisFrame==true || k?.eKey.wasPressedThisFrame==true) Mount.NotifyCombatOrHit();
+            }
+            if(Mount!=null)
+            {
+                player.speed=Mount.IsMounted?MountController.MountSpeed:speed;
+                player.MountSeatOffsetY=Mount.SaddleHeight;
+                Mount.Tick(Mount.IsMounted && dir.sqrMagnitude>.01f?MountController.MountSpeed:0f,Time.deltaTime);
+            }
             var d=enemy?Hero.position-enemy.transform.position:Vector3.zero; d.y=0;
             if((attack || k?.fKey.isPressed==true) && d.magnitude<3 && d.magnitude>.01f && player.Free)
             {
                 Hero.rotation=Quaternion.LookRotation(-d);
                 dir=Vector3.zero;
             }
-            if(Battle!=null) Battle.Tick(dir,attack,k);
-            else player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,k?.jKey.wasPressedThisFrame==true,k?.fKey.isPressed==true);
+            if(Battle!=null) Battle.Tick(dir,attack,k,jumpPressed,glideHold);
+            else player.Tick(dir,attack,k?.shiftKey.wasPressedThisFrame==true,jumpPressed,k?.fKey.isPressed==true,glideHold);
             if(patrol) patrol.Tick();
             if(Ferry && Battle!=null) Ferry.Fight(this);
         }
@@ -326,6 +351,8 @@ namespace WuxiaGame.City
             if(!Climate.Board && !probe) Duel();
             Hud.Present(Map.Nearest(Hero.position),player.body.Loading?"换装中":player.body.Failed?"加载失败 请重试":Labels[(int)player.State],player.Phase);
             view.airborne=player.State is CombatMotion.Jump or CombatMotion.Air;
+            view.mounted=Mount!=null && Mount.IsMounted;
+            view.gliding=player.Gliding;
             // 登高后分帧补齐全城，回到街面再按原半径释放；不绕过流送预算。
             if(!Climate.Board && Stream.enabled)
             {

@@ -134,6 +134,7 @@ Shader "WuxiaGame/WorldM1KGreybox"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
             float3 _LightDirection;
@@ -154,7 +155,7 @@ Shader "WuxiaGame/WorldM1KGreybox"
                 Varyings o;
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float3 normWS = TransformObjectToWorldNormal(v.normalOS);
-                o.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normWS, _LightDirection));
+                o.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(posWS, normWS, _LightDirection)));
                 return o;
             }
 

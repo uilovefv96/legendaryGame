@@ -12,6 +12,7 @@ namespace EngineCore.Rendering
     public sealed class LookSwitcher : MonoBehaviour
     {
         public bool directWeather;
+        public bool blockWeatherT;
         public event Action<Preset, Weather, Shot> Changed;
         public Preset Style { get; private set; }
         public Weather Climate { get; private set; }
@@ -45,9 +46,9 @@ namespace EngineCore.Rendering
             if (k.digit2Key.wasPressedThisFrame) Select(Preset.B, Climate, CameraShot);
             if (k.digit3Key.wasPressedThisFrame) Select(Preset.C, Climate, CameraShot);
             if (directWeather && k.rKey.wasPressedThisFrame) Select(Style, Weather.Clear, CameraShot);
-            if (directWeather && k.tKey.wasPressedThisFrame) Select(Style, Weather.Rain, CameraShot);
+            if (directWeather && !blockWeatherT && k.tKey.wasPressedThisFrame) Select(Style, Weather.Rain, CameraShot);
             if (directWeather && k.yKey.wasPressedThisFrame) Select(Style, Weather.Snow, CameraShot);
-            if (!directWeather && k.tKey.wasPressedThisFrame) Select(Style, (Weather)(((int)Climate + 1) % 3), CameraShot);
+            if (!directWeather && !blockWeatherT && k.tKey.wasPressedThisFrame) Select(Style, (Weather)(((int)Climate + 1) % 3), CameraShot);
             if (k.vKey.wasPressedThisFrame) Select(Style, Climate, (Shot)(((int)CameraShot + 1) % 3));
         }
     }

@@ -12,11 +12,26 @@ using static UnityEngine.Mathf;
 
 namespace WuxiaGame.WorldM1K
 {
+    public struct WaystationTeleportResult
+    {
+        public int Index;
+        public string Name;
+        public string ChunkCode;
+        public Vector3 LandingPos;
+        public float AuthHeight;
+        public float RaycastHeight;
+        public float RayDeltaM;
+        public float SlopeDeg;
+        public int ActiveChunks;
+        public bool Passed;
+    }
+
     /// <summary>
-    /// M 级 1,000 × 1,000 m 运行时主控（M3 主线 A1 临川—清溪交界无缝缝合 + 16 块 3×3 九宫格流式底座）：
-    /// - 支持直连 WorldM1KArtBundle（独立构建）与 Addressables 远端加载 "m1k/stitch_art"（主包 +0 B）；
-    /// - 接入 PlanarWater（PC 旗舰 512 px 镜像反射）+ WorldM1KFoliageRenderer（零 GC GPU Instancing 透明叶卡）；
-    /// - 严格执行 maxLoadsPerFrame = 1 与稳态 0 B GC 热路径。
+    /// M 级 1,000 × 1,000 m 运行时主控（Item 48 大世界探索底座版）：
+    /// - 保留 M3 主线 A1 16 块 3×3 九宫格流式底座、PlanarWater 与零 GC GPU Instancing 植被；
+    /// - 集成三段大轻功 + 长按 Space 滑翔缓降 + 气力条 HUD（稳态 0 B GC）；
+    /// - 集成 T 键呼马骑乘（14.0 m/s、镜头平滑拉远、进战/受击/轻功安全下马、纯代码占位骏马）；
+    /// - 集成 22 处 POI「地名解锁」淡入淡出横幅与小地图联动、M 键 5 大子区驿站快传。
     /// </summary>
     public sealed class WorldM1KController : MonoBehaviour
     {
@@ -32,10 +47,27 @@ namespace WuxiaGame.WorldM1K
         public Transform Hero { get; private set; }
         public Camera Lens { get; private set; }
 
-        public bool MountMode { get; set; }
+        public QinggongState Qinggong { get; } = new();
+        public MountController Mount { get; } = new();
+        public WorldM1KExploration Exploration { get; } = new();
+
+        public bool MountMode
+        {
+            get => Mount.IsMounted;
+            set
+            {
+                if (value) Mount.TryMount(!Airborne);
+                else Mount.Dismount("api");
+                SyncCameraFlags();
+            }
+        }
         public float InstantSpeed { get; private set; }
-        public int QinggongSteps { get; private set; }
+        public int QinggongSteps => Qinggong.Steps;
         public bool Airborne { get; private set; }
+        public bool Gliding => Qinggong.Gliding;
+        public float Stamina => Qinggong.Stamina;
+        public float VerticalVelocity => verticalVel;
+        public bool FastTravelOpen { get; private set; }
         public bool HideHud { get; set; }
         public bool ProbeDriven { get; set; }
         public string ProbeSummaryText { get; set; }
@@ -46,16 +78,30 @@ namespace WuxiaGame.WorldM1K
         AsyncOperationHandle<WorldM1KArtBundle> artHandle;
         bool hasArtHandle;
 
-        Transform chunkRoot, distantProxyRoot;
+        Transform chunkRoot, distantProxyRoot, heroVisual;
+        GameObject glideAura;
         readonly Dictionary<string, GameObject> distantProxies = new(6);
         readonly List<Transform> activeBoats = new(4);
         readonly List<string> boatChunks = new(4);
 
-        float verticalVel;
+        float verticalVel, visualOffsetY, visualPitchDeg;
         Vector3 prevPos;
         bool nightMode;
         bool switchingBack;
-        GUIStyle titleStyle, bodyStyle, monoStyle, cellStyle;
+        GUIStyle titleStyle, bodyStyle, monoStyle, cellStyle, bannerTitleStyle, bannerSubStyle, btnStyle, btnSubStyle, centerSmallStyle;
+
+        // 预分配静态文案表（严禁在 OnGUI 热路径做字符串拼接，确保稳态 0 B GC）
+        static readonly string[,] CellLabels =
+        {
+            { "00", "01", "02", "03" },
+            { "10", "11", "12", "13" },
+            { "20", "21", "22", "23" },
+            { "30", "31", "32", "33" }
+        };
+        static readonly string[] StaminaDigits = BuildDigits(101);
+        static readonly string[] StageLabels = { "轻功就绪", "踏云一段", "踏云二段", "踏云三段" };
+        static readonly string[] StageBadges = { "I", "II", "III" };
+        readonly Rect[] waystationRowRects = new Rect[5];
 
         // 零 GC HUD 缓存
         int cachedActive = -1, cachedLoads = -1, cachedUnloads = -1;
@@ -63,6 +109,13 @@ namespace WuxiaGame.WorldM1K
         int cachedPx = int.MinValue, cachedPy = int.MinValue, cachedPz = int.MinValue, cachedSpd = int.MinValue, cachedMode = -1;
         string hudLine1 = "", hudLine2 = "", hudLine3 = "";
         float hudRefreshTimer;
+
+        static string[] BuildDigits(int count)
+        {
+            var arr = new string[count];
+            for (int i = 0; i < count; i++) arr[i] = i.ToString();
+            return arr;
+        }
 
         IEnumerator Start()
         {
@@ -93,12 +146,13 @@ namespace WuxiaGame.WorldM1K
             // 3. 配置天光、远雾、WorldClimate 初始晴天参数与现有水墨天空盒
             SetupLightingAndSky();
 
-            // 4. 创建 1.78 m 真实尺度侠客（出生在临川东城门前迎宾视廊）
+            // 4. 创建 1.78 m 真实尺度侠客与轻量纯代码占位骏马（出生在临川东城门前迎宾视廊）
             Hero = BuildHeroAvatar();
             float startY = WorldM1KHeightField.SampleHeight(684f, 326f);
             Hero.position = new Vector3(684f, Max(2.6f, startY), 326f);
             Hero.rotation = Quaternion.Euler(0f, 132f, 0f);
             prevPos = Hero.position;
+            Mount.Initialize(Hero, woodMat);
 
             // 5. 配置纯自由 3D 第三人称相机
             if (!view) view = FindFirstObjectByType<FollowCamera>();
@@ -168,6 +222,7 @@ namespace WuxiaGame.WorldM1K
 
             // 首帧立即装载出生九宫格（避免首帧空白）
             FlushStreaming();
+            Exploration.EvaluatePosition(Hero.position, 0f);
             Ready = true;
             Debug.Log($"READY WORLD_M1K active={Stream.Active}/{Stream.TotalChunks} cell={Stream.CurrentChunkCode} pbr={(bundle != null)}");
 
@@ -295,12 +350,15 @@ namespace WuxiaGame.WorldM1K
             var root = new GameObject("Hero_Stitch").transform;
             root.SetParent(transform, false);
 
-            void Part(string name, PrimitiveType type, Vector3 pos, Vector3 scale, Color col, Material mat)
+            heroVisual = new GameObject("Visual").transform;
+            heroVisual.SetParent(root, false);
+
+            void Part(string name, PrimitiveType type, Vector3 pos, Vector3 scale, Color col, Material mat, Transform parent)
             {
                 var go = GameObject.CreatePrimitive(type);
                 go.name = name;
                 Destroy(go.GetComponent<Collider>());
-                go.transform.SetParent(root, false);
+                go.transform.SetParent(parent, false);
                 go.transform.localPosition = pos;
                 go.transform.localScale = scale;
                 var mf = go.GetComponent<MeshFilter>();
@@ -312,11 +370,20 @@ namespace WuxiaGame.WorldM1K
                 go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             }
 
-            Part("Torso", PrimitiveType.Capsule, new Vector3(0f, 0.95f, 0f), new Vector3(0.46f, 0.56f, 0.34f), new Color(0.92f, 0.95f, 0.98f), woodMat);
-            Part("Head", PrimitiveType.Sphere, new Vector3(0f, 1.62f, 0f), new Vector3(0.28f, 0.30f, 0.28f), new Color(0.96f, 0.86f, 0.78f), woodMat);
-            Part("HairCrown", PrimitiveType.Cylinder, new Vector3(0f, 1.78f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), new Color(0.14f, 0.16f, 0.20f), stoneMat);
-            Part("Sash", PrimitiveType.Cube, new Vector3(0f, 0.98f, 0f), new Vector3(0.50f, 0.14f, 0.38f), WorldM1KData.QinggongGoldColor, emissiveMat);
-            Part("Sword", PrimitiveType.Cube, new Vector3(0.26f, 1.15f, -0.22f), new Vector3(0.06f, 1.18f, 0.08f), new Color(0.78f, 0.88f, 0.96f), emissiveMat);
+            Part("Torso", PrimitiveType.Capsule, new Vector3(0f, 0.95f, 0f), new Vector3(0.46f, 0.56f, 0.34f), new Color(0.92f, 0.95f, 0.98f), woodMat, heroVisual);
+            Part("Head", PrimitiveType.Sphere, new Vector3(0f, 1.62f, 0f), new Vector3(0.28f, 0.30f, 0.28f), new Color(0.96f, 0.86f, 0.78f), woodMat, heroVisual);
+            Part("HairCrown", PrimitiveType.Cylinder, new Vector3(0f, 1.78f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), new Color(0.14f, 0.16f, 0.20f), stoneMat, heroVisual);
+            Part("Sash", PrimitiveType.Cube, new Vector3(0f, 0.98f, 0f), new Vector3(0.50f, 0.14f, 0.38f), WorldM1KData.QinggongGoldColor, emissiveMat, heroVisual);
+            Part("Cloak", PrimitiveType.Cube, new Vector3(0f, 0.88f, -0.22f), new Vector3(0.52f, 0.84f, 0.07f), new Color(0.20f, 0.34f, 0.42f), woodMat, heroVisual);
+            Part("Sword", PrimitiveType.Cube, new Vector3(0.26f, 1.15f, -0.22f), new Vector3(0.06f, 1.18f, 0.08f), new Color(0.78f, 0.88f, 0.96f), emissiveMat, heroVisual);
+
+            // 轻量滑翔罡气足环（仅滑翔时显示，零 GC）
+            glideAura = new GameObject("GlideAura");
+            glideAura.transform.SetParent(heroVisual, false);
+            glideAura.transform.localPosition = new Vector3(0f, 0.14f, -0.10f);
+            Part("AuraRing", PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.55f, 0.03f, 2.05f), new Color(0.45f, 0.92f, 0.78f), emissiveMat, glideAura.transform);
+            glideAura.SetActive(false);
+
             return root;
         }
 
@@ -362,28 +429,108 @@ namespace WuxiaGame.WorldM1K
                 go.SetActive(visible);
         }
 
+        void SyncCameraFlags()
+        {
+            if (!view) return;
+            view.airborne = Airborne;
+            view.mounted = Mount.IsMounted;
+            view.gliding = Gliding;
+        }
+
+        public void OpenFastTravel(bool open) => FastTravelOpen = open;
+
+        public void NotifyCombatOrHit()
+        {
+            Mount.NotifyCombatOrHit();
+            SyncCameraFlags();
+        }
+
         public void TeleportTo(Vector3 position, float yawDeg)
         {
             Hero.position = position;
             Hero.rotation = Quaternion.Euler(0f, yawDeg, 0f);
             verticalVel = 0f;
             Airborne = false;
-            QinggongSteps = 0;
+            Qinggong.OnLanded();
             prevPos = position;
+            SyncCameraFlags();
         }
 
-        public void StepSimulation(Vector3 moveDir, float dt, bool jumpPressed, float speedOverride = -1f)
+        public bool TeleportToWaystation(int index, out WaystationTeleportResult result)
         {
-            if (jumpPressed && QinggongSteps < 3)
+            var wsList = WorldM1KExploration.Waystations;
+            if (index < 0 || index >= wsList.Length)
             {
-                QinggongSteps++;
-                verticalVel = 14f;
-                Airborne = true;
+                result = default;
+                return false;
             }
 
-            float moveSpeed = speedOverride > 0f
+            var ws = wsList[index];
+            Mount.Dismount("teleport");
+            WorldM1KExploration.ResolveSafeLanding(Map, ws.X, ws.Z, out Vector3 safePos, out float slopeDeg);
+
+            TeleportTo(safePos, ws.YawDeg);
+            FlushStreaming();
+            Physics.SyncTransforms();
+
+            float rayY = safePos.y;
+            float rayDelta = 0f;
+            int envMask = 1 << FollowCamera.EnvironmentLayer;
+            if (Physics.Raycast(new Vector3(safePos.x, safePos.y + 18f, safePos.z), Vector3.down, out var hit, 40f, envMask, QueryTriggerInteraction.Ignore))
+            {
+                rayY = hit.point.y;
+                rayDelta = Abs(rayY - safePos.y);
+                if (rayDelta <= 0.5f && rayY > safePos.y)
+                {
+                    safePos.y = rayY;
+                    Hero.position = safePos;
+                    prevPos = safePos;
+                }
+            }
+
+            Qinggong.ResetFull();
+            Exploration.EvaluatePosition(Hero.position, 0f);
+            if (view) view.Orbit(ws.YawDeg, 12f, 6.8f);
+            SyncCameraFlags();
+
+            result = new WaystationTeleportResult
+            {
+                Index = index,
+                Name = ws.Name,
+                ChunkCode = Stream ? Stream.CurrentChunkCode : "--",
+                LandingPos = Hero.position,
+                AuthHeight = safePos.y,
+                RaycastHeight = rayY,
+                RayDeltaM = rayDelta,
+                SlopeDeg = slopeDeg,
+                ActiveChunks = Stream ? Stream.Active : 0,
+                Passed = rayDelta <= 0.10f && Stream && Stream.Active <= 9
+            };
+            return result.Passed;
+        }
+
+        public void StepSimulation(Vector3 moveDir, float dt, bool jumpPressed, float speedOverride = -1f, bool glideHold = false, bool enforceStamina = true)
+        {
+            if (jumpPressed)
+            {
+                if (Mount.IsMounted)
+                {
+                    Mount.NotifyQinggongJump();
+                    SyncCameraFlags();
+                }
+                if (Qinggong.TryLaunch(enforceStamina, out float launchVel))
+                {
+                    verticalVel = launchVel;
+                    Airborne = true;
+                }
+            }
+
+            bool wantGlide = Airborne && glideHold;
+            float baseSpeed = speedOverride > 0f
                 ? speedOverride
-                : (Airborne ? (MountMode ? WorldM1KData.QinggongClimbSpeed : 6.8f) : (MountMode ? WorldM1KData.MountSpeed : WorldM1KData.RunSpeed));
+                : (wantGlide && verticalVel <= 0f
+                    ? QinggongState.GlideForwardSpeed
+                    : (Airborne ? 6.8f : (Mount.IsMounted ? MountController.MountSpeed : WorldM1KData.RunSpeed)));
 
             if (moveDir.sqrMagnitude > 1e-4f)
             {
@@ -391,7 +538,12 @@ namespace WuxiaGame.WorldM1K
                 moveDir.Normalize();
                 Hero.rotation = Quaternion.LookRotation(moveDir);
             }
-            Vector3 delta = moveDir * (moveSpeed * dt);
+            else if (wantGlide && verticalVel <= 0f)
+            {
+                moveDir = Hero.forward * (QinggongState.GlideMinCruiseSpeed / Max(0.1f, baseSpeed));
+            }
+
+            Vector3 delta = moveDir * (baseSpeed * dt);
             Vector3 p = Hero.position;
             Map.Sample(p.x, p.z, out float groundY);
 
@@ -401,14 +553,14 @@ namespace WuxiaGame.WorldM1K
                 if (!Airborne && p.y - floor > 0.48f) Airborne = true;
                 if (Airborne)
                 {
-                    p.y += (verticalVel - 10f * dt) * dt;
-                    verticalVel -= 20f * dt;
+                    Qinggong.StepVertical(dt, wantGlide, enforceStamina, ref verticalVel, out float dy);
+                    p.y += dy;
                     if (verticalVel <= 0f && p.y <= floor)
                     {
                         p.y = floor;
                         verticalVel = 0f;
                         Airborne = false;
-                        QinggongSteps = 0;
+                        Qinggong.OnLanded();
                     }
                 }
             }
@@ -417,10 +569,25 @@ namespace WuxiaGame.WorldM1K
                 p = Map.Move(p, delta);
             }
 
+            Qinggong.TickRecovery(dt, Airborne);
             Hero.position = p;
             InstantSpeed = dt > 1e-5f ? Vector3.Distance(p, prevPos) / dt : 0f;
             prevPos = p;
-            if (view) view.airborne = Airborne;
+            Mount.Tick(Mount.IsMounted ? InstantSpeed : 0f, dt);
+            SyncCameraFlags();
+        }
+
+        public void UpdateVisualPose(float dt)
+        {
+            if (!heroVisual) return;
+            float targetY = Mount.SaddleHeight - Qinggong.LandingDampFactor * 0.14f;
+            float targetPitch = Gliding ? QinggongState.GlidePitchDeg : 0f;
+            float blend = 1f - Exp(-14f * Max(0.001f, dt));
+            visualOffsetY = Lerp(visualOffsetY, targetY, blend);
+            visualPitchDeg = Lerp(visualPitchDeg, targetPitch, blend);
+            heroVisual.localPosition = new Vector3(0f, visualOffsetY, 0f);
+            heroVisual.localRotation = Quaternion.Euler(visualPitchDeg, 0f, 0f);
+            if (glideAura && glideAura.activeSelf != Gliding) glideAura.SetActive(Gliding);
         }
 
         public void ReturnToMainCity()
@@ -441,6 +608,8 @@ namespace WuxiaGame.WorldM1K
         {
             if (!Ready) return;
 
+            float dt = Min(Time.deltaTime, 0.05f);
+
             // 乌篷船零 GC 起伏轻晃
             float tNow = Time.time;
             for (int i = 0; i < activeBoats.Count; i++)
@@ -453,14 +622,43 @@ namespace WuxiaGame.WorldM1K
             }
 
             var k = Keyboard.current;
+            var mouse = Mouse.current;
             if (k != null)
             {
                 if (k.f9Key.wasPressedThisFrame) { ReturnToMainCity(); return; }
-                if (k.cKey.wasPressedThisFrame) MountMode = !MountMode;
+                if (k.mKey.wasPressedThisFrame) FastTravelOpen = !FastTravelOpen;
+                if (k.escapeKey.wasPressedThisFrame && FastTravelOpen) FastTravelOpen = false;
                 if (k.nKey.wasPressedThisFrame) ApplyAtmosphere(!nightMode);
+
+                if (FastTravelOpen && !ProbeDriven)
+                {
+                    int pick = -1;
+                    if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) pick = 0;
+                    else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) pick = 1;
+                    else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) pick = 2;
+                    else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) pick = 3;
+                    else if (k.digit5Key.wasPressedThisFrame || k.numpad5Key.wasPressedThisFrame) pick = 4;
+                    if (pick >= 0)
+                    {
+                        TeleportToWaystation(pick, out _);
+                        FastTravelOpen = false;
+                    }
+                }
+                else if (!ProbeDriven)
+                {
+                    if (k.tKey.wasPressedThisFrame)
+                    {
+                        Mount.ToggleMount(!Airborne);
+                        SyncCameraFlags();
+                    }
+                    if (k.hKey.wasPressedThisFrame || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+                    {
+                        NotifyCombatOrHit();
+                    }
+                }
             }
 
-            if (!ProbeDriven)
+            if (!ProbeDriven && !FastTravelOpen)
             {
                 Vector2 raw = Vector2.zero;
                 if (k != null)
@@ -470,11 +668,14 @@ namespace WuxiaGame.WorldM1K
                     if (k.dKey.isPressed || k.rightArrowKey.isPressed) raw.x += 1f;
                     if (k.aKey.isPressed || k.leftArrowKey.isPressed) raw.x -= 1f;
                 }
-                bool sprintMount = MountMode || (k != null && k.leftShiftKey.isPressed);
                 bool jump = k != null && (k.spaceKey.wasPressedThisFrame || k.jKey.wasPressedThisFrame);
+                bool glideHold = k != null && (k.spaceKey.isPressed || k.jKey.isPressed);
                 Vector3 dir = Lens ? Quaternion.Euler(0f, Lens.transform.eulerAngles.y, 0f) * new Vector3(raw.x, 0f, raw.y) : new Vector3(raw.x, 0f, raw.y);
-                StepSimulation(dir, Min(Time.deltaTime, 0.05f), jump, sprintMount ? WorldM1KData.MountSpeed : WorldM1KData.RunSpeed);
+                StepSimulation(dir, dt, jump, -1f, glideHold, true);
             }
+
+            UpdateVisualPose(dt);
+            Exploration.EvaluatePosition(Hero.position, Time.unscaledDeltaTime);
 
             if (!HideHud)
             {
@@ -511,11 +712,11 @@ namespace WuxiaGame.WorldM1K
             int py = RoundToInt(pos.y * 10f);
             int pz = RoundToInt(pos.z);
             int spd = RoundToInt(InstantSpeed * 10f);
-            int modeId = Airborne ? (10 + QinggongSteps) : (MountMode ? 2 : 1);
+            int modeId = Gliding ? 20 : (Airborne ? (10 + QinggongSteps) : (Mount.IsMounted ? 2 : 1));
             if (px != cachedPx || py != cachedPy || pz != cachedPz || spd != cachedSpd || modeId != cachedMode)
             {
                 cachedPx = px; cachedPy = py; cachedPz = pz; cachedSpd = spd; cachedMode = modeId;
-                string mode = Airborne ? $"三段轻功({QinggongSteps}/3)" : (MountMode ? "骑马 14m/s" : "奔跑 6m/s");
+                string mode = Gliding ? "滑翔缓降" : (Airborne ? StageLabels[Clamp(QinggongSteps, 0, 3)] : (Mount.IsMounted ? "骑马 14.0m/s" : "奔跑 6.0m/s"));
                 hudLine3 = $"坐标({pos.x:F0},{pos.y:F1},{pos.z:F0}) 速{InstantSpeed:F1}m/s [{mode}]";
             }
         }
@@ -527,76 +728,212 @@ namespace WuxiaGame.WorldM1K
             GUI.color = Color.white;
         }
 
+        void EnsureGuiStyles()
+        {
+            if (titleStyle != null) return;
+            Font f = null;
+#if UNITY_STANDALONE_WIN
+            f = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "SimHei", "Arial" }, 18);
+#endif
+            if (!f) f = Resources.Load<Font>("LinchuanHUD");
+            titleStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            titleStyle.normal.textColor = new Color(1f, 0.87f, 0.56f);
+            bodyStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            bodyStyle.normal.textColor = new Color(0.90f, 0.97f, 0.96f);
+            monoStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
+            monoStyle.normal.textColor = new Color(0.93f, 0.97f, 0.95f);
+            cellStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            cellStyle.normal.textColor = Color.white;
+            bannerTitleStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 23, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            bannerTitleStyle.normal.textColor = new Color(1f, 0.88f, 0.55f);
+            bannerSubStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 13, alignment = TextAnchor.MiddleCenter };
+            bannerSubStyle.normal.textColor = new Color(0.84f, 0.96f, 0.94f);
+            btnStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            btnStyle.normal.textColor = new Color(0.98f, 0.93f, 0.78f);
+            btnSubStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            btnSubStyle.normal.textColor = new Color(0.76f, 0.89f, 0.88f);
+            centerSmallStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            centerSmallStyle.normal.textColor = new Color(0.95f, 0.98f, 0.96f);
+        }
+
         void OnGUI()
         {
-            if (HideHud || !Ready || Event.current.type != EventType.Repaint || !Stream) return;
+            if (HideHud || !Ready || !Stream) return;
 
-            if (titleStyle == null)
-            {
-                Font f = null;
-#if UNITY_STANDALONE_WIN
-                f = Font.CreateDynamicFontFromOSFont(new[] { "Microsoft YaHei", "SimHei", "Arial" }, 18);
-#endif
-                if (!f) f = Resources.Load<Font>("LinchuanHUD");
-                titleStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-                titleStyle.normal.textColor = new Color(1f, 0.87f, 0.56f);
-                bodyStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 14, alignment = TextAnchor.MiddleLeft };
-                bodyStyle.normal.textColor = new Color(0.90f, 0.97f, 0.96f);
-                monoStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
-                monoStyle.normal.textColor = new Color(0.93f, 0.97f, 0.95f);
-                cellStyle = new GUIStyle(GUI.skin.label) { font = f, fontSize = 11, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                cellStyle.normal.textColor = Color.white;
-            }
+            var evt = Event.current;
+            bool isMouseClick = FastTravelOpen && evt.type == EventType.MouseDown && evt.button == 0;
+            if (!isMouseClick && evt.type != EventType.Repaint) return;
+
+            EnsureGuiStyles();
 
             float scale = Min(Min(Screen.width / 1280f, Screen.height / 720f), 1.35f);
             float w = Screen.width / scale;
+            float h = Screen.height / scale;
+
+            if (isMouseClick)
+            {
+                Vector2 mPos = evt.mousePosition / scale;
+                ComputeWaystationRects(w, h);
+                for (int i = 0; i < waystationRowRects.Length; i++)
+                {
+                    if (waystationRowRects[i].Contains(mPos))
+                    {
+                        TeleportToWaystation(i, out _);
+                        FastTravelOpen = false;
+                        evt.Use();
+                        return;
+                    }
+                }
+                return;
+            }
+
             var prevMat = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
             Color ink = new(0.03f, 0.08f, 0.11f, 0.88f);
+            Color inkLight = new(0.08f, 0.16f, 0.21f, 0.92f);
             Color gold = new(0.96f, 0.78f, 0.42f, 1f);
+            Color jade = new(0.42f, 0.88f, 0.68f, 1f);
 
-            Rect panel = new(w - 492f, 16f, 476f, 138f);
+            // 1. 右上角状态面板 + 4×4 流式与 22 POI 缩略小地图
+            Rect panel = new(w - 498f, 16f, 482f, 152f);
             FillRect(panel, ink);
             FillRect(new Rect(panel.x, panel.y, 4f, panel.height), gold);
 
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 8f, 348f, 26f), hudLine1, titleStyle);
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 38f, 348f, 24f), hudLine2, bodyStyle);
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 66f, 348f, 24f), hudLine3, bodyStyle);
-            GUI.Label(new Rect(panel.x + 14f, panel.y + 96f, 348f, 24f), "WASD 移动 · Shift 14m/s · Space 轻功 · F9 切回", bodyStyle);
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 8f, 350f, 24f), hudLine1, titleStyle);
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 34f, 350f, 22f), hudLine2, bodyStyle);
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 58f, 350f, 22f), hudLine3, bodyStyle);
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 86f, 210f, 22f), Exploration.ProgressText, titleStyle);
+            GUI.Label(new Rect(panel.x + 14f, panel.y + 114f, 350f, 24f), "WASD 移动 · Space 轻功/滑翔 · T 呼马 · M 驿站", bodyStyle);
 
-            float gx = panel.x + 370f;
-            float gy = panel.y + 18f;
+            float gx = panel.x + 374f;
+            float gy = panel.y + 22f;
             const float cell = 22f;
+            const float stride = 24f;
+            float mapSpan = stride * 4f - 2f;
             for (int row = 3; row >= 0; row--)
             {
                 for (int col = 0; col < 4; col++)
                 {
-                    Rect cr = new(gx + col * (cell + 2f), gy + (3 - row) * (cell + 2f), cell, cell);
+                    Rect cr = new(gx + col * stride, gy + (3 - row) * stride, cell, cell);
                     bool cur = Stream.CurrentCell.x == col && Stream.CurrentCell.y == row;
                     bool loaded = Stream.IsLoaded(col, row);
-                    Color c = cur ? new Color(0.96f, 0.68f, 0.16f, 0.96f)
-                        : loaded ? new Color(0.18f, 0.60f, 0.56f, 0.90f)
-                        : new Color(0.12f, 0.16f, 0.20f, 0.75f);
+                    Color c = cur ? new Color(0.86f, 0.58f, 0.14f, 0.90f)
+                        : loaded ? new Color(0.16f, 0.52f, 0.48f, 0.86f)
+                        : new Color(0.11f, 0.15f, 0.19f, 0.78f);
                     FillRect(cr, c);
-                    GUI.Label(cr, $"{col}{row}", cellStyle);
+                    GUI.Label(cr, CellLabels[col, row], cellStyle);
                 }
             }
+            // 在 4×4 小地图叠加全部 22 处 POI 状态点（金色=已解锁，浅青=未发现）与玩家位置白点
+            var pois = WorldM1KData.Pois;
+            for (int i = 0; i < pois.Length; i++)
+            {
+                float px = gx + Clamp01(pois[i].X / WorldM1KData.WorldSize) * mapSpan;
+                float py = gy + (1f - Clamp01(pois[i].Z / WorldM1KData.WorldSize)) * mapSpan;
+                FillRect(new Rect(px - 2f, py - 2f, 4f, 4f), Exploration.IsDiscovered(i) ? gold : new Color(0.55f, 0.78f, 0.76f, 0.70f));
+            }
+            float hpx = gx + Clamp01(Hero.position.x / WorldM1KData.WorldSize) * mapSpan;
+            float hpy = gy + (1f - Clamp01(Hero.position.z / WorldM1KData.WorldSize)) * mapSpan;
+            FillRect(new Rect(hpx - 3f, hpy - 3f, 6f, 6f), Color.white);
+            GUI.Label(new Rect(gx, gy + mapSpan + 4f, mapSpan, 18f), "金点=已探索", cellStyle);
 
+            // 2. 底部居中克制国风气力条（不遮挡右上小地图或中心视廊）
+            Rect sBar = new(w * 0.5f - 202f, h - 62f, 404f, 46f);
+            FillRect(sBar, ink);
+            FillRect(new Rect(sBar.x, sBar.y, 3f, sBar.height), gold);
+            FillRect(new Rect(sBar.xMax - 3f, sBar.y, 3f, sBar.height), gold);
+            GUI.Label(new Rect(sBar.x + 12f, sBar.y + 4f, 42f, 18f), "气力", titleStyle);
+
+            int stamInt = Clamp(RoundToInt(Qinggong.Stamina), 0, 100);
+            GUI.Label(new Rect(sBar.x + 56f, sBar.y + 5f, 38f, 18f), StaminaDigits[stamInt], bodyStyle);
+
+            // 三段轻功珠灯 I / II / III
+            for (int s = 0; s < 3; s++)
+            {
+                bool avail = QinggongSteps <= s;
+                Rect pip = new(sBar.x + 106f + s * 28f, sBar.y + 6f, 22f, 15f);
+                FillRect(pip, avail ? new Color(0.24f, 0.62f, 0.50f, 0.92f) : new Color(0.16f, 0.19f, 0.22f, 0.85f));
+                GUI.Label(pip, StageBadges[s], cellStyle);
+            }
+
+            string statePill = Gliding ? "滑翔缓降 · 松Space收势"
+                : (Airborne ? StageLabels[Clamp(QinggongSteps, 0, 3)]
+                    : (Mount.IsMounted ? "骏马驰骋 14.0m/s" : "轻功就绪 · 长按滑翔"));
+            GUI.Label(new Rect(sBar.x + 196f, sBar.y + 5f, 198f, 18f), statePill, centerSmallStyle);
+
+            Rect barTrack = new(sBar.x + 12f, sBar.y + 28f, sBar.width - 24f, 10f);
+            FillRect(barTrack, new Color(0.08f, 0.10f, 0.12f, 0.95f));
+            float fillW = barTrack.width * Qinggong.StaminaNormalized;
+            FillRect(new Rect(barTrack.x, barTrack.y, fillW, barTrack.height), Gliding ? gold : jade);
+            FillRect(new Rect(barTrack.x, barTrack.y, fillW, 2f), new Color(1f, 0.94f, 0.78f, 0.8f));
+
+            // 3. 顶部居中偏左安全区「地名解锁」淡入淡出横幅（确保与右上 482px 面板留足间距，零重叠）
+            if (Exploration.BannerActive)
+            {
+                float a = Exploration.BannerAlpha;
+                Color bg = new(0.03f, 0.08f, 0.11f, 0.90f * a);
+                Color line = new(0.96f, 0.78f, 0.42f, a);
+                float bannerW = 416f;
+                float bannerX = Min(w * 0.5f - bannerW * 0.5f, panel.x - bannerW - 18f);
+                Rect br = new(Max(16f, bannerX), 24f, bannerW, 76f);
+                FillRect(br, bg);
+                FillRect(new Rect(br.x, br.y, br.width, 2f), line);
+                FillRect(new Rect(br.x, br.yMax - 2f, br.width, 2f), line);
+                var prevColor = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.Label(new Rect(br.x + 12f, br.y + 8f, br.width - 24f, 34f), Exploration.CurrentBannerTitle, bannerTitleStyle);
+                GUI.Label(new Rect(br.x + 12f, br.y + 42f, br.width - 24f, 24f), Exploration.CurrentBannerSubtitle, bannerSubStyle);
+                GUI.color = prevColor;
+            }
+
+            // 4. M 键 5 大子区驿站快传面板
+            if (FastTravelOpen)
+            {
+                ComputeWaystationRects(w, h);
+                Rect modal = new(w * 0.5f - 220f, h * 0.5f - 186f, 440f, 372f);
+                FillRect(modal, ink);
+                FillRect(new Rect(modal.x, modal.y, modal.width, 3f), gold);
+                FillRect(new Rect(modal.x, modal.yMax - 3f, modal.width, 3f), gold);
+                GUI.Label(new Rect(modal.x + 18f, modal.y + 12f, modal.width - 36f, 30f), "江湖驿站 · 快传（按 1-5 或点击）", bannerTitleStyle);
+
+                var wsList = WorldM1KExploration.Waystations;
+                for (int i = 0; i < wsList.Length; i++)
+                {
+                    Rect row = waystationRowRects[i];
+                    FillRect(row, inkLight);
+                    FillRect(new Rect(row.x, row.y, 4f, row.height), gold);
+                    GUI.Label(new Rect(row.x + 16f, row.y + 5f, 220f, 24f), Exploration.WaystationRowLabels[i], btnStyle);
+                    GUI.Label(new Rect(row.x + 16f, row.y + 27f, 260f, 18f), wsList[i].Subtitle, btnSubStyle);
+                    GUI.Label(new Rect(row.xMax - 122f, row.y + 14f, 110f, 22f), Exploration.ZoneRatioLabels[(int)wsList[i].Zone], centerSmallStyle);
+                }
+                GUI.Label(new Rect(modal.x + 18f, modal.yMax - 34f, modal.width - 36f, 24f), "[M / ESC] 关闭面板 · 传送自动对齐安全地形高度", bannerSubStyle);
+            }
+
+            // 5. 探针汇总叠加面板（左上角）
             if (!string.IsNullOrEmpty(ProbeSummaryText))
             {
-                Rect sum = new(16f, 16f, 560f, 304f);
+                Rect sum = new(16f, 16f, 520f, 336f);
                 FillRect(sum, ink);
                 FillRect(new Rect(sum.x, sum.y, 4f, sum.height), gold);
-                GUI.Label(new Rect(sum.x + 14f, sum.y + 8f, sum.width - 24f, 28f), "M3 主线 A1 · 临川—清溪交界缝合实机验收汇总", titleStyle);
-                GUI.Label(new Rect(sum.x + 14f, sum.y + 40f, sum.width - 24f, sum.height - 46f), ProbeSummaryText, monoStyle);
+                GUI.Label(new Rect(sum.x + 14f, sum.y + 8f, sum.width - 24f, 26f), "Item 48 · 大世界探索底座与清债 1080p 验收汇总", titleStyle);
+                GUI.Label(new Rect(sum.x + 14f, sum.y + 38f, sum.width - 24f, sum.height - 46f), ProbeSummaryText, monoStyle);
             }
 
             GUI.matrix = prevMat;
         }
 
+        void ComputeWaystationRects(float w, float h)
+        {
+            float mx = w * 0.5f - 202f;
+            float my = h * 0.5f - 134f;
+            for (int i = 0; i < 5; i++)
+                waystationRowRects[i] = new Rect(mx, my + i * 54f, 404f, 48f);
+        }
+
         void OnDestroy()
         {
+            Mount.Dispose();
             Builder?.DisposeAll();
             if (ownedFallbackMat) Destroy(ownedFallbackMat);
             if (waterMat && (!artBundle || waterMat != artBundle.waterCanal)) Destroy(waterMat);

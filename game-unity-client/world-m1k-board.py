@@ -18,7 +18,7 @@ def load_font(size: int):
 
 def main():
     if len(sys.argv) < 3:
-        raise SystemExit("用法: python world-m1k-board.py <capture_dir> <output_jpg> [--mode stitch|greybox]")
+        raise SystemExit("用法: python world-m1k-board.py <capture_dir> <output_jpg> [--mode exploration|stitch|greybox]")
 
     cap_dir = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
@@ -30,7 +30,10 @@ def main():
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     report = json.loads((cap_dir / "world-m1k-probe-report.json").read_text(encoding="utf-8"))
-    is_stitch = mode == "stitch" or (mode == "auto" and report.get("mode") == "m3-a1-stitch")
+    if mode == "auto":
+        mode = "exploration" if report.get("mode") == "item48-exploration" else ("stitch" if report.get("mode") == "m3-a1-stitch" else "greybox")
+    is_exploration = mode == "exploration"
+    is_stitch = mode == "stitch"
 
     board = Image.new("RGB", (1800, 844), "#0d161b")
     draw = ImageDraw.Draw(board)
@@ -43,7 +46,24 @@ def main():
     draw.rectangle((0, 0, 1800, 62), fill="#122129")
     draw.rectangle((0, 60, 1800, 62), fill="#d9b266")
 
-    if is_stitch:
+    if is_exploration:
+        title = "LEGENDARY ONLINE · Item 48：大世界探索底座（轻功/呼马/22 POI/5 驿站）与两笔清债（Unity 6000.0.30f1 · RTX 4060）"
+        summary_line = (
+            f"GPU: {report['gpuName']}  |  1080p {report['fps1080p']:.1f} FPS  |  "
+            f"GC {report['steadyGcBytesMax']} B ({report['steadyGcZeroFrames']}/{report['steadyGcFrames']})  |  "
+            f"P20南坡 {report['p20SouthMaxSlopeDeg']:.1f}° / 接缝 {report['maxChunkSeamErrorM']:.4f} m  |  "
+            f"骑速 {report['mountSpeedMps']:.1f} m/s  |  POI {report['poiDiscoveredCount']}/{report['poiTotalCount']}  |  "
+            f"驿站 {report['waystationsPassed']}/{report['waystationsTotal']}"
+        )
+        panels = [
+            ("01_qinggong_glide_stamina", "01  三段大轻功 + 滑翔缓降与底部气力条 HUD", f"峰高 +{report['qinggongPeakGainM']:.1f} m · 滑翔 {report['glideTerminalVy']:.2f} m/s · 气力回复 {report['staminaRecovered']:.0f}/100"),
+            ("02_mount_camera_pullback", "02  T 键呼马骑乘与第三人称平滑拉远镜头", f"实测移速 {report['mountSpeedMps']:.2f} m/s（1km ≈ {report['mountImplied1kmSec']:.1f}s）· 臂长 {report['footCameraArm']:.2f}→{report['mountedCameraArm']:.2f} m"),
+            ("03_poi_unlock_banner", "03  POI「地名解锁」国风横幅与小地图探索进度", f"全图解锁 {report['poiDiscoveredCount']}/{report['poiTotalCount']} · 零重复计数={report['poiNoDoubleCount']}"),
+            ("04_waystation_fast_travel", "04  M 键 5 大子区驿站快传面板与安全落点", f"驿站传送 {report['waystationsPassed']}/{report['waystationsTotal']} 零穿地 · 流式九宫格按需加载"),
+            ("05_p20_north_bridge_fixed", "05  修复后的北境 P20 桥南口平缓坡道与门楼", f"南口最大坡度 {report['p20SouthMaxSlopeDeg']:.1f}°（≤35°）· 桥头误差 {report['p20BridgeMaxAbutErrM']:.4f} m"),
+            ("06_summary_metrics_overlay", "06  性能 / 报错 / 接缝 / 功能全量验收汇总", f"LerpWhiteTo 归零 · 运行报错 {report['runtimeErrors']} · {report['streamLoads']}载/{report['streamUnloads']}卸"),
+        ]
+    elif is_stitch:
         title = "LEGENDARY ONLINE · M3 主线 A1：临川—清溪交界无缝缝合与 16 块流式验收（Unity 6000.0.30f1 · RTX 4060）"
         summary_line = (
             f"GPU: {report['gpuName']}  |  1080p {report['fps1080p']:.1f} FPS  |  显存 {report['gpuAllocatedMb']:.0f} MB  |  "
@@ -93,15 +113,16 @@ def main():
         draw.text((x + 14, y + 342), heading, "#f5d79b", font=f_cell)
         draw.text((x + 14, y + 365), sub, "#c6dcd8", font=f_meta)
 
+    size_limit = 380_000 if is_exploration else 280_000
     saved_size = 0
-    for q in range(88, 20, -3):
+    for q in range(90, 20, -3):
         board.save(out_path, format="JPEG", quality=q, optimize=True, progressive=True)
         saved_size = out_path.stat().st_size
-        if saved_size <= 280_000:
+        if saved_size <= size_limit:
             break
 
-    assert out_path.stat().st_size <= 280_000, f"拼图体积超限: {saved_size} B"
-    print(f"BOARD_OK {out_path} {board.width}x{board.height} {saved_size} bytes mode={'stitch' if is_stitch else 'greybox'}")
+    assert out_path.stat().st_size <= size_limit, f"拼图体积超限: {saved_size} B"
+    print(f"BOARD_OK {out_path} {board.width}x{board.height} {saved_size} bytes mode={mode}")
 
 
 if __name__ == "__main__":

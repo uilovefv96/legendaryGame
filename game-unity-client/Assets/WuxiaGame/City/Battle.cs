@@ -142,7 +142,7 @@ namespace WuxiaGame.City
                 city.view.Shake(.068f);
             }
         }
-        public void Tick(Vector3 direction,bool attack,Keyboard keys)
+        public void Tick(Vector3 direction,bool attack,Keyboard keys,bool jumpPressed=false,bool glideHold=false)
         {
 #if UNITY_STANDALONE_WIN
             long baseline=Measure?System.GC.GetAllocatedBytesForCurrentThread():0;
@@ -156,8 +156,10 @@ namespace WuxiaGame.City
             if(keys?.eKey.wasPressedThisFrame==true) Cast(2);
             if(dash>0) Sweep(dt);
             var a=city.player;
+            bool wantJump=jumpPressed || keys?.jKey.wasPressedThisFrame==true;
+            bool wantGlide=glideHold || keys?.jKey.isPressed==true;
             a.Tick(direction,attack && (Can(0)||a.Striking),Can(3)&&keys?.shiftKey.wasPressedThisFrame==true,
-                Can(4)&&keys?.jKey.wasPressedThisFrame==true,(a.State==CombatMotion.Block||Can(5))&&keys?.fKey.isPressed==true);
+                Can(4)&&wantJump,(a.State==CombatMotion.Block||Can(5))&&keys?.fKey.isPressed==true,wantGlide);
             foreach(var e in Enemies)
             {
                 if(!city.Ferry && e.actor!=city.enemy) e.actor.Tick(Vector3.zero);

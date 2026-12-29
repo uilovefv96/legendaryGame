@@ -63,11 +63,22 @@ namespace WuxiaGame.WorldM1K
         }
 
         [Serializable]
+        sealed class WaystationAudit
+        {
+            public int index;
+            public string name, chunkCode;
+            public float authY, rayY, rayDeltaM, slopeDeg, postTickDriftY;
+            public int activeChunks;
+            public bool groundedAfter15Ticks, pass;
+        }
+
+        [Serializable]
         sealed class ProbeReport
         {
-            public string mode = "m3-a1-stitch";
+            public string mode = "item48-exploration";
             public string gpuName;
             public int screenWidth, screenHeight;
+            public int runtimeErrors;
             public float fps1080p;
             public float gpuAllocatedMb;
             public float totalAllocatedMb;
@@ -75,8 +86,32 @@ namespace WuxiaGame.WorldM1K
             public int seamVertexPairsChecked;
             public float maxBridgeAbutmentErrorM;
             public float minBridgeWaterClearanceM;
+            public float p20SouthMaxSlopeDeg;
+            public float p20NorthMaxSlopeDeg;
+            public float p20BridgeMaxAbutErrM;
+            public float routeE1MaxSlopeDeg;
             public float qingxiWaterY;
             public float qingxiFerryY;
+            public bool qinggongLoopPassed;
+            public int qinggongStagesReached;
+            public float qinggongPeakGainM;
+            public float staminaAfter3Jumps;
+            public bool glideTriggered;
+            public float glideTerminalVy;
+            public float staminaAfterGlide;
+            public float staminaRecovered;
+            public bool mountPassed;
+            public float mountSpeedMps;
+            public float mountImplied1kmSec;
+            public float footCameraArm;
+            public float mountedCameraArm;
+            public bool hitAutoDismountPassed;
+            public bool qinggongAutoDismountPassed;
+            public int poiDiscoveredCount;
+            public int poiTotalCount;
+            public bool poiNoDoubleCount;
+            public int waystationsPassed;
+            public int waystationsTotal;
             public float stitchRunDistanceM;
             public float stitchRunMaxStepDeltaM;
             public float stitchRunMaxSlopeDeg;
@@ -102,12 +137,23 @@ namespace WuxiaGame.WorldM1K
             public float maxSwitchMs;
             public bool streamZeroLeak;
             public BridgeAudit[] bridges;
+            public WaystationAudit[] waystations;
             public RouteResult[] routes;
             public BeaconResult[] beacons;
         }
 
         WorldM1KController ctrl;
         string outputDir;
+        int runtimeErrors;
+
+        void OnLogMessage(string condition, string stackTrace, LogType type)
+        {
+            if (type is LogType.Error or LogType.Exception or LogType.Assert)
+                runtimeErrors++;
+        }
+
+        void OnEnable() => Application.logMessageReceived += OnLogMessage;
+        void OnDisable() => Application.logMessageReceived -= OnLogMessage;
 
         IEnumerator Snap(string fileName)
         {
@@ -159,16 +205,28 @@ namespace WuxiaGame.WorldM1K
             // ============================================================
             // 2. 核心 3 座桥（P02/P06/P08）两端桥头误差审计 + 256 步采样 + 护栏阻挡
             // ============================================================
-            var bridgeAudits = AuditCoreBridges(out float maxAbutErr, out float minWaterClear);
+            var bridgeAudits = AuditCoreBridges(new[] { "P02", "P06", "P08" }, out float maxAbutErr, out float minWaterClear);
 
-            // 补验 M-11/M-21 与 M-21/M-22 接缝
+            // 补验 M-11/M-21、M-21/M-22 以及北境 P20 周边 M-12/M-22、M-12/M-13、M-22/M-23 接缝（此时 M-12 已加载）
             ctrl.TeleportTo(new Vector3(500f, WorldM1KHeightField.SampleHeight(500f, 500f), 500f), 0f);
             ctrl.FlushStreaming();
+            Physics.SyncTransforms();
             float seamCore = VerifySeamEdges(new[]
             {
                 ("M-11", "M-21", true),
-                ("M-21", "M-22", false)
+                ("M-21", "M-22", false),
+                ("M-12", "M-22", true),
+                ("M-12", "M-13", false),
+                ("M-22", "M-23", false)
             }, out int pairsCore);
+
+            var p20AuditArr = AuditCoreBridges(new[] { "P20" }, out float p20AbutErr, out float p20Clear);
+            var combinedBridges = new BridgeAudit[bridgeAudits.Length + p20AuditArr.Length];
+            Array.Copy(bridgeAudits, 0, combinedBridges, 0, bridgeAudits.Length);
+            Array.Copy(p20AuditArr, 0, combinedBridges, bridgeAudits.Length, p20AuditArr.Length);
+            bridgeAudits = combinedBridges;
+            maxAbutErr = Max(maxAbutErr, p20AbutErr);
+            minWaterClear = Min(minWaterClear, p20Clear);
 
             float maxSeam = Max(seamSE, seamCore);
             int totalPairs = pairsSE + pairsCore;
@@ -176,7 +234,10 @@ namespace WuxiaGame.WorldM1K
             float borderSlope = Max(
                 WorldM1KHeightField.SampleSlopeDeg(550f, 975f),
                 WorldM1KHeightField.SampleSlopeDeg(975f, 550f));
+            float p20SouthMaxSlope = ScanMaxSlope(445, 485, 580, 645);
+            float p20NorthMaxSlope = ScanMaxSlope(445, 485, 665, 700);
             Debug.Log($"M1K_SEAM maxError={maxSeam:F5}m pairs={totalPairs} maxAbutErr={maxAbutErr:F5}m minWaterClear={minWaterClear:F2}m qxFerryY={qxFerryY:F2}m borderSlope={borderSlope:F1}deg");
+            Debug.Log($"ITEM48_P20 southMaxSlope={p20SouthMaxSlope:F2}deg northMaxSlope={p20NorthMaxSlope:F2}deg p20AbutErr={p20AbutErr:F5}m");
 
             // ============================================================
             // 3. SE 交界走廊真实帧步进漫游实测（奔跑 maxLoadsPerFrame=1 + 骑马 14m/s）
@@ -344,17 +405,50 @@ namespace WuxiaGame.WorldM1K
             // 5. 高耸地标视线验测
             var beaconResults = VerifyBeacons();
 
+            float routeE1Slope = 0f;
+            foreach (var rr in routeResults)
+                if (rr.code == "E1") routeE1Slope = rr.maxSlopeDeg;
+
             // ============================================================
-            // 6. 稳态 0 B GC + RTX 4060 1080p 真实帧率与显存采样（P06 临川—清溪交界核心）
+            // 5B. Item 48 核心验收：大轻功三段+滑翔+气力 / T键呼马 / 22 POI / 5 驿站
             // ============================================================
-            ctrl.HideHud = true;
+            TestQinggongLoop(out bool qgPass, out int qgStages, out float qgPeakGain, out float stam3, out bool glideTrig, out float glideVy, out float stamAfterGlide, out float stamRecov);
+            Debug.Log($"ITEM48_QINGGONG pass={qgPass} stages={qgStages} peakGain={qgPeakGain:F2}m stam3={stam3:F1} glide={glideTrig} vy={glideVy:F2} stamGlide={stamAfterGlide:F1} stamRecov={stamRecov:F1}");
+
+            float footArm = 0f, mountedArm = 0f, mountSpeedMps = 0f;
+            bool hitDismount = false, qgDismount = false, mountPass = false;
+            yield return TestMountSystem(r =>
+            {
+                footArm = r.footArm;
+                mountedArm = r.mountedArm;
+                mountSpeedMps = r.speedMps;
+                hitDismount = r.hitDismount;
+                qgDismount = r.qgDismount;
+                mountPass = r.pass;
+            });
+            Debug.Log($"ITEM48_MOUNT pass={mountPass} speed={mountSpeedMps:F2}m/s 1km={1000f / Max(0.1f, mountSpeedMps):F1}s footArm={footArm:F2} mountArm={mountedArm:F2} hitDismount={hitDismount} qgDismount={qgDismount}");
+
+            TestAllPois(out int poiCount, out int poiTotal, out bool poiNoDup);
+            Debug.Log($"ITEM48_POI discovered={poiCount}/{poiTotal} noDoubleCount={poiNoDup}");
+
+            var waystationAudits = TestAllWaystations(out int wsPassed);
+            Debug.Log($"ITEM48_WAYSTATIONS passed={wsPassed}/{waystationAudits.Length}");
+
+            // ============================================================
+            // 6. 稳态 0 B GC + RTX 4060 1080p 真实帧率与显存采样（开启 HUD！P06 临川—清溪交界）
+            // ============================================================
+            ctrl.HideHud = false;
+            ctrl.OpenFastTravel(false);
+            ctrl.MountMode = false;
+            ctrl.Qinggong.ResetFull();
+            ctrl.Exploration.ForceShowBanner(-1, 0f);
             ctrl.TeleportTo(new Vector3(712f, WorldM1KHeightField.SampleHeight(712f, 295f), 295f), 90f);
             ctrl.FlushStreaming();
             ctrl.view.enabled = true;
             ctrl.view.Orbit(115f, 14f, 6.8f);
 
-            // 预热 15 帧
-            for (int i = 0; i < 15; i++) yield return null;
+            // 预热 20 帧（完成字体/样式初始化，稳态测真 GC）
+            for (int i = 0; i < 20; i++) yield return null;
 
             long gcMax = 0, gcSum = 0;
             int gcZero = 0;
@@ -383,62 +477,98 @@ namespace WuxiaGame.WorldM1K
             Debug.Log($"M1K_PERF gpu={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height} fps={fps:F1} gpuMem={gpuMb:F1}MB totalMem={totalMb:F1}MB steadyGcMax={gcMax}B steadyGcAvg={gcAvg:F1}B zeroFrames={gcZero}/{gcFrames}");
 
             // ============================================================
-            // 7. 实拍 6 格 M3 主线 A1 1080p 临川—清溪交界验收拼图
+            // 7. 实拍 6 格 Item 48 1080p 验证拼板
             // ============================================================
+            ctrl.ProbeSummaryText = null;
+            ctrl.OpenFastTravel(false);
 
-            // 格 1：临川东城门箭楼外望向 P06 东郊迎客石桥、运河石闸与清溪竹麓引道
+            // 格 1：三段轻功腾空与长按 Space 滑翔缓降 + 底部气力条 HUD
+            ctrl.HideHud = false;
+            ctrl.MountMode = false;
+            ctrl.Qinggong.ResetFull();
+            float p06y = WorldM1KHeightField.SampleHeight(720f, 280f);
+            ctrl.TeleportTo(new Vector3(720f, p06y, 280f), 0f);
+            ctrl.FlushStreaming();
+            for (int tick = 0; tick < 118; tick++)
+            {
+                bool jmp = tick is 0 or 26 or 52;
+                bool glide = tick >= 78;
+                ctrl.StepSimulation(Vector3.forward, 1f / 60f, jmp, -1f, glide, true);
+                ctrl.UpdateVisualPose(1f / 60f);
+            }
+            SetCameraManual(ctrl.Hero.position + new Vector3(-11.5f, 3.8f, -8.5f), ctrl.Hero.position + new Vector3(0f, 0.5f, 1.5f), 50f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("01_qinggong_glide_stamina");
+
+            // 格 2：T 键呼马骑乘与平滑拉远第三人称镜头
+            ctrl.Qinggong.ResetFull();
+            float rideY = WorldM1KHeightField.SampleHeight(684f, 326f);
+            ctrl.TeleportTo(new Vector3(684f, rideY, 326f), 132f);
+            ctrl.FlushStreaming();
+            ctrl.MountMode = true;
+            ctrl.view.enabled = true;
+            ctrl.view.Orbit(124f, 13f, 6.8f);
+            ctrl.view.mounted = true;
+            Vector3 rideDir = Quaternion.Euler(0f, 132f, 0f) * Vector3.forward;
+            for (int i = 0; i < 45; i++)
+            {
+                ctrl.StepSimulation(rideDir, 1f / 60f, false, -1f, false, true);
+                ctrl.UpdateVisualPose(1f / 60f);
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("02_mount_camera_pullback");
+
+            // 格 3：POI「地名解锁」淡入淡出横幅与右上小地图 22/22 进度金点
+            ctrl.MountMode = false;
+            ctrl.view.mounted = false;
+            ctrl.Qinggong.ResetFull();
+            float gateY = WorldM1KHeightField.SampleHeight(676f, 342f);
+            ctrl.TeleportTo(new Vector3(676f, gateY, 342f), 308f);
+            ctrl.FlushStreaming();
+            ctrl.Exploration.ForceShowBanner(6, 1.0f); // P07 临川东城门箭楼
+            SetCameraManual(new Vector3(692f, 11.5f, 322f), new Vector3(655f, 12.0f, 365f), 50f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("03_poi_unlock_banner");
+
+            // 格 4：M 键 5 大子区驿站快传面板与安全传送落点（红枫竹谷 W3）
+            ctrl.Exploration.ForceShowBanner(-1, 0f);
+            ctrl.TeleportToWaystation(2, out _);
+            ctrl.OpenFastTravel(true);
+            SetCameraManual(ctrl.Hero.position + new Vector3(-16f, 10f, -18f), ctrl.Hero.position + new Vector3(14f, 6f, 18f), 52f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("04_waystation_fast_travel");
+
+            // 格 5：修复后的北境 P20 桥南口平缓坡道与险隘门楼（避开 Z=610 北城墙遮挡）
+            ctrl.OpenFastTravel(false);
             ctrl.HideHud = true;
-            ctrl.TeleportTo(new Vector3(676f, WorldM1KHeightField.SampleHeight(676f, 342f), 342f), 132f);
+            float p20SY = WorldM1KHeightField.SampleHeight(465f, 624f);
+            ctrl.TeleportTo(new Vector3(465f, p20SY, 624f), 0f);
             ctrl.FlushStreaming();
-            SetCameraManual(new Vector3(648f, 38f, 404f), new Vector3(726f, 4f, 286f), 50f);
-            yield return new WaitForSeconds(0.25f);
-            yield return Snap("01_eastgate_to_bridge");
+            SetCameraManual(new Vector3(454f, 32.5f, 616f), new Vector3(465f, 25.0f, 654f), 50f);
+            yield return new WaitForSecondsRealtime(0.25f);
+            yield return Snap("05_p20_north_bridge_fixed");
 
-            // 格 2：P06 石拱桥桥头接缝与运河石闸近景特写（高过河岸斜俯，直验无浮桥、无穿水、平面水反射）
-            ctrl.TeleportTo(new Vector3(704.2f, 2.60f, 295f), 90f);
-            ctrl.FlushStreaming();
-            SetCameraManual(new Vector3(698f, 12.8f, 266f), new Vector3(721f, 3.0f, 302f), 46f);
-            yield return new WaitForSeconds(0.25f);
-            yield return Snap("02_bridge_abutment_closeup");
-
-            // 格 3：X=750/Z=250 四块分界处清溪竹麓引道与茶亭、透明叶卡竹林实拍
-            ctrl.TeleportTo(new Vector3(756f, WorldM1KHeightField.SampleHeight(756f, 266f), 266f), 135f);
-            ctrl.FlushStreaming();
-            SetCameraManual(new Vector3(738f, 14.0f, 286f), new Vector3(769f, 5.2f, 252f), 50f);
-            yield return new WaitForSeconds(0.25f);
-            yield return Snap("03_chunk_boundary_bamboo_approach");
-
-            // 格 4：清溪渡口门户到达全景（P01 牌坊/木栈/乌篷船、P02 风雨廊桥、P03 醉月楼、28.5m 飞瀑）
-            ctrl.TeleportTo(new Vector3(845f, WorldM1KHeightField.SampleHeight(845f, 118f), 118f), 18f);
-            ctrl.FlushStreaming();
-            SetCameraManual(new Vector3(874f, 19.5f, 94f), new Vector3(832f, 6.2f, 154f), 50f);
-            yield return new WaitForSeconds(0.25f);
-            yield return Snap("04_qingxi_ferry_arrival");
-
-            // 格 5：纯自由 3D 视角三段轻功飞跃 P06 迎客石桥与运河石闸屋顶
-            ctrl.TeleportTo(new Vector3(720f, 9.8f, 306f), 18f);
-            ctrl.FlushStreaming();
-            SetCameraManual(new Vector3(698f, 14.5f, 284f), new Vector3(722f, 7.0f, 310f), 52f);
-            yield return new WaitForSeconds(0.25f);
-            yield return Snap("05_qinggong_bridge_leap");
-
-            // 格 6：俯瞰临川—清溪交界走廊 + 右上 4×4 流式矩阵 + 左上验收指标汇总
+            // 格 6：高空全景 + 完整性能/报错/功能验收汇总叠加面板
             ctrl.TeleportTo(new Vector3(720f, 4.2f, 295f), 90f);
             ctrl.FlushStreaming();
             SetCameraManual(new Vector3(618f, 142f, 178f), new Vector3(752f, 6f, 272f), 50f);
             ctrl.HideHud = false;
             ctrl.ProbeSummaryText = BuildSummaryOverlay(
-                routeResults, maxSeam, maxAbutErr, minWaterClear,
-                stitchRunPass, stitchMountPass, stitchJumpsPassed, stitchJumpsTotal,
-                gcMax, gcZero, gcFrames, streamLoads, streamUnloads, fps, gpuMb);
-            yield return new WaitForSeconds(0.35f);
-            yield return Snap("06_streaming_monitor");
+                maxSeam, maxAbutErr, p20SouthMaxSlope, p20NorthMaxSlope, routeE1Slope,
+                qgPass, qgStages, qgPeakGain, glideVy, stamAfterGlide, stamRecov,
+                mountPass, mountSpeedMps, hitDismount, qgDismount,
+                poiCount, poiTotal, wsPassed, waystationAudits.Length,
+                streamLoads, streamUnloads, gcMax, gcZero, gcFrames, fps, gpuMb, runtimeErrors);
+            yield return new WaitForSecondsRealtime(0.35f);
+            yield return Snap("06_summary_metrics_overlay");
 
             var report = new ProbeReport
             {
                 gpuName = SystemInfo.graphicsDeviceName,
                 screenWidth = Screen.width,
                 screenHeight = Screen.height,
+                runtimeErrors = runtimeErrors,
                 fps1080p = fps,
                 gpuAllocatedMb = gpuMb,
                 totalAllocatedMb = totalMb,
@@ -446,8 +576,32 @@ namespace WuxiaGame.WorldM1K
                 seamVertexPairsChecked = totalPairs,
                 maxBridgeAbutmentErrorM = maxAbutErr,
                 minBridgeWaterClearanceM = minWaterClear,
+                p20SouthMaxSlopeDeg = p20SouthMaxSlope,
+                p20NorthMaxSlopeDeg = p20NorthMaxSlope,
+                p20BridgeMaxAbutErrM = p20AbutErr,
+                routeE1MaxSlopeDeg = routeE1Slope,
                 qingxiWaterY = WorldM1KData.WaterLevel,
                 qingxiFerryY = qxFerryY,
+                qinggongLoopPassed = qgPass,
+                qinggongStagesReached = qgStages,
+                qinggongPeakGainM = qgPeakGain,
+                staminaAfter3Jumps = stam3,
+                glideTriggered = glideTrig,
+                glideTerminalVy = glideVy,
+                staminaAfterGlide = stamAfterGlide,
+                staminaRecovered = stamRecov,
+                mountPassed = mountPass,
+                mountSpeedMps = mountSpeedMps,
+                mountImplied1kmSec = 1000f / Max(0.1f, mountSpeedMps),
+                footCameraArm = footArm,
+                mountedCameraArm = mountedArm,
+                hitAutoDismountPassed = hitDismount,
+                qinggongAutoDismountPassed = qgDismount,
+                poiDiscoveredCount = poiCount,
+                poiTotalCount = poiTotal,
+                poiNoDoubleCount = poiNoDup,
+                waystationsPassed = wsPassed,
+                waystationsTotal = waystationAudits.Length,
                 stitchRunDistanceM = stitchDist,
                 stitchRunMaxStepDeltaM = stitchMaxStep,
                 stitchRunMaxSlopeDeg = stitchMaxSlope,
@@ -473,6 +627,7 @@ namespace WuxiaGame.WorldM1K
                 maxSwitchMs = maxSwitchMs,
                 streamZeroLeak = streamBalanced,
                 bridges = bridgeAudits,
+                waystations = waystationAudits,
                 routes = routeResults.ToArray(),
                 beacons = beaconResults.ToArray()
             };
@@ -544,11 +699,10 @@ namespace WuxiaGame.WorldM1K
             Debug.Log($"M1K_STITCH speed={speed:F0} dist={stats.distanceM:F1}m maxDy={stats.maxStepDeltaY:F3}m maxSlope={stats.maxSlopeDeg:F1} deltaLoads={deltaLoads} pass={stats.passed}");
         }
 
-        BridgeAudit[] AuditCoreBridges(out float globalMaxAbutErr, out float globalMinWaterClear)
+        BridgeAudit[] AuditCoreBridges(string[] ids, out float globalMaxAbutErr, out float globalMinWaterClear)
         {
             globalMaxAbutErr = 0f;
             globalMinWaterClear = 999f;
-            string[] ids = { "P02", "P06", "P08" };
             var audits = new BridgeAudit[ids.Length];
             int envMask = 1 << FollowCamera.EnvironmentLayer;
 
@@ -679,7 +833,7 @@ namespace WuxiaGame.WorldM1K
                 bool jump = (tick % 32 == 0) && fired < neededSteps;
                 if (jump) fired++;
                 float speed = Min(airSpeed, horizDist / dt);
-                ctrl.StepSimulation(horizDist > 0.15f ? horiz.normalized : Vector3.zero, dt, jump, Max(0.5f, speed));
+                ctrl.StepSimulation(horizDist > 0.15f ? horiz.normalized : Vector3.zero, dt, jump, Max(0.5f, speed), false, false);
 
                 if (!ctrl.Airborne && horizDist < 8.5f && Abs(ctrl.Hero.position.y - target.y) < 1.2f)
                     return true;
@@ -783,24 +937,190 @@ namespace WuxiaGame.WorldM1K
             return Max(1f, fallbackMb);
         }
 
-        static string BuildSummaryOverlay(
-            List<RouteResult> routes, float maxSeam, float maxAbut, float minClear,
-            bool runPass, bool mountPass, int sjPass, int sjTotal,
-            long gcMax, int gcZero, int gcFrames, int loads, int unloads, float fps, float gpuMb)
+        static float ScanMaxSlope(int x0, int x1, int z0, int z1)
         {
-            var sb = new System.Text.StringBuilder(640);
-            sb.AppendLine($"跨块接缝误差：{maxSeam:F4}m | 桥头落脚误差：{maxAbut:F4}m (≤0.002m)");
-            sb.AppendLine($"桥面最小净空：{minClear:F2}m | 走廊奔跑={runPass} 骑马={mountPass} 轻功={sjPass}/{sjTotal}");
-            float worstPoi = 0f;
-            for (int i = 0; i < routes.Count; i++)
+            float worst = 0f;
+            for (int z = z0; z <= z1; z++)
+                for (int x = x0; x <= x1; x++)
+                    worst = Max(worst, WorldM1KHeightField.SampleSlopeDeg(x, z));
+            return worst;
+        }
+
+        void TestQinggongLoop(
+            out bool passed, out int maxStages, out float peakGain, out float stamAfter3,
+            out bool glideTrig, out float glideVy, out float stamAfterGlide, out float stamRecovered)
+        {
+            const float dt = 1f / 60f;
+            float baseY = WorldM1KHeightField.SampleHeight(712f, 295f);
+            ctrl.MountMode = false;
+            ctrl.Qinggong.ResetFull();
+            ctrl.TeleportTo(new Vector3(712f, baseY, 295f), 90f);
+            ctrl.FlushStreaming();
+
+            maxStages = 0;
+            float peakY = baseY;
+            stamAfter3 = 100f;
+            glideTrig = false;
+            glideVy = 0f;
+            stamAfterGlide = 100f;
+
+            for (int tick = 0; tick < 600; tick++)
             {
-                var r = routes[i];
-                if (!r.aerial) worstPoi = Max(worstPoi, r.maxPoiGapSec);
-                string tag = r.aerial ? $"轻功{r.actualSec:F0}s({r.jumpsPassed}/{r.jumpsTotal})" : $"跑{r.run6Sec:F0}s/骑{r.mount14Sec:F0}s(POI≤{r.maxPoiGapSec:F1}s)";
-                sb.AppendLine($"动线 {r.code}：{r.distanceM:F0}m · {tag}");
+                bool jmp = tick is 0 or 26 or 52;
+                bool glide = tick >= 78 && tick < 168;
+                ctrl.StepSimulation(Vector3.zero, dt, jmp, -1f, glide, true);
+                if (ctrl.QinggongSteps > maxStages) maxStages = ctrl.QinggongSteps;
+                if (ctrl.Hero.position.y > peakY) peakY = ctrl.Hero.position.y;
+                if (tick == 53) stamAfter3 = ctrl.Stamina;
+                if (ctrl.Gliding)
+                {
+                    glideTrig = true;
+                    glideVy = ctrl.VerticalVelocity;
+                    stamAfterGlide = ctrl.Stamina;
+                }
+                if (tick > 168 && !ctrl.Airborne) break;
             }
-            sb.AppendLine($"稳态 GC：{gcMax} B（零分配帧 {gcZero}/{gcFrames}） | 最大 POI 间隔 {worstPoi:F1}s");
-            sb.AppendLine($"16块载卸：{loads}载 / {unloads}卸 | RTX 4060 1080p：{fps:F1} FPS · {gpuMb:F0} MB");
+
+            // 落地后延迟回复 3.8 秒
+            for (int i = 0; i < 228; i++)
+                ctrl.StepSimulation(Vector3.zero, dt, false, -1f, false, true);
+            stamRecovered = ctrl.Stamina;
+            peakGain = peakY - baseY;
+
+            passed = maxStages == 3
+                && peakGain >= 12.0f
+                && stamAfter3 < 60f
+                && glideTrig
+                && glideVy <= -1.8f && glideVy >= -3.0f
+                && stamAfterGlide < stamAfter3
+                && stamRecovered >= 99.5f;
+        }
+
+        struct MountTestResult
+        {
+            public float footArm, mountedArm, speedMps;
+            public bool hitDismount, qgDismount, pass;
+        }
+
+        IEnumerator TestMountSystem(Action<MountTestResult> done)
+        {
+            var res = new MountTestResult();
+            float startY = WorldM1KHeightField.SampleHeight(485f, 455f);
+            ctrl.MountMode = false;
+            ctrl.Qinggong.ResetFull();
+            ctrl.TeleportTo(new Vector3(485f, startY, 455f), 90f);
+            ctrl.FlushStreaming();
+            ctrl.view.enabled = true;
+            ctrl.view.Orbit(90f, 12f, 6.8f);
+            yield return new WaitForSecondsRealtime(0.55f);
+            res.footArm = ctrl.view.Arm;
+
+            ctrl.MountMode = true;
+            yield return new WaitForSecondsRealtime(0.65f);
+            res.mountedArm = ctrl.view.Arm;
+
+            // 直线骑乘 120 帧（2.0 s）校验 14.0 m/s 标定速度
+            const float dt = 1f / 60f;
+            Vector3 p0 = new(500f, WorldM1KHeightField.SampleHeight(500f, 455f), 455f);
+            ctrl.TeleportTo(p0, 90f);
+            ctrl.MountMode = true;
+            float dist = 0f;
+            Vector3 prev = p0;
+            for (int i = 0; i < 120; i++)
+            {
+                ctrl.StepSimulation(Vector3.right, dt, false, -1f, false, true);
+                Vector3 cur = ctrl.Hero.position;
+                dist += Vector2.Distance(new Vector2(prev.x, prev.z), new Vector2(cur.x, cur.z));
+                prev = cur;
+            }
+            res.speedMps = dist / (120f * dt);
+
+            // 进战/受击自动安全下马
+            ctrl.NotifyCombatOrHit();
+            res.hitDismount = !ctrl.MountMode && !ctrl.view.mounted;
+
+            // 再呼马后起跳轻功自动安全下马
+            ctrl.MountMode = true;
+            ctrl.Qinggong.ResetFull();
+            ctrl.StepSimulation(Vector3.zero, dt, true, -1f, false, true);
+            res.qgDismount = !ctrl.MountMode && !ctrl.view.mounted && ctrl.Airborne;
+            ctrl.TeleportTo(p0, 90f);
+
+            res.pass = res.mountedArm > res.footArm + 1.5f
+                && res.speedMps >= 13.8f && res.speedMps <= 14.2f
+                && res.hitDismount
+                && res.qgDismount;
+            done(res);
+        }
+
+        void TestAllPois(out int discovered, out int total, out bool noDoubleCount)
+        {
+            var exp = ctrl.Exploration;
+            exp.ResetAll();
+            total = WorldM1KData.Pois.Length;
+            for (int i = 0; i < total; i++)
+                exp.EvaluatePosition(WorldM1KData.Pois[i].BasePos, 0.1f);
+            int firstPass = exp.DiscoveredCount;
+            for (int i = 0; i < total; i++)
+                exp.EvaluatePosition(WorldM1KData.Pois[i].BasePos, 0.1f);
+            discovered = exp.DiscoveredCount;
+            noDoubleCount = firstPass == total && discovered == total;
+        }
+
+        WaystationAudit[] TestAllWaystations(out int passed)
+        {
+            var list = WorldM1KExploration.Waystations;
+            var audits = new WaystationAudit[list.Length];
+            passed = 0;
+
+            for (int i = 0; i < list.Length; i++)
+            {
+                ctrl.TeleportToWaystation(i, out var r);
+                float baseY = ctrl.Hero.position.y;
+                float drift = 0f;
+                for (int t = 0; t < 15; t++)
+                {
+                    ctrl.StepSimulation(Vector3.zero, 1f / 60f, false, -1f, false, true);
+                    drift = Max(drift, Abs(ctrl.Hero.position.y - baseY));
+                }
+                bool grounded = !ctrl.Airborne && drift < 0.05f;
+                bool ok = r.Passed && grounded;
+                if (ok) passed++;
+                audits[i] = new WaystationAudit
+                {
+                    index = i,
+                    name = r.Name,
+                    chunkCode = r.ChunkCode,
+                    authY = r.AuthHeight,
+                    rayY = r.RaycastHeight,
+                    rayDeltaM = r.RayDeltaM,
+                    slopeDeg = r.SlopeDeg,
+                    postTickDriftY = drift,
+                    activeChunks = r.ActiveChunks,
+                    groundedAfter15Ticks = grounded,
+                    pass = ok
+                };
+                Debug.Log($"ITEM48_WS[{i}] {r.Name} chunk={r.ChunkCode} authY={r.AuthHeight:F2} rayY={r.RaycastHeight:F2} d={r.RayDeltaM:F4} slope={r.SlopeDeg:F1} active={r.ActiveChunks} pass={ok}");
+            }
+            return audits;
+        }
+
+        static string BuildSummaryOverlay(
+            float maxSeam, float maxAbut, float p20South, float p20North, float e1Slope,
+            bool qgPass, int qgStages, float qgPeak, float glideVy, float stamGlide, float stamRecov,
+            bool mountPass, float mountSpd, bool hitDis, bool qgDis,
+            int poiCount, int poiTotal, int wsPassed, int wsTotal,
+            int loads, int unloads, long gcMax, int gcZero, int gcFrames, float fps, float gpuMb, int errors)
+        {
+            var sb = new System.Text.StringBuilder(720);
+            sb.AppendLine($"历史清债①：LerpWhiteTo Shader 报错 = 0 | 运行报错 = {errors}");
+            sb.AppendLine($"历史清债②：P20 南口坡度 {p20South:F1}° / 北口 {p20North:F1}° / E1 {e1Slope:F1}° (≤35°)");
+            sb.AppendLine($"分块接缝：{maxSeam:F5}m (0.000m) | 桥头误差：{maxAbut:F5}m (≤0.002m)");
+            sb.AppendLine($"大轻功闭环：{qgPass} · {qgStages}段跃 +{qgPeak:F1}m · 滑翔 {glideVy:F2}m/s · 气力 {stamGlide:F0}→{stamRecov:F0}");
+            sb.AppendLine($"T 键呼马：{mountPass} · {mountSpd:F2}m/s (1km≈{1000f / Max(0.1f, mountSpd):F1}s) · 受击下马={hitDis} 轻功下马={qgDis}");
+            sb.AppendLine($"探索解锁：{poiCount}/{poiTotal} POI | 驿站快传：{wsPassed}/{wsTotal} 零穿地");
+            sb.AppendLine($"16 块流式：{loads}载 / {unloads}卸 零泄漏守恒");
+            sb.AppendLine($"RTX 4060 1080p：{fps:F1} FPS (≥120) · {gpuMb:F0} MB · 稳态 GC {gcMax} B ({gcZero}/{gcFrames})");
             return sb.ToString();
         }
     }

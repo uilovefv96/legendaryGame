@@ -110,6 +110,7 @@ namespace WuxiaGame.WorldM1K
             BuildSluiceAndCorridorInChunk(x0, z0, x1, z1, root.transform);
             BuildZoneMassingInChunk(col, row, x0, z0, x1, z1, root.transform);
             BuildPoisInChunk(code, x0, z0, x1, z1, root.transform, meshes);
+            BuildWaystationMarkersInChunk(x0, z0, x1, z1);
             BuildQinggongPadsInChunk(x0, z0, x1, z1);
 
             EmitMesh(stoneMb, $"Stone_{code}", stoneMat, root.transform, meshes, 0, ShadowCastingMode.On, true);
@@ -691,6 +692,19 @@ namespace WuxiaGame.WorldM1K
                     case "P02": // 廊桥主体由 BuildBridgesInChunk 统一生成
                     case "P06": // 东郊迎客石桥由 BuildBridgesInChunk 统一生成
                     case "P08": // 双拱石桥由 BuildBridgesInChunk 统一生成
+                    case "P12": // 西门护城石桥由 BuildBridgesInChunk 统一生成
+                        break;
+
+                    case "P20": // 北关断桥险隘门楼（两侧石堡分立桥外，净宽 10.6 m 畅通桥面 + 上方木构飞檐箭楼）
+                        stoneMb.AddBox(new Vector3(poi.X - 7.8f, 25.8f, poi.Z), new Vector3(4.6f, 12.2f, 7.6f), stoneCol * 0.90f);
+                        stoneMb.AddBox(new Vector3(poi.X + 7.8f, 25.8f, poi.Z), new Vector3(4.6f, 12.2f, 7.6f), stoneCol * 0.90f);
+                        stoneMb.AddBox(new Vector3(poi.X, 31.4f, poi.Z), new Vector3(20.6f, 2.2f, 8.2f), stoneCol);
+                        woodMb.AddBox(new Vector3(poi.X, 34.4f, poi.Z), new Vector3(17.8f, 4.2f, 6.8f), new Color(0.46f, 0.22f, 0.16f));
+                        AddGableRoof(new Vector3(poi.X, 36.2f, poi.Z), 22.0f, 10.0f, 2.1f, false, new Color(0.24f, 0.26f, 0.30f));
+                        glowMb.AddBox(new Vector3(poi.X - 6.4f, 25.2f, poi.Z - 12.6f), new Vector3(0.75f, 0.90f, 0.75f), WorldM1KData.BeaconFireColor);
+                        glowMb.AddBox(new Vector3(poi.X + 6.4f, 25.2f, poi.Z - 12.6f), new Vector3(0.75f, 0.90f, 0.75f), WorldM1KData.BeaconFireColor);
+                        AddEnvironmentCollider(parent, new Vector3(poi.X - 7.8f, 25.8f, poi.Z), new Vector3(4.6f, 12.2f, 7.6f));
+                        AddEnvironmentCollider(parent, new Vector3(poi.X + 7.8f, 25.8f, poi.Z), new Vector3(4.6f, 12.2f, 7.6f));
                         break;
 
                     case "P03": // 清溪醉月楼（二层木构 + 观溪露台 +7.94 m + 双坡瓦顶）
@@ -789,6 +803,30 @@ namespace WuxiaGame.WorldM1K
             lamp.GetComponent<MeshRenderer>().sharedMaterial = emissiveMat;
 
             onRegisterBoat?.Invoke(code, go.transform);
+        }
+
+        void BuildWaystationMarkersInChunk(float x0, float z0, float x1, float z1)
+        {
+            Color stoneCol = new(0.62f, 0.61f, 0.57f);
+            Color woodCol = new(0.56f, 0.24f, 0.16f);
+            Color roofCol = new(0.26f, 0.34f, 0.40f);
+            Color lanternCol = new(1.00f, 0.76f, 0.32f);
+
+            var list = WorldM1KExploration.Waystations;
+            for (int i = 0; i < list.Length; i++)
+            {
+                var ws = list[i];
+                // 驿站界碑与挑灯设于传送落点右侧 4.8 m 路缘，避免挡路
+                float mx = ws.X + 4.8f;
+                float mz = ws.Z;
+                if (!InChunk(mx, mz, x0, z0, x1, z1)) continue;
+                float gy = Max(WorldM1KData.WaterLevel, WorldM1KHeightField.SampleHeight(mx, mz));
+                stoneMb.AddBox(new Vector3(mx, gy + 0.35f, mz), new Vector3(1.5f, 0.7f, 1.5f), stoneCol);
+                stoneMb.AddBox(new Vector3(mx, gy + 1.8f, mz), new Vector3(0.76f, 2.4f, 0.36f), stoneCol * 1.08f);
+                woodMb.AddBox(new Vector3(mx, gy + 3.15f, mz), new Vector3(0.26f, 1.5f, 0.26f), woodCol);
+                AddGableRoof(new Vector3(mx, gy + 3.0f, mz), 1.6f, 1.2f, 0.55f, false, roofCol);
+                glowMb.AddBox(new Vector3(mx - 0.55f, gy + 2.75f, mz), new Vector3(0.32f, 0.44f, 0.32f), lanternCol);
+            }
         }
 
         void BuildQinggongPadsInChunk(float x0, float z0, float x1, float z1)

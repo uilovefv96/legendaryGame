@@ -304,11 +304,14 @@ namespace WuxiaGame.WorldM1K
             h = Lerp(h, 46.0f, GaussianPlateau(x, z, 735f, 555f, 18f, 30f));
             h = Lerp(h, 72.0f, GaussianPlateau(x, z, 855f, 645f, 30f, 65f));
 
-            // ⑤ 北境乱石剑冢与黑风匪寨
+            // ⑤ 北境乱石剑冢与黑风匪寨（拓宽 P20 南口缓坡引道，彻底消除 67° 陡坎）
             float northMask = Smooth(595f, 685f, z) * Smooth(180f, 285f, x);
             float northRise = 22.0f + 54.0f * Smooth(620f, 920f, z) + 8.0f * PerlinNoise(x * 0.022f, z * 0.022f);
             h = Lerp(h, Max(h, northRise), northMask * 0.9f);
-            h = Lerp(h, 24.0f, GaussianPlateau(x, z, 465f, 655f, 18f, 36f));
+            float p20Approach = BoxPlateau(x, z, 468f, 595f, 34f, 52f, 42f);
+            float p20RampY = Lerp(5.0f, 23.5f, Smooth(515f, 640f, z));
+            h = Lerp(h, Max(h, p20RampY), p20Approach * 0.85f);
+            h = Lerp(h, 23.5f, GaussianPlateau(x, z, 465f, 655f, 22f, 72f));
             h = Lerp(h, 48.0f, GaussianPlateau(x, z, 385f, 785f, 28f, 52f));
             h = Lerp(h, 74.0f, GaussianPlateau(x, z, 595f, 875f, 32f, 58f));
 
@@ -317,23 +320,24 @@ namespace WuxiaGame.WorldM1K
             float eastNorthCliff = Smooth(948f, 995f, x) * Smooth(260f, 420f, z) * 52.0f;
             h += northBorderCliff + eastNorthCliff;
 
-            // 连续 C¹ 官道顺平（加宽过渡肩带至 32 m，让竹麓引道与东郊平原融为开阔缓坡）
+            // 连续 C¹ 官道顺平（消除 5.2m 处 0.92→1.0 阶跃，保证路肩柔顺）
             SampleRoadInfo(x, z, out float roadD, out float targetRoadH);
             if (roadD < 32f)
             {
-                float roadBlend = 1f - Smooth(6.0f, 32.0f, roadD);
-                h = Lerp(h, targetRoadH, roadBlend * 0.92f);
-                if (roadD < 5.2f) h = targetRoadH;
+                float roadBlend = 1f - Smooth(5.2f, 32.0f, roadD);
+                h = Lerp(h, targetRoadH, roadBlend);
             }
 
-            // 雕凿水系河床与东南清溪 -3.4m 碧潭
+            // 雕凿水系河床与东南清溪 -3.4m 碧潭（北关高海拔干峡采用 C¹ 柔顺过渡）
             float canalDist = CanalSignedDistance(x, z);
-            if (canalDist < 7.5f)
+            float northCanal = Smooth(575f, 635f, z);
+            float cutOuter = Lerp(7.5f, 13.5f, northCanal);
+            if (canalDist < cutOuter)
             {
-                float cut = 1f - Smooth(-2.5f, 7.5f, canalDist);
+                float cutInner = Lerp(-2.5f, -4.5f, northCanal);
+                float cut = 1f - Smooth(cutInner, cutOuter, canalDist);
                 float poolDeep = GaussianPlateau(x, z, 794f, 184f, 10f, 14f);
-                float bedH = Lerp(-2.1f, -3.4f, poolDeep);
-                if (z > 615f) bedH = Max(bedH, 16.5f);
+                float bedH = Lerp(Lerp(-2.1f, -3.4f, poolDeep), 20.6f, northCanal);
                 h = Lerp(h, bedH, cut);
             }
 
@@ -341,6 +345,7 @@ namespace WuxiaGame.WorldM1K
             // 将核心锁平带向桥内扩至 halfL - 2.6f、向桥外扩至 halfL + 4.4f、横桥向 halfW + 2.4f，
             // 确保步长 1.953125 m 的 Terrain MeshCollider 在 endA/endB 附近的全部三角面顶点均严格 = b.BaseY，
             // 从而让 WalkSurface 与 MeshCollider 射线误差双双 = 0.0000 m（<= 0.002 m）！
+            // 对高海拔峡桥（P20, BaseY > 10m）同步放宽外侧护坡过渡带，确保南/北引道坡度 <= 35°。
             var bridges = WorldM1KData.Bridges;
             for (int i = 0; i < bridges.Length; i++)
             {
@@ -350,14 +355,21 @@ namespace WuxiaGame.WorldM1K
                 float absAcross = Abs(across);
                 float halfL = b.Length * 0.5f;
                 float halfW = b.Width * 0.5f;
+                bool highGorge = b.BaseY > 10f;
+                float innerStart = highGorge ? halfL - 10.2f : halfL - 3.6f;
+                float innerCore = halfL - 2.6f;
+                float outerCore = halfL + 4.4f;
+                float outerEnd = highGorge ? halfL + 24.0f : halfL + 8.5f;
+                float acrossCore = halfW + 2.4f;
+                float acrossEnd = highGorge ? halfW + 20.0f : halfW + 5.5f;
 
-                if (absAlong >= halfL - 3.6f && absAlong <= halfL + 8.5f && absAcross <= halfW + 5.5f)
+                if (absAlong >= innerStart && absAlong <= outerEnd && absAcross <= acrossEnd)
                 {
-                    float coreAlong = (absAlong >= halfL - 2.6f && absAlong <= halfL + 4.4f) ? 1f
-                        : (absAlong < halfL - 2.6f ? Smooth(halfL - 3.6f, halfL - 2.6f, absAlong)
-                                                     : 1f - Smooth(halfL + 4.4f, halfL + 8.5f, absAlong));
-                    float coreAcross = absAcross <= halfW + 2.4f ? 1f
-                        : 1f - Smooth(halfW + 2.4f, halfW + 5.5f, absAcross);
+                    float coreAlong = (absAlong >= innerCore && absAlong <= outerCore) ? 1f
+                        : (absAlong < innerCore ? Smooth(innerStart, innerCore, absAlong)
+                                                : 1f - Smooth(outerCore, outerEnd, absAlong));
+                    float coreAcross = absAcross <= acrossCore ? 1f
+                        : 1f - Smooth(acrossCore, acrossEnd, absAcross);
                     float w = coreAlong * coreAcross;
                     if (w >= 0.9999f) return b.BaseY;
                     if (w > 0f) h = Lerp(h, b.BaseY, w);

@@ -24,10 +24,16 @@ namespace EngineCore
         public int Hits {get;private set;}
         public bool Paused=>freeze>0;
         SpringBoneChain springs;
+        public readonly QinggongState Qinggong = new();
+        public bool enforceStamina;
+        public bool Gliding => Qinggong.Gliding;
+        public float Stamina => Qinggong.Stamina;
+        public float MountSeatOffsetY { get; set; }
+        public event Action OnCombatOrHit;
         public event Action<CombatMotion> Started;
         public event Action<bool> Impact;
         public int Steps {get;private set;}
-        float vertical,freeze;
+        float vertical,freeze,seatVisualY;
         bool connected,queued;
         Vector3 push;
 
@@ -47,8 +53,17 @@ namespace EngineCore
             if(!Paused) body.Rig.speed=1;
             Special=false;
             State=next;
-            if(next==CombatMotion.Jump) { Steps++; vertical=14; }
-            if(next==CombatMotion.Land) { Steps=0; vertical=0; }
+            if(next==CombatMotion.Jump)
+            {
+                if(!Qinggong.TryLaunch(enforceStamina,out vertical))
+                {
+                    if(Qinggong.Steps==0) vertical=QinggongState.Stage1Impulse;
+                }
+                Steps=Qinggong.Steps;
+            }
+            if(next==CombatMotion.Land) { Qinggong.OnLanded(); Steps=0; vertical=0; }
+            if(next is CombatMotion.First or CombatMotion.Second or CombatMotion.Third or CombatMotion.Hit)
+                OnCombatOrHit?.Invoke();
             Started?.Invoke(next);
             Frame=0;
             queued=connected=false;
@@ -85,6 +100,15 @@ namespace EngineCore
         }
         void LateUpdate()
         {
+            // 仅同步角色根节点鞍座偏移（不改任何骨骼或 RestArm() 待机垂剑姿态）。
+            if(body && body.Rig)
+            {
+                float targetSeatY = MountSeatOffsetY - Qinggong.LandingDampFactor * 0.14f;
+                seatVisualY = Mathf.Lerp(seatVisualY, targetSeatY, 1f - Mathf.Exp(-14f * Time.deltaTime));
+                var lp = body.Rig.transform.localPosition;
+                if(Mathf.Abs(lp.y - seatVisualY) > 0.0005f)
+                    body.Rig.transform.localPosition = new Vector3(lp.x, seatVisualY, lp.z);
+            }
             // 原始待机握柄轴指向腰间。旋转手腕而非挪动剑柄，避免剑刃穿过衣摆。
             ready=Mathf.MoveTowards(ready,Free?1:0,Time.deltaTime*9);
             idle=Mathf.MoveTowards(idle,State==CombatMotion.Idle?1:0,Time.deltaTime*7);
@@ -146,7 +170,7 @@ namespace EngineCore
             if(Slash==null) Debug.Log($"CONTACT {State} frame={Frame:F1} guard={guard} stop={duration*1000:F0}ms");
         }
 
-        public void Tick(Vector3 dir,bool attack=false,bool dodge=false,bool jump=false,bool block=false)
+        public void Tick(Vector3 dir,bool attack=false,bool dodge=false,bool jump=false,bool block=false,bool glideHold=false)
         {
             if(!Special && attack && Striking && Frame<=Track.limit && Track.limit>0) queued=true;
             if(freeze>0)
@@ -155,14 +179,14 @@ namespace EngineCore
                 if(freeze>0) return;
                 body.Rig.speed=1;
             }
-            if(jump && Steps<3 && (State is CombatMotion.Jump or CombatMotion.Air)) Play(CombatMotion.Jump);
+            if(jump && Qinggong.CanJump(enforceStamina) && (State is CombatMotion.Jump or CombatMotion.Air)) Play(CombatMotion.Jump);
             if(State==CombatMotion.Block && !block) { body.Rig.speed=1; Play(CombatMotion.Idle); }
             if(Free || (Striking && Frame>=Track.cancel && (block||dodge)))
             {
                 if(dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
                 if(dodge) Play(CombatMotion.Dodge);
                 else if(block) Play(CombatMotion.Block);
-                else if(jump) Play(CombatMotion.Jump);
+                else if(jump && Qinggong.CanJump(enforceStamina)) Play(CombatMotion.Jump);
                 else if(attack) Play(CombatMotion.First);
                 else if(Free)
                 {
@@ -179,7 +203,11 @@ namespace EngineCore
             }
             if(Free) Frame%=Track.frames;
             bool flying=State==CombatMotion.Jump || State==CombatMotion.Air;
-            var delta=(Free||flying)?dir*((flying?6.8f:speed)*dt):Vector3.zero;
+            bool wantGlide=flying && glideHold;
+            float airHorizSpeed=wantGlide && vertical<=0f?QinggongState.GlideForwardSpeed:6.8f;
+            Vector3 moveDir=dir;
+            if(wantGlide && vertical<=0f && moveDir.sqrMagnitude<.01f) moveDir=transform.forward*(QinggongState.GlideMinCruiseSpeed/airHorizSpeed);
+            var delta=(Free||flying)?moveDir*((flying?airHorizSpeed:speed)*dt):Vector3.zero;
             if(flying && dir.sqrMagnitude>.01f) transform.rotation=Quaternion.LookRotation(dir);
             if(Striking || State==CombatMotion.Dodge || State==CombatMotion.Hit)
             {
@@ -200,8 +228,8 @@ namespace EngineCore
                 }
                 if(flying)
                 {
-                    p.y+=(vertical-10*dt)*dt;
-                    vertical-=20*dt;
+                    Qinggong.StepVertical(dt,wantGlide,enforceStamina,ref vertical,out float dy);
+                    p.y+=dy;
                     if(vertical<=0 && p.y<=floor)
                     {
                         p.y=floor;
@@ -210,6 +238,7 @@ namespace EngineCore
                 }
             }
             else p=map.Move(p,delta);
+            Qinggong.TickRecovery(dt,flying);
             transform.position=p;
             springs.effort=Mathf.MoveTowards(springs.effort,Striking||State==CombatMotion.Hit?1:0,dt*7);
             if(Striking && !Special && prev<Track.emit && Frame>=Track.emit) Slash?.Invoke((int)State-(int)CombatMotion.First);

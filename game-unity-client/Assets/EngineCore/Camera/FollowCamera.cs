@@ -11,11 +11,13 @@ namespace EngineCore
         public Transform target;
         public float aimHeight, distance = 20;
         public bool airborne;
+        public bool mounted;
+        public bool gliding;
         public bool Classic { get; private set; }
         public float Arm { get; private set; }
         Camera lens;
         Vector3 focus;
-        float shake, yaw, pitch, zoom, air, blend, classicYaw, classicPitch;
+        float shake, yaw, pitch, zoom, air, mountBlend, glideBlend, blend, classicYaw, classicPitch;
         bool dragging;
         Vector2 previous;
 
@@ -73,12 +75,14 @@ namespace EngineCore
                 return;
             }
             air = Mathf.Lerp(air, airborne ? 1 : 0, 1 - Mathf.Exp(-6 * dt));
+            mountBlend = Mathf.Lerp(mountBlend, mounted ? 1 : 0, 1 - Mathf.Exp(-5.5f * dt));
+            glideBlend = Mathf.Lerp(glideBlend, gliding ? 1 : 0, 1 - Mathf.Exp(-6 * dt));
             blend = Mathf.MoveTowards(blend, Classic ? 1 : 0, dt * 2.5f);
             float t = Mathf.SmoothStep(0, 1, blend);
             var rotation = Quaternion.Euler(Mathf.Lerp(pitch, classicPitch, t), Mathf.LerpAngle(yaw, classicYaw, t), 0);
-            var pivot = target.position + Vector3.up * Mathf.Lerp(1.24f + air * .27f, aimHeight, t);
+            var pivot = target.position + Vector3.up * Mathf.Lerp(1.24f + air * .27f + mountBlend * .62f, aimHeight, t);
             var back = rotation * Vector3.back;
-            float desired = zoom + air * 2f;
+            float desired = zoom + air * 2f + mountBlend * 2.4f + glideBlend * .8f;
             Arm = Mathf.Lerp(Arm, desired, 1 - Mathf.Exp(-8 * dt));
             // 在阻尼之后限位，快速转身时也不能有一帧越过墙面。
             // 贴墙时初始球可能与墙体相交，缩小探测球后再扫，避免漏掉起点旁的障碍。
@@ -86,7 +90,7 @@ namespace EngineCore
             if (Physics.SphereCast(pivot, radius, back, out var hit, Arm + .035f, Mask, QueryTriggerInteraction.Ignore))
                 Arm = Mathf.Max(0, hit.distance - .035f);
             // 以焦点处的可见半高做推拉变焦，正交切换时人物大小连续。
-            float fov = 50 + 10 * air;
+            float fov = 50 + 10 * air + mountBlend * 5.5f + glideBlend * 3.5f;
             float length = Mathf.Lerp(Arm, distance, t);
             float half = Mathf.Lerp(Arm * Mathf.Tan(fov * Mathf.Deg2Rad * .5f), lens.orthographicSize, t);
             lens.orthographic = blend >= 1;

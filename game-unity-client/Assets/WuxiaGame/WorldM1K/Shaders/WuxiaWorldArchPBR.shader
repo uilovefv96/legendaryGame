@@ -137,6 +137,7 @@ Shader "WuxiaGame/WorldArchPBR"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             struct A { float4 p : POSITION; float3 n : NORMAL; };
@@ -146,7 +147,7 @@ Shader "WuxiaGame/WorldArchPBR"
                 V o;
                 float3 ws = TransformObjectToWorld(v.p.xyz);
                 float3 nw = TransformObjectToWorldNormal(v.n);
-                o.p = TransformWorldToHClip(ApplyShadowBias(ws, nw, _LightDirection));
+                o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nw, _LightDirection)));
                 return o;
             }
             half4 ShadowFrag(V i) : SV_Target { return 0; }
